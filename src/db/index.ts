@@ -102,4 +102,13 @@ export function initDb(): Database.Database {
   return db;
 }
 
+// Singleton — all modules call getDb() rather than initializing their own connection.
+// One Consentry instance = one DB connection.
+let _db: Database.Database | null = null;
+
+export function getDb(): Database.Database {
+  if (!_db) _db = initDb();
+  return _db;
+}
+
 export { DB_PATH };
