@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(defaults read /Applications/BrowserOS.app/Contents/Info.plist CFBundleExecutable)",
+      "Bash(plutil -p /Applications/BrowserOS.app/Contents/Info.plist)"
+    ]
+  }
+}

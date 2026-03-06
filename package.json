@@ -1,0 +1,23 @@
+{
+  "name": "consentry",
+  "version": "0.1.0",
+  "description": "MCP stdio proxy and policy enforcement point",
+  "type": "module",
+  "bin": {
+    "consentry": "./dist/cli/index.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsx src/cli/index.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "better-sqlite3": "^12.6.2"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^7.6.8",
+    "@types/node": "^20.11.5",
+    "tsx": "^4.7.0",
+    "typescript": "^5.3.3"
+  }
+}
