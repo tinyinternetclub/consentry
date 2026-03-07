@@ -58,10 +58,10 @@ export function classifyArgument(
 
 // Called by the proxy whenever a tools/list response is intercepted.
 // Stores one annotation row per argument of each tool.
-export async function handleToolsList(
+export function handleToolsList(
   serverCommand: string,
   tools: Tool[],
-): Promise<void> {
+): void {
   const db = getDb();
   const serverId = crypto
     .createHash("sha256")

@@ -1,7 +1,7 @@
 import crypto from "crypto";
 import { spawn } from "child_process";
 import { handleToolsList } from "../annotations/index.js";
-import { evaluateToolCall } from "../policy/index.js";
+import { evaluateToolCall, filterBlockedTools } from "../policy/index.js";
 import { getDb } from "../db/index.js";
 import type { PolicyResult } from "../policy/types.js";
 
@@ -251,9 +251,23 @@ export function startProxy(command: string, args: string[]): void {
       const result = message.result as Record<string, unknown> | undefined;
 
       if (Array.isArray(result?.tools)) {
-        handleToolsList(command, result.tools as Tool[]).catch((err) => {
-          process.stderr.write(`[consentry] annotation error: ${err}\n`);
-        });
+        const tools = result.tools as Tool[];
+
+        // Store annotations synchronously so filterBlockedTools can read them immediately
+        handleToolsList(command, tools);
+
+        // Remove tools the agent could never call — no point advertising them
+        const filteredTools = filterBlockedTools(serverId, tools);
+        const filtered = { ...message, result: { ...result, tools: filteredTools } };
+
+        if (filteredTools.length < tools.length) {
+          process.stderr.write(
+            `[consentry] filtered ${tools.length - filteredTools.length} always-blocked tools from tools/list\n`,
+          );
+        }
+
+        process.stdout.write(JSON.stringify(filtered) + "\n");
+        return;
       }
 
       process.stdout.write(JSON.stringify(message) + "\n");

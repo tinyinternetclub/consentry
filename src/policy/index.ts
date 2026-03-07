@@ -141,6 +141,37 @@ export function evaluateArgument(
   return makeResult('allow', 'Unknown argument type allowed by policy', RULES.UNKNOWN_ALLOW, riskType, 'low');
 }
 
+// Returns true if every possible value for this risk type leads to a hard block.
+// Used to filter out tools from tools/list that can never be called successfully.
+function isRiskTypeAlwaysBlocked(riskType: RiskType, policy: Policy): boolean {
+  switch (riskType) {
+    case 'network_target':
+      return !policy.network.enabled;
+    case 'shell_command':
+      return !policy.shell.enabled;
+    case 'persistence_schedule':
+      return policy.persistence.block_cron;
+    default:
+      // filesystem_path and unknown depend on the actual value — can't pre-determine
+      return false;
+  }
+}
+
+// Removes tools from a tools/list response that policy would always hard-block.
+// Called synchronously after annotation storage so annotations are guaranteed fresh.
+export function filterBlockedTools<T extends { name: string }>(
+  serverId: string,
+  tools: T[],
+): T[] {
+  const policy = loadPolicy();
+  return tools.filter((tool) => {
+    const annotations = loadAnnotations(serverId, tool.name);
+    return !annotations.some((a) =>
+      isRiskTypeAlwaysBlocked(a.riskType as RiskType, policy),
+    );
+  });
+}
+
 // Main entry point called by the proxy on every tools/call request.
 // Evaluates all annotated arguments and returns the strictest decision.
 export function evaluateToolCall(
