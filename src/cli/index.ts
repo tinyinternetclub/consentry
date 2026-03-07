@@ -1,4 +1,5 @@
 import { startProxy } from '../proxy/index.js';
+import { startApi } from '../api/index.js';
 
 const argv = process.argv.slice(2); // drop 'node' and script path
 const subcommand = argv[0];
@@ -14,6 +15,7 @@ if (subcommand === 'wrap') {
   }
 
   const [command, ...args] = argv.slice(separatorIndex + 1);
+  startApi();
   startProxy(command, args);
 } else {
   console.error(`Unknown command: ${subcommand}`);

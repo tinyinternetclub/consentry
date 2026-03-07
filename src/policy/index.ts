@@ -163,8 +163,15 @@ export function evaluateToolCall(
     return makeResult('block', 'No annotations found for this tool — cannot evaluate safely', 'no_annotations', 'unknown', 'high');
   }
 
-  // Attach actual argument values and evaluate each
-  const results = annotations.map((a) =>
+  // Only evaluate arguments that are actually present in the call —
+  // optional args that weren't passed have no value and therefore no risk.
+  const presentAnnotations = annotations.filter((a) => a.argName in toolArgs);
+
+  if (presentAnnotations.length === 0) {
+    return makeResult('allow', 'No annotated arguments were present in this call', 'policy_allow', 'none', 'low');
+  }
+
+  const results = presentAnnotations.map((a) =>
     evaluateArgument(a.riskType as RiskType, toolArgs[a.argName], activePolicy),
   );
 
