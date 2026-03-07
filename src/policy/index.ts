@@ -1,0 +1,177 @@
+import nodePath from 'path';
+import os from 'os';
+import { getDb } from '../db/index.js';
+import type { Policy, PolicyResult, AnnotatedArgument, Decision } from './types.js';
+import { DEFAULT_POLICY } from './types.js';
+import type { RiskType } from '../annotations/index.js';
+
+// Resolves ~ to the actual home directory
+function expandPath(p: string): string {
+  if (p.startsWith('~/')) return nodePath.join(os.homedir(), p.slice(2));
+  return p;
+}
+
+// Reduces boilerplate — every evaluation returns one of these
+function makeResult(
+  decision: Decision,
+  reason: string,
+  ruleTriggered: string,
+  riskCategory: string,
+  riskLevel: 'low' | 'medium' | 'high',
+): PolicyResult {
+  return { decision, reason, ruleTriggered, riskCategory, riskLevel };
+}
+
+// Machine-readable rule names written to decision_events
+const RULES = {
+  RESTRICTED_PATH:       'filesystem_restricted_path',
+  HIDDEN_FILE:           'filesystem_hidden_file',
+  OUTSIDE_PROJECT:       'filesystem_outside_project',
+  FILESYSTEM_CONSENT:    'filesystem_require_consent',
+  NETWORK_DISABLED:      'network_disabled',
+  DOMAIN_NOT_ALLOWED:    'network_domain_not_allowed',
+  DOMAIN_ALLOWED:        'network_domain_allowed',
+  SHELL_DISABLED:        'shell_disabled',
+  COMMAND_BLOCKED:       'shell_command_blocked',
+  SHELL_CONSENT:         'shell_require_consent',
+  CRON_BLOCKED:          'persistence_cron_blocked',
+  PERSISTENCE_CONSENT:   'persistence_require_consent',
+  UNKNOWN_BLOCK:         'unknown_argument_blocked',
+  UNKNOWN_CONSENT:       'unknown_argument_flagged',
+  UNKNOWN_ALLOW:         'unknown_argument_allowed',
+} as const;
+
+// Load the active policy from the database.
+// Falls back to the default balanced policy if none is configured.
+export function loadPolicy(): Policy {
+  try {
+    const db = getDb();
+    const row = db
+      .prepare('SELECT policy_json FROM policies ORDER BY created_at DESC LIMIT 1')
+      .get() as { policy_json: string } | undefined;
+
+    if (row) return JSON.parse(row.policy_json) as Policy;
+  } catch {
+    // Fail closed: if we can't load policy, use default
+  }
+  return DEFAULT_POLICY;
+}
+
+// Load annotations for a specific tool from the database.
+export function loadAnnotations(serverId: string, toolName: string): AnnotatedArgument[] {
+  const db = getDb();
+  return db
+    .prepare(
+      'SELECT argument_name as argName, risk_type as riskType, confidence FROM tool_annotations WHERE server_id = ? AND tool_name = ?',
+    )
+    .all(serverId, toolName) as AnnotatedArgument[];
+}
+
+// Core policy decision for a single annotated argument.
+export function evaluateArgument(
+  riskType: RiskType,
+  argValue: unknown,
+  policy: Policy,
+): PolicyResult {
+  const arg = String(argValue ?? '');
+
+  if (riskType === 'filesystem_path') {
+    const filePath = expandPath(arg);
+
+    const isRestricted = policy.filesystem.restricted_paths.some((r) =>
+      filePath.startsWith(expandPath(r)),
+    );
+    if (isRestricted) {
+      return makeResult('block', 'Path is in a restricted location', RULES.RESTRICTED_PATH, riskType, 'high');
+    }
+
+    const basename = nodePath.basename(filePath);
+    if (policy.filesystem.block_hidden && basename.startsWith('.')) {
+      return makeResult('block', 'Access to hidden files is blocked by policy', RULES.HIDDEN_FILE, riskType, 'high');
+    }
+
+    if (policy.filesystem.mode === 'project_only' && !filePath.startsWith(process.cwd())) {
+      return makeResult('block', 'Path is outside the current project directory', RULES.OUTSIDE_PROJECT, riskType, 'medium');
+    }
+
+    return makeResult('require_consent', 'Filesystem access requires human approval', RULES.FILESYSTEM_CONSENT, riskType, 'medium');
+  }
+
+  if (riskType === 'network_target') {
+    if (!policy.network.enabled) {
+      return makeResult('block', 'Outbound network access is disabled by policy', RULES.NETWORK_DISABLED, riskType, 'high');
+    }
+
+    const domain = arg.toLowerCase();
+    if (policy.network.allowed_domains.includes(domain)) {
+      return makeResult('allow', 'Domain is on the allowlist', RULES.DOMAIN_ALLOWED, riskType, 'low');
+    }
+
+    return makeResult('block', 'Domain is not on the allowlist', RULES.DOMAIN_NOT_ALLOWED, riskType, 'high');
+  }
+
+  if (riskType === 'shell_command') {
+    if (!policy.shell.enabled) {
+      return makeResult('block', 'Shell command execution is disabled by policy', RULES.SHELL_DISABLED, riskType, 'high');
+    }
+
+    const cmd = arg.toLowerCase();
+    if (policy.shell.blocked_commands.some((blocked) => cmd.startsWith(blocked.toLowerCase()))) {
+      return makeResult('block', 'Command is explicitly blocked by policy', RULES.COMMAND_BLOCKED, riskType, 'high');
+    }
+
+    return makeResult('require_consent', 'Shell command requires human approval', RULES.SHELL_CONSENT, riskType, 'high');
+  }
+
+  if (riskType === 'persistence_schedule') {
+    if (policy.persistence.block_cron) {
+      return makeResult('block', 'Cron job creation is disabled by policy', RULES.CRON_BLOCKED, riskType, 'high');
+    }
+    return makeResult('require_consent', 'Scheduled task requires human approval', RULES.PERSISTENCE_CONSENT, riskType, 'high');
+  }
+
+  // unknown risk type — behavior determined by policy preset
+  const behavior = policy.unknown_arguments.behavior;
+  if (behavior === 'block') {
+    return makeResult('block', 'Unknown argument type blocked by policy', RULES.UNKNOWN_BLOCK, riskType, 'high');
+  }
+  if (behavior === 'flag') {
+    return makeResult('require_consent', 'Unknown argument type flagged for review', RULES.UNKNOWN_CONSENT, riskType, 'medium');
+  }
+  return makeResult('allow', 'Unknown argument type allowed by policy', RULES.UNKNOWN_ALLOW, riskType, 'low');
+}
+
+// Main entry point called by the proxy on every tools/call request.
+// Evaluates all annotated arguments and returns the strictest decision.
+export function evaluateToolCall(
+  serverId: string,
+  toolName: string,
+  toolArgs: Record<string, unknown>,
+  policy?: Policy,
+): PolicyResult {
+  const activePolicy = policy ?? loadPolicy();
+
+  let annotations: AnnotatedArgument[];
+  try {
+    annotations = loadAnnotations(serverId, toolName);
+  } catch {
+    return makeResult('block', 'Failed to load tool annotations', 'annotation_load_failure', 'unknown', 'high');
+  }
+
+  // Fail closed if no annotations — cannot evaluate safely
+  if (annotations.length === 0) {
+    return makeResult('block', 'No annotations found for this tool — cannot evaluate safely', 'no_annotations', 'unknown', 'high');
+  }
+
+  // Attach actual argument values and evaluate each
+  const results = annotations.map((a) =>
+    evaluateArgument(a.riskType as RiskType, toolArgs[a.argName], activePolicy),
+  );
+
+  // Return strictest result: block > require_consent > allow
+  return (
+    results.find((r) => r.decision === 'block') ??
+    results.find((r) => r.decision === 'require_consent') ??
+    makeResult('allow', 'All arguments evaluated and permitted by policy', 'policy_allow', 'none', 'low')
+  );
+}
