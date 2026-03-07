@@ -68,6 +68,9 @@ const SCHEMA = `
     timestamp            DATETIME
   );
 
+  CREATE INDEX IF NOT EXISTS tool_annotations_lookup
+    ON tool_annotations(server_id, tool_name);
+
   CREATE TABLE IF NOT EXISTS consent_records (
     id                TEXT PRIMARY KEY,
     session_id        TEXT,

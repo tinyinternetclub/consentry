@@ -2,7 +2,7 @@ import crypto from "crypto";
 import { getDb } from "../db/index.js";
 import type { Tool } from "../proxy/index.js";
 
-type RiskType =
+export type RiskType =
   | "filesystem_path"
   | "network_target"
   | "shell_command"
