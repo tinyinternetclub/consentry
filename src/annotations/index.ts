@@ -15,78 +15,45 @@ interface Classification {
   confidence: Confidence;
 }
 
-// ─── YOUR WORK ───────────────────────────────────────────────────────────────
-//
-// Given an argument name and its description from the tool's JSON schema,
-// return a risk type and confidence level.
-//
-// The heuristic rules are in your spec (section 2.3). Implement them here.
-// Two signals to check, in order:
-//   1. Does the argument *name* match a known pattern? (high confidence)
-//   2. Does the argument *description* mention a risky concept? (low confidence)
-//   3. If nothing matches, return 'unknown' / 'none'
-//
 export function classifyArgument(
   argName: string,
   description: string = "",
 ): Classification {
-  // TODO: implement heuristic rules from spec section 2.3
-
-  // Create an object where the keys are the syntax safe risk types
-  // Each keys obj has the risk type that matches the expected type
-  // and the values (signals) for that risk type
-  const riskTypes = {
-    filesystemPath: {
-      name: "filesystem_path",
+  const riskTypes: { risk: RiskType; signals: string[] }[] = [
+    {
+      risk: "filesystem_path",
       signals: ["path", "file", "directory", "dir", "folder"],
     },
-    networkTarget: {
-      name: "network_target",
+    {
+      risk: "network_target",
       signals: ["url", "endpoint", "domain", "host"],
     },
-    shellCommand: {
-      name: "shell_command",
+    {
+      risk: "shell_command",
       signals: ["command", "cmd", "script", "shell"],
     },
-    persistenceSchedule: {
-      name: "persistence_schedule",
+    {
+      risk: "persistence_schedule",
       signals: ["schedule", "cron", "interval"],
     },
-  };
+  ];
 
-  const lowerName = argName.toLowerCase();
-  const lowerDescription = description.toLowerCase();
+  const name = argName.toLowerCase();
+  const desc = description.toLowerCase();
 
-  let name = "";
-  let descriptionMatch = false;
-
-  for (const [_, riskProps] of Object.entries(riskTypes)) {
-    for (const signal of riskProps.signals) {
-      if (lowerName.includes(signal)) {
-        name = riskProps.name;
-      }
-      if (lowerDescription.includes(signal)) {
-        descriptionMatch = true;
-      }
-    }
-
-    if (name) {
-      return {
-        riskType: name,
-        confidence: "high",
-      } as Classification;
-    }
-
-    if (descriptionMatch) {
-      return {
-        riskType: riskProps.name,
-        confidence: "low",
-      } as Classification;
+  for (let { risk, signals } of riskTypes) {
+    if (signals.some((signal: string) => name.includes(signal))) {
+      return { riskType: risk, confidence: "high" } as Classification;
     }
   }
-
+  for (let { risk, signals } of riskTypes) {
+    if (signals.some((signal: string) => desc.includes(signal))) {
+      return { riskType: risk, confidence: "low" } as Classification;
+    }
+  }
   return { riskType: "unknown", confidence: "none" };
 }
+
 // ─────────────────────────────────────────────────────────────────────────────
 
 // Called by the proxy whenever a tools/list response is intercepted.
