@@ -5,3 +5,6 @@ dist/
 
 # Local database (user data, not part of the project)
 ~/.consentry/
+
+# Claude Code local config
+.claude/settings.local.json
