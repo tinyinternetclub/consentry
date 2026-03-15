@@ -1,5 +1,24 @@
 import { startProxy } from '../proxy/index.js';
 import { startApi } from '../api/index.js';
+import {
+  CLAUDE_DESKTOP_CONFIG_PATH,
+  detectOpenClawConfigPath,
+  wrapAllClaudeDesktop,
+  wrapAllOpenClaw,
+  addClaudeDesktopServer,
+  removeClaudeDesktopServer,
+  listClaudeDesktopServers,
+  isWrapped,
+  unwrappedCommand,
+  unwrappedArgs,
+  wrapEntry,
+  upsertServerRow,
+  deleteServerRecords,
+  deriveServerName,
+  promptClientRestart,
+} from '../config/index.js';
+import { search, syncRegistryCache, cacheInfo, getRunCommand } from '../registry/index.js';
+import readline from 'readline';
 
 const API_BASE = 'http://localhost:9100';
 const argv = process.argv.slice(2); // drop 'node' and script path
@@ -14,6 +33,14 @@ async function apiFetch(url: string, init?: RequestInit): Promise<Response> {
     console.error('Is the proxy running?  consentry wrap -- <command>');
     process.exit(1);
   }
+}
+
+// Simple interactive prompt helper
+function ask(question: string): Promise<string> {
+  const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+  return new Promise((resolve) => {
+    rl.question(question, (ans) => { rl.close(); resolve(ans); });
+  });
 }
 
 // ─── consentry wrap ───────────────────────────────────────────────────────────
@@ -36,6 +63,247 @@ if (subcommand === 'wrap') {
   const [command, ...args] = argv.slice(separatorIndex + 1);
   startApi();
   startProxy(command, args, agentName);
+
+// ─── consentry init ───────────────────────────────────────────────────────────
+
+} else if (subcommand === 'init') {
+  let didWrapAnything = false;
+
+  // Claude Desktop
+  try {
+    const result = wrapAllClaudeDesktop();
+    if (result.wrapped.length > 0) {
+      console.log(`\nClaude Desktop — wrapped ${result.wrapped.length} server(s):`);
+      for (const name of result.wrapped) console.log(`  ✓ ${name}`);
+      didWrapAnything = true;
+    } else if (result.alreadyWrapped.length > 0) {
+      console.log(`\nClaude Desktop — all ${result.alreadyWrapped.length} server(s) already wrapped.`);
+    } else {
+      console.log('\nClaude Desktop — no servers configured.');
+    }
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    console.log(`\nClaude Desktop — skipped: ${msg}`);
+  }
+
+  // OpenClaw
+  const openClawPath = detectOpenClawConfigPath();
+  if (openClawPath) {
+    try {
+      const result = wrapAllOpenClaw(openClawPath);
+      if (result.wrapped.length > 0) {
+        console.log(`\nOpenClaw (${openClawPath}) — wrapped ${result.wrapped.length} server(s):`);
+        for (const name of result.wrapped) console.log(`  ✓ ${name}`);
+        didWrapAnything = true;
+      } else if (result.alreadyWrapped.length > 0) {
+        console.log(`\nOpenClaw — all ${result.alreadyWrapped.length} server(s) already wrapped.`);
+      } else {
+        console.log('\nOpenClaw — no servers configured.');
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      console.log(`\nOpenClaw — error: ${msg}`);
+    }
+  }
+
+  if (didWrapAnything) {
+    await promptClientRestart();
+  } else {
+    console.log('\nNothing to do.');
+  }
+
+// ─── consentry list ───────────────────────────────────────────────────────────
+
+} else if (subcommand === 'list') {
+  const servers = listClaudeDesktopServers();
+  const names = Object.keys(servers);
+
+  if (names.length === 0) {
+    console.log('No servers configured.');
+  } else {
+    console.log(`\nConfigured servers (${names.length}):\n`);
+    for (const name of names) {
+      const entry = servers[name];
+      const wrapped = isWrapped(entry);
+      const underlying = wrapped ? unwrappedCommand(entry) : null;
+      const underlyingArgs = wrapped ? unwrappedArgs(entry) : (entry.args ?? []);
+
+      const displayCmd = underlying
+        ? `${underlying} ${underlyingArgs.join(' ')}`.trim()
+        : `${entry.command} ${(entry.args ?? []).join(' ')}`.trim();
+
+      const status = wrapped ? '✓ wrapped' : '⚠ not wrapped';
+      console.log(`  ${name}`);
+      console.log(`    Command: ${displayCmd}`);
+      console.log(`    Status:  ${status}`);
+    }
+    console.log('');
+  }
+
+// ─── consentry search <query> ─────────────────────────────────────────────────
+
+} else if (subcommand === 'search') {
+  const query = argv.slice(1).join(' ');
+  if (!query) {
+    console.error('Usage: consentry search <query>');
+    process.exit(1);
+  }
+
+  process.stdout.write(`Searching registry for "${query}"...`);
+  const { servers, fromCache } = await search(query);
+  process.stdout.write(fromCache ? ' (from cache)\n\n' : ' (live)\n\n');
+
+  if (servers.length === 0) {
+    console.log('No results found.');
+    const info = cacheInfo();
+    if (!info) {
+      console.log('Tip: run "consentry registry sync" to build a local cache.');
+    }
+  } else {
+    for (const [i, s] of servers.entries()) {
+      const run = getRunCommand(s);
+      console.log(`  [${i + 1}] ${s.title ?? s.name}`);
+      if (s.description) console.log(`      ${s.description}`);
+      if (run) console.log(`      Run: ${run.command} ${run.args.join(' ')}`);
+      console.log('');
+    }
+  }
+
+// ─── consentry add ────────────────────────────────────────────────────────────
+
+} else if (subcommand === 'add') {
+  const commandFlagIndex = argv.indexOf('--command');
+
+  if (commandFlagIndex !== -1) {
+    // ── consentry add --command "<cmd>" ──────────────────────────────────────
+    const rawCmd = argv[commandFlagIndex + 1];
+    if (!rawCmd) {
+      console.error('Usage: consentry add --command "<command and args>"');
+      process.exit(1);
+    }
+
+    const tokens = rawCmd.trim().split(/\s+/);
+    const [cmd, ...cmdArgs] = tokens;
+    const suggestedName = deriveServerName(rawCmd);
+
+    const name = (await ask(`Server name [${suggestedName}]: `)).trim() || suggestedName;
+
+    const wrappedEntry = wrapEntry({ command: cmd, args: cmdArgs });
+    addClaudeDesktopServer(name, wrappedEntry);
+    upsertServerRow({ name, command: cmd, args: cmdArgs, source: 'manual' });
+
+    console.log(`\nAdded "${name}" to Claude Desktop config.`);
+    await promptClientRestart();
+
+  } else {
+    // ── consentry add <name> ─────────────────────────────────────────────────
+    const query = argv.slice(1).join(' ');
+    if (!query) {
+      console.error('Usage: consentry add <name>');
+      console.error('       consentry add --command "<command and args>"');
+      process.exit(1);
+    }
+
+    process.stdout.write(`Searching registry for "${query}"...`);
+    const { servers, fromCache } = await search(query);
+    process.stdout.write(fromCache ? ' (from cache)\n\n' : ' (live)\n\n');
+
+    if (servers.length === 0) {
+      console.error(`No registry results for "${query}".`);
+      console.error('Try a different search term, or use: consentry add --command "<cmd>"');
+      process.exit(1);
+    }
+
+    // Display matches
+    for (const [i, s] of servers.entries()) {
+      const run = getRunCommand(s);
+      console.log(`  [${i + 1}] ${s.title ?? s.name}`);
+      if (s.description) console.log(`      ${s.description}`);
+      if (run) console.log(`      Run: ${run.command} ${run.args.join(' ')}`);
+      console.log('');
+    }
+
+    // Single match — confirm automatically
+    let selected = servers[0];
+    if (servers.length > 1) {
+      const input = await ask(`Select [1-${servers.length}]: `);
+      const idx = parseInt(input, 10) - 1;
+      if (isNaN(idx) || idx < 0 || idx >= servers.length) {
+        console.error('Invalid selection.');
+        process.exit(1);
+      }
+      selected = servers[idx];
+    } else {
+      const confirm = await ask(`Add "${selected.title ?? selected.name}"? (y/n) `);
+      if (confirm.trim().toLowerCase() !== 'y') {
+        console.log('Cancelled.');
+        process.exit(0);
+      }
+    }
+
+    const run = getRunCommand(selected);
+    if (!run) {
+      console.error('Could not determine run command for this server. Use --command instead.');
+      process.exit(1);
+    }
+
+    const name = selected.name;
+    const wrappedEntry = wrapEntry({ command: run.command, args: run.args });
+    addClaudeDesktopServer(name, wrappedEntry);
+    upsertServerRow({
+      name,
+      command: run.command,
+      args: run.args,
+      registryIdentifier: run.identifier,
+      source: 'registry',
+    });
+
+    console.log(`\nAdded "${name}" to Claude Desktop config.`);
+    await promptClientRestart();
+  }
+
+// ─── consentry remove <name> ──────────────────────────────────────────────────
+
+} else if (subcommand === 'remove') {
+  const name = argv[1];
+  if (!name) {
+    console.error('Usage: consentry remove <name>');
+    process.exit(1);
+  }
+
+  const servers = listClaudeDesktopServers();
+  const entry = servers[name];
+  if (!entry) {
+    console.error(`Server "${name}" not found in Claude Desktop config.`);
+    process.exit(1);
+  }
+
+  const confirm = await ask(`Remove "${name}"? This will delete all associated DB records. (y/n) `);
+  if (confirm.trim().toLowerCase() !== 'y') {
+    console.log('Cancelled.');
+    process.exit(0);
+  }
+
+  // Get the underlying command before removing (for DB cleanup)
+  const underlyingCmd = isWrapped(entry) ? unwrappedCommand(entry) : entry.command;
+
+  const removed = removeClaudeDesktopServer(name);
+  if (!removed) {
+    console.error(`Failed to remove "${name}".`);
+    process.exit(1);
+  }
+
+  if (underlyingCmd) deleteServerRecords(underlyingCmd);
+
+  console.log(`\nRemoved "${name}" and cleaned up associated DB records.`);
+  await promptClientRestart();
+
+// ─── consentry registry sync ──────────────────────────────────────────────────
+
+} else if (subcommand === 'registry' && argv[1] === 'sync') {
+  process.stdout.write('Syncing MCP Registry...');
+  const count = await syncRegistryCache();
+  console.log(` done. ${count} servers cached.`);
 
 // ─── consentry pending ────────────────────────────────────────────────────────
 
@@ -132,8 +400,15 @@ if (subcommand === 'wrap') {
   console.error(`Unknown command: ${subcommand}`);
   console.error('');
   console.error('Usage:');
-  console.error('  consentry wrap -- <command> [args...]');
-  console.error('  consentry pending');
+  console.error('  consentry init                              Wrap all existing MCP servers');
+  console.error('  consentry list                              List configured servers');
+  console.error('  consentry search <query>                    Search the MCP Registry');
+  console.error('  consentry add <name>                        Add server from registry');
+  console.error('  consentry add --command "<cmd>"             Add server with custom command');
+  console.error('  consentry remove <name>                     Remove a server');
+  console.error('  consentry registry sync                     Refresh local registry cache');
+  console.error('  consentry wrap -- <command> [args...]       Start proxy for one server');
+  console.error('  consentry pending                           List pending consent requests');
   console.error('  consentry approve <id> [--scope once|session]');
   console.error('  consentry deny <id>');
   process.exit(1);
