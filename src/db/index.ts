@@ -6,8 +6,9 @@ import path from 'path';
 // All Consentry instances (one per wrapped MCP server) share this single database.
 // WAL mode is what makes that safe — concurrent reads from the dashboard or CLI
 // won't block writes from the proxy, and vice versa.
-const DB_DIR = path.join(os.homedir(), '.consentry');
-const DB_PATH = path.join(DB_DIR, 'consentry.db');
+// CONSENTRY_DB_PATH can be set to redirect to a different file (e.g. during tests).
+const DB_PATH = process.env.CONSENTRY_DB_PATH ?? path.join(os.homedir(), '.consentry', 'consentry.db');
+const DB_DIR = path.dirname(DB_PATH);
 
 const SCHEMA = `
   CREATE TABLE IF NOT EXISTS sessions (
@@ -38,7 +39,9 @@ const SCHEMA = `
     fingerprint         TEXT,
     tool_list_hash      TEXT,     -- hash of tools/list response for change detection
     last_scanned        DATETIME,
-    allow_full_context  BOOLEAN
+    allow_full_context  BOOLEAN,
+    registry_identifier TEXT,     -- identifier in the MCP server registry (Step 10)
+    source              TEXT      -- how the server was added: manual | registry | auto-detected
   );
 
   CREATE TABLE IF NOT EXISTS tool_annotations (
@@ -59,7 +62,8 @@ const SCHEMA = `
     agent_id             TEXT,
     server_id            TEXT,
     tool_name            TEXT,
-    extracted_target     TEXT,
+    tool_args_json       TEXT,
+    human_summary        TEXT,     -- plain-English sentence from toolSummarizer
     risk_category        TEXT,     -- filesystem | network | publish | persistence | server
     risk_level           TEXT,     -- low | medium | high
     policy_rule_triggered TEXT,
@@ -76,7 +80,8 @@ const SCHEMA = `
     session_id        TEXT,
     tool_name         TEXT,
     tool_args_hash    TEXT,     -- hash of arguments for matching retries
-    execution_summary TEXT,     -- JSON: extracted metadata shown to human
+    execution_summary TEXT,     -- JSON: raw tool arguments
+    human_summary     TEXT,     -- plain-English sentence from toolSummarizer
     risk_category     TEXT,
     risk_level        TEXT,
     status            TEXT,     -- pending | approved | denied | expired
@@ -101,6 +106,19 @@ export function initDb(): Database.Database {
   db.pragma('busy_timeout = 5000');
 
   db.exec(SCHEMA);
+
+  // Migrations: add columns that may not exist in databases created before this version.
+  // SQLite does not support IF NOT EXISTS on ALTER TABLE, so we catch and ignore the error.
+  const migrations = [
+    `ALTER TABLE consent_records  ADD COLUMN human_summary TEXT`,
+    `ALTER TABLE decision_events  ADD COLUMN human_summary TEXT`,
+    `ALTER TABLE decision_events  RENAME COLUMN extracted_target TO tool_args_json`,
+    `ALTER TABLE servers           ADD COLUMN registry_identifier TEXT`,
+    `ALTER TABLE servers           ADD COLUMN source TEXT`,
+  ];
+  for (const sql of migrations) {
+    try { db.exec(sql); } catch { /* column already exists — safe to ignore */ }
+  }
 
   return db;
 }

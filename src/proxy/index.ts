@@ -4,6 +4,7 @@ import { handleToolsList } from "../annotations/index.js";
 import { evaluateToolCall, filterBlockedTools } from "../policy/index.js";
 import { getDb } from "../db/index.js";
 import type { PolicyResult } from "../policy/types.js";
+import { summarizeToolEvent } from "../summarizer/index.js";
 
 // MCP messages are newline-delimited JSON. This parser buffers incoming data
 // and fires onMessage once per complete line.
@@ -63,23 +64,27 @@ function lookupConsent(
 
 // Writes a new pending consent record and returns its ID
 function createConsentRecord(
+  sessionId: string | null,
   toolName: string,
   toolArgsHash: string,
   toolArgs: Record<string, unknown>,
   result: PolicyResult,
 ): string {
   const id = crypto.randomUUID();
+  const { sentence } = summarizeToolEvent({ name: toolName, arguments: toolArgs, policyStatus: "pending" });
   getDb()
     .prepare(
       `INSERT INTO consent_records
-        (id, tool_name, tool_args_hash, execution_summary, risk_category, risk_level, status, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, 'pending', datetime('now'))`,
+        (id, session_id, tool_name, tool_args_hash, execution_summary, human_summary, risk_category, risk_level, status, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending', datetime('now'))`,
     )
     .run(
       id,
+      sessionId,
       toolName,
       toolArgsHash,
       JSON.stringify(toolArgs),
+      sentence,
       result.riskCategory,
       result.riskLevel,
     );
@@ -95,24 +100,29 @@ function expireConsentRecord(id: string): void {
 
 // Writes a decision event row for every tool call evaluated
 function logDecisionEvent(
+  sessionId: string | null,
   serverId: string,
   toolName: string,
   toolArgs: Record<string, unknown>,
   result: PolicyResult,
 ): void {
   try {
+    const policyStatus = result.decision === "allow" ? "allowed" : result.decision === "block" ? "blocked" : "pending";
+    const { sentence } = summarizeToolEvent({ name: toolName, arguments: toolArgs, policyStatus });
     getDb()
       .prepare(
         `INSERT INTO decision_events
-          (id, server_id, tool_name, extracted_target, risk_category, risk_level,
+          (id, session_id, server_id, tool_name, tool_args_json, human_summary, risk_category, risk_level,
            policy_rule_triggered, decision, timestamp)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))`,
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))`,
       )
       .run(
         crypto.randomUUID(),
+        sessionId,
         serverId,
         toolName,
         JSON.stringify(toolArgs),
+        sentence,
         result.riskCategory,
         result.riskLevel,
         result.ruleTriggered,
@@ -136,17 +146,62 @@ function buildErrorResponse(
   );
 }
 
-export function startProxy(command: string, args: string[]): void {
+export function startProxy(command: string, args: string[], agentName?: string): void {
   const child = spawn(command, args, { stdio: ["pipe", "pipe", "pipe"] });
   const serverId = computeServerId(command);
+  let sessionId: string | null = null;
 
-  // stdin: agent → Consentry — intercept tools/call requests
+  function endSession(): void {
+    if (!sessionId) return;
+    try {
+      getDb()
+        .prepare(`UPDATE sessions SET end_time = datetime('now') WHERE id = ?`)
+        .run(sessionId);
+    } catch { /* ignore — process may be tearing down */ }
+  }
+
+  process.on("exit", endSession);
+  process.on("SIGTERM", () => { endSession(); process.exit(0); });
+  process.on("SIGINT",  () => { endSession(); process.exit(0); });
+
+  child.on("close", (code) => {
+    endSession();
+    process.exit(code ?? 0);
+  });
+
+  // stdin: agent → Consentry — intercept initialize and tools/call requests
   process.stdin.on(
     "data",
     createLineParser((msg) => {
       const message = msg as Record<string, unknown>;
       const method = message.method as string | undefined;
       const params = message.params as Record<string, unknown> | undefined;
+
+      // Intercept initialize to capture clientInfo and create a session row
+      if (method === "initialize" && params) {
+        const clientInfo = params.clientInfo as { name?: string; version?: string } | undefined;
+        const resolvedName = agentName ?? clientInfo?.name ?? "unknown";
+        const agentId = crypto
+          .createHash("sha256")
+          .update(`${resolvedName}:${clientInfo?.version ?? ""}`)
+          .digest("hex")
+          .slice(0, 16);
+
+        sessionId = crypto.randomUUID();
+        try {
+          getDb()
+            .prepare(
+              `INSERT INTO sessions (id, agent_id, agent_name, project_path, start_time)
+               VALUES (?, ?, ?, ?, datetime('now'))`,
+            )
+            .run(sessionId, agentId, resolvedName, process.cwd());
+        } catch (err) {
+          process.stderr.write(`[consentry] failed to create session: ${err}\n`);
+        }
+
+        child.stdin.write(JSON.stringify(message) + "\n");
+        return;
+      }
 
       if (method === "tools/call" && params) {
         const toolName = params.name as string;
@@ -194,7 +249,7 @@ export function startProxy(command: string, args: string[]): void {
 
         // 2. Evaluate policy (no existing consent, or previous record expired)
         const result = evaluateToolCall(serverId, toolName, toolArgs);
-        logDecisionEvent(serverId, toolName, toolArgs, result);
+        logDecisionEvent(sessionId, serverId, toolName, toolArgs, result);
 
         if (result.decision === "allow") {
           child.stdin.write(JSON.stringify(message) + "\n");
@@ -215,13 +270,16 @@ export function startProxy(command: string, args: string[]): void {
 
         if (result.decision === "require_consent") {
           const consentId = createConsentRecord(
+            sessionId,
             toolName,
             toolArgsHash,
             toolArgs,
             result,
           );
+          const { sentence } = summarizeToolEvent({ name: toolName, arguments: toolArgs, policyStatus: "pending" });
           process.stderr.write(
-            `[consentry] ⚠️  Approval required (ID: ${consentId}): ${toolName}\n` +
+            `[consentry] ⚠️  Approval required (ID: ${consentId})\n` +
+              `[consentry]    ${sentence}\n` +
               `[consentry]    Reason: ${result.reason}\n` +
               `[consentry]    Approve: POST http://localhost:9100/api/consent/${consentId}/approve\n` +
               `[consentry]    Deny:    POST http://localhost:9100/api/consent/${consentId}/deny\n`,

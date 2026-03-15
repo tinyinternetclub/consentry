@@ -20,17 +20,22 @@ async function apiFetch(url: string, init?: RequestInit): Promise<Response> {
 
 if (subcommand === 'wrap') {
   // Everything after '--' is the real server command + args
-  // e.g. consentry wrap -- npx @modelcontextprotocol/server-github
+  // e.g. consentry wrap --agent-name main -- npx @modelcontextprotocol/server-github
   const separatorIndex = argv.indexOf('--');
 
   if (separatorIndex === -1 || separatorIndex === argv.length - 1) {
-    console.error('Usage: consentry wrap -- <command> [args...]');
+    console.error('Usage: consentry wrap [--agent-name <name>] -- <command> [args...]');
     process.exit(1);
   }
 
+  // Parse optional --agent-name from the flags between 'wrap' and '--'
+  const flags = argv.slice(1, separatorIndex);
+  const agentNameIndex = flags.indexOf('--agent-name');
+  const agentName = agentNameIndex !== -1 ? flags[agentNameIndex + 1] : undefined;
+
   const [command, ...args] = argv.slice(separatorIndex + 1);
   startApi();
-  startProxy(command, args);
+  startProxy(command, args, agentName);
 
 // ─── consentry pending ────────────────────────────────────────────────────────
 
@@ -45,6 +50,7 @@ if (subcommand === 'wrap') {
     id: string;
     tool_name: string;
     execution_summary: string;
+    human_summary: string | null;
     risk_category: string;
     risk_level: string;
     created_at: string;
@@ -55,12 +61,10 @@ if (subcommand === 'wrap') {
   } else {
     console.log(`\nPending consent requests (${records.length}):\n`);
     for (const [i, r] of records.entries()) {
-      const args = (() => {
-        try { return JSON.parse(r.execution_summary); } catch { return r.execution_summary; }
-      })();
-      console.log(`  [${i + 1}] ${r.tool_name} — ${r.risk_category} (${r.risk_level})`);
+      const what = r.human_summary ?? r.tool_name;
+      console.log(`  [${i + 1}] ${what}`);
+      console.log(`      Risk:    ${r.risk_category} (${r.risk_level})`);
       console.log(`      ID:      ${r.id}`);
-      console.log(`      Args:    ${JSON.stringify(args)}`);
       console.log(`      Created: ${r.created_at}`);
       console.log(`      Approve: consentry approve ${r.id}`);
       console.log(`      Deny:    consentry deny ${r.id}\n`);
