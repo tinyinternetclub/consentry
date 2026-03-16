@@ -8,16 +8,22 @@ import { getDb } from '../db/index.js';
 
 // ─── Config file locations ─────────────────────────────────────────────────────
 
-export const CLAUDE_DESKTOP_CONFIG_PATH = path.join(
-  os.homedir(), 'Library', 'Application Support', 'Claude', 'claude_desktop_config.json',
-);
+export const CLAUDE_DESKTOP_CONFIG_PATH = process.platform === 'win32'
+  ? path.join(os.homedir(), 'AppData', 'Roaming', 'Claude', 'claude_desktop_config.json')
+  : path.join(os.homedir(), 'Library', 'Application Support', 'Claude', 'claude_desktop_config.json');
 
 // OpenClaw probes — first match wins
-const OPENCLAW_CONFIG_PROBES = [
-  path.join(os.homedir(), 'Library', 'Application Support', 'OpenClaw', 'openclaw.json'),
-  path.join(os.homedir(), '.openclaw', 'openclaw.json'),
-  path.join(os.homedir(), '.config', 'openclaw', 'openclaw.json'),
-];
+const OPENCLAW_CONFIG_PROBES = process.platform === 'win32'
+  ? [
+      path.join(os.homedir(), 'AppData', 'Roaming', 'OpenClaw', 'openclaw.json'),
+      path.join(os.homedir(), '.openclaw', 'openclaw.json'),
+      path.join(os.homedir(), '.config', 'openclaw', 'openclaw.json'),
+    ]
+  : [
+      path.join(os.homedir(), 'Library', 'Application Support', 'OpenClaw', 'openclaw.json'),
+      path.join(os.homedir(), '.openclaw', 'openclaw.json'),
+      path.join(os.homedir(), '.config', 'openclaw', 'openclaw.json'),
+    ];
 
 export function detectOpenClawConfigPath(): string | null {
   for (const p of OPENCLAW_CONFIG_PROBES) {
@@ -267,9 +273,15 @@ export async function promptClientRestart(clientName: string = 'Claude'): Promis
   rl.close();
 
   if (answer.trim().toLowerCase() === 'y') {
-    spawnSync('pkill', ['-x', clientName]);
-    await new Promise((r) => setTimeout(r, 800));
-    spawnSync('open', ['-a', clientName]);
+    if (process.platform === 'win32') {
+      spawnSync('taskkill', ['/IM', `${clientName}.exe`, '/F']);
+      await new Promise((r) => setTimeout(r, 800));
+      spawnSync('cmd', ['/c', 'start', '', clientName]);
+    } else {
+      spawnSync('pkill', ['-x', clientName]);
+      await new Promise((r) => setTimeout(r, 800));
+      spawnSync('open', ['-a', clientName]);
+    }
     console.log(`${clientName} restarted.`);
   }
 }

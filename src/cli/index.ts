@@ -1,3 +1,4 @@
+#!/usr/bin/env node
 import { startProxy } from '../proxy/index.js';
 import { startApi } from '../api/index.js';
 import {
