@@ -8,5 +8,3 @@ dist/
 
 # Claude Code local config
 .claude/settings.local.json
-
-# Misc

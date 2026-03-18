@@ -61,6 +61,7 @@ function readJsonFile<T>(filePath: string): T {
 }
 
 function writeJsonFile(filePath: string, data: unknown): void {
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
   fs.writeFileSync(filePath, JSON.stringify(data, null, 2) + '\n', 'utf8');
 }
 
@@ -256,11 +257,8 @@ export function deleteServerRecords(command: string): void {
   const serverId = computeServerId(command);
   const db = getDb();
 
-  db.transaction(() => {
-    db.prepare(`DELETE FROM tool_annotations WHERE server_id = ?`).run(serverId);
-    db.prepare(`DELETE FROM decision_events   WHERE server_id = ?`).run(serverId);
-    // consent_records don't have server_id — clean up via session linkage if needed
-  })();
+  db.prepare(`DELETE FROM tool_annotations WHERE server_id = ?`).run(serverId);
+  db.prepare(`DELETE FROM decision_events   WHERE server_id = ?`).run(serverId);
 }
 
 // ─── Client restart ────────────────────────────────────────────────────────────
