@@ -5,21 +5,45 @@
  * initialize → tools/list → tools/call, then kills it and verifies:
  *   - sessions table has a row with agent_name, start_time, end_time
  *   - decision_events has a row with the correct session_id
+ *   - decision_event_rules has rows linked to the decision event
  *   - consent_records has a row with the correct session_id
  */
 import { test } from 'node:test';
 import assert from 'node:assert';
 import { spawn } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import Database from 'better-sqlite3';
+import initSqlJs from 'sql.js';
 
-const ROOT       = dirname(fileURLToPath(import.meta.url));
+const ROOT       = join(dirname(fileURLToPath(import.meta.url)), '..');
 const TSX        = join(ROOT, 'node_modules', '.bin', 'tsx');
-const FAKE_SERVER = join(ROOT, 'test-fixtures', 'fake-server.mjs');
+const FAKE_SERVER = join(ROOT, 'tests', 'fixtures', 'fake-server.mjs');
 const CLI        = join(ROOT, 'src', 'cli', 'index.ts');
+
+// Opens a sql.js database from a file path
+async function openDb(dbPath) {
+  const SQL = await initSqlJs();
+  const buffer = readFileSync(dbPath);
+  return new SQL.Database(buffer);
+}
+
+// Runs a query and returns all rows as objects
+function queryAll(db, sql, ...params) {
+  const stmt = db.prepare(sql);
+  if (params.length > 0) stmt.bind(params);
+  const rows = [];
+  while (stmt.step()) rows.push(stmt.getAsObject());
+  stmt.free();
+  return rows;
+}
+
+// Runs a query and returns the first row as an object (or undefined)
+function queryOne(db, sql, ...params) {
+  const rows = queryAll(db, sql, ...params);
+  return rows[0];
+}
 
 // Collects complete newline-terminated lines from a readable stream
 function collectLines(stream) {
@@ -103,13 +127,13 @@ test('session wiring: initialize → tool call → exit produces correct DB rows
 
     await waitForLines(stdoutLines, 3);
     const callResp = JSON.parse(stdoutLines[2]);
-    console.log('  tools/call response:', JSON.stringify(callResp.error));
-    // Policy evaluates read_file/path as filesystem_path → require_consent
-    assert.ok(callResp.error, 'tools/call should be blocked or require consent');
-    assert.ok(
-      callResp.error.type === 'consent_required' || callResp.error.type === 'policy_block',
-      `expected consent_required or policy_block, got: ${callResp.error.type}`,
-    );
+    console.log('  tools/call response:', JSON.stringify(callResp.result));
+    // Proxy returns tool results with isError: true (not JSON-RPC errors)
+    assert.ok(callResp.result, 'tools/call should return a result object');
+    assert.ok(callResp.result.isError, 'tools/call result should have isError: true');
+    assert.ok(Array.isArray(callResp.result.content), 'result should have content array');
+    const text = callResp.result.content[0]?.text ?? '';
+    assert.ok(text.includes('[Consentry]'), `result text should include [Consentry] prefix, got: ${text}`);
 
     // ── 5. Kill proxy — triggers endSession() ────────────────────────────────
     console.log('  proxy stderr:', stderrLines.filter((l) => l.includes('[consentry]')).join('\n             '));
@@ -117,20 +141,21 @@ test('session wiring: initialize → tool call → exit produces correct DB rows
     await new Promise((resolve) => proxy.on('close', resolve));
 
     // ── 6. Assert DB state ───────────────────────────────────────────────────
-    const db = new Database(dbPath, { readonly: true });
+    const db = await openDb(dbPath);
 
-    const session = db.prepare(
+    const session = queryOne(db,
       `SELECT * FROM sessions WHERE agent_name = 'test-agent' ORDER BY start_time DESC LIMIT 1`
-    ).get();
+    );
     console.log('  session row:', JSON.stringify({ id: session?.id, agent_name: session?.agent_name, agent_id: session?.agent_id, start_time: session?.start_time, end_time: session?.end_time }));
     assert.ok(session,            'sessions table should have a row for test-agent');
     assert.ok(session.start_time, 'session.start_time should be set');
     assert.ok(session.end_time,   'session.end_time should be set after proxy exit');
     assert.ok(session.agent_id,   'session.agent_id should be set (hash of name+version)');
 
-    const event = db.prepare(
-      `SELECT * FROM decision_events WHERE session_id = ? ORDER BY timestamp DESC LIMIT 1`
-    ).get(session.id);
+    const event = queryOne(db,
+      `SELECT * FROM decision_events WHERE session_id = ? ORDER BY timestamp DESC LIMIT 1`,
+      session.id
+    );
     console.log('  decision_event:', JSON.stringify({ tool_name: event?.tool_name, decision: event?.decision, session_id: event?.session_id, human_summary: event?.human_summary, tool_args_json: event?.tool_args_json }));
     assert.ok(event,                          'decision_events should have a row for this session');
     assert.strictEqual(event.tool_name,       'read_file');
@@ -141,10 +166,21 @@ test('session wiring: initialize → tool call → exit produces correct DB rows
       `expected require_consent or block, got: ${event.decision}`,
     );
 
+    // Verify decision_event_rules are linked
+    const rules = queryAll(db,
+      `SELECT * FROM decision_event_rules WHERE decision_event_id = ?`,
+      event.id
+    );
+    console.log('  decision_event_rules:', rules.length, 'rows');
+    assert.ok(rules.length > 0, 'decision_event_rules should have rows linked to the event');
+    assert.ok(rules[0].rule_triggered, 'rule_triggered should be populated');
+    assert.ok(rules[0].risk_category,  'risk_category should be populated');
+
     if (event.decision === 'require_consent') {
-      const consent = db.prepare(
-        `SELECT * FROM consent_records WHERE session_id = ? ORDER BY created_at DESC LIMIT 1`
-      ).get(session.id);
+      const consent = queryOne(db,
+        `SELECT * FROM consent_records WHERE session_id = ? ORDER BY created_at DESC LIMIT 1`,
+        session.id
+      );
       console.log('  consent_record:', JSON.stringify({ tool_name: consent?.tool_name, status: consent?.status, session_id: consent?.session_id, human_summary: consent?.human_summary }));
       assert.ok(consent,                        'consent_records should have a row for this session');
       assert.strictEqual(consent.tool_name,     'read_file');
