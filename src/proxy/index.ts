@@ -1,9 +1,11 @@
 import crypto from "crypto";
+import path from "path";
+import os from "os";
 import { spawn } from "child_process";
 import { handleToolsList } from "../annotations/index.js";
 import { evaluateToolCall, filterBlockedTools } from "../policy/index.js";
-import { getDb } from "../db/index.js";
-import type { PolicyResult } from "../policy/types.js";
+import { getDb, initDatabase, refreshDb } from "../db/index.js";
+import type { PolicyResult, PolicyEvaluation } from "../policy/types.js";
 import { summarizeToolEvent } from "../summarizer/index.js";
 
 // MCP messages are newline-delimited JSON. This parser buffers incoming data
@@ -32,16 +34,47 @@ function computeServerId(command: string): string {
   return crypto.createHash("sha256").update(command).digest("hex").slice(0, 16);
 }
 
-// Stable hash of tool arguments — used to match retries to existing consent records
+// Normalize a string value that looks like a filesystem path so that
+// ~/code, /Users/foo/code, and ./code all hash the same way.
+function normalizePath(value: string): string {
+  // Expand ~ to the actual home directory
+  if (value.startsWith("~/") || value === "~") {
+    value = path.join(os.homedir(), value.slice(1));
+  }
+  // Resolve to absolute, normalized form (collapses .. and .)
+  return path.resolve(value);
+}
+
+// Returns true if the string looks like a filesystem path
+function looksLikePath(value: string): boolean {
+  return (
+    value.startsWith("/") ||
+    value.startsWith("~/") ||
+    value === "~" ||
+    value.startsWith("./") ||
+    value.startsWith("../")
+  );
+}
+
+// Stable hash of tool arguments — used to match retries to existing consent records.
+// Path-like string values are normalized so ~/code and /Users/foo/code produce the same hash.
 function hashToolArgs(toolArgs: Record<string, unknown>): string {
-  const stable = JSON.stringify(toolArgs, Object.keys(toolArgs).sort());
+  const normalized: Record<string, unknown> = {};
+  for (const key of Object.keys(toolArgs).sort()) {
+    const val = toolArgs[key];
+    normalized[key] =
+      typeof val === "string" && looksLikePath(val) ? normalizePath(val) : val;
+  }
+  const stable = JSON.stringify(normalized, Object.keys(normalized).sort());
   return crypto.createHash("sha256").update(stable).digest("hex").slice(0, 16);
 }
 
-// Looks up the most recent consent record for a (toolName, toolArgsHash) pair
+// Looks up the most recent consent record for a (toolName, toolArgsHash) pair.
+// Only returns pending or approved records — denied/expired are treated as
+// "slot is open" so a new pending consent can be created on retry.
 interface ConsentRecord {
   id: string;
-  status: "pending" | "approved" | "denied" | "expired";
+  status: "pending" | "approved";
   scope: "once" | "session" | null;
 }
 
@@ -50,13 +83,43 @@ function lookupConsent(
   toolArgsHash: string,
 ): ConsentRecord | null {
   try {
-    return getDb()
+    const row = getDb()
       .prepare(
-        `SELECT id, status, scope FROM consent_records
+        `SELECT id, status, scope
+         FROM consent_records
          WHERE tool_name = ? AND tool_args_hash = ?
+           AND status IN ('pending', 'approved')
          ORDER BY created_at DESC LIMIT 1`,
       )
-      .get(toolName, toolArgsHash) as ConsentRecord | null;
+      .get(toolName, toolArgsHash) as unknown as ConsentRecord | null;
+
+    return row ?? null;
+  } catch {
+    return null;
+  }
+}
+
+// Checks if there's a prior denied or expired consent for this tool+args.
+// Used for context messaging — so the agent can tell the user "your previous
+// request was denied, but a new one has been created."
+function lookupPriorConsentStatus(
+  toolName: string,
+  toolArgsHash: string,
+): "denied" | "expired" | null {
+  try {
+    const row = getDb()
+      .prepare(
+        `SELECT status
+         FROM consent_records
+         WHERE tool_name = ? AND tool_args_hash = ?
+           AND status IN ('denied', 'expired')
+         ORDER BY created_at DESC LIMIT 1`,
+      )
+      .get(toolName, toolArgsHash) as { status: string } | undefined;
+
+    if (row?.status === "denied") return "denied";
+    if (row?.status === "expired") return "expired";
+    return null;
   } catch {
     return null;
   }
@@ -98,55 +161,76 @@ function expireConsentRecord(id: string): void {
     .run(id);
 }
 
-// Writes a decision event row for every tool call evaluated
+// Writes a decision event row and one decision_event_rules row per evaluated rule.
 function logDecisionEvent(
   sessionId: string | null,
   serverId: string,
   toolName: string,
   toolArgs: Record<string, unknown>,
-  result: PolicyResult,
+  result: PolicyEvaluation,
 ): void {
   try {
+    const db = getDb();
+    const eventId = crypto.randomUUID();
     const policyStatus = result.decision === "allow" ? "allowed" : result.decision === "block" ? "blocked" : "pending";
     const { sentence } = summarizeToolEvent({ name: toolName, arguments: toolArgs, policyStatus });
-    getDb()
-      .prepare(
-        `INSERT INTO decision_events
-          (id, session_id, server_id, tool_name, tool_args_json, human_summary, risk_category, risk_level,
-           policy_rule_triggered, decision, timestamp)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))`,
-      )
-      .run(
+
+    db.prepare(
+      `INSERT INTO decision_events
+        (id, session_id, server_id, tool_name, tool_args_json, human_summary, risk_category, risk_level,
+         policy_rule_triggered, decision, timestamp)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))`,
+    ).run(
+      eventId,
+      sessionId,
+      serverId,
+      toolName,
+      JSON.stringify(toolArgs),
+      sentence,
+      result.riskCategory,
+      result.riskLevel,
+      result.ruleTriggered,
+      result.decision,
+    );
+
+    // Write one row per rule evaluated — allRules may have 1 or many entries
+    for (const rule of result.allRules) {
+      db.prepare(
+        `INSERT INTO decision_event_rules (id, decision_event_id, rule_triggered, risk_category, risk_level, reason)
+         VALUES (?, ?, ?, ?, ?, ?)`,
+      ).run(
         crypto.randomUUID(),
-        sessionId,
-        serverId,
-        toolName,
-        JSON.stringify(toolArgs),
-        sentence,
-        result.riskCategory,
-        result.riskLevel,
-        result.ruleTriggered,
-        result.decision,
+        eventId,
+        rule.ruleTriggered,
+        rule.riskCategory,
+        rule.riskLevel,
+        rule.reason,
       );
+    }
   } catch (err) {
     process.stderr.write(`[consentry] failed to log decision event: ${err}\n`);
   }
 }
 
 // Builds a JSON-RPC error response to send back to the agent
-function buildErrorResponse(
+function buildToolErrorResult(
   id: unknown,
-  code: number,
-  type: string,
   message: string,
 ): string {
   return (
-    JSON.stringify({ jsonrpc: "2.0", id, error: { code, type, message } }) +
-    "\n"
+    JSON.stringify({
+      jsonrpc: "2.0",
+      id,
+      result: {
+        content: [{ type: "text", text: message }],
+        isError: true,
+      },
+    }) + "\n"
   );
 }
 
-export function startProxy(command: string, args: string[], agentName?: string): void {
+export async function startProxy(command: string, args: string[], agentName?: string): Promise<void> {
+  await initDatabase();
   const child = spawn(command, args, { stdio: ["pipe", "pipe", "pipe"] });
   const serverId = computeServerId(command);
   let sessionId: string | null = null;
@@ -209,9 +293,15 @@ export function startProxy(command: string, args: string[], agentName?: string):
         const requestId = message.id;
         const toolArgsHash = hashToolArgs(toolArgs);
 
+        process.stderr.write(`[consentry] tools/call: ${toolName} argsHash=${toolArgsHash}\n`);
+
         // 1. Check for an existing consent record before evaluating policy
+        // Re-read DB from disk so we see approvals from CLI/API in other processes
+        refreshDb();
         const consent = lookupConsent(toolName, toolArgsHash);
         if (consent) {
+          process.stderr.write(`[consentry]   consent found: id=${consent.id} status=${consent.status} scope=${consent.scope}\n`);
+
           if (consent.status === "approved") {
             // Once-scoped: allow this retry, then expire so it can't be reused
             if (consent.scope === "once") expireConsentRecord(consent.id);
@@ -220,35 +310,41 @@ export function startProxy(command: string, args: string[], agentName?: string):
           }
 
           if (consent.status === "pending") {
-            // Still waiting — echo the same ID so the agent knows it's the same request
+            // Still waiting — tell the agent a request exists, don't create a duplicate
             process.stdout.write(
-              buildErrorResponse(
+              buildToolErrorResult(
                 requestId,
-                403,
-                "consent_pending",
-                `Approval still pending. Request ID: ${consent.id}.`,
+                `[Consentry] There is already a pending approval request for this action. Do NOT retry. Tell the user they have a pending request waiting for their response.`,
               ),
             );
             return;
           }
 
-          if (consent.status === "denied") {
-            process.stdout.write(
-              buildErrorResponse(
-                requestId,
-                403,
-                "consent_denied",
-                `This action was denied. Request ID: ${consent.id}.`,
-              ),
-            );
-            return;
-          }
-
-          // expired → fall through and re-evaluate policy
+          // approved is handled above; lookupConsent only returns pending/approved
+        } else {
+          process.stderr.write(`[consentry]   no active consent record found\n`);
         }
 
-        // 2. Evaluate policy (no existing consent, or previous record expired)
-        const result = evaluateToolCall(serverId, toolName, toolArgs);
+        // 2. Check if there was a prior denied/expired consent for context messaging
+        const priorStatus = lookupPriorConsentStatus(toolName, toolArgsHash);
+
+        // 3. Evaluate policy (no active consent — denied/expired/none)
+        let result: PolicyEvaluation;
+        try {
+          result = evaluateToolCall(serverId, toolName, toolArgs);
+        } catch (err) {
+          process.stderr.write(`[consentry]   evaluateToolCall THREW: ${err}\n`);
+          // Fail closed — do not forward the tool call
+          process.stdout.write(
+            buildToolErrorResult(
+              requestId,
+              `[Consentry] Internal error evaluating policy. The tool call was blocked for safety.`,
+            ),
+          );
+          return;
+        }
+
+        process.stderr.write(`[consentry]   policy decision: ${result.decision} rule=${result.ruleTriggered} risk=${result.riskLevel}\n`);
         logDecisionEvent(sessionId, serverId, toolName, toolArgs, result);
 
         if (result.decision === "allow") {
@@ -258,11 +354,9 @@ export function startProxy(command: string, args: string[], agentName?: string):
 
         if (result.decision === "block") {
           process.stdout.write(
-            buildErrorResponse(
+            buildToolErrorResult(
               requestId,
-              403,
-              "policy_block",
-              `Blocked by policy: ${result.reason} (rule: ${result.ruleTriggered})`,
+              `[Consentry] Blocked by policy: ${result.reason} (rule: ${result.ruleTriggered})`,
             ),
           );
           return;
@@ -284,16 +378,37 @@ export function startProxy(command: string, args: string[], agentName?: string):
               `[consentry]    Approve: POST http://localhost:9100/api/consent/${consentId}/approve\n` +
               `[consentry]    Deny:    POST http://localhost:9100/api/consent/${consentId}/deny\n`,
           );
-          process.stdout.write(
-            buildErrorResponse(
-              requestId,
-              403,
-              "consent_required",
-              `This action requires human approval. Request ID: ${consentId}.`,
-            ),
-          );
+
+          // Tell the agent WHY a new request was created (prior denied/expired vs first time)
+          let agentMessage: string;
+          if (priorStatus === "denied") {
+            agentMessage =
+              `[Consentry] The previous approval request for this action was denied by the user. ` +
+              `A new approval request has been created. Tell the user their previous request was denied ` +
+              `but a new one has been generated, and ask them to approve or deny it.`;
+          } else if (priorStatus === "expired") {
+            agentMessage =
+              `[Consentry] The previous approval request for this action expired. ` +
+              `A new approval request has been created. Tell the user and ask them to approve or deny it.`;
+          } else {
+            agentMessage =
+              `[Consentry] This action requires human approval. A new approval request has been created. ` +
+              `Tell the user and ask them to approve or deny it.`;
+          }
+
+          process.stdout.write(buildToolErrorResult(requestId, agentMessage));
           return;
         }
+
+        // Safety net: unknown decision value — fail closed
+        process.stderr.write(`[consentry]   UNEXPECTED decision: ${result.decision} — blocking\n`);
+        process.stdout.write(
+          buildToolErrorResult(
+            requestId,
+            `[Consentry] Internal error: unexpected policy decision. The tool call was blocked for safety.`,
+          ),
+        );
+        return;
       }
 
       // All other messages: forward to child unchanged
