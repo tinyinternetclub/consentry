@@ -1,11 +1,11 @@
-import Database from 'better-sqlite3';
+import initSqlJs, { type Database as SqlJsDatabase } from 'sql.js';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
 
-// All Consentry instances (one per wrapped MCP server) share this single database.
-// WAL mode is what makes that safe — concurrent reads from the dashboard or CLI
-// won't block writes from the proxy, and vice versa.
+// All Consentry instances (one per wrapped MCP server) share this single database file.
+// sql.js runs SQLite in WASM — no native modules, works on any Node version.
+// Each process keeps an in-memory copy and saves to disk after writes.
 // CONSENTRY_DB_PATH can be set to redirect to a different file (e.g. during tests).
 const DB_PATH = process.env.CONSENTRY_DB_PATH ?? path.join(os.homedir(), '.consentry', 'consentry.db');
 const DB_DIR = path.dirname(DB_PATH);
@@ -75,6 +75,21 @@ const SCHEMA = `
   CREATE INDEX IF NOT EXISTS tool_annotations_lookup
     ON tool_annotations(server_id, tool_name);
 
+  -- One row per policy rule evaluated for a tool call.
+  -- The parent decision_events row reflects the strictest result;
+  -- this table preserves all rules so the dashboard can show counts and breakdowns.
+  CREATE TABLE IF NOT EXISTS decision_event_rules (
+    id                TEXT PRIMARY KEY,
+    decision_event_id TEXT,
+    rule_triggered    TEXT,
+    risk_category     TEXT,
+    risk_level        TEXT,
+    reason            TEXT
+  );
+
+  CREATE INDEX IF NOT EXISTS decision_event_rules_event
+    ON decision_event_rules(decision_event_id);
+
   CREATE TABLE IF NOT EXISTS consent_records (
     id                TEXT PRIMARY KEY,
     session_id        TEXT,
@@ -92,44 +107,228 @@ const SCHEMA = `
   );
 `;
 
-export function initDb(): Database.Database {
-  fs.mkdirSync(DB_DIR, { recursive: true });
+const MIGRATIONS = [
+  `ALTER TABLE consent_records  ADD COLUMN human_summary TEXT`,
+  `ALTER TABLE decision_events  ADD COLUMN human_summary TEXT`,
+  `ALTER TABLE decision_events  RENAME COLUMN extracted_target TO tool_args_json`,
+  `ALTER TABLE servers           ADD COLUMN registry_identifier TEXT`,
+  `ALTER TABLE servers           ADD COLUMN source TEXT`,
+  // decision_event_rules is created via SCHEMA (CREATE TABLE IF NOT EXISTS) on all instances.
+  // No ALTER needed — new table, not a column addition.
+];
 
-  const db = new Database(DB_PATH);
+// ---------------------------------------------------------------------------
+// Compatibility wrapper: mimics better-sqlite3's synchronous API so calling
+// code (proxy, policy, annotations, api, config) doesn't need to change.
+// ---------------------------------------------------------------------------
 
-  // WAL (Write-Ahead Logging) allows the dashboard to read while the proxy writes,
-  // without either blocking the other.
-  db.pragma('journal_mode = WAL');
-
-  // If the database is locked by another Consentry instance, wait up to 5s
-  // before throwing. Without this, concurrent writes fail immediately.
-  db.pragma('busy_timeout = 5000');
-
-  db.exec(SCHEMA);
-
-  // Migrations: add columns that may not exist in databases created before this version.
-  // SQLite does not support IF NOT EXISTS on ALTER TABLE, so we catch and ignore the error.
-  const migrations = [
-    `ALTER TABLE consent_records  ADD COLUMN human_summary TEXT`,
-    `ALTER TABLE decision_events  ADD COLUMN human_summary TEXT`,
-    `ALTER TABLE decision_events  RENAME COLUMN extracted_target TO tool_args_json`,
-    `ALTER TABLE servers           ADD COLUMN registry_identifier TEXT`,
-    `ALTER TABLE servers           ADD COLUMN source TEXT`,
-  ];
-  for (const sql of migrations) {
-    try { db.exec(sql); } catch { /* column already exists — safe to ignore */ }
-  }
-
-  return db;
+interface PreparedStatement {
+  run(...params: unknown[]): { changes: number };
+  get(...params: unknown[]): Record<string, unknown> | undefined;
+  all(...params: unknown[]): Record<string, unknown>[];
 }
 
-// Singleton — all modules call getDb() rather than initializing their own connection.
-// One Consentry instance = one DB connection.
-let _db: Database.Database | null = null;
+export interface WrappedDatabase {
+  prepare(sql: string): PreparedStatement;
+  exec(sql: string): void;
+  pragma(directive: string): unknown;
+  transaction<T>(fn: (rows: T[]) => void): (rows: T[]) => void;
+  /** Re-read the DB file from disk to pick up changes from other processes. */
+  refresh(): void;
+  /** Save in-memory DB to disk. */
+  save(): void;
+}
 
-export function getDb(): Database.Database {
-  if (!_db) _db = initDb();
+let _sqlJs: Awaited<ReturnType<typeof initSqlJs>> | null = null;
+
+function loadFromDisk(): Uint8Array | null {
+  try {
+    return fs.readFileSync(DB_PATH);
+  } catch {
+    return null; // file doesn't exist yet
+  }
+}
+
+function saveToDisk(db: SqlJsDatabase): void {
+  fs.mkdirSync(DB_DIR, { recursive: true });
+  fs.writeFileSync(DB_PATH, Buffer.from(db.export()));
+}
+
+function toNamedParams(params: unknown[]): Record<string, unknown> | undefined {
+  // better-sqlite3 accepts either positional (?-style) or a single object with named params
+  if (params.length === 1 && typeof params[0] === 'object' && params[0] !== null && !Array.isArray(params[0])) {
+    // Named params: { id: 'abc', toolName: 'foo' } → { '@id': 'abc', '@toolName': 'foo' }
+    const obj = params[0] as Record<string, unknown>;
+    const named: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(obj)) {
+      named[`@${k}`] = v;
+    }
+    return named;
+  }
+  return undefined;
+}
+
+function rowsToObjects(stmt: ReturnType<SqlJsDatabase['prepare']>): Record<string, unknown>[] {
+  const results: Record<string, unknown>[] = [];
+  while (stmt.step()) {
+    results.push(stmt.getAsObject() as Record<string, unknown>);
+  }
+  return results;
+}
+
+function createWrapper(db: SqlJsDatabase): WrappedDatabase {
+  // Mutable reference so refreshDb() can swap the underlying db
+  let _inner = db;
+
+  // Re-read from disk before mutating, so we don't overwrite other processes' writes
+  function reloadBeforeWrite(): void {
+    if (!_sqlJs) return;
+    const buffer = loadFromDisk();
+    if (buffer) {
+      _inner.close();
+      _inner = new _sqlJs.Database(buffer);
+    }
+  }
+
+  const wrapper: WrappedDatabase = {
+    prepare(sql: string): PreparedStatement {
+      return {
+        run(...params: unknown[]) {
+          reloadBeforeWrite();
+          const named = toNamedParams(params);
+          if (named) {
+            _inner.run(sql, named as any);
+          } else {
+            _inner.run(sql, params as any);
+          }
+          const changes = _inner.getRowsModified();
+          saveToDisk(_inner);
+          return { changes };
+        },
+        get(...params: unknown[]) {
+          const stmt = _inner.prepare(sql);
+          const named = toNamedParams(params);
+          if (named) {
+            stmt.bind(named as any);
+          } else if (params.length > 0) {
+            stmt.bind(params as any);
+          }
+          const result = stmt.step() ? (stmt.getAsObject() as Record<string, unknown>) : undefined;
+          stmt.free();
+          return result;
+        },
+        all(...params: unknown[]) {
+          const stmt = _inner.prepare(sql);
+          const named = toNamedParams(params);
+          if (named) {
+            stmt.bind(named as any);
+          } else if (params.length > 0) {
+            stmt.bind(params as any);
+          }
+          const results = rowsToObjects(stmt);
+          stmt.free();
+          return results;
+        },
+      };
+    },
+
+    exec(sql: string): void {
+      reloadBeforeWrite();
+      _inner.exec(sql);
+      saveToDisk(_inner);
+    },
+
+    pragma(directive: string): unknown {
+      const results = _inner.exec(`PRAGMA ${directive}`);
+      if (results.length > 0 && results[0].values.length > 0) {
+        return results[0].values[0][0];
+      }
+      return undefined;
+    },
+
+    transaction<T>(fn: (rows: T[]) => void): (rows?: T[]) => void {
+      return (rows?: T[]) => {
+        reloadBeforeWrite();
+        _inner.run('BEGIN TRANSACTION');
+        try {
+          fn(rows ?? ([] as T[]));
+          _inner.run('COMMIT');
+          saveToDisk(_inner);
+        } catch (err) {
+          _inner.run('ROLLBACK');
+          throw err;
+        }
+      };
+    },
+
+    refresh(): void {
+      if (!_sqlJs) return;
+      const buffer = loadFromDisk();
+      if (buffer) {
+        _inner.close();
+        _inner = new _sqlJs.Database(buffer);
+      }
+    },
+
+    save(): void {
+      saveToDisk(_inner);
+    },
+  };
+
+  return wrapper;
+}
+
+// ---------------------------------------------------------------------------
+// Initialization & singleton
+// ---------------------------------------------------------------------------
+
+let _db: WrappedDatabase | null = null;
+let _initPromise: Promise<void> | null = null;
+
+/** Must be called (and awaited) once before any getDb() calls. */
+export async function initDatabase(): Promise<void> {
+  if (_db) return;
+  if (_initPromise) return _initPromise;
+
+  _initPromise = (async () => {
+    _sqlJs = await initSqlJs();
+    fs.mkdirSync(DB_DIR, { recursive: true });
+
+    const buffer = loadFromDisk();
+    const db = buffer ? new _sqlJs.Database(buffer) : new _sqlJs.Database();
+
+    // Schema creation
+    db.exec(SCHEMA);
+
+    // Migrations
+    for (const sql of MIGRATIONS) {
+      try { db.exec(sql); } catch { /* column already exists — safe to ignore */ }
+    }
+
+    saveToDisk(db);
+    _db = createWrapper(db);
+  })();
+
+  return _initPromise;
+}
+
+/** Synchronous DB access — throws if initDatabase() hasn't completed. */
+export function getDb(): WrappedDatabase {
+  if (!_db) throw new Error('Database not initialized. Call await initDatabase() first.');
   return _db;
+}
+
+/**
+ * Re-read the DB file from disk. Call this before reads that need fresh data
+ * from other processes (e.g. consent lookups after CLI approval).
+ */
+export function refreshDb(): void {
+  if (!_db || !_sqlJs) return;
+  const buffer = loadFromDisk();
+  if (buffer) {
+    const db = new _sqlJs.Database(buffer);
+    _db = createWrapper(db);
+  }
 }
 
 export { DB_PATH };

@@ -20,6 +20,7 @@ import {
 } from '../config/index.js';
 import { search, syncRegistryCache, cacheInfo, getRunCommand } from '../registry/index.js';
 import readline from 'readline';
+import { initDatabase } from '../db/index.js';
 
 const API_BASE = 'http://localhost:9100';
 const argv = process.argv.slice(2); // drop 'node' and script path
@@ -62,12 +63,14 @@ if (subcommand === 'wrap') {
   const agentName = agentNameIndex !== -1 ? flags[agentNameIndex + 1] : undefined;
 
   const [command, ...args] = argv.slice(separatorIndex + 1);
+  await initDatabase();
   startApi();
-  startProxy(command, args, agentName);
+  await startProxy(command, args, agentName);
 
 // ─── consentry init ───────────────────────────────────────────────────────────
 
 } else if (subcommand === 'init') {
+  await initDatabase();
   let didWrapAnything = false;
 
   // Claude Desktop
@@ -173,6 +176,7 @@ if (subcommand === 'wrap') {
 // ─── consentry add ────────────────────────────────────────────────────────────
 
 } else if (subcommand === 'add') {
+  await initDatabase();
   const commandFlagIndex = argv.indexOf('--command');
 
   if (commandFlagIndex !== -1) {
@@ -227,13 +231,14 @@ if (subcommand === 'wrap') {
     // Single match — confirm automatically
     let selected = servers[0];
     if (servers.length > 1) {
-      const input = await ask(`Select [1-${servers.length}]: `);
-      const idx = parseInt(input, 10) - 1;
-      if (isNaN(idx) || idx < 0 || idx >= servers.length) {
+      const input = await ask(`Select [1-${servers.length}] or 0 to cancel: `);
+      const idx = parseInt(input, 10);
+      if (idx === 0) { console.log('Cancelled.'); process.exit(0); }
+      if (isNaN(idx) || idx < 1 || idx > servers.length) {
         console.error('Invalid selection.');
         process.exit(1);
       }
-      selected = servers[idx];
+      selected = servers[idx - 1];
     } else {
       const confirm = await ask(`Add "${selected.title ?? selected.name}"? (y/n) `);
       if (confirm.trim().toLowerCase() !== 'y') {
@@ -266,6 +271,7 @@ if (subcommand === 'wrap') {
 // ─── consentry remove <name> ──────────────────────────────────────────────────
 
 } else if (subcommand === 'remove') {
+  await initDatabase();
   const name = argv[1];
   if (!name) {
     console.error('Usage: consentry remove <name>');

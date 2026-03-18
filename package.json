@@ -15,13 +15,13 @@
     "test": "npm run test:db && npm run test:e2e"
   },
   "dependencies": {
-    "better-sqlite3": "^12.6.2",
-    "express": "^5.2.1"
+    "express": "^5.2.1",
+    "sql.js": "^1.14.1"
   },
   "devDependencies": {
-    "@types/better-sqlite3": "^7.6.8",
     "@types/express": "^5.0.6",
     "@types/node": "^20.11.5",
+    "@types/sql.js": "^1.4.9",
     "tsx": "^4.7.0",
     "typescript": "^5.3.3"
   }
