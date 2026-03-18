@@ -201,7 +201,7 @@ export function evaluateToolCall(
   const presentAnnotations = annotations.filter((a) => a.argName !== '__no_args__' && a.argName in toolArgs);
 
   if (presentAnnotations.length === 0) {
-    const r = makeResult('allow', 'No annotated arguments were present in this call', 'policy_allow', 'none', 'low');
+    const r = makeResult('allow', 'None of this tool\'s inputs match any known risk patterns — allowed automatically', 'policy_allow', 'none', 'low');
     return { ...r, allRules: [r] };
   }
 

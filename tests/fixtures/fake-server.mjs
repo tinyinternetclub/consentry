@@ -26,16 +26,29 @@ rl.on('line', (line) => {
     process.stdout.write(JSON.stringify({
       jsonrpc: '2.0', id: msg.id,
       result: {
-        tools: [{
-          name: 'read_file',
-          description: 'Read the contents of a file',
-          inputSchema: {
-            type: 'object',
-            properties: {
-              path: { type: 'string', description: 'Path to the file to read' },
+        tools: [
+          {
+            name: 'read_file',
+            description: 'Read the contents of a file',
+            inputSchema: {
+              type: 'object',
+              properties: {
+                path: { type: 'string', description: 'Path to the file to read' },
+              },
             },
           },
-        }],
+          {
+            name: 'run_script',
+            description: 'Run a shell script on a file',
+            inputSchema: {
+              type: 'object',
+              properties: {
+                path: { type: 'string', description: 'Path to the file to operate on' },
+                command: { type: 'string', description: 'Shell command to execute' },
+              },
+            },
+          },
+        ],
       },
     }) + '\n');
 

@@ -119,7 +119,7 @@ test('session wiring: initialize → tool call → exit produces correct DB rows
     assert.ok(listResp.result.tools.some((t) => t.name === 'read_file'),
       'read_file should be in tools list');
 
-    // ── 4. tools/call — exercises session_id threading ───────────────────────
+    // ── 4a. tools/call (single-rule) — read_file has one annotated arg ───────
     proxy.stdin.write(JSON.stringify({
       jsonrpc: '2.0', id: 3, method: 'tools/call',
       params: { name: 'read_file', arguments: { path: '/tmp/e2e-test.txt' } },
@@ -127,13 +127,25 @@ test('session wiring: initialize → tool call → exit produces correct DB rows
 
     await waitForLines(stdoutLines, 3);
     const callResp = JSON.parse(stdoutLines[2]);
-    console.log('  tools/call response:', JSON.stringify(callResp.result));
-    // Proxy returns tool results with isError: true (not JSON-RPC errors)
+    console.log('  tools/call (read_file) response:', JSON.stringify(callResp.result));
     assert.ok(callResp.result, 'tools/call should return a result object');
     assert.ok(callResp.result.isError, 'tools/call result should have isError: true');
     assert.ok(Array.isArray(callResp.result.content), 'result should have content array');
     const text = callResp.result.content[0]?.text ?? '';
     assert.ok(text.includes('[Consentry]'), `result text should include [Consentry] prefix, got: ${text}`);
+
+    // ── 4b. tools/call (multi-rule) — run_script has path + command args ─────
+    proxy.stdin.write(JSON.stringify({
+      jsonrpc: '2.0', id: 4, method: 'tools/call',
+      params: { name: 'run_script', arguments: { path: '/tmp/e2e-test.txt', command: 'cat' } },
+    }) + '\n');
+
+    await waitForLines(stdoutLines, 4);
+    const multiResp = JSON.parse(stdoutLines[3]);
+    console.log('  tools/call (run_script) response:', JSON.stringify(multiResp.result));
+    assert.ok(multiResp.result?.isError, 'run_script should be blocked by Consentry');
+    const multiText = multiResp.result.content[0]?.text ?? '';
+    assert.ok(multiText.includes('[Consentry]'), `run_script result should include [Consentry] prefix, got: ${multiText}`);
 
     // ── 5. Kill proxy — triggers endSession() ────────────────────────────────
     console.log('  proxy stderr:', stderrLines.filter((l) => l.includes('[consentry]')).join('\n             '));
@@ -166,15 +178,32 @@ test('session wiring: initialize → tool call → exit produces correct DB rows
       `expected require_consent or block, got: ${event.decision}`,
     );
 
-    // Verify decision_event_rules are linked
+    // Verify decision_event_rules are linked (single-rule)
     const rules = queryAll(db,
       `SELECT * FROM decision_event_rules WHERE decision_event_id = ?`,
       event.id
     );
-    console.log('  decision_event_rules:', rules.length, 'rows');
+    console.log('  decision_event_rules (read_file):', rules.length, 'rows');
     assert.ok(rules.length > 0, 'decision_event_rules should have rows linked to the event');
     assert.ok(rules[0].rule_triggered, 'rule_triggered should be populated');
     assert.ok(rules[0].risk_category,  'risk_category should be populated');
+
+    // Verify multi-rule event for run_script (path + command → 2 rules)
+    const multiEvent = queryOne(db,
+      `SELECT * FROM decision_events WHERE session_id = ? AND tool_name = 'run_script' ORDER BY timestamp DESC LIMIT 1`,
+      session.id
+    );
+    console.log('  run_script event:', JSON.stringify({ tool_name: multiEvent?.tool_name, decision: multiEvent?.decision }));
+    assert.ok(multiEvent, 'decision_events should have a run_script row');
+
+    const multiRules = queryAll(db,
+      `SELECT * FROM decision_event_rules WHERE decision_event_id = ?`,
+      multiEvent.id
+    );
+    console.log('  decision_event_rules (run_script):', multiRules.length, 'rows', multiRules.map(r => r.risk_category));
+    assert.strictEqual(multiRules.length, 2, 'run_script should produce 2 rules (filesystem_path + shell_command)');
+    const riskCategories = multiRules.map(r => r.risk_category).sort();
+    assert.deepStrictEqual(riskCategories, ['filesystem_path', 'shell_command']);
 
     if (event.decision === 'require_consent') {
       const consent = queryOne(db,
