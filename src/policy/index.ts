@@ -1,7 +1,7 @@
 import nodePath from 'path';
 import os from 'os';
 import { getDb } from '../db/index.js';
-import type { Policy, PolicyResult, AnnotatedArgument, Decision } from './types.js';
+import type { Policy, PolicyResult, PolicyEvaluation, AnnotatedArgument, Decision } from './types.js';
 import { DEFAULT_POLICY } from './types.js';
 import type { RiskType } from '../annotations/index.js';
 
@@ -64,7 +64,7 @@ export function loadAnnotations(serverId: string, toolName: string): AnnotatedAr
     .prepare(
       'SELECT argument_name as argName, risk_type as riskType, confidence FROM tool_annotations WHERE server_id = ? AND tool_name = ?',
     )
-    .all(serverId, toolName) as AnnotatedArgument[];
+    .all(serverId, toolName) as unknown as AnnotatedArgument[];
 }
 
 // Core policy decision for a single annotated argument.
@@ -91,7 +91,7 @@ export function evaluateArgument(
     }
 
     if (policy.filesystem.mode === 'project_only' && !filePath.startsWith(process.cwd())) {
-      return makeResult('block', 'Path is outside the current project directory', RULES.OUTSIDE_PROJECT, riskType, 'medium');
+      return makeResult('require_consent', 'Path is outside the current project directory', RULES.OUTSIDE_PROJECT, riskType, 'medium');
     }
 
     return makeResult('require_consent', 'Filesystem access requires human approval', RULES.FILESYSTEM_CONSENT, riskType, 'medium');
@@ -173,43 +173,48 @@ export function filterBlockedTools<T extends { name: string }>(
 }
 
 // Main entry point called by the proxy on every tools/call request.
-// Evaluates all annotated arguments and returns the strictest decision.
+// Evaluates all annotated arguments and returns the strictest decision plus all rules evaluated.
 export function evaluateToolCall(
   serverId: string,
   toolName: string,
   toolArgs: Record<string, unknown>,
   policy?: Policy,
-): PolicyResult {
+): PolicyEvaluation {
   const activePolicy = policy ?? loadPolicy();
 
   let annotations: AnnotatedArgument[];
   try {
     annotations = loadAnnotations(serverId, toolName);
   } catch {
-    return makeResult('block', 'Failed to load tool annotations', 'annotation_load_failure', 'unknown', 'high');
+    const r = makeResult('require_consent', 'Failed to load tool annotations', 'annotation_load_failure', 'unknown', 'high');
+    return { ...r, allRules: [r] };
   }
 
-  // Fail closed if no annotations — cannot evaluate safely
+  // No annotations yet — tools/list may not have arrived. Ask for consent rather than hard-blocking.
   if (annotations.length === 0) {
-    return makeResult('block', 'No annotations found for this tool — cannot evaluate safely', 'no_annotations', 'unknown', 'high');
+    const r = makeResult('require_consent', 'No annotations found for this tool yet', 'no_annotations', 'unknown', 'medium');
+    return { ...r, allRules: [r] };
   }
 
   // Only evaluate arguments that are actually present in the call —
   // optional args that weren't passed have no value and therefore no risk.
-  const presentAnnotations = annotations.filter((a) => a.argName in toolArgs);
+  const presentAnnotations = annotations.filter((a) => a.argName !== '__no_args__' && a.argName in toolArgs);
 
   if (presentAnnotations.length === 0) {
-    return makeResult('allow', 'No annotated arguments were present in this call', 'policy_allow', 'none', 'low');
+    const r = makeResult('allow', 'No annotated arguments were present in this call', 'policy_allow', 'none', 'low');
+    return { ...r, allRules: [r] };
   }
 
   const results = presentAnnotations.map((a) =>
     evaluateArgument(a.riskType as RiskType, toolArgs[a.argName], activePolicy),
   );
 
-  // Return strictest result: block > require_consent > allow
-  return (
+  // Strictest result: block > require_consent > allow
+  const strictest = (
     results.find((r) => r.decision === 'block') ??
     results.find((r) => r.decision === 'require_consent') ??
     makeResult('allow', 'All arguments evaluated and permitted by policy', 'policy_allow', 'none', 'low')
   );
+
+  return { ...strictest, allRules: results };
 }

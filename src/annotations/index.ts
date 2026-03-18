@@ -86,8 +86,22 @@ export function handleToolsList(
 
   for (const tool of tools) {
     const properties = tool.inputSchema?.properties ?? {};
+    const entries = Object.entries(properties);
 
-    for (const [argName, argSchema] of Object.entries(properties)) {
+    if (entries.length === 0) {
+      // Zero-argument tool — store a sentinel so policy knows this tool exists
+      rows.push({
+        id: crypto.randomUUID(),
+        serverId,
+        toolName: tool.name,
+        argName: '__no_args__',
+        riskType: 'unknown' as RiskType,
+        confidence: 'none' as Confidence,
+      });
+      continue;
+    }
+
+    for (const [argName, argSchema] of entries) {
       const { riskType, confidence } = classifyArgument(
         argName,
         argSchema.description,
