@@ -43,6 +43,13 @@ export interface PolicyResult {
   riskLevel: "low" | "medium" | "high";
 }
 
+// Returned by evaluateToolCall — wraps PolicyResult with the full set of rules
+// that were evaluated (one per annotated argument). The base PolicyResult fields
+// reflect the strictest result; allRules contains every result including lower-severity ones.
+export interface PolicyEvaluation extends PolicyResult {
+  allRules: PolicyResult[];
+}
+
 // What the policy engine receives per annotated argument.
 export interface AnnotatedArgument {
   argName: string;
