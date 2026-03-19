@@ -341,7 +341,7 @@ if (subcommand === 'wrap') {
       console.log(`      Risk:    ${r.risk_category} (${r.risk_level})`);
       console.log(`      ID:      ${r.id}`);
       console.log(`      Created: ${r.created_at}`);
-      console.log(`      Approve: consentry approve ${r.id}`);
+      console.log(`      Approve: consentry approve ${r.id}  (add --scope session to approve for entire session)`);
       console.log(`      Deny:    consentry deny ${r.id}\n`);
     }
   }

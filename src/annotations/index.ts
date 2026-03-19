@@ -106,7 +106,6 @@ export function handleToolsList(
         argName,
         argSchema.description,
       );
-
       rows.push({
         id: crypto.randomUUID(),
         serverId,
@@ -119,7 +118,6 @@ export function handleToolsList(
   }
 
   insertMany(rows);
-
   process.stderr.write(
     `[consentry] annotated ${tools.length} tools (${rows.length} arguments) for server ${serverId}\n`,
   );

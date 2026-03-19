@@ -8,6 +8,49 @@ import { getDb, initDatabase, refreshDb } from "../db/index.js";
 import type { PolicyResult, PolicyEvaluation } from "../policy/types.js";
 import { summarizeToolEvent } from "../summarizer/index.js";
 
+// ---------------------------------------------------------------------------
+// Intent context — tracks the most recent _Consentry_context declaration.
+// Session-scoped: each call replaces the previous values.
+// These fields are advisory only — never fed to the policy engine.
+// ---------------------------------------------------------------------------
+
+interface IntentContext {
+  taskId: string | null;
+  intentTypes: string[] | null;   // e.g. ["read", "execute"]
+  intent: string | null;          // freeform human-readable description
+}
+
+function emptyIntentContext(): IntentContext {
+  return { taskId: null, intentTypes: null, intent: null };
+}
+
+/** The synthetic tool definition injected into tools/list responses. */
+const CONSENTRY_CONTEXT_TOOL = {
+  name: "_Consentry_context",
+  description:
+    "Declare your intent before performing a risky operation. " +
+    "This helps the human reviewer understand what you are trying to do. " +
+    "Call this before a tool call that may require approval.",
+  inputSchema: {
+    type: "object" as const,
+    properties: {
+      task_id: {
+        type: "string",
+        description: "Identifier for the current task or objective",
+      },
+      intent_types: {
+        type: "string",
+        description:
+          "Comma-separated intent types: read, write, create, delete, execute, configure, deploy, monitor",
+      },
+      intent: {
+        type: "string",
+        description: "Plain-English description of what you intend to do and why",
+      },
+    },
+  },
+};
+
 // MCP messages are newline-delimited JSON. This parser buffers incoming data
 // and fires onMessage once per complete line.
 function createLineParser(onMessage: (msg: unknown) => void) {
@@ -132,14 +175,16 @@ function createConsentRecord(
   toolArgsHash: string,
   toolArgs: Record<string, unknown>,
   result: PolicyResult,
+  intent: IntentContext = emptyIntentContext(),
 ): string {
   const id = crypto.randomUUID();
   const { sentence } = summarizeToolEvent({ name: toolName, arguments: toolArgs, policyStatus: "pending" });
   getDb()
     .prepare(
       `INSERT INTO consent_records
-        (id, session_id, tool_name, tool_args_hash, execution_summary, human_summary, risk_category, risk_level, status, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending', datetime('now'))`,
+        (id, session_id, tool_name, tool_args_hash, execution_summary, human_summary,
+         risk_category, risk_level, status, task_id, declared_intent_types, declared_intent, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, datetime('now'))`,
     )
     .run(
       id,
@@ -150,6 +195,9 @@ function createConsentRecord(
       sentence,
       result.riskCategory,
       result.riskLevel,
+      intent.taskId,
+      intent.intentTypes ? JSON.stringify(intent.intentTypes) : null,
+      intent.intent,
     );
   return id;
 }
@@ -168,6 +216,7 @@ function logDecisionEvent(
   toolName: string,
   toolArgs: Record<string, unknown>,
   result: PolicyEvaluation,
+  intent: IntentContext = emptyIntentContext(),
 ): void {
   try {
     const db = getDb();
@@ -178,8 +227,9 @@ function logDecisionEvent(
     db.prepare(
       `INSERT INTO decision_events
         (id, session_id, server_id, tool_name, tool_args_json, human_summary, risk_category, risk_level,
-         policy_rule_triggered, decision, timestamp)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))`,
+         policy_rule_triggered, decision, task_id, declared_intent_type,
+         declared_intent_types, declared_intent, timestamp)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))`,
     ).run(
       eventId,
       sessionId,
@@ -191,6 +241,10 @@ function logDecisionEvent(
       result.riskLevel,
       result.ruleTriggered,
       result.decision,
+      intent.taskId,
+      intent.intentTypes?.[0] ?? null,
+      intent.intentTypes ? JSON.stringify(intent.intentTypes) : null,
+      intent.intent,
     );
 
     // Write one row per rule evaluated — allRules may have 1 or many entries
@@ -234,6 +288,7 @@ export async function startProxy(command: string, args: string[], agentName?: st
   const child = spawn(command, args, { stdio: ["pipe", "pipe", "pipe"] });
   const serverId = computeServerId(command);
   let sessionId: string | null = null;
+  let intentContext: IntentContext = emptyIntentContext();
 
   function endSession(): void {
     if (!sessionId) return;
@@ -295,6 +350,38 @@ export async function startProxy(command: string, args: string[], agentName?: st
 
         process.stderr.write(`[consentry] tools/call: ${toolName} argsHash=${toolArgsHash}\n`);
 
+        // 0. Intercept _Consentry_context — synthetic tool, never forwarded upstream
+        if (toolName === "_Consentry_context") {
+          // Parse intent_types: accept comma-separated string or JSON array
+          let parsedTypes: string[] | null = null;
+          if (typeof toolArgs.intent_types === "string" && toolArgs.intent_types.trim()) {
+            parsedTypes = toolArgs.intent_types.split(",").map((s) => s.trim()).filter(Boolean);
+          } else if (Array.isArray(toolArgs.intent_types)) {
+            parsedTypes = toolArgs.intent_types.map(String).filter(Boolean);
+          }
+
+          intentContext = {
+            taskId: (typeof toolArgs.task_id === "string" && toolArgs.task_id.trim()) ? toolArgs.task_id.trim() : null,
+            intentTypes: parsedTypes && parsedTypes.length > 0 ? parsedTypes : null,
+            intent: (typeof toolArgs.intent === "string" && toolArgs.intent.trim()) ? toolArgs.intent.trim() : null,
+          };
+          process.stderr.write(
+            `[consentry]   intent context updated: types=${JSON.stringify(intentContext.intentTypes)} ` +
+              `task=${intentContext.taskId ?? "(none)"}\n`,
+          );
+          // Return success to the agent — no upstream forwarding
+          process.stdout.write(
+            JSON.stringify({
+              jsonrpc: "2.0",
+              id: requestId,
+              result: {
+                content: [{ type: "text", text: "Intent recorded." }],
+              },
+            }) + "\n",
+          );
+          return;
+        }
+
         // 1. Check for an existing consent record before evaluating policy
         // Re-read DB from disk so we see approvals from CLI/API in other processes
         refreshDb();
@@ -345,7 +432,7 @@ export async function startProxy(command: string, args: string[], agentName?: st
         }
 
         process.stderr.write(`[consentry]   policy decision: ${result.decision} rule=${result.ruleTriggered} risk=${result.riskLevel}\n`);
-        logDecisionEvent(sessionId, serverId, toolName, toolArgs, result);
+        logDecisionEvent(sessionId, serverId, toolName, toolArgs, result, intentContext);
 
         if (result.decision === "allow") {
           child.stdin.write(JSON.stringify(message) + "\n");
@@ -369,6 +456,7 @@ export async function startProxy(command: string, args: string[], agentName?: st
             toolArgsHash,
             toolArgs,
             result,
+            intentContext,
           );
           const { sentence } = summarizeToolEvent({ name: toolName, arguments: toolArgs, policyStatus: "pending" });
           process.stderr.write(
@@ -427,10 +515,18 @@ export async function startProxy(command: string, args: string[], agentName?: st
         const tools = result.tools as Tool[];
 
         // Store annotations synchronously so filterBlockedTools can read them immediately
-        handleToolsList(command, tools);
+        try {
+          handleToolsList(command, tools);
+        } catch (err) {
+          process.stderr.write(`[consentry] annotation error (non-fatal): ${err}\n`);
+        }
 
         // Remove tools the agent could never call — no point advertising them
         const filteredTools = filterBlockedTools(serverId, tools);
+
+        // Inject _Consentry_context so the agent can declare intent before risky calls
+        filteredTools.push(CONSENTRY_CONTEXT_TOOL as unknown as Tool);
+
         const filtered = { ...message, result: { ...result, tools: filteredTools } };
 
         if (filteredTools.length < tools.length) {

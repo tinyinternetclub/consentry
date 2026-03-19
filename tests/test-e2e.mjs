@@ -114,10 +114,32 @@ test('session wiring: initialize → tool call → exit produces correct DB rows
 
     await waitForLines(stdoutLines, 2);
     const listResp = JSON.parse(stdoutLines[1]);
-    console.log('  tools/list tools:', listResp.result?.tools?.map((t) => t.name).join(', '));
+    const toolNames = listResp.result?.tools?.map((t) => t.name) ?? [];
+    console.log('  tools/list tools:', toolNames.join(', '));
     assert.ok(Array.isArray(listResp.result?.tools), 'tools/list should return a tools array');
-    assert.ok(listResp.result.tools.some((t) => t.name === 'read_file'),
-      'read_file should be in tools list');
+    assert.ok(toolNames.includes('read_file'), 'read_file should be in tools list');
+    assert.ok(toolNames.includes('_Consentry_context'), '_Consentry_context should be injected into tools list');
+
+    // ── 3b. _Consentry_context — declare intent before risky call ─────────────
+    proxy.stdin.write(JSON.stringify({
+      jsonrpc: '2.0', id: 10, method: 'tools/call',
+      params: {
+        name: '_Consentry_context',
+        arguments: {
+          task_id: 'e2e-test-task',
+          intent_types: 'read, execute',
+          intent: 'Reading a config file to check settings',
+        },
+      },
+    }) + '\n');
+
+    await waitForLines(stdoutLines, 3);
+    const ctxResp = JSON.parse(stdoutLines[2]);
+    console.log('  _Consentry_context response:', JSON.stringify(ctxResp.result));
+    assert.strictEqual(ctxResp.id, 10, '_Consentry_context response should match request id');
+    assert.ok(ctxResp.result?.content?.[0]?.text?.includes('Intent recorded'),
+      '_Consentry_context should return Intent recorded');
+    // Verify it was NOT forwarded to the fake server (no decision event for it)
 
     // ── 4a. tools/call (single-rule) — read_file has one annotated arg ───────
     proxy.stdin.write(JSON.stringify({
@@ -125,8 +147,8 @@ test('session wiring: initialize → tool call → exit produces correct DB rows
       params: { name: 'read_file', arguments: { path: '/tmp/e2e-test.txt' } },
     }) + '\n');
 
-    await waitForLines(stdoutLines, 3);
-    const callResp = JSON.parse(stdoutLines[2]);
+    await waitForLines(stdoutLines, 4);
+    const callResp = JSON.parse(stdoutLines[3]);
     console.log('  tools/call (read_file) response:', JSON.stringify(callResp.result));
     assert.ok(callResp.result, 'tools/call should return a result object');
     assert.ok(callResp.result.isError, 'tools/call result should have isError: true');
@@ -140,8 +162,8 @@ test('session wiring: initialize → tool call → exit produces correct DB rows
       params: { name: 'run_script', arguments: { path: '/tmp/e2e-test.txt', command: 'cat' } },
     }) + '\n');
 
-    await waitForLines(stdoutLines, 4);
-    const multiResp = JSON.parse(stdoutLines[3]);
+    await waitForLines(stdoutLines, 5);
+    const multiResp = JSON.parse(stdoutLines[4]);
     console.log('  tools/call (run_script) response:', JSON.stringify(multiResp.result));
     assert.ok(multiResp.result?.isError, 'run_script should be blocked by Consentry');
     const multiText = multiResp.result.content[0]?.text ?? '';
@@ -164,8 +186,15 @@ test('session wiring: initialize → tool call → exit produces correct DB rows
     assert.ok(session.end_time,   'session.end_time should be set after proxy exit');
     assert.ok(session.agent_id,   'session.agent_id should be set (hash of name+version)');
 
+    // Verify _Consentry_context was NOT forwarded — no decision event for it
+    const ctxEvent = queryOne(db,
+      `SELECT * FROM decision_events WHERE session_id = ? AND tool_name = '_Consentry_context'`,
+      session.id
+    );
+    assert.strictEqual(ctxEvent, undefined, '_Consentry_context should not produce a decision event (not forwarded)');
+
     const event = queryOne(db,
-      `SELECT * FROM decision_events WHERE session_id = ? ORDER BY timestamp DESC LIMIT 1`,
+      `SELECT * FROM decision_events WHERE session_id = ? AND tool_name = 'read_file' ORDER BY timestamp DESC LIMIT 1`,
       session.id
     );
     console.log('  decision_event:', JSON.stringify({ tool_name: event?.tool_name, decision: event?.decision, session_id: event?.session_id, human_summary: event?.human_summary, tool_args_json: event?.tool_args_json }));
@@ -177,6 +206,20 @@ test('session wiring: initialize → tool call → exit produces correct DB rows
       event.decision === 'require_consent' || event.decision === 'block',
       `expected require_consent or block, got: ${event.decision}`,
     );
+
+    // Verify intent fields were written from the prior _Consentry_context call
+    console.log('  intent fields:', JSON.stringify({
+      task_id: event.task_id,
+      declared_intent_type: event.declared_intent_type,
+      declared_intent_types: event.declared_intent_types,
+      declared_intent: event.declared_intent,
+    }));
+    assert.strictEqual(event.task_id, 'e2e-test-task', 'task_id should be set from _Consentry_context');
+    assert.strictEqual(event.declared_intent_type, 'read', 'declared_intent_type should be first intent type');
+    assert.deepStrictEqual(JSON.parse(event.declared_intent_types), ['read', 'execute'],
+      'declared_intent_types should be the full array');
+    assert.strictEqual(event.declared_intent, 'Reading a config file to check settings',
+      'declared_intent should be the freeform string');
 
     // Verify decision_event_rules are linked (single-rule)
     const rules = queryAll(db,
@@ -215,6 +258,13 @@ test('session wiring: initialize → tool call → exit produces correct DB rows
       assert.strictEqual(consent.tool_name,     'read_file');
       assert.strictEqual(consent.status,        'pending');
       assert.ok(consent.human_summary,          'consent human_summary should be populated');
+
+      // Verify intent fields on consent record
+      assert.strictEqual(consent.task_id, 'e2e-test-task', 'consent task_id should be set');
+      assert.deepStrictEqual(JSON.parse(consent.declared_intent_types), ['read', 'execute'],
+        'consent declared_intent_types should be the full array');
+      assert.strictEqual(consent.declared_intent, 'Reading a config file to check settings',
+        'consent declared_intent should be the freeform string');
     }
 
     db.close();
