@@ -115,6 +115,22 @@ const MIGRATIONS = [
   `ALTER TABLE servers           ADD COLUMN source TEXT`,
   // decision_event_rules is created via SCHEMA (CREATE TABLE IF NOT EXISTS) on all instances.
   // No ALTER needed — new table, not a column addition.
+
+  // Step 11: intent fields — nullable, advisory only (never influence enforcement)
+  `ALTER TABLE decision_events ADD COLUMN task_id TEXT`,
+  `ALTER TABLE decision_events ADD COLUMN declared_intent_type TEXT`,
+  `ALTER TABLE decision_events ADD COLUMN declared_intent_types TEXT`,
+  `ALTER TABLE decision_events ADD COLUMN declared_intent TEXT`,
+  `ALTER TABLE decision_events ADD COLUMN intent_match TEXT`,
+  `ALTER TABLE decision_events ADD COLUMN intent_match_reason TEXT`,
+  `ALTER TABLE decision_events ADD COLUMN intent_analysis_tier TEXT`,
+
+  `ALTER TABLE consent_records ADD COLUMN task_id TEXT`,
+  `ALTER TABLE consent_records ADD COLUMN declared_intent_types TEXT`,
+  `ALTER TABLE consent_records ADD COLUMN declared_intent TEXT`,
+  `ALTER TABLE consent_records ADD COLUMN intent_match TEXT`,
+  `ALTER TABLE consent_records ADD COLUMN intent_match_reason TEXT`,
+  `ALTER TABLE consent_records ADD COLUMN intent_analysis_tier TEXT`,
 ];
 
 // ---------------------------------------------------------------------------
@@ -179,6 +195,11 @@ function rowsToObjects(stmt: ReturnType<SqlJsDatabase['prepare']>): Record<strin
 function createWrapper(db: SqlJsDatabase): WrappedDatabase {
   // Mutable reference so refreshDb() can swap the underlying db
   let _inner = db;
+  // When true, PreparedStatement.run() and exec() skip reload/save — the
+  // transaction wrapper handles both (reload before BEGIN, save after COMMIT).
+  // Without this, run()'s reloadBeforeWrite() replaces _inner mid-transaction,
+  // destroying the BEGIN TRANSACTION context and causing COMMIT/ROLLBACK to fail.
+  let _inTransaction = false;
 
   // Re-read from disk before mutating, so we don't overwrite other processes' writes
   function reloadBeforeWrite(): void {
@@ -194,7 +215,7 @@ function createWrapper(db: SqlJsDatabase): WrappedDatabase {
     prepare(sql: string): PreparedStatement {
       return {
         run(...params: unknown[]) {
-          reloadBeforeWrite();
+          if (!_inTransaction) reloadBeforeWrite();
           const named = toNamedParams(params);
           if (named) {
             _inner.run(sql, named as any);
@@ -202,7 +223,7 @@ function createWrapper(db: SqlJsDatabase): WrappedDatabase {
             _inner.run(sql, params as any);
           }
           const changes = _inner.getRowsModified();
-          saveToDisk(_inner);
+          if (!_inTransaction) saveToDisk(_inner);
           return { changes };
         },
         get(...params: unknown[]) {
@@ -233,9 +254,9 @@ function createWrapper(db: SqlJsDatabase): WrappedDatabase {
     },
 
     exec(sql: string): void {
-      reloadBeforeWrite();
+      if (!_inTransaction) reloadBeforeWrite();
       _inner.exec(sql);
-      saveToDisk(_inner);
+      if (!_inTransaction) saveToDisk(_inner);
     },
 
     pragma(directive: string): unknown {
@@ -250,11 +271,14 @@ function createWrapper(db: SqlJsDatabase): WrappedDatabase {
       return (rows?: T[]) => {
         reloadBeforeWrite();
         _inner.run('BEGIN TRANSACTION');
+        _inTransaction = true;
         try {
           fn(rows ?? ([] as T[]));
+          _inTransaction = false;
           _inner.run('COMMIT');
           saveToDisk(_inner);
         } catch (err) {
+          _inTransaction = false;
           _inner.run('ROLLBACK');
           throw err;
         }
@@ -304,6 +328,26 @@ export async function initDatabase(): Promise<void> {
     for (const sql of MIGRATIONS) {
       try { db.exec(sql); } catch { /* column already exists — safe to ignore */ }
     }
+
+    // Reap stale sessions — close out any sessions with no end_time that have been
+    // idle for over 5 minutes.  These are leftovers from processes killed with SIGKILL
+    // or abrupt process-group kills where the signal handlers never fired.
+    try {
+      db.run(`
+        UPDATE sessions
+        SET end_time = COALESCE(
+          (SELECT MAX(timestamp) FROM decision_events WHERE session_id = sessions.id),
+          (SELECT MAX(created_at) FROM consent_records WHERE session_id = sessions.id),
+          start_time
+        )
+        WHERE end_time IS NULL
+          AND start_time < datetime('now', '-5 minutes')
+      `);
+      const reaped = db.getRowsModified();
+      if (reaped > 0) {
+        process.stderr.write(`[consentry] reaped ${reaped} stale session(s)\n`);
+      }
+    } catch { /* non-critical — don't block startup */ }
 
     saveToDisk(db);
     _db = createWrapper(db);
