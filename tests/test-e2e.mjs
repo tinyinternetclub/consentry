@@ -221,6 +221,13 @@ test('session wiring: initialize → tool call → exit produces correct DB rows
     assert.strictEqual(event.declared_intent, 'Reading a config file to check settings',
       'declared_intent should be the freeform string');
 
+    // Verify Tier 1 intent analysis was stored
+    assert.strictEqual(event.intent_match, 'plausible',
+      'intent_match should be plausible (read+execute aligns with filesystem_path)');
+    assert.strictEqual(event.intent_analysis_tier, 'keyword',
+      'intent_analysis_tier should be keyword (Tier 1)');
+    assert.ok(event.intent_match_reason, 'intent_match_reason should be populated');
+
     // Verify decision_event_rules are linked (single-rule)
     const rules = queryAll(db,
       `SELECT * FROM decision_event_rules WHERE decision_event_id = ?`,
@@ -239,6 +246,14 @@ test('session wiring: initialize → tool call → exit produces correct DB rows
     console.log('  run_script event:', JSON.stringify({ tool_name: multiEvent?.tool_name, decision: multiEvent?.decision }));
     assert.ok(multiEvent, 'decision_events should have a run_script row');
 
+    // Verify auto-clear: run_script should have null intent (cleared after read_file consumed it)
+    assert.strictEqual(multiEvent.task_id, null,
+      'run_script task_id should be null (auto-cleared after read_file)');
+    assert.strictEqual(multiEvent.declared_intent_types, null,
+      'run_script declared_intent_types should be null (auto-cleared)');
+    assert.strictEqual(multiEvent.intent_match, null,
+      'run_script intent_match should be null (no intent to analyze)');
+
     const multiRules = queryAll(db,
       `SELECT * FROM decision_event_rules WHERE decision_event_id = ?`,
       multiEvent.id
@@ -250,7 +265,7 @@ test('session wiring: initialize → tool call → exit produces correct DB rows
 
     if (event.decision === 'require_consent') {
       const consent = queryOne(db,
-        `SELECT * FROM consent_records WHERE session_id = ? ORDER BY created_at DESC LIMIT 1`,
+        `SELECT * FROM consent_records WHERE session_id = ? AND tool_name = 'read_file' ORDER BY created_at DESC LIMIT 1`,
         session.id
       );
       console.log('  consent_record:', JSON.stringify({ tool_name: consent?.tool_name, status: consent?.status, session_id: consent?.session_id, human_summary: consent?.human_summary }));
@@ -265,6 +280,12 @@ test('session wiring: initialize → tool call → exit produces correct DB rows
         'consent declared_intent_types should be the full array');
       assert.strictEqual(consent.declared_intent, 'Reading a config file to check settings',
         'consent declared_intent should be the freeform string');
+
+      // Verify intent analysis on consent record
+      assert.strictEqual(consent.intent_match, 'plausible',
+        'consent intent_match should be plausible');
+      assert.strictEqual(consent.intent_analysis_tier, 'keyword',
+        'consent intent_analysis_tier should be keyword');
     }
 
     db.close();

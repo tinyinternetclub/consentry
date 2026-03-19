@@ -329,6 +329,9 @@ if (subcommand === 'wrap') {
     risk_category: string;
     risk_level: string;
     created_at: string;
+    declared_intent: string | null;
+    intent_match: string | null;
+    intent_match_reason: string | null;
   }>;
 
   if (records.length === 0) {
@@ -339,6 +342,12 @@ if (subcommand === 'wrap') {
       const what = r.human_summary ?? r.tool_name;
       console.log(`  [${i + 1}] ${what}`);
       console.log(`      Risk:    ${r.risk_category} (${r.risk_level})`);
+      if (r.declared_intent) {
+        console.log(`      Intent:  ${r.declared_intent}`);
+      }
+      if (r.intent_match && r.intent_match !== 'unknown') {
+        console.log(`      Match:   ${r.intent_match} — ${r.intent_match_reason}`);
+      }
       console.log(`      ID:      ${r.id}`);
       console.log(`      Created: ${r.created_at}`);
       console.log(`      Approve: consentry approve ${r.id}  (add --scope session to approve for entire session)`);

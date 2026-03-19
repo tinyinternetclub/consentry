@@ -7,6 +7,9 @@ import { evaluateToolCall, filterBlockedTools } from "../policy/index.js";
 import { getDb, initDatabase, refreshDb } from "../db/index.js";
 import type { PolicyResult, PolicyEvaluation } from "../policy/types.js";
 import { summarizeToolEvent } from "../summarizer/index.js";
+import { analyzeIntentTier1 } from "../intent/index.js";
+import type { IntentAnalysisResult } from "../intent/index.js";
+import { loadAnnotations } from "../policy/index.js";
 
 // ---------------------------------------------------------------------------
 // Intent context — tracks the most recent _Consentry_context declaration.
@@ -176,6 +179,7 @@ function createConsentRecord(
   toolArgs: Record<string, unknown>,
   result: PolicyResult,
   intent: IntentContext = emptyIntentContext(),
+  analysis: IntentAnalysisResult | null = null,
 ): string {
   const id = crypto.randomUUID();
   const { sentence } = summarizeToolEvent({ name: toolName, arguments: toolArgs, policyStatus: "pending" });
@@ -183,8 +187,9 @@ function createConsentRecord(
     .prepare(
       `INSERT INTO consent_records
         (id, session_id, tool_name, tool_args_hash, execution_summary, human_summary,
-         risk_category, risk_level, status, task_id, declared_intent_types, declared_intent, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, datetime('now'))`,
+         risk_category, risk_level, status, task_id, declared_intent_types, declared_intent,
+         intent_match, intent_match_reason, intent_analysis_tier, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, datetime('now'))`,
     )
     .run(
       id,
@@ -198,6 +203,9 @@ function createConsentRecord(
       intent.taskId,
       intent.intentTypes ? JSON.stringify(intent.intentTypes) : null,
       intent.intent,
+      analysis?.match ?? null,
+      analysis?.reason ?? null,
+      analysis?.tier ?? null,
     );
   return id;
 }
@@ -217,6 +225,7 @@ function logDecisionEvent(
   toolArgs: Record<string, unknown>,
   result: PolicyEvaluation,
   intent: IntentContext = emptyIntentContext(),
+  analysis: IntentAnalysisResult | null = null,
 ): void {
   try {
     const db = getDb();
@@ -228,8 +237,9 @@ function logDecisionEvent(
       `INSERT INTO decision_events
         (id, session_id, server_id, tool_name, tool_args_json, human_summary, risk_category, risk_level,
          policy_rule_triggered, decision, task_id, declared_intent_type,
-         declared_intent_types, declared_intent, timestamp)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))`,
+         declared_intent_types, declared_intent, intent_match, intent_match_reason,
+         intent_analysis_tier, timestamp)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))`,
     ).run(
       eventId,
       sessionId,
@@ -245,6 +255,9 @@ function logDecisionEvent(
       intent.intentTypes?.[0] ?? null,
       intent.intentTypes ? JSON.stringify(intent.intentTypes) : null,
       intent.intent,
+      analysis?.match ?? null,
+      analysis?.reason ?? null,
+      analysis?.tier ?? null,
     );
 
     // Write one row per rule evaluated — allRules may have 1 or many entries
@@ -432,18 +445,42 @@ export async function startProxy(command: string, args: string[], agentName?: st
         }
 
         process.stderr.write(`[consentry]   policy decision: ${result.decision} rule=${result.ruleTriggered} risk=${result.riskLevel}\n`);
-        logDecisionEvent(sessionId, serverId, toolName, toolArgs, result, intentContext);
+
+        // 4. Run intent analysis (Tier 1 — synchronous, always runs)
+        let intentAnalysis: IntentAnalysisResult | null = null;
+        if (intentContext.intentTypes) {
+          try {
+            const annotations = loadAnnotations(serverId, toolName);
+            intentAnalysis = analyzeIntentTier1(intentContext.intentTypes, annotations);
+            process.stderr.write(
+              `[consentry]   intent analysis: ${intentAnalysis.match} (${intentAnalysis.tier}) — ${intentAnalysis.reason}\n`,
+            );
+          } catch (err) {
+            process.stderr.write(`[consentry]   intent analysis error: ${err}\n`);
+          }
+        }
+
+        // Capture intent before auto-clear — needed for consent record below
+        const consumedIntent = intentContext;
+
+        logDecisionEvent(sessionId, serverId, toolName, toolArgs, result, consumedIntent, intentAnalysis);
+
+        // Auto-clear: reset intent context after consumption so stale intent
+        // doesn't attach to subsequent unrelated tool calls
+        intentContext = emptyIntentContext();
 
         if (result.decision === "allow") {
           child.stdin.write(JSON.stringify(message) + "\n");
           return;
         }
 
+        const { sentence } = summarizeToolEvent({ name: toolName, arguments: toolArgs, policyStatus: result.decision === "block" ? "blocked" : "pending" });
+
         if (result.decision === "block") {
           process.stdout.write(
             buildToolErrorResult(
               requestId,
-              `[Consentry] Blocked by policy: ${result.reason} (rule: ${result.ruleTriggered})`,
+              `[Consentry] Blocked by policy. ${sentence} Reason: ${result.reason}`,
             ),
           );
           return;
@@ -456,9 +493,9 @@ export async function startProxy(command: string, args: string[], agentName?: st
             toolArgsHash,
             toolArgs,
             result,
-            intentContext,
+            consumedIntent,
+            intentAnalysis,
           );
-          const { sentence } = summarizeToolEvent({ name: toolName, arguments: toolArgs, policyStatus: "pending" });
           process.stderr.write(
             `[consentry] ⚠️  Approval required (ID: ${consentId})\n` +
               `[consentry]    ${sentence}\n` +
@@ -467,20 +504,22 @@ export async function startProxy(command: string, args: string[], agentName?: st
               `[consentry]    Deny:    POST http://localhost:9100/api/consent/${consentId}/deny\n`,
           );
 
-          // Tell the agent WHY a new request was created (prior denied/expired vs first time)
+          // Build enriched agent message with context
           let agentMessage: string;
+          const contextLine = `Action: ${sentence} Reason: ${result.reason}`;
           if (priorStatus === "denied") {
             agentMessage =
               `[Consentry] The previous approval request for this action was denied by the user. ` +
-              `A new approval request has been created. Tell the user their previous request was denied ` +
-              `but a new one has been generated, and ask them to approve or deny it.`;
+              `A new approval request has been created. ${contextLine} ` +
+              `Tell the user their previous request was denied but a new one has been generated, and ask them to approve or deny it.`;
           } else if (priorStatus === "expired") {
             agentMessage =
               `[Consentry] The previous approval request for this action expired. ` +
-              `A new approval request has been created. Tell the user and ask them to approve or deny it.`;
+              `A new approval request has been created. ${contextLine} ` +
+              `Tell the user and ask them to approve or deny it.`;
           } else {
             agentMessage =
-              `[Consentry] This action requires human approval. A new approval request has been created. ` +
+              `[Consentry] This action requires human approval. ${contextLine} ` +
               `Tell the user and ask them to approve or deny it.`;
           }
 
