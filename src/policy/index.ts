@@ -82,63 +82,63 @@ export function evaluateArgument(
       filePath.startsWith(expandPath(r)),
     );
     if (isRestricted) {
-      return makeResult('block', 'Path is in a restricted location', RULES.RESTRICTED_PATH, riskType, 'high');
+      return makeResult('block', 'This path is in a restricted location', RULES.RESTRICTED_PATH, riskType, 'high');
     }
 
     const basename = nodePath.basename(filePath);
     if (policy.filesystem.block_hidden && basename.startsWith('.')) {
-      return makeResult('block', 'Access to hidden files is blocked by policy', RULES.HIDDEN_FILE, riskType, 'high');
+      return makeResult('block', 'Hidden files cannot be accessed', RULES.HIDDEN_FILE, riskType, 'high');
     }
 
     if (policy.filesystem.mode === 'project_only' && !filePath.startsWith(process.cwd())) {
-      return makeResult('require_consent', 'Path is outside the current project directory', RULES.OUTSIDE_PROJECT, riskType, 'medium');
+      return makeResult('require_consent', 'This file is outside your project folder', RULES.OUTSIDE_PROJECT, riskType, 'medium');
     }
 
-    return makeResult('require_consent', 'Filesystem access requires human approval', RULES.FILESYSTEM_CONSENT, riskType, 'medium');
+    return makeResult('require_consent', 'File access requires your approval', RULES.FILESYSTEM_CONSENT, riskType, 'medium');
   }
 
   if (riskType === 'network_target') {
     if (!policy.network.enabled) {
-      return makeResult('block', 'Outbound network access is disabled by policy', RULES.NETWORK_DISABLED, riskType, 'high');
+      return makeResult('block', 'Outbound network access is turned off by your policy', RULES.NETWORK_DISABLED, riskType, 'high');
     }
 
     const domain = arg.toLowerCase();
     if (policy.network.allowed_domains.includes(domain)) {
-      return makeResult('allow', 'Domain is on the allowlist', RULES.DOMAIN_ALLOWED, riskType, 'low');
+      return makeResult('allow', 'Domain is on your allowed list', RULES.DOMAIN_ALLOWED, riskType, 'low');
     }
 
-    return makeResult('block', 'Domain is not on the allowlist', RULES.DOMAIN_NOT_ALLOWED, riskType, 'high');
+    return makeResult('block', 'This domain is not on your allowed list', RULES.DOMAIN_NOT_ALLOWED, riskType, 'high');
   }
 
   if (riskType === 'shell_command') {
     if (!policy.shell.enabled) {
-      return makeResult('block', 'Shell command execution is disabled by policy', RULES.SHELL_DISABLED, riskType, 'high');
+      return makeResult('block', 'Running shell commands is turned off by your policy', RULES.SHELL_DISABLED, riskType, 'high');
     }
 
     const cmd = arg.toLowerCase();
     if (policy.shell.blocked_commands.some((blocked) => cmd.startsWith(blocked.toLowerCase()))) {
-      return makeResult('block', 'Command is explicitly blocked by policy', RULES.COMMAND_BLOCKED, riskType, 'high');
+      return makeResult('block', 'This command is blocked by your policy', RULES.COMMAND_BLOCKED, riskType, 'high');
     }
 
-    return makeResult('require_consent', 'Shell command requires human approval', RULES.SHELL_CONSENT, riskType, 'high');
+    return makeResult('require_consent', 'Running this command requires your approval', RULES.SHELL_CONSENT, riskType, 'high');
   }
 
   if (riskType === 'persistence_schedule') {
     if (policy.persistence.block_cron) {
-      return makeResult('block', 'Cron job creation is disabled by policy', RULES.CRON_BLOCKED, riskType, 'high');
+      return makeResult('block', 'Scheduled task creation is turned off by your policy', RULES.CRON_BLOCKED, riskType, 'high');
     }
-    return makeResult('require_consent', 'Scheduled task requires human approval', RULES.PERSISTENCE_CONSENT, riskType, 'high');
+    return makeResult('require_consent', 'Creating a scheduled task requires your approval', RULES.PERSISTENCE_CONSENT, riskType, 'high');
   }
 
   // unknown risk type — behavior determined by policy preset
   const behavior = policy.unknown_arguments.behavior;
   if (behavior === 'block') {
-    return makeResult('block', 'Unknown argument type blocked by policy', RULES.UNKNOWN_BLOCK, riskType, 'high');
+    return makeResult('block', 'This action was blocked by your policy', RULES.UNKNOWN_BLOCK, riskType, 'high');
   }
   if (behavior === 'flag') {
-    return makeResult('require_consent', 'Unknown argument type flagged for review', RULES.UNKNOWN_CONSENT, riskType, 'medium');
+    return makeResult('require_consent', 'This action needs your review', RULES.UNKNOWN_CONSENT, riskType, 'medium');
   }
-  return makeResult('allow', 'Unknown argument type allowed by policy', RULES.UNKNOWN_ALLOW, riskType, 'low');
+  return makeResult('allow', 'This action was allowed by your policy', RULES.UNKNOWN_ALLOW, riskType, 'low');
 }
 
 // Returns true if every possible value for this risk type leads to a hard block.
