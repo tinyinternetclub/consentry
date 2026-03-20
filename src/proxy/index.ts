@@ -440,6 +440,16 @@ export async function startProxy(command: string, args: string[], agentName?: st
           if (consent.status === "approved") {
             // Once-scoped: allow this retry, then expire so it can't be reused
             if (consent.scope === "once") expireConsentRecord(consent.id);
+            // Log decision event for audit trail — approved consent path skipped this before
+            const approvedResult: PolicyEvaluation = {
+              decision: "allow",
+              reason: "Approved via prior consent",
+              ruleTriggered: "consent_approved",
+              riskCategory: "none",
+              riskLevel: "low",
+              allRules: [],
+            };
+            logDecisionEvent(sessionId, serverId, toolName, toolArgs, approvedResult, intentContext);
             child.stdin.write(JSON.stringify(message) + "\n");
             return;
           }
