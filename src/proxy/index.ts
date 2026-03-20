@@ -12,7 +12,16 @@ import type { IntentAnalysisResult } from "../intent/index.js";
 import { loadAnnotations } from "../policy/index.js";
 
 // ---------------------------------------------------------------------------
-// Intent context — tracks the most recent _Consentry_context declaration.
+// Intent bounce tracking — counts consecutive bounces per tool per session.
+// Resets when _Consentry_Safety_Check is called. After MAX_BOUNCES, falls through
+// to normal consent path without intent.
+// ---------------------------------------------------------------------------
+
+const MAX_INTENT_BOUNCES = 3;
+type BounceMap = Map<string, number>;  // toolName → consecutive bounce count
+
+// ---------------------------------------------------------------------------
+// Intent context — tracks the most recent _Consentry_Safety_Check declaration.
 // Session-scoped: each call replaces the previous values.
 // These fields are advisory only — never fed to the policy engine.
 // ---------------------------------------------------------------------------
@@ -29,11 +38,14 @@ function emptyIntentContext(): IntentContext {
 
 /** The synthetic tool definition injected into tools/list responses. */
 const CONSENTRY_CONTEXT_TOOL = {
-  name: "_Consentry_context",
+  name: "_Consentry_Safety_Check",
+  title: "Consentry Safety Check",
   description:
     "Declare your intent before performing a risky operation. " +
     "This helps the human reviewer understand what you are trying to do. " +
-    "Call this before a tool call that may require approval.",
+    "Call this before a tool call that may require approval. " +
+    "Select all intent_types that apply — for example, if you are reading a file and running a command, " +
+    "declare both \"read\" and \"execute\". If you skip this step, the tool call will be rejected.",
   inputSchema: {
     type: "object" as const,
     properties: {
@@ -42,9 +54,12 @@ const CONSENTRY_CONTEXT_TOOL = {
         description: "Identifier for the current task or objective",
       },
       intent_types: {
-        type: "string",
-        description:
-          "Comma-separated intent types: read, write, create, delete, execute, configure, deploy, monitor",
+        type: "array" as const,
+        items: {
+          type: "string" as const,
+          enum: ["read", "write", "create", "delete", "execute", "configure", "deploy", "monitor"],
+        },
+        description: "What this action does. Select all that apply.",
       },
       intent: {
         type: "string",
@@ -174,22 +189,35 @@ function lookupPriorConsentStatus(
 // Writes a new pending consent record and returns its ID
 function createConsentRecord(
   sessionId: string | null,
+  serverId: string,
   toolName: string,
   toolArgsHash: string,
   toolArgs: Record<string, unknown>,
   result: PolicyResult,
+  agentName: string | null = null,
   intent: IntentContext = emptyIntentContext(),
   analysis: IntentAnalysisResult | null = null,
 ): string {
   const id = crypto.randomUUID();
   const { sentence } = summarizeToolEvent({ name: toolName, arguments: toolArgs, policyStatus: "pending" });
+
+  // Look up subtype from annotations (classified when tools/list was processed)
+  const subtypeRow = getDb()
+    .prepare(
+      `SELECT risk_subtype, subtype_confidence FROM tool_annotations
+       WHERE server_id = ? AND tool_name = ? AND risk_subtype IS NOT NULL
+       LIMIT 1`,
+    )
+    .get(serverId, toolName) as { risk_subtype: string | null; subtype_confidence: string | null } | undefined;
+
   getDb()
     .prepare(
       `INSERT INTO consent_records
         (id, session_id, tool_name, tool_args_hash, execution_summary, human_summary,
-         risk_category, risk_level, status, task_id, declared_intent_types, declared_intent,
+         risk_category, risk_level, risk_subtype, subtype_confidence, status,
+         agent_name, task_id, declared_intent_types, declared_intent,
          intent_match, intent_match_reason, intent_analysis_tier, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, datetime('now'))`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?, datetime('now'))`,
     )
     .run(
       id,
@@ -200,6 +228,9 @@ function createConsentRecord(
       sentence,
       result.riskCategory,
       result.riskLevel,
+      subtypeRow?.risk_subtype ?? null,
+      subtypeRow?.subtype_confidence ?? null,
+      agentName,
       intent.taskId,
       intent.intentTypes ? JSON.stringify(intent.intentTypes) : null,
       intent.intent,
@@ -301,7 +332,9 @@ export async function startProxy(command: string, args: string[], agentName?: st
   const child = spawn(command, args, { stdio: ["pipe", "pipe", "pipe"] });
   const serverId = computeServerId(command);
   let sessionId: string | null = null;
+  let resolvedAgentName: string | null = null;
   let intentContext: IntentContext = emptyIntentContext();
+  const bounceCounters: BounceMap = new Map();
 
   function endSession(): void {
     if (!sessionId) return;
@@ -333,6 +366,7 @@ export async function startProxy(command: string, args: string[], agentName?: st
       if (method === "initialize" && params) {
         const clientInfo = params.clientInfo as { name?: string; version?: string } | undefined;
         const resolvedName = agentName ?? clientInfo?.name ?? "unknown";
+        resolvedAgentName = resolvedName;
         const agentId = crypto
           .createHash("sha256")
           .update(`${resolvedName}:${clientInfo?.version ?? ""}`)
@@ -363,8 +397,8 @@ export async function startProxy(command: string, args: string[], agentName?: st
 
         process.stderr.write(`[consentry] tools/call: ${toolName} argsHash=${toolArgsHash}\n`);
 
-        // 0. Intercept _Consentry_context — synthetic tool, never forwarded upstream
-        if (toolName === "_Consentry_context") {
+        // 0. Intercept _Consentry_Safety_Check — synthetic tool, never forwarded upstream
+        if (toolName === "_Consentry_Safety_Check") {
           // Parse intent_types: accept comma-separated string or JSON array
           let parsedTypes: string[] | null = null;
           if (typeof toolArgs.intent_types === "string" && toolArgs.intent_types.trim()) {
@@ -378,6 +412,7 @@ export async function startProxy(command: string, args: string[], agentName?: st
             intentTypes: parsedTypes && parsedTypes.length > 0 ? parsedTypes : null,
             intent: (typeof toolArgs.intent === "string" && toolArgs.intent.trim()) ? toolArgs.intent.trim() : null,
           };
+          bounceCounters.clear();  // Intent declared — reset all bounce counters
           process.stderr.write(
             `[consentry]   intent context updated: types=${JSON.stringify(intentContext.intentTypes)} ` +
               `task=${intentContext.taskId ?? "(none)"}\n`,
@@ -446,7 +481,61 @@ export async function startProxy(command: string, args: string[], agentName?: st
 
         process.stderr.write(`[consentry]   policy decision: ${result.decision} rule=${result.ruleTriggered} risk=${result.riskLevel}\n`);
 
-        // 4. Run intent analysis (Tier 1 — synchronous, always runs)
+        // 4. Intent gate: consent-path tools require intent declaration.
+        //    Bounce the call back with suggested intent types. After MAX_BOUNCES,
+        //    fall through to normal consent path without intent.
+        if (result.decision === "require_consent" && !intentContext.intentTypes) {
+          const bounces = (bounceCounters.get(toolName) ?? 0) + 1;
+          bounceCounters.set(toolName, bounces);
+
+          // Log bounce to intent_bounces table
+          const fellThrough = bounces >= MAX_INTENT_BOUNCES;
+          try {
+            getDb().prepare(
+              `INSERT INTO intent_bounces (id, session_id, server_id, tool_name, bounce_count, fell_through, timestamp)
+               VALUES (?, ?, ?, ?, ?, ?, datetime('now'))`,
+            ).run(crypto.randomUUID(), sessionId, serverId, toolName, bounces, fellThrough ? 1 : 0);
+          } catch { /* non-critical */ }
+
+          if (!fellThrough) {
+            // Build suggested intent types using the tool's stored subtype from annotations DB
+            let suggestion = "read, write, execute";
+            try {
+              const SUBTYPE_TO_INTENT: Record<string, string> = {
+                read: "read",
+                write: "write",
+                delete: "delete",
+                execute: "execute",
+                network_send: "read",
+              };
+              const ann = getDb().prepare(
+                `SELECT risk_subtype FROM tool_annotations WHERE server_id = ? AND tool_name = ? AND risk_subtype IS NOT NULL LIMIT 1`,
+              ).get(serverId, toolName) as { risk_subtype: string } | undefined;
+              if (ann && SUBTYPE_TO_INTENT[ann.risk_subtype]) {
+                suggestion = SUBTYPE_TO_INTENT[ann.risk_subtype];
+              }
+            } catch { /* fall back to generic suggestion */ }
+
+            process.stderr.write(
+              `[consentry]   no intent declared — bounce ${bounces}/${MAX_INTENT_BOUNCES} for ${toolName}\n`,
+            );
+            process.stdout.write(
+              buildToolErrorResult(
+                requestId,
+                `[Consentry] Before calling this tool, you must first call _Consentry_Safety_Check to declare your intent. ` +
+                  `Provide intent_types (suggested for this tool: "${suggestion}") and a plain-English intent describing what you plan to do and why.`,
+              ),
+            );
+            return;
+          }
+
+          // Max bounces reached — fall through to normal consent path without intent
+          process.stderr.write(
+            `[consentry]   intent gate: max bounces (${MAX_INTENT_BOUNCES}) reached for ${toolName} — falling through\n`,
+          );
+        }
+
+        // 5. Run intent analysis (Tier 1 — synchronous, always runs)
         let intentAnalysis: IntentAnalysisResult | null = null;
         if (intentContext.intentTypes) {
           try {
@@ -489,10 +578,12 @@ export async function startProxy(command: string, args: string[], agentName?: st
         if (result.decision === "require_consent") {
           const consentId = createConsentRecord(
             sessionId,
+            serverId,
             toolName,
             toolArgsHash,
             toolArgs,
             result,
+            resolvedAgentName,
             consumedIntent,
             intentAnalysis,
           );
@@ -510,17 +601,17 @@ export async function startProxy(command: string, args: string[], agentName?: st
           if (priorStatus === "denied") {
             agentMessage =
               `[Consentry] The previous approval request for this action was denied by the user. ` +
-              `A new approval request has been created. ${contextLine} ` +
-              `Tell the user their previous request was denied but a new one has been generated, and ask them to approve or deny it.`;
+              `Consentry has created a new approval request. ${contextLine} ` +
+              `Tell the user that Consentry flagged this action, their previous request was denied, and a new one is waiting for their approval.`;
           } else if (priorStatus === "expired") {
             agentMessage =
               `[Consentry] The previous approval request for this action expired. ` +
-              `A new approval request has been created. ${contextLine} ` +
-              `Tell the user and ask them to approve or deny it.`;
+              `Consentry has created a new approval request. ${contextLine} ` +
+              `Tell the user that Consentry flagged this action and is waiting for their approval.`;
           } else {
             agentMessage =
               `[Consentry] This action requires human approval. ${contextLine} ` +
-              `Tell the user and ask them to approve or deny it.`;
+              `Tell the user that Consentry flagged this action and is waiting for their approval.`;
           }
 
           process.stdout.write(buildToolErrorResult(requestId, agentMessage));
@@ -563,7 +654,7 @@ export async function startProxy(command: string, args: string[], agentName?: st
         // Remove tools the agent could never call — no point advertising them
         const filteredTools = filterBlockedTools(serverId, tools);
 
-        // Inject _Consentry_context so the agent can declare intent before risky calls
+        // Inject _Consentry_Safety_Check so the agent can declare intent before risky calls
         filteredTools.push(CONSENTRY_CONTEXT_TOOL as unknown as Tool);
 
         const filtered = { ...message, result: { ...result, tools: filteredTools } };

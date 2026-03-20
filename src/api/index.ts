@@ -12,7 +12,9 @@ export function startApi(): void {
     refreshDb();
     const records = getDb()
       .prepare(
-        `SELECT * FROM consent_records WHERE status = 'pending' ORDER BY created_at ASC`,
+        `SELECT * FROM consent_records
+         WHERE status = 'pending'
+         ORDER BY created_at ASC`,
       )
       .all();
     res.json(records);

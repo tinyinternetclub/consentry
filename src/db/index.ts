@@ -105,6 +105,18 @@ const SCHEMA = `
     created_at        DATETIME,
     resolved_at       DATETIME
   );
+
+  -- Tracks when the intent gate bounces a tool call back to the model.
+  -- Separate from decision_events to avoid cluttering the audit trail.
+  CREATE TABLE IF NOT EXISTS intent_bounces (
+    id            TEXT PRIMARY KEY,
+    session_id    TEXT,
+    server_id     TEXT,
+    tool_name     TEXT,
+    bounce_count  INTEGER,      -- which bounce this was (1, 2, 3)
+    fell_through  BOOLEAN,      -- true if max bounces reached and call was let through
+    timestamp     DATETIME
+  );
 `;
 
 const MIGRATIONS = [
@@ -125,6 +137,13 @@ const MIGRATIONS = [
   `ALTER TABLE decision_events ADD COLUMN intent_match_reason TEXT`,
   `ALTER TABLE decision_events ADD COLUMN intent_analysis_tier TEXT`,
 
+  // Subtype detection: finer-grained action classification within a risk category
+  `ALTER TABLE tool_annotations ADD COLUMN risk_subtype TEXT`,
+  `ALTER TABLE tool_annotations ADD COLUMN subtype_confidence TEXT`,
+
+  `ALTER TABLE consent_records ADD COLUMN risk_subtype TEXT`,
+  `ALTER TABLE consent_records ADD COLUMN subtype_confidence TEXT`,
+  `ALTER TABLE consent_records ADD COLUMN agent_name TEXT`,
   `ALTER TABLE consent_records ADD COLUMN task_id TEXT`,
   `ALTER TABLE consent_records ADD COLUMN declared_intent_types TEXT`,
   `ALTER TABLE consent_records ADD COLUMN declared_intent TEXT`,

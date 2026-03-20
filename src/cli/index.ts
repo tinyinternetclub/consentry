@@ -17,6 +17,7 @@ import {
   deleteServerRecords,
   deriveServerName,
   promptClientRestart,
+  startDaemon,
 } from '../config/index.js';
 import { search, syncRegistryCache, cacheInfo, getRunCommand } from '../registry/index.js';
 import readline from 'readline';
@@ -115,6 +116,9 @@ if (subcommand === 'wrap') {
   } else {
     console.log('\nNothing to do.');
   }
+
+  console.log('\nTip: Run "consentry daemon" to auto-wrap any new MCP servers added in the future.');
+  console.log('     For persistent protection, add it to your shell profile or a LaunchAgent.');
 
 // ─── consentry list ───────────────────────────────────────────────────────────
 
@@ -328,30 +332,137 @@ if (subcommand === 'wrap') {
     human_summary: string | null;
     risk_category: string;
     risk_level: string;
+    risk_subtype: string | null;
+    subtype_confidence: string | null;
     created_at: string;
     declared_intent: string | null;
     intent_match: string | null;
     intent_match_reason: string | null;
+    agent_name: string | null;
   }>;
 
   if (records.length === 0) {
     console.log('No pending consent requests.');
   } else {
-    console.log(`\nPending consent requests (${records.length}):\n`);
+    console.log(`\nPending approval requests (${records.length}):\n`);
+
+    // Human-readable intent match descriptions
+    const MATCH_DESCRIPTIONS: Record<string, string> = {
+      plausible:
+        "The agent's stated reason aligns with the actual action it wants to perform.",
+      suspicious:
+        "The agent's stated reason does not fully match the actual action it wants to perform.",
+      contradictory:
+        "The agent's stated reason contradicts the actual action it wants to perform.",
+      error:
+        'Consentry was unable to verify the intent for this action.',
+    };
+
+    // Build the "What this means" explanation using risk_category + risk_subtype + subtype_confidence.
+    // Confidence drives language: high = "will", medium = "may", low/unknown = generic.
+    function buildExplanation(category: string, subtype: string | null, confidence: string | null): string {
+      // Filesystem
+      if (category === 'filesystem_path') {
+        if (subtype === 'read' && confidence === 'high') {
+          return 'This action will read a file on your computer. It will not\n' +
+                 '    modify or delete any files.';
+        }
+        if (subtype === 'read' && confidence === 'medium') {
+          return 'This action may read files on your computer. It is not\n' +
+                 '    expected to modify or delete any files.';
+        }
+        if (subtype === 'write' && confidence === 'high') {
+          return 'This action will write to a file on your computer. This may\n' +
+                 '    create a new file or modify an existing one.';
+        }
+        if (subtype === 'write' && confidence === 'medium') {
+          return 'This action may modify files on your computer. This could\n' +
+                 '    create new files or change existing ones.';
+        }
+        if (subtype === 'delete' && confidence === 'high') {
+          return 'This action will delete a file from your computer. This\n' +
+                 '    cannot be undone.';
+        }
+        if (subtype === 'delete' && confidence === 'medium') {
+          return 'This action may delete files from your computer. Deleted\n' +
+                 '    files may not be recoverable.';
+        }
+        // Unknown subtype or low confidence — generic
+        return 'This action will access files on your computer. It may expose\n' +
+               '    file names and folder structure within that path.';
+      }
+
+      // Shell
+      if (category === 'shell_command') {
+        if (subtype === 'execute' && (confidence === 'high' || confidence === 'medium')) {
+          return 'This action will run a command on your computer. Shell commands\n' +
+                 '    can read, modify, or delete files.';
+        }
+        return 'This action will run a command on your computer. Shell commands\n' +
+               '    can read, modify, or delete files.';
+      }
+
+      // Network
+      if (category === 'network_target') {
+        if (subtype === 'network_send' && confidence === 'high') {
+          return 'This action will send data to an external server or website.';
+        }
+        if (subtype === 'network_send' && confidence === 'medium') {
+          return 'This action may send data to an external server or website.';
+        }
+        if (subtype === 'read' && (confidence === 'high' || confidence === 'medium')) {
+          return 'This action will fetch data from an external server or website.\n' +
+                 '    It is not expected to send your data externally.';
+        }
+        return 'This action will connect to an external server or website.\n' +
+               '    It may send or receive data over the network.';
+      }
+
+      // Persistence
+      if (category === 'persistence_schedule') {
+        return 'This action will create a scheduled task that runs automatically,\n' +
+               '    even when you are not actively using the application.';
+      }
+
+      return `This action involves ${category.replace(/_/g, ' ')}.`;
+    }
+
     for (const [i, r] of records.entries()) {
       const what = r.human_summary ?? r.tool_name;
-      console.log(`  [${i + 1}] ${what}`);
-      console.log(`      Risk:    ${r.risk_category} (${r.risk_level})`);
+      const riskLevel = r.risk_level.charAt(0).toUpperCase() + r.risk_level.slice(1);
+      const explanation = buildExplanation(r.risk_category, r.risk_subtype, r.subtype_confidence);
+
+      console.log(`  ── Approval Request #${i + 1} ${'─'.repeat(40)}`);
+      console.log('');
+      console.log(`  ${what}`);
+      console.log('');
+      console.log(`  What this means:`);
+      console.log(`    ${explanation}`);
+      console.log('');
       if (r.declared_intent) {
-        console.log(`      Intent:  ${r.declared_intent}`);
+        console.log(`  The agent's stated reason:`);
+        console.log(`    "${r.declared_intent}"`);
+        console.log('');
       }
+      console.log(`  Risk level: ${riskLevel}`);
+      console.log('');
       if (r.intent_match && r.intent_match !== 'unknown') {
-        console.log(`      Match:   ${r.intent_match} — ${r.intent_match_reason}`);
+        console.log(`  Intent check:`);
+        const matchDesc = MATCH_DESCRIPTIONS[r.intent_match] ?? r.intent_match;
+        console.log(`    ${matchDesc}`);
+        console.log('');
       }
-      console.log(`      ID:      ${r.id}`);
-      console.log(`      Created: ${r.created_at}`);
-      console.log(`      Approve: consentry approve ${r.id}  (add --scope session to approve for entire session)`);
-      console.log(`      Deny:    consentry deny ${r.id}\n`);
+      const agentLabel = r.agent_name ?? 'unknown';
+      console.log(`  Agent:     ${agentLabel}`);
+      console.log(`  Received:  ${r.created_at}`);
+      console.log(`  ID:        ${r.id}`);
+      console.log('');
+      console.log('  ┌─────────────────────────────────────────────────────');
+      console.log(`  │ Allow once:        consentry approve ${r.id}`);
+      console.log(`  │ Allow for session: consentry approve ${r.id} --scope session`);
+      console.log(`  │ Deny:              consentry deny ${r.id}`);
+      console.log('  └─────────────────────────────────────────────────────');
+      console.log('');
     }
   }
 
@@ -410,6 +521,12 @@ if (subcommand === 'wrap') {
   const result = await res.json() as { id: string; status: string };
   console.log(`🚫 Denied: ${result.id}`);
 
+// ─── consentry daemon ─────────────────────────────────────────────────────────
+
+} else if (subcommand === 'daemon') {
+  await initDatabase();
+  startDaemon();
+
 // ─── unknown ──────────────────────────────────────────────────────────────────
 
 } else {
@@ -423,6 +540,7 @@ if (subcommand === 'wrap') {
   console.error('  consentry add --command "<cmd>"             Add server with custom command');
   console.error('  consentry remove <name>                     Remove a server');
   console.error('  consentry registry sync                     Refresh local registry cache');
+  console.error('  consentry daemon                            Watch config, auto-wrap new servers');
   console.error('  consentry wrap -- <command> [args...]       Start proxy for one server');
   console.error('  consentry pending                           List pending consent requests');
   console.error('  consentry approve <id> [--scope once|session]');

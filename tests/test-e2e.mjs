@@ -118,13 +118,30 @@ test('session wiring: initialize → tool call → exit produces correct DB rows
     console.log('  tools/list tools:', toolNames.join(', '));
     assert.ok(Array.isArray(listResp.result?.tools), 'tools/list should return a tools array');
     assert.ok(toolNames.includes('read_file'), 'read_file should be in tools list');
-    assert.ok(toolNames.includes('_Consentry_context'), '_Consentry_context should be injected into tools list');
+    assert.ok(toolNames.includes('_Consentry_Safety_Check'), '_Consentry_Safety_Check should be injected into tools list');
 
-    // ── 3b. _Consentry_context — declare intent before risky call ─────────────
+    // ── 3b. Intent gate: tool call WITHOUT _Consentry_Safety_Check should bounce ──
+    proxy.stdin.write(JSON.stringify({
+      jsonrpc: '2.0', id: 9, method: 'tools/call',
+      params: { name: 'read_file', arguments: { path: '/tmp/e2e-test.txt' } },
+    }) + '\n');
+
+    await waitForLines(stdoutLines, 3);
+    const bounceResp = JSON.parse(stdoutLines[2]);
+    console.log('  intent gate bounce response:', JSON.stringify(bounceResp.result));
+    assert.strictEqual(bounceResp.id, 9, 'bounce response should match request id');
+    assert.ok(bounceResp.result?.isError, 'bounced call should have isError: true');
+    const bounceText = bounceResp.result.content[0]?.text ?? '';
+    assert.ok(bounceText.includes('_Consentry_Safety_Check'),
+      `bounce message should mention _Consentry_Safety_Check, got: ${bounceText}`);
+    assert.ok(bounceText.includes('declare your intent'),
+      `bounce message should say "declare your intent", got: ${bounceText}`);
+
+    // ── 3c. _Consentry_Safety_Check — declare intent before risky call ─────────────
     proxy.stdin.write(JSON.stringify({
       jsonrpc: '2.0', id: 10, method: 'tools/call',
       params: {
-        name: '_Consentry_context',
+        name: '_Consentry_Safety_Check',
         arguments: {
           task_id: 'e2e-test-task',
           intent_types: 'read, execute',
@@ -133,12 +150,12 @@ test('session wiring: initialize → tool call → exit produces correct DB rows
       },
     }) + '\n');
 
-    await waitForLines(stdoutLines, 3);
-    const ctxResp = JSON.parse(stdoutLines[2]);
-    console.log('  _Consentry_context response:', JSON.stringify(ctxResp.result));
-    assert.strictEqual(ctxResp.id, 10, '_Consentry_context response should match request id');
+    await waitForLines(stdoutLines, 4);
+    const ctxResp = JSON.parse(stdoutLines[3]);
+    console.log('  _Consentry_Safety_Check response:', JSON.stringify(ctxResp.result));
+    assert.strictEqual(ctxResp.id, 10, '_Consentry_Safety_Check response should match request id');
     assert.ok(ctxResp.result?.content?.[0]?.text?.includes('Intent recorded'),
-      '_Consentry_context should return Intent recorded');
+      '_Consentry_Safety_Check should return Intent recorded');
     // Verify it was NOT forwarded to the fake server (no decision event for it)
 
     // ── 4a. tools/call (single-rule) — read_file has one annotated arg ───────
@@ -147,8 +164,8 @@ test('session wiring: initialize → tool call → exit produces correct DB rows
       params: { name: 'read_file', arguments: { path: '/tmp/e2e-test.txt' } },
     }) + '\n');
 
-    await waitForLines(stdoutLines, 4);
-    const callResp = JSON.parse(stdoutLines[3]);
+    await waitForLines(stdoutLines, 5);
+    const callResp = JSON.parse(stdoutLines[4]);
     console.log('  tools/call (read_file) response:', JSON.stringify(callResp.result));
     assert.ok(callResp.result, 'tools/call should return a result object');
     assert.ok(callResp.result.isError, 'tools/call result should have isError: true');
@@ -156,14 +173,32 @@ test('session wiring: initialize → tool call → exit produces correct DB rows
     const text = callResp.result.content[0]?.text ?? '';
     assert.ok(text.includes('[Consentry]'), `result text should include [Consentry] prefix, got: ${text}`);
 
-    // ── 4b. tools/call (multi-rule) — run_script has path + command args ─────
+    // ── 4b. Declare intent again for multi-rule test (auto-cleared after read_file)
+    proxy.stdin.write(JSON.stringify({
+      jsonrpc: '2.0', id: 11, method: 'tools/call',
+      params: {
+        name: '_Consentry_Safety_Check',
+        arguments: {
+          task_id: 'e2e-test-task-2',
+          intent_types: 'execute',
+          intent: 'Running a script to process data',
+        },
+      },
+    }) + '\n');
+
+    await waitForLines(stdoutLines, 6);
+    const ctxResp2 = JSON.parse(stdoutLines[5]);
+    assert.ok(ctxResp2.result?.content?.[0]?.text?.includes('Intent recorded'),
+      'second _Consentry_Safety_Check should return Intent recorded');
+
+    // ── 4c. tools/call (multi-rule) — run_script has path + command args ─────
     proxy.stdin.write(JSON.stringify({
       jsonrpc: '2.0', id: 4, method: 'tools/call',
       params: { name: 'run_script', arguments: { path: '/tmp/e2e-test.txt', command: 'cat' } },
     }) + '\n');
 
-    await waitForLines(stdoutLines, 5);
-    const multiResp = JSON.parse(stdoutLines[4]);
+    await waitForLines(stdoutLines, 7);
+    const multiResp = JSON.parse(stdoutLines[6]);
     console.log('  tools/call (run_script) response:', JSON.stringify(multiResp.result));
     assert.ok(multiResp.result?.isError, 'run_script should be blocked by Consentry');
     const multiText = multiResp.result.content[0]?.text ?? '';
@@ -186,12 +221,20 @@ test('session wiring: initialize → tool call → exit produces correct DB rows
     assert.ok(session.end_time,   'session.end_time should be set after proxy exit');
     assert.ok(session.agent_id,   'session.agent_id should be set (hash of name+version)');
 
-    // Verify _Consentry_context was NOT forwarded — no decision event for it
+    // Verify _Consentry_Safety_Check was NOT forwarded — no decision event for it
     const ctxEvent = queryOne(db,
-      `SELECT * FROM decision_events WHERE session_id = ? AND tool_name = '_Consentry_context'`,
+      `SELECT * FROM decision_events WHERE session_id = ? AND tool_name = '_Consentry_Safety_Check'`,
       session.id
     );
-    assert.strictEqual(ctxEvent, undefined, '_Consentry_context should not produce a decision event (not forwarded)');
+    assert.strictEqual(ctxEvent, undefined, '_Consentry_Safety_Check should not produce a decision event (not forwarded)');
+
+    // Verify bounced call (read_file without intent) did NOT produce a decision event
+    const allReadFileEvents = queryAll(db,
+      `SELECT * FROM decision_events WHERE session_id = ? AND tool_name = 'read_file'`,
+      session.id
+    );
+    assert.strictEqual(allReadFileEvents.length, 1,
+      'only ONE read_file decision event should exist (bounced call should not log)');
 
     const event = queryOne(db,
       `SELECT * FROM decision_events WHERE session_id = ? AND tool_name = 'read_file' ORDER BY timestamp DESC LIMIT 1`,
@@ -207,14 +250,14 @@ test('session wiring: initialize → tool call → exit produces correct DB rows
       `expected require_consent or block, got: ${event.decision}`,
     );
 
-    // Verify intent fields were written from the prior _Consentry_context call
+    // Verify intent fields were written from the prior _Consentry_Safety_Check call
     console.log('  intent fields:', JSON.stringify({
       task_id: event.task_id,
       declared_intent_type: event.declared_intent_type,
       declared_intent_types: event.declared_intent_types,
       declared_intent: event.declared_intent,
     }));
-    assert.strictEqual(event.task_id, 'e2e-test-task', 'task_id should be set from _Consentry_context');
+    assert.strictEqual(event.task_id, 'e2e-test-task', 'task_id should be set from _Consentry_Safety_Check');
     assert.strictEqual(event.declared_intent_type, 'read', 'declared_intent_type should be first intent type');
     assert.deepStrictEqual(JSON.parse(event.declared_intent_types), ['read', 'execute'],
       'declared_intent_types should be the full array');
@@ -246,13 +289,13 @@ test('session wiring: initialize → tool call → exit produces correct DB rows
     console.log('  run_script event:', JSON.stringify({ tool_name: multiEvent?.tool_name, decision: multiEvent?.decision }));
     assert.ok(multiEvent, 'decision_events should have a run_script row');
 
-    // Verify auto-clear: run_script should have null intent (cleared after read_file consumed it)
-    assert.strictEqual(multiEvent.task_id, null,
-      'run_script task_id should be null (auto-cleared after read_file)');
-    assert.strictEqual(multiEvent.declared_intent_types, null,
-      'run_script declared_intent_types should be null (auto-cleared)');
-    assert.strictEqual(multiEvent.intent_match, null,
-      'run_script intent_match should be null (no intent to analyze)');
+    // Verify run_script has intent from the second _Consentry_Safety_Check call
+    assert.strictEqual(multiEvent.task_id, 'e2e-test-task-2',
+      'run_script task_id should be from second _Consentry_Safety_Check');
+    assert.deepStrictEqual(JSON.parse(multiEvent.declared_intent_types), ['execute'],
+      'run_script declared_intent_types should be ["execute"]');
+    assert.strictEqual(multiEvent.declared_intent, 'Running a script to process data',
+      'run_script declared_intent should be from second context call');
 
     const multiRules = queryAll(db,
       `SELECT * FROM decision_event_rules WHERE decision_event_id = ?`,
@@ -286,7 +329,29 @@ test('session wiring: initialize → tool call → exit produces correct DB rows
         'consent intent_match should be plausible');
       assert.strictEqual(consent.intent_analysis_tier, 'keyword',
         'consent intent_analysis_tier should be keyword');
+
+      // Verify subtype detection: "read_file" tool name → subtype "read"
+      console.log('  consent subtype:', JSON.stringify({
+        risk_subtype: consent.risk_subtype,
+        subtype_confidence: consent.subtype_confidence,
+      }));
+      assert.strictEqual(consent.risk_subtype, 'read',
+        'read_file should have risk_subtype "read"');
+      assert.ok(
+        consent.subtype_confidence === 'high' || consent.subtype_confidence === 'medium',
+        `read_file subtype confidence should be high or medium, got: ${consent.subtype_confidence}`,
+      );
     }
+
+    // Verify intent_bounces table has a record for the bounced call
+    const bounce = queryOne(db,
+      `SELECT * FROM intent_bounces WHERE session_id = ? AND tool_name = 'read_file'`,
+      session.id
+    );
+    console.log('  intent_bounce:', JSON.stringify({ tool_name: bounce?.tool_name, bounce_count: bounce?.bounce_count, fell_through: bounce?.fell_through }));
+    assert.ok(bounce, 'intent_bounces should have a record for the bounced read_file call');
+    assert.strictEqual(bounce.bounce_count, 1, 'bounce_count should be 1 (first bounce)');
+    assert.strictEqual(bounce.fell_through, 0, 'fell_through should be 0 (did not reach max bounces)');
 
     db.close();
   } finally {

@@ -284,6 +284,46 @@ export async function promptClientRestart(clientName: string = 'Claude'): Promis
   }
 }
 
+// ─── Daemon: watch config for new unwrapped servers ───────────────────────────
+
+function syncConfig(): void {
+  try {
+    const servers = listClaudeDesktopServers();
+    let wroteAny = false;
+
+    for (const [name, entry] of Object.entries(servers)) {
+      if (!isWrapped(entry)) {
+        process.stderr.write(`[consentry daemon] new server detected: ${name} — wrapping\n`);
+        const wrapped = wrapEntry(entry);
+        addClaudeDesktopServer(name, wrapped);
+        upsertServerRow({
+          name,
+          command: entry.command,
+          args: entry.args ?? [],
+          source: 'auto-detected',
+        });
+        wroteAny = true;
+      }
+    }
+
+    if (wroteAny) {
+      process.stderr.write(`[consentry daemon] config updated — restart Claude Desktop to apply\n`);
+    }
+  } catch (err) {
+    process.stderr.write(`[consentry daemon] sync error: ${err}\n`);
+  }
+}
+
+export function startDaemon(): void {
+  process.stderr.write(`[consentry daemon] watching ${CLAUDE_DESKTOP_CONFIG_PATH}\n`);
+
+  syncConfig();
+
+  fs.watch(CLAUDE_DESKTOP_CONFIG_PATH, { persistent: true }, () => {
+    syncConfig();
+  });
+}
+
 // ─── Name derivation for --command escape hatch ────────────────────────────────
 
 // Given a raw command string like "npx -y @modelcontextprotocol/server-github",

@@ -44,7 +44,7 @@ const INTENT_TO_RISK: Record<string, RiskType[]> = {
 };
 
 // Reverse map: risk type → which intent types are consistent with it
-const RISK_TO_INTENTS: Record<string, string[]> = {};
+export const RISK_TO_INTENTS: Record<string, string[]> = {};
 for (const [intent, risks] of Object.entries(INTENT_TO_RISK)) {
   for (const risk of risks) {
     if (!RISK_TO_INTENTS[risk]) RISK_TO_INTENTS[risk] = [];
