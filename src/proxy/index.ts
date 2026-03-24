@@ -1,6 +1,4 @@
 import crypto from "crypto";
-import path from "path";
-import os from "os";
 import { spawn } from "child_process";
 import { handleToolsList } from "../annotations/index.js";
 import { evaluateToolCall, filterBlockedTools } from "../policy/index.js";
@@ -10,6 +8,9 @@ import { summarizeToolEvent } from "../summarizer/index.js";
 import { analyzeIntentTier1 } from "../intent/index.js";
 import type { IntentAnalysisResult } from "../intent/index.js";
 import { loadAnnotations } from "../policy/index.js";
+import { runPreForwardHooks } from "../hooks/index.js";
+import { loadHooks } from "../hooks/loader.js";
+import { computeServerId, hashToolArgs } from "../utils/index.js";
 
 // ---------------------------------------------------------------------------
 // Intent bounce tracking — counts consecutive bounces per tool per session.
@@ -90,45 +91,6 @@ function createLineParser(onMessage: (msg: unknown) => void) {
   };
 }
 
-// Consistent server ID — same hash used by the annotation scanner
-function computeServerId(command: string): string {
-  return crypto.createHash("sha256").update(command).digest("hex").slice(0, 16);
-}
-
-// Normalize a string value that looks like a filesystem path so that
-// ~/code, /Users/foo/code, and ./code all hash the same way.
-function normalizePath(value: string): string {
-  // Expand ~ to the actual home directory
-  if (value.startsWith("~/") || value === "~") {
-    value = path.join(os.homedir(), value.slice(1));
-  }
-  // Resolve to absolute, normalized form (collapses .. and .)
-  return path.resolve(value);
-}
-
-// Returns true if the string looks like a filesystem path
-function looksLikePath(value: string): boolean {
-  return (
-    value.startsWith("/") ||
-    value.startsWith("~/") ||
-    value === "~" ||
-    value.startsWith("./") ||
-    value.startsWith("../")
-  );
-}
-
-// Stable hash of tool arguments — used to match retries to existing consent records.
-// Path-like string values are normalized so ~/code and /Users/foo/code produce the same hash.
-function hashToolArgs(toolArgs: Record<string, unknown>): string {
-  const normalized: Record<string, unknown> = {};
-  for (const key of Object.keys(toolArgs).sort()) {
-    const val = toolArgs[key];
-    normalized[key] =
-      typeof val === "string" && looksLikePath(val) ? normalizePath(val) : val;
-  }
-  const stable = JSON.stringify(normalized, Object.keys(normalized).sort());
-  return crypto.createHash("sha256").update(stable).digest("hex").slice(0, 16);
-}
 
 // Looks up the most recent consent record for a (toolName, toolArgsHash) pair.
 // Only returns pending or approved records — denied/expired are treated as
@@ -327,8 +289,16 @@ function buildToolErrorResult(
   );
 }
 
+// Module-level reference to the active session ID so the REST API can query
+// the session budget controller for the right session.
+let activeSessionId: string | null = null;
+export function getActiveSessionId(): string | null {
+  return activeSessionId;
+}
+
 export async function startProxy(command: string, args: string[], agentName?: string): Promise<void> {
   await initDatabase();
+  loadHooks();
   const child = spawn(command, args, { stdio: ["pipe", "pipe", "pipe"] });
   const serverId = computeServerId(command);
   let sessionId: string | null = null;
@@ -374,6 +344,7 @@ export async function startProxy(command: string, args: string[], agentName?: st
           .slice(0, 16);
 
         sessionId = crypto.randomUUID();
+        activeSessionId = sessionId;
         try {
           getDb()
             .prepare(
@@ -450,7 +421,16 @@ export async function startProxy(command: string, args: string[], agentName?: st
               allRules: [],
             };
             logDecisionEvent(sessionId, serverId, toolName, toolArgs, approvedResult, intentContext);
-            child.stdin.write(JSON.stringify(message) + "\n");
+            runPreForwardHooks({ toolName, toolArgs, sessionId, serverId, agentName: resolvedAgentName }).then((hookResult) => {
+              if (!hookResult.proceed) {
+                process.stdout.write(buildToolErrorResult(requestId, `[Consentry] Blocked by hook: ${hookResult.reason}`));
+                return;
+              }
+              child.stdin.write(JSON.stringify(message) + "\n");
+            }).catch((err) => {
+              process.stderr.write(`[consentry] pre-forward hook error: ${err}\n`);
+              process.stdout.write(buildToolErrorResult(requestId, `[Consentry] Internal error in pre-forward hook. The tool call was blocked for safety.`));
+            });
             return;
           }
 
@@ -569,7 +549,16 @@ export async function startProxy(command: string, args: string[], agentName?: st
         intentContext = emptyIntentContext();
 
         if (result.decision === "allow") {
-          child.stdin.write(JSON.stringify(message) + "\n");
+          runPreForwardHooks({ toolName, toolArgs, sessionId, serverId, agentName: resolvedAgentName }).then((hookResult) => {
+            if (!hookResult.proceed) {
+              process.stdout.write(buildToolErrorResult(requestId, `[Consentry] Blocked by hook: ${hookResult.reason}`));
+              return;
+            }
+            child.stdin.write(JSON.stringify(message) + "\n");
+          }).catch((err) => {
+            process.stderr.write(`[consentry] pre-forward hook error: ${err}\n`);
+            process.stdout.write(buildToolErrorResult(requestId, `[Consentry] Internal error in pre-forward hook. The tool call was blocked for safety.`));
+          });
           return;
         }
 

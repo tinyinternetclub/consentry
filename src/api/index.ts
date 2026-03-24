@@ -1,5 +1,7 @@
 import express from "express";
 import { getDb, refreshDb } from "../db/index.js";
+import { getSessionBudgetController } from "../hooks/loader.js";
+import { getActiveSessionId } from "../proxy/index.js";
 
 const API_PORT = 9100;
 
@@ -117,6 +119,54 @@ export function startApi(): void {
       .prepare(`SELECT * FROM decision_event_rules WHERE decision_event_id = ? ORDER BY rowid ASC`)
       .all(event_id);
     res.json(rules);
+  });
+
+  // ─── Session budget ──────────────────────────────────────────────────────────
+
+  // Returns the current session budget status (count, max, percentage).
+  // Returns 404 if the session budget hook is not enabled.
+  app.get("/api/budget/status", (_req, res) => {
+    const controller = getSessionBudgetController();
+    if (!controller) {
+      res.status(404).json({ error: "Session budget hook is not enabled" });
+      return;
+    }
+    const sessionId = getActiveSessionId();
+    res.json(controller.getStatus(sessionId));
+  });
+
+  // Extends the session budget for the current session.
+  // Body: { "amount": <positive integer, max 500> }
+  // Returns the new max on success.
+  app.post("/api/budget/extend", (req, res) => {
+    const controller = getSessionBudgetController();
+    if (!controller) {
+      res.status(404).json({ error: "Session budget hook is not enabled" });
+      return;
+    }
+
+    const { amount } = req.body as { amount?: unknown };
+
+    if (amount === undefined || amount === null) {
+      res.status(400).json({ error: "Missing required field: amount" });
+      return;
+    }
+
+    const parsed = Number(amount);
+    if (!Number.isFinite(parsed)) {
+      res.status(400).json({ error: "Amount must be a number" });
+      return;
+    }
+
+    const sessionId = getActiveSessionId();
+    const result = controller.extend(sessionId, parsed);
+
+    if (!result.ok) {
+      res.status(400).json({ error: result.error });
+      return;
+    }
+
+    res.json({ newMax: result.newMax, sessionId });
   });
 
   const server = app.listen(API_PORT, () => {

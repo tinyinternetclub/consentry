@@ -1,4 +1,3 @@
-import crypto from 'crypto';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
@@ -104,11 +103,10 @@ export function unwrappedArgs(entry: McpServerEntry): string[] {
   return sep !== -1 ? args.slice(sep + 2) : [];
 }
 
-// ─── Server ID (consistent with proxy/index.ts and annotations/index.ts) ──────
+// ─── Server ID ─────────────────────────────────────────────────────────────────
 
-export function computeServerId(command: string): string {
-  return crypto.createHash('sha256').update(command).digest('hex').slice(0, 16);
-}
+import { computeServerId } from '../utils/index.js';
+export { computeServerId };
 
 // ─── Claude Desktop: init (wrap all existing) ──────────────────────────────────
 

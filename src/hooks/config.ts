@@ -1,0 +1,82 @@
+// ---------------------------------------------------------------------------
+// Consentry config — ~/.consentry/config.json
+//
+// This is Consentry's own settings file, separate from Claude Desktop's
+// claude_desktop_config.json. It holds user preferences for optional features
+// like hooks. The dashboard will read and write this file. If it doesn't
+// exist, all features are disabled by default.
+// ---------------------------------------------------------------------------
+
+import fs from "fs";
+import os from "os";
+import path from "path";
+
+export const CONSENTRY_CONFIG_PATH = path.join(
+  os.homedir(),
+  ".consentry",
+  "config.json",
+);
+
+// ─── Hook config shapes ────────────────────────────────────────────────────
+
+export interface RateLimiterConfig {
+  enabled: boolean;
+  /** Rolling window duration in milliseconds. Default: 60000 (1 min) */
+  windowMs: number;
+  /** Max calls per tool within the window. Default: 50 */
+  maxCalls: number;
+}
+
+export interface LoopDetectorConfig {
+  enabled: boolean;
+  /** Window in milliseconds to look for repeated identical calls. Default: 10000 (10s) */
+  windowMs: number;
+  /** Max times the same call (tool + args) can be made within the window. Default: 3 */
+  maxIdenticalCalls: number;
+}
+
+export interface SessionBudgetConfig {
+  enabled: boolean;
+  /** Hard cap on total tool calls per session. Default: 200 */
+  maxCallsPerSession: number;
+}
+
+export interface AuditWebhookConfig {
+  enabled: boolean;
+  /** URL to POST tool call events to before forwarding */
+  url: string;
+  /** Optional HTTP headers (e.g. Authorization) */
+  headers?: Record<string, string>;
+}
+
+export interface DryRunConfig {
+  enabled: boolean;
+}
+
+export interface HooksConfig {
+  rateLimiter?: Partial<RateLimiterConfig>;
+  loopDetector?: Partial<LoopDetectorConfig>;
+  sessionBudget?: Partial<SessionBudgetConfig>;
+  auditWebhook?: Partial<AuditWebhookConfig>;
+  dryRun?: Partial<DryRunConfig>;
+}
+
+export interface ConsentryConfig {
+  hooks?: HooksConfig;
+}
+
+// ─── Reader ────────────────────────────────────────────────────────────────
+
+export function loadConsentryConfig(): ConsentryConfig {
+  try {
+    if (!fs.existsSync(CONSENTRY_CONFIG_PATH)) return {};
+    return JSON.parse(
+      fs.readFileSync(CONSENTRY_CONFIG_PATH, "utf8"),
+    ) as ConsentryConfig;
+  } catch (err) {
+    process.stderr.write(
+      `[consentry] failed to load config (${CONSENTRY_CONFIG_PATH}): ${err}\n`,
+    );
+    return {};
+  }
+}

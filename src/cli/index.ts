@@ -521,6 +521,85 @@ if (subcommand === 'wrap') {
   const result = await res.json() as { id: string; status: string };
   console.log(`🚫 Denied: ${result.id}`);
 
+// ─── consentry budget [extend <amount>] ──────────────────────────────────────
+
+} else if (subcommand === 'budget') {
+  const budgetAction = argv[1];
+
+  if (!budgetAction || budgetAction === 'status') {
+    // consentry budget  OR  consentry budget status
+    const res = await apiFetch(`${API_BASE}/api/budget/status`);
+
+    if (res.status === 404) {
+      console.log('Session budget hook is not enabled.');
+      console.log('Enable it in ~/.consentry/config.json:');
+      console.log('  { "hooks": { "sessionBudget": { "enabled": true, "maxCallsPerSession": 200 } } }');
+      process.exit(0);
+    }
+
+    if (!res.ok) {
+      console.error(`Error: ${res.status} ${res.statusText}`);
+      process.exit(1);
+    }
+
+    const status = await res.json() as { count: number; max: number; percentage: number };
+
+    console.log(`\nSession Budget`);
+    console.log(`  Tool calls used:  ${status.count} / ${status.max}`);
+    console.log(`  Usage:            ${status.percentage}%`);
+
+    if (status.percentage >= 100) {
+      console.log(`\n  ⛔ Limit reached. Extend with: consentry budget extend 50`);
+    } else if (status.percentage >= 90) {
+      console.log(`\n  ⚠️  Nearly at limit.`);
+    } else if (status.percentage >= 80) {
+      console.log(`\n  ⚠️  Approaching limit.`);
+    }
+    console.log('');
+
+  } else if (budgetAction === 'extend') {
+    // consentry budget extend <amount>
+    const rawAmount = argv[2];
+    if (!rawAmount) {
+      console.error('Usage: consentry budget extend <amount>');
+      console.error('  Amount must be a positive integer (max 500 per extension).');
+      process.exit(1);
+    }
+
+    const amount = parseInt(rawAmount, 10);
+    if (isNaN(amount) || amount < 1) {
+      console.error('Amount must be a positive integer (minimum 1).');
+      process.exit(1);
+    }
+
+    const res = await apiFetch(`${API_BASE}/api/budget/extend`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ amount }),
+    });
+
+    if (res.status === 404) {
+      console.log('Session budget hook is not enabled.');
+      process.exit(0);
+    }
+
+    if (!res.ok) {
+      const body = await res.json() as { error: string };
+      console.error(`Error: ${body.error}`);
+      process.exit(1);
+    }
+
+    const result = await res.json() as { newMax: number; sessionId: string | null };
+    console.log(`✅ Session budget extended to ${result.newMax} tool calls.`);
+
+  } else {
+    console.error(`Unknown budget action: ${budgetAction}`);
+    console.error('Usage:');
+    console.error('  consentry budget                Show current session budget status');
+    console.error('  consentry budget extend <n>     Extend budget by n tool calls (max 500)');
+    process.exit(1);
+  }
+
 // ─── consentry daemon ─────────────────────────────────────────────────────────
 
 } else if (subcommand === 'daemon') {
@@ -545,5 +624,7 @@ if (subcommand === 'wrap') {
   console.error('  consentry pending                           List pending consent requests');
   console.error('  consentry approve <id> [--scope once|session]');
   console.error('  consentry deny <id>');
+  console.error('  consentry budget                            Show session budget status');
+  console.error('  consentry budget extend <n>                 Extend budget by n calls (max 500)');
   process.exit(1);
 }
