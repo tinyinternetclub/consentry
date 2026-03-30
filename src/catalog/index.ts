@@ -1,0 +1,692 @@
+/**
+ * Hardcoded tool catalog for popular MCP connectors.
+ *
+ * Provides risk classifications for well-known tools so that Consentry
+ * can make policy decisions without relying on heuristics or AI.
+ *
+ * Each entry maps a tool name (the part after `mcp__<uuid>__`) to its
+ * risk classification. When a tool is found in this catalog, heuristics
+ * and Tier 3 AI are skipped entirely.
+ *
+ * Risk types follow the same taxonomy as the annotation system:
+ *   - "none"                 — sandboxed service, no local access
+ *   - "filesystem_path"      — reads/writes local files
+ *   - "network_target"       — sends data to external services
+ *   - "shell_command"        — executes commands on the host
+ *   - "persistence_schedule" — creates scheduled/recurring tasks
+ *
+ * Risk subtypes: "read" | "write" | "delete" | "execute" | "network_send"
+ */
+
+export interface CatalogEntry {
+  riskType: string;
+  riskSubtype: string;
+  confidence: "high" | "medium";
+  description: string;
+}
+
+const catalog: Record<string, CatalogEntry> = {
+
+  // ═══════════════════════════════════════════════════════════════════════
+  // Gmail (7 tools)
+  // ═══════════════════════════════════════════════════════════════════════
+
+  gmail_get_profile: {
+    riskType: "none",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Retrieves Gmail profile information including email address and mailbox statistics.",
+  },
+  gmail_list_labels: {
+    riskType: "none",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Lists all labels (system and user-created) in the Gmail account.",
+  },
+  gmail_list_drafts: {
+    riskType: "none",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Lists all saved email drafts with their content and metadata.",
+  },
+  gmail_search_messages: {
+    riskType: "none",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Searches Gmail messages using query syntax with filtering by sender, recipient, subject, labels, and dates.",
+  },
+  gmail_read_message: {
+    riskType: "none",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Retrieves complete content and metadata of a specific Gmail message.",
+  },
+  gmail_read_thread: {
+    riskType: "none",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Retrieves a complete email conversation thread with all messages.",
+  },
+  gmail_create_draft: {
+    riskType: "network_target",
+    riskSubtype: "write",
+    confidence: "high",
+    description: "Creates a new email draft with recipients, subject, and body. Does not send.",
+  },
+
+  // ═══════════════════════════════════════════════════════════════════════
+  // Google Calendar (9 tools)
+  // ═══════════════════════════════════════════════════════════════════════
+
+  gcal_list_calendars: {
+    riskType: "none",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Lists calendars in the user's Google Calendar sidebar.",
+  },
+  gcal_list_events: {
+    riskType: "none",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Lists calendar events within a time range with filtering and search.",
+  },
+  gcal_get_event: {
+    riskType: "none",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Retrieves complete details about a specific calendar event.",
+  },
+  gcal_find_meeting_times: {
+    riskType: "none",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Finds available meeting times when all specified attendees are free.",
+  },
+  gcal_find_my_free_time: {
+    riskType: "none",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Finds free time slots in the user's calendar where no events are scheduled.",
+  },
+  gcal_create_event: {
+    riskType: "none",
+    riskSubtype: "write",
+    confidence: "high",
+    description: "Creates a new calendar event with attendees, reminders, and recurrence rules.",
+  },
+  gcal_update_event: {
+    riskType: "none",
+    riskSubtype: "write",
+    confidence: "high",
+    description: "Updates an existing calendar event's properties (time, title, attendees, etc.).",
+  },
+  gcal_delete_event: {
+    riskType: "none",
+    riskSubtype: "delete",
+    confidence: "high",
+    description: "Permanently deletes a calendar event. Irreversible. Sends cancellation notices to attendees.",
+  },
+  gcal_respond_to_event: {
+    riskType: "none",
+    riskSubtype: "write",
+    confidence: "high",
+    description: "Responds to a calendar invitation (accept, decline, or tentative).",
+  },
+
+  // ═══════════════════════════════════════════════════════════════════════
+  // Notion (14 tools)
+  // ═══════════════════════════════════════════════════════════════════════
+
+  "notion-search": {
+    riskType: "none",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Searches Notion workspace and connected sources with filtering by date and creator.",
+  },
+  "notion-fetch": {
+    riskType: "none",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Retrieves details about a Notion page, database, or data source by URL or ID.",
+  },
+  "notion-get-users": {
+    riskType: "none",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Retrieves a list of users in the Notion workspace.",
+  },
+  "notion-get-teams": {
+    riskType: "none",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Retrieves a list of teams (teamspaces) in the Notion workspace.",
+  },
+  "notion-get-comments": {
+    riskType: "none",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Gets comments and discussions from a Notion page.",
+  },
+  "notion-create-pages": {
+    riskType: "none",
+    riskSubtype: "write",
+    confidence: "high",
+    description: "Creates one or more Notion pages with properties and content.",
+  },
+  "notion-create-database": {
+    riskType: "none",
+    riskSubtype: "write",
+    confidence: "high",
+    description: "Creates a new Notion database with a defined schema.",
+  },
+  "notion-create-view": {
+    riskType: "none",
+    riskSubtype: "write",
+    confidence: "high",
+    description: "Creates a new view (table, board, list, calendar, etc.) on a Notion database.",
+  },
+  "notion-create-comment": {
+    riskType: "none",
+    riskSubtype: "write",
+    confidence: "high",
+    description: "Adds a comment to a Notion page or specific content.",
+  },
+  "notion-update-page": {
+    riskType: "none",
+    riskSubtype: "write",
+    confidence: "high",
+    description: "Updates a Notion page's properties, content, icon, or cover.",
+  },
+  "notion-update-data-source": {
+    riskType: "none",
+    riskSubtype: "write",
+    confidence: "high",
+    description: "Updates a Notion data source's schema, title, or attributes.",
+  },
+  "notion-update-view": {
+    riskType: "none",
+    riskSubtype: "write",
+    confidence: "high",
+    description: "Updates a Notion view's filters, sorts, or display configuration.",
+  },
+  "notion-duplicate-page": {
+    riskType: "none",
+    riskSubtype: "write",
+    confidence: "high",
+    description: "Duplicates a Notion page within the workspace.",
+  },
+  "notion-move-pages": {
+    riskType: "none",
+    riskSubtype: "write",
+    confidence: "high",
+    description: "Moves Notion pages or databases to a new parent.",
+  },
+
+  // ═══════════════════════════════════════════════════════════════════════
+  // Figma (15 tools)
+  // ═══════════════════════════════════════════════════════════════════════
+
+  use_figma: {
+    riskType: "none",
+    riskSubtype: "execute",
+    confidence: "high",
+    description: "Runs JavaScript code in a Figma file via the Plugin API. Can create, edit, or delete design objects.",
+  },
+  get_screenshot: {
+    riskType: "none",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Generates a screenshot of a given node in a Figma file.",
+  },
+  get_design_context: {
+    riskType: "none",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Gets design context for a Figma node including reference code and screenshot.",
+  },
+  get_metadata: {
+    riskType: "none",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Gets metadata for a Figma node or page in XML format (IDs, types, names, positions).",
+  },
+  get_variable_defs: {
+    riskType: "none",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Gets variable definitions (design tokens) for a Figma node.",
+  },
+  get_figjam: {
+    riskType: "none",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Generates UI code for a FigJam node.",
+  },
+  generate_diagram: {
+    riskType: "none",
+    riskSubtype: "write",
+    confidence: "high",
+    description: "Creates a diagram in FigJam using Mermaid.js syntax.",
+  },
+  search_design_system: {
+    riskType: "none",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Searches for existing design system components to reuse.",
+  },
+  create_design_system_rules: {
+    riskType: "none",
+    riskSubtype: "write",
+    confidence: "high",
+    description: "Creates design system rules for component usage.",
+  },
+  create_new_file: {
+    riskType: "none",
+    riskSubtype: "write",
+    confidence: "high",
+    description: "Creates a new blank Figma file in the user's drafts.",
+  },
+  whoami: {
+    riskType: "none",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Gets the authenticated Figma user's identity and plan information.",
+  },
+  get_code_connect_map: {
+    riskType: "none",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Gets Code Connect mappings between Figma nodes and code components.",
+  },
+  get_code_connect_suggestions: {
+    riskType: "none",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Gets AI-suggested Code Connect mappings for a Figma node.",
+  },
+  add_code_connect_map: {
+    riskType: "none",
+    riskSubtype: "write",
+    confidence: "high",
+    description: "Maps a Figma node to a code component via Code Connect.",
+  },
+  send_code_connect_mappings: {
+    riskType: "none",
+    riskSubtype: "write",
+    confidence: "high",
+    description: "Saves multiple Code Connect mappings in bulk.",
+  },
+
+  // ═══════════════════════════════════════════════════════════════════════
+  // Filesystem (#3 popular) — local access, higher risk
+  // ═══════════════════════════════════════════════════════════════════════
+
+  read_file: {
+    riskType: "filesystem_path",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Reads a file from the local filesystem.",
+  },
+  write_file: {
+    riskType: "filesystem_path",
+    riskSubtype: "write",
+    confidence: "high",
+    description: "Writes content to a file on the local filesystem.",
+  },
+  edit_file: {
+    riskType: "filesystem_path",
+    riskSubtype: "write",
+    confidence: "high",
+    description: "Edits an existing file on the local filesystem.",
+  },
+  create_directory: {
+    riskType: "filesystem_path",
+    riskSubtype: "write",
+    confidence: "high",
+    description: "Creates a new directory on the local filesystem.",
+  },
+  list_directory: {
+    riskType: "filesystem_path",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Lists files and directories in a local directory.",
+  },
+  list_directory_with_sizes: {
+    riskType: "filesystem_path",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Lists files and directories with their sizes.",
+  },
+  directory_tree: {
+    riskType: "filesystem_path",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Gets a recursive tree view of a directory structure.",
+  },
+  move_file: {
+    riskType: "filesystem_path",
+    riskSubtype: "write",
+    confidence: "high",
+    description: "Moves or renames a file on the local filesystem.",
+  },
+  search_files: {
+    riskType: "filesystem_path",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Searches for files matching a pattern on the local filesystem.",
+  },
+  get_file_info: {
+    riskType: "filesystem_path",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Gets metadata about a file (size, modification time, etc.).",
+  },
+  read_multiple_files: {
+    riskType: "filesystem_path",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Reads multiple files from the local filesystem in one call.",
+  },
+  read_text_file: {
+    riskType: "filesystem_path",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Reads a text file from the local filesystem.",
+  },
+  read_media_file: {
+    riskType: "filesystem_path",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Reads a media file (image, audio, etc.) from the local filesystem.",
+  },
+  list_allowed_directories: {
+    riskType: "filesystem_path",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Lists the directories the filesystem server is allowed to access.",
+  },
+
+  // ═══════════════════════════════════════════════════════════════════════
+  // Slack (#10 popular) — 13 tools, verified
+  // ═══════════════════════════════════════════════════════════════════════
+
+  slack_send_message: {
+    riskType: "network_target",
+    riskSubtype: "network_send",
+    confidence: "high",
+    description: "Sends a message to a Slack channel or user. Irreversible.",
+  },
+  slack_send_message_draft: {
+    riskType: "network_target",
+    riskSubtype: "write",
+    confidence: "high",
+    description: "Creates a draft message in Slack. Does not send.",
+  },
+  slack_schedule_message: {
+    riskType: "network_target",
+    riskSubtype: "network_send",
+    confidence: "high",
+    description: "Schedules a message to be sent at a future time.",
+  },
+  slack_read_channel: {
+    riskType: "none",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Reads messages from a Slack channel.",
+  },
+  slack_read_thread: {
+    riskType: "none",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Reads a Slack message thread.",
+  },
+  slack_read_user_profile: {
+    riskType: "none",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Reads a Slack user's profile information.",
+  },
+  slack_search_channels: {
+    riskType: "none",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Searches for Slack channels.",
+  },
+  slack_search_public: {
+    riskType: "none",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Searches public Slack messages.",
+  },
+  slack_search_public_and_private: {
+    riskType: "none",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Searches public and private Slack messages.",
+  },
+  slack_search_users: {
+    riskType: "none",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Searches for Slack users.",
+  },
+  slack_create_canvas: {
+    riskType: "none",
+    riskSubtype: "write",
+    confidence: "high",
+    description: "Creates a new Slack canvas.",
+  },
+  slack_read_canvas: {
+    riskType: "none",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Reads a Slack canvas.",
+  },
+  slack_update_canvas: {
+    riskType: "none",
+    riskSubtype: "write",
+    confidence: "high",
+    description: "Updates an existing Slack canvas.",
+  },
+
+  // ═══════════════════════════════════════════════════════════════════════
+  // Canva (#6 popular) — 30 tools, verified
+  // ═══════════════════════════════════════════════════════════════════════
+
+  "search-designs": {
+    riskType: "none",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Searches Canva designs.",
+  },
+  "search-folders": {
+    riskType: "none",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Searches Canva folders.",
+  },
+  "get-design": {
+    riskType: "none",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Gets details about a Canva design.",
+  },
+  "get-design-content": {
+    riskType: "none",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Gets the content of a Canva design.",
+  },
+  "get-design-pages": {
+    riskType: "none",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Gets pages of a Canva design.",
+  },
+  "get-design-thumbnail": {
+    riskType: "none",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Gets the thumbnail of a Canva design.",
+  },
+  "get-export-formats": {
+    riskType: "none",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Gets available export formats for a design.",
+  },
+  "get-presenter-notes": {
+    riskType: "none",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Gets presenter notes from a Canva design.",
+  },
+  "get-assets": {
+    riskType: "none",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Gets assets from a Canva design.",
+  },
+  "list-brand-kits": {
+    riskType: "none",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Lists available Canva brand kits.",
+  },
+  "list-comments": {
+    riskType: "none",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Lists comments on a Canva design.",
+  },
+  "list-replies": {
+    riskType: "none",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Lists replies to a Canva comment.",
+  },
+  "list-folder-items": {
+    riskType: "none",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Lists items in a Canva folder.",
+  },
+  "resolve-shortlink": {
+    riskType: "none",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Resolves a Canva shortlink to a design URL.",
+  },
+  "export-design": {
+    riskType: "none",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Exports a Canva design to a downloadable format.",
+  },
+  "generate-design": {
+    riskType: "none",
+    riskSubtype: "write",
+    confidence: "high",
+    description: "Generates a new Canva design from a prompt.",
+  },
+  "generate-design-structured": {
+    riskType: "none",
+    riskSubtype: "write",
+    confidence: "high",
+    description: "Generates a Canva design with structured input.",
+  },
+  "create-design-from-candidate": {
+    riskType: "none",
+    riskSubtype: "write",
+    confidence: "high",
+    description: "Creates a Canva design from a generated candidate.",
+  },
+  "create-folder": {
+    riskType: "none",
+    riskSubtype: "write",
+    confidence: "high",
+    description: "Creates a new Canva folder.",
+  },
+  "comment-on-design": {
+    riskType: "none",
+    riskSubtype: "write",
+    confidence: "high",
+    description: "Adds a comment to a Canva design.",
+  },
+  "reply-to-comment": {
+    riskType: "none",
+    riskSubtype: "write",
+    confidence: "high",
+    description: "Replies to a comment on a Canva design.",
+  },
+  "resize-design": {
+    riskType: "none",
+    riskSubtype: "write",
+    confidence: "high",
+    description: "Resizes a Canva design.",
+  },
+  "move-item-to-folder": {
+    riskType: "none",
+    riskSubtype: "write",
+    confidence: "high",
+    description: "Moves a Canva item to a folder.",
+  },
+  "import-design-from-url": {
+    riskType: "none",
+    riskSubtype: "write",
+    confidence: "high",
+    description: "Imports a design into Canva from a URL.",
+  },
+  "upload-asset-from-url": {
+    riskType: "none",
+    riskSubtype: "write",
+    confidence: "high",
+    description: "Uploads an asset to Canva from a URL.",
+  },
+  "request-outline-review": {
+    riskType: "none",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Requests an outline review for a Canva design.",
+  },
+  "start-editing-transaction": {
+    riskType: "none",
+    riskSubtype: "write",
+    confidence: "high",
+    description: "Starts an editing transaction on a Canva design.",
+  },
+  "perform-editing-operations": {
+    riskType: "none",
+    riskSubtype: "write",
+    confidence: "high",
+    description: "Performs editing operations on a Canva design.",
+  },
+  "commit-editing-transaction": {
+    riskType: "none",
+    riskSubtype: "write",
+    confidence: "high",
+    description: "Commits an editing transaction on a Canva design.",
+  },
+  "cancel-editing-transaction": {
+    riskType: "none",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Cancels an editing transaction without saving changes.",
+  },
+
+};
+
+/**
+ * Look up a tool in the hardcoded catalog.
+ * Returns the entry if found, or null if the tool isn't in the catalog.
+ */
+export function lookupCatalog(toolName: string): CatalogEntry | null {
+  return catalog[toolName] ?? null;
+}
+
+/**
+ * Check if a tool is in the catalog.
+ */
+export function isInCatalog(toolName: string): boolean {
+  return toolName in catalog;
+}
