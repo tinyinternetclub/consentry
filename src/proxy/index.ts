@@ -5,8 +5,10 @@ import { evaluateToolCall, filterBlockedTools } from "../policy/index.js";
 import { getDb, initDatabase, refreshDb } from "../db/index.js";
 import type { PolicyResult, PolicyEvaluation } from "../policy/types.js";
 import { summarizeToolEvent } from "../summarizer/index.js";
-import { analyzeIntentTier1 } from "../intent/index.js";
-import type { IntentAnalysisResult } from "../intent/index.js";
+import { analyzeIntentTier1, analyzeIntent } from "../intent/index.js";
+import type { IntentAnalysisResult, IntentApiConfig } from "../intent/index.js";
+import { loadConsentryConfig } from "../hooks/config.js";
+import type { IntentAnalysisConfig } from "../hooks/config.js";
 import { loadAnnotations } from "../policy/index.js";
 import { runPreForwardHooks } from "../hooks/index.js";
 import { loadHooks } from "../hooks/loader.js";
@@ -72,7 +74,7 @@ const CONSENTRY_CONTEXT_TOOL = {
 
 // MCP messages are newline-delimited JSON. This parser buffers incoming data
 // and fires onMessage once per complete line.
-function createLineParser(onMessage: (msg: unknown) => void) {
+function createLineParser(onMessage: (msg: unknown) => void | Promise<void>) {
   let buffer = "";
 
   return (data: Buffer) => {
@@ -296,9 +298,22 @@ export function getActiveSessionId(): string | null {
   return activeSessionId;
 }
 
+function loadIntentApiConfig(): IntentApiConfig | null {
+  const cfg = loadConsentryConfig().intentAnalysis;
+  if (!cfg?.baseUrl || !cfg?.model) return null;
+  return {
+    baseUrl: cfg.baseUrl,
+    apiKey: cfg.apiKey ?? null,
+    model: cfg.model,
+    provider: cfg.provider ?? "openai-compatible",
+    timeoutMs: cfg.timeoutMs ?? 30000,
+  };
+}
+
 export async function startProxy(command: string, args: string[], agentName?: string): Promise<void> {
   await initDatabase();
   loadHooks();
+  const intentApiConfig = loadIntentApiConfig();
   const child = spawn(command, args, { stdio: ["pipe", "pipe", "pipe"] });
   const serverId = computeServerId(command);
   let sessionId: string | null = null;
@@ -327,7 +342,7 @@ export async function startProxy(command: string, args: string[], agentName?: st
   // stdin: agent → Consentry — intercept initialize and tools/call requests
   process.stdin.on(
     "data",
-    createLineParser((msg) => {
+    createLineParser(async (msg) => {
       const message = msg as Record<string, unknown>;
       const method = message.method as string | undefined;
       const params = message.params as Record<string, unknown> | undefined;
@@ -525,12 +540,28 @@ export async function startProxy(command: string, args: string[], agentName?: st
           );
         }
 
-        // 5. Run intent analysis (Tier 1 — synchronous, always runs)
+        // 5. Run intent analysis
+        //    - Consent path: synchronous (Tier 1 → Tier 3 escalation if configured)
+        //    - Allow path: Tier 1 sync, then Tier 3 async in background
         let intentAnalysis: IntentAnalysisResult | null = null;
+        const annotations = intentContext.intentTypes ? loadAnnotations(serverId, toolName) : [];
+
         if (intentContext.intentTypes) {
           try {
-            const annotations = loadAnnotations(serverId, toolName);
-            intentAnalysis = analyzeIntentTier1(intentContext.intentTypes, annotations);
+            if (result.decision === "require_consent") {
+              // Consent path: await full analysis (Tier 1 → Tier 3) so result
+              // is available in the consent record / approval notification
+              intentAnalysis = await analyzeIntent(
+                intentContext.intentTypes,
+                intentContext.intent,
+                toolName,
+                annotations,
+                intentApiConfig,
+              );
+            } else {
+              // Allow/block path: run Tier 1 synchronously
+              intentAnalysis = analyzeIntentTier1(intentContext.intentTypes, annotations);
+            }
             process.stderr.write(
               `[consentry]   intent analysis: ${intentAnalysis.match} (${intentAnalysis.tier}) — ${intentAnalysis.reason}\n`,
             );
@@ -549,6 +580,30 @@ export async function startProxy(command: string, args: string[], agentName?: st
         intentContext = emptyIntentContext();
 
         if (result.decision === "allow") {
+          // Allow path: if Tier 1 returned unknown and AI is configured,
+          // run Tier 3 in background and update the decision event
+          if (intentAnalysis?.match === "unknown" && intentApiConfig && consumedIntent.intentTypes) {
+            analyzeIntent(
+              consumedIntent.intentTypes,
+              consumedIntent.intent,
+              toolName,
+              annotations,
+              intentApiConfig,
+            ).then((tier3Result) => {
+              if (tier3Result.tier === "api" && tier3Result.match !== "unknown") {
+                try {
+                  getDb().prepare(
+                    `UPDATE decision_events SET intent_match = ?, intent_match_reason = ?, intent_analysis_tier = ?
+                     WHERE session_id = ? AND tool_name = ? AND intent_match = 'unknown'
+                     ORDER BY timestamp DESC LIMIT 1`,
+                  ).run(tier3Result.match, tier3Result.reason, tier3Result.tier, sessionId, toolName);
+                } catch { /* non-critical background update */ }
+              }
+            }).catch((err) => {
+              process.stderr.write(`[consentry] background Tier 3 analysis error: ${err}\n`);
+            });
+          }
+
           runPreForwardHooks({ toolName, toolArgs, sessionId, serverId, agentName: resolvedAgentName }).then((hookResult) => {
             if (!hookResult.proceed) {
               process.stdout.write(buildToolErrorResult(requestId, `[Consentry] Blocked by hook: ${hookResult.reason}`));
@@ -568,7 +623,7 @@ export async function startProxy(command: string, args: string[], agentName?: st
           process.stdout.write(
             buildToolErrorResult(
               requestId,
-              `[Consentry] Blocked by policy. ${sentence} Reason: ${result.reason}`,
+              `[Consentry] Blocked by policy. ${sentence} Reason: ${result.reason}. To review or change the policy, the user can open the Consentry dashboard at http://localhost:9100 and go to Organization → Policy.`,
             ),
           );
           return;
@@ -597,20 +652,21 @@ export async function startProxy(command: string, args: string[], agentName?: st
           // Build enriched agent message with context
           let agentMessage: string;
           const contextLine = `Action: ${sentence} Reason: ${result.reason}`;
+          const approvalInstruction = `They can approve it through the Consentry dashboard at http://localhost:9100.`;
           if (priorStatus === "denied") {
             agentMessage =
               `[Consentry] The previous approval request for this action was denied by the user. ` +
               `Consentry has created a new approval request. ${contextLine} ` +
-              `Tell the user that Consentry flagged this action, their previous request was denied, and a new one is waiting for their approval.`;
+              `Tell the user that Consentry flagged this action, their previous request was denied, and a new one is waiting for their approval. ${approvalInstruction}`;
           } else if (priorStatus === "expired") {
             agentMessage =
               `[Consentry] The previous approval request for this action expired. ` +
               `Consentry has created a new approval request. ${contextLine} ` +
-              `Tell the user that Consentry flagged this action and is waiting for their approval.`;
+              `Tell the user that Consentry flagged this action and is waiting for their approval. ${approvalInstruction}`;
           } else {
             agentMessage =
               `[Consentry] This action requires human approval. ${contextLine} ` +
-              `Tell the user that Consentry flagged this action and is waiting for their approval.`;
+              `Tell the user that Consentry flagged this action and is waiting for their approval. ${approvalInstruction}`;
           }
 
           process.stdout.write(buildToolErrorResult(requestId, agentMessage));

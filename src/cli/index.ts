@@ -27,14 +27,13 @@ const API_BASE = 'http://localhost:9100';
 const argv = process.argv.slice(2); // drop 'node' and script path
 const subcommand = argv[0];
 
-// Wraps fetch with a friendly error for when the proxy isn't running
-async function apiFetch(url: string, init?: RequestInit): Promise<Response> {
+// Wraps fetch with a friendly error for when the proxy isn't running.
+// Returns null if the API is unreachable (caller can fall back to direct DB).
+async function apiFetch(url: string, init?: RequestInit): Promise<Response | null> {
   try {
     return await fetch(url, init);
   } catch {
-    console.error('Error: Cannot connect to Consentry API on port 9100.');
-    console.error('Is the proxy running?  consentry wrap -- <command>');
-    process.exit(1);
+    return null;
   }
 }
 
@@ -320,6 +319,32 @@ if (subcommand === 'wrap') {
 
 } else if (subcommand === 'pending') {
   const res = await apiFetch(`${API_BASE}/api/consent/pending`);
+  if (!res) {
+    // API not running — fall back to direct DB query
+    await initDatabase();
+    const { getDb } = await import('../db/index.js');
+    const db = getDb();
+    const dbRecords = db.prepare(
+      `SELECT * FROM consent_records WHERE status = 'pending' ORDER BY created_at DESC`
+    ).all() as Array<Record<string, unknown>>;
+
+    if (dbRecords.length === 0) {
+      console.log('No pending consent requests.');
+      process.exit(0);
+    }
+
+    // Display minimal info from DB records
+    console.log(`\nPending approval requests (${dbRecords.length}):\n`);
+    for (const [i, r] of dbRecords.entries()) {
+      const what = (r.human_summary as string) ?? (r.tool_name as string);
+      console.log(`  [${i + 1}] ${what}`);
+      console.log(`      Risk: ${r.risk_level} (${r.risk_category})`);
+      console.log(`      ID:   ${r.id}`);
+      console.log(`      consentry approve ${r.id}`);
+      console.log('');
+    }
+    process.exit(0);
+  }
   if (!res.ok) {
     console.error(`Error: ${res.status} ${res.statusText} — is consentry running?`);
     process.exit(1);
@@ -483,20 +508,45 @@ if (subcommand === 'wrap') {
     process.exit(1);
   }
 
+  // Try the REST API first; fall back to direct DB if the proxy isn't running
   const res = await apiFetch(`${API_BASE}/api/consent/${id}/approve`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ scope }),
   });
 
-  if (!res.ok) {
-    const body = await res.text();
-    console.error(`Error ${res.status}: ${body}`);
-    process.exit(1);
-  }
+  if (res) {
+    if (!res.ok) {
+      const body = await res.text();
+      console.error(`Error ${res.status}: ${body}`);
+      process.exit(1);
+    }
+    const result = await res.json() as { id: string; status: string; scope: string };
+    console.log(`✅ Approved (${result.scope}): ${result.id}`);
+  } else {
+    // Direct DB fallback (no proxy running — e.g. hook-only mode)
+    await initDatabase();
+    const { getDb } = await import('../db/index.js');
+    const db = getDb();
+    const record = db.prepare(
+      `SELECT id, status FROM consent_records WHERE id = ?`
+    ).get(id) as { id: string; status: string } | undefined;
 
-  const result = await res.json() as { id: string; status: string; scope: string };
-  console.log(`✅ Approved (${result.scope}): ${result.id}`);
+    if (!record) {
+      console.error(`No consent record found with ID: ${id}`);
+      process.exit(1);
+    }
+    if (record.status !== 'pending') {
+      console.error(`Record ${id} is already ${record.status}.`);
+      process.exit(1);
+    }
+
+    db.prepare(
+      `UPDATE consent_records SET status = 'approved', scope = ?, resolved_by = 'cli', resolved_at = datetime('now') WHERE id = ?`
+    ).run(scope, id);
+    db.save();
+    console.log(`✅ Approved (${scope}): ${id}`);
+  }
 
 // ─── consentry deny <id> ─────────────────────────────────────────────────────
 
@@ -512,14 +562,56 @@ if (subcommand === 'wrap') {
     headers: { 'Content-Type': 'application/json' },
   });
 
-  if (!res.ok) {
-    const body = await res.text();
-    console.error(`Error ${res.status}: ${body}`);
-    process.exit(1);
+  if (res) {
+    if (!res.ok) {
+      const body = await res.text();
+      console.error(`Error ${res.status}: ${body}`);
+      process.exit(1);
+    }
+    const result = await res.json() as { id: string; status: string };
+    console.log(`🚫 Denied: ${result.id}`);
+  } else {
+    // Direct DB fallback
+    await initDatabase();
+    const { getDb } = await import('../db/index.js');
+    const db = getDb();
+    const record = db.prepare(
+      `SELECT id, status FROM consent_records WHERE id = ?`
+    ).get(id) as { id: string; status: string } | undefined;
+
+    if (!record) {
+      console.error(`No consent record found with ID: ${id}`);
+      process.exit(1);
+    }
+    if (record.status !== 'pending') {
+      console.error(`Record ${id} is already ${record.status}.`);
+      process.exit(1);
+    }
+
+    db.prepare(
+      `UPDATE consent_records SET status = 'denied', resolved_by = 'cli', resolved_at = datetime('now') WHERE id = ?`
+    ).run(id);
+    db.save();
+    console.log(`🚫 Denied: ${id}`);
   }
 
-  const result = await res.json() as { id: string; status: string };
-  console.log(`🚫 Denied: ${result.id}`);
+// ─── consentry policy ────────────────────────────────────────────────────────
+
+} else if (subcommand === 'policy') {
+  await initDatabase();
+  const { loadPolicy } = await import('../policy/index.js');
+  const policy = loadPolicy();
+  const isDefault = policy.policy_id === 'default';
+
+  console.log('');
+  console.log(`Active policy: ${isDefault ? 'Default (no custom policy configured)' : policy.policy_id}`);
+  console.log('');
+  console.log(JSON.stringify(policy, null, 2));
+  console.log('');
+  if (isDefault) {
+    console.log('To configure a custom policy, open the Consentry dashboard at http://localhost:9100');
+    console.log('and go to Organization → Policy.');
+  }
 
 // ─── consentry budget [extend <amount>] ──────────────────────────────────────
 
@@ -529,6 +621,12 @@ if (subcommand === 'wrap') {
   if (!budgetAction || budgetAction === 'status') {
     // consentry budget  OR  consentry budget status
     const res = await apiFetch(`${API_BASE}/api/budget/status`);
+
+    if (!res) {
+      console.error('Error: Cannot connect to Consentry API on port 9100.');
+      console.error('Budget status requires a running proxy: consentry wrap -- <command>');
+      process.exit(1);
+    }
 
     if (res.status === 404) {
       console.log('Session budget hook is not enabled.');
@@ -578,6 +676,12 @@ if (subcommand === 'wrap') {
       body: JSON.stringify({ amount }),
     });
 
+    if (!res) {
+      console.error('Error: Cannot connect to Consentry API on port 9100.');
+      console.error('Budget extend requires a running proxy: consentry wrap -- <command>');
+      process.exit(1);
+    }
+
     if (res.status === 404) {
       console.log('Session budget hook is not enabled.');
       process.exit(0);
@@ -606,6 +710,269 @@ if (subcommand === 'wrap') {
   await initDatabase();
   startDaemon();
 
+// ─── consentry hook ──────────────────────────────────────────────────────────
+// Claude Code PreToolUse hook handler.
+// Reads hook JSON from stdin, evaluates policy, writes decision JSON to stdout.
+// Designed for remote MCP connectors that can't be wrapped via stdio proxy.
+
+} else if (subcommand === 'hook') {
+  const { parseMcpToolIdentifier } = await import('../utils/index.js');
+  const { annotateFromToolCall } = await import('../annotations/index.js');
+  const { evaluateToolCall } = await import('../policy/index.js');
+  const { summarizeToolEvent } = await import('../summarizer/index.js');
+  const { classifyToolRisk } = await import('../intent/index.js');
+  const { loadConsentryConfig } = await import('../hooks/config.js');
+  const { lookupCatalog } = await import('../catalog/index.js');
+  const crypto = await import('crypto');
+
+  await initDatabase();
+
+  // Read hook input from stdin
+  const chunks: Buffer[] = [];
+  for await (const chunk of process.stdin) {
+    chunks.push(chunk as Buffer);
+  }
+  const input = JSON.parse(Buffer.concat(chunks).toString('utf-8'));
+
+  const { tool_name: rawToolName, tool_input: toolInput, session_id: sessionId } = input;
+
+  // Only handle MCP tools from remote connectors
+  const parsed = parseMcpToolIdentifier(rawToolName);
+  if (!parsed) {
+    // Not a remote MCP tool — let Claude Code handle it normally
+    process.exit(0);
+  }
+
+  const { serverId, toolName, serverKey } = parsed;
+  const { getDb } = await import('../db/index.js');
+  const { hashToolArgs } = await import('../utils/index.js');
+  const db = getDb();
+
+  // Classification priority: catalog → cached AI → live AI → heuristics
+  const catalogEntry = lookupCatalog(toolName);
+
+  if (catalogEntry) {
+    // Hardcoded catalog hit — skip heuristics and AI entirely
+    process.stderr.write(
+      `[consentry] catalog: ${toolName} → ${catalogEntry.riskType}/${catalogEntry.riskSubtype}\n`
+    );
+
+    // "none" = verified sandboxed service, no local resources — auto-allow
+    if (catalogEntry.riskType === 'none') {
+      process.stdout.write(JSON.stringify({
+        hookSpecificOutput: {
+          hookEventName: 'PreToolUse',
+          permissionDecision: 'allow',
+        },
+      }));
+      process.exit(0);
+    }
+
+    annotateFromToolCall(serverId, toolName, toolInput ?? {}, catalogEntry);
+  } else {
+    // Just-in-time annotation: classify this tool from its name + argument keys
+    annotateFromToolCall(serverId, toolName, toolInput ?? {});
+
+    // AI risk classification: check if we have a cached classification, if not try AI
+    const cachedMeta = db.prepare(
+      `SELECT risk_type, risk_subtype, classified_by, description FROM tool_metadata WHERE tool_name = ?`
+    ).get(toolName) as { risk_type: string | null; risk_subtype: string | null; classified_by: string | null; description: string | null } | undefined;
+
+    const needsAiClassification = !cachedMeta?.risk_type || cachedMeta.classified_by === 'heuristic';
+
+    if (needsAiClassification) {
+      const cfg = loadConsentryConfig().intentAnalysis;
+      if (cfg?.baseUrl && cfg?.model) {
+        const apiConfig = {
+          baseUrl: cfg.baseUrl,
+          apiKey: cfg.apiKey ?? null,
+          model: cfg.model,
+          provider: (cfg.provider ?? 'openai-compatible') as 'anthropic' | 'openai-compatible',
+          timeoutMs: cfg.timeoutMs ?? 30000,
+        };
+
+        const result = await classifyToolRisk(
+          toolName,
+          cachedMeta?.description ?? null,
+          null, // no parameters_json available in hook path without metadata
+          apiConfig,
+        );
+
+        if (result) {
+          // Cache the AI classification
+          db.prepare(`
+            INSERT OR REPLACE INTO tool_metadata
+              (tool_name, connector_id, connector_name, description, parameters_json,
+               risk_type, risk_subtype, risk_confidence, classified_by, model_used,
+               created_at, updated_at)
+            VALUES (?, ?, NULL, ?, NULL, ?, ?, ?, 'ai', ?, datetime('now'), datetime('now'))
+          `).run(
+            toolName,
+            serverId,
+            cachedMeta?.description ?? null,
+            result.riskType,
+            result.riskSubtype,
+            result.confidence,
+            cfg.model,
+          );
+          db.save();
+
+          // Update annotations with the resolved risk type
+          db.prepare(`
+            UPDATE tool_annotations
+            SET risk_type = ?, risk_subtype = ?, subtype_confidence = ?, updated_at = datetime('now')
+            WHERE server_id = ? AND tool_name = ? AND risk_type = 'unknown'
+          `).run(result.riskType, result.riskSubtype, result.confidence, serverId, toolName);
+          db.save();
+
+          process.stderr.write(
+            `[consentry] AI classified ${toolName}: ${result.riskType}/${result.riskSubtype} (${result.confidence}) — ${result.reason}\n`
+          );
+        }
+      }
+    }
+  }
+
+  // Evaluate policy
+  const evaluation = evaluateToolCall(serverId, toolName, toolInput ?? {});
+
+  // Log decision event for audit trail (matches proxy's logDecisionEvent format)
+  const eventId = crypto.randomUUID();
+  const policyStatus = evaluation.decision === 'allow' ? 'allowed'
+    : evaluation.decision === 'block' ? 'blocked' : 'pending';
+  const auditSummary = summarizeToolEvent({ name: toolName, arguments: toolInput, policyStatus });
+
+  db.prepare(
+    `INSERT INTO decision_events
+      (id, session_id, server_id, tool_name, tool_args_json, human_summary,
+       risk_category, risk_level, policy_rule_triggered, decision, timestamp)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))`
+  ).run(
+    eventId,
+    sessionId ?? null,
+    serverId,
+    toolName,
+    JSON.stringify(toolInput ?? {}),
+    auditSummary.sentence,
+    evaluation.riskCategory,
+    evaluation.riskLevel,
+    evaluation.ruleTriggered,
+    policyStatus,
+  );
+
+  // Write one row per rule evaluated — matches proxy's decision_event_rules logging
+  for (const rule of evaluation.allRules) {
+    db.prepare(
+      `INSERT INTO decision_event_rules (id, decision_event_id, rule_triggered, risk_category, risk_level, reason)
+       VALUES (?, ?, ?, ?, ?, ?)`
+    ).run(
+      crypto.randomUUID(),
+      eventId,
+      rule.ruleTriggered,
+      rule.riskCategory,
+      rule.riskLevel,
+      rule.reason,
+    );
+  }
+  db.save();
+
+  // Output explicit allow so Claude Code skips its own permission prompt
+  const allowResponse = JSON.stringify({
+    hookSpecificOutput: {
+      hookEventName: 'PreToolUse',
+      permissionDecision: 'allow',
+    },
+  });
+
+  if (evaluation.decision === 'allow') {
+    process.stdout.write(allowResponse);
+    process.exit(0);
+  }
+
+  if (evaluation.decision === 'block') {
+    process.stdout.write(JSON.stringify({
+      hookSpecificOutput: {
+        hookEventName: 'PreToolUse',
+        permissionDecision: 'deny',
+        permissionDecisionReason: `Consentry blocked: ${evaluation.reason}. To review or change your policy, run \`consentry policy\` in your terminal, or open the Consentry dashboard at http://localhost:9100 and go to Organization → Policy.`,
+        additionalContext: auditSummary.sentence,
+      },
+    }));
+    process.exit(0);
+  }
+
+  // require_consent — check for existing approval, or create a pending record
+  const argsHash = hashToolArgs(toolInput ?? {});
+
+  const existing = db.prepare(`
+    SELECT id, status, scope FROM consent_records
+    WHERE tool_name = ? AND tool_args_hash = ?
+      AND status IN ('pending', 'approved')
+    ORDER BY created_at DESC LIMIT 1
+  `).get(toolName, argsHash) as { id: string; status: string; scope: string } | undefined;
+
+  if (existing?.status === 'approved') {
+    if (existing.scope === 'once') {
+      db.prepare(`UPDATE consent_records SET status = 'expired' WHERE id = ?`).run(existing.id);
+      db.save();
+    }
+    process.stdout.write(allowResponse);
+    process.exit(0);
+  }
+
+  if (existing?.status === 'pending') {
+    process.stdout.write(JSON.stringify({
+      hookSpecificOutput: {
+        hookEventName: 'PreToolUse',
+        permissionDecision: 'deny',
+        permissionDecisionReason: `Consentry: this action is waiting for human approval. Tell the user that Consentry flagged this action and is waiting for their approval. They can run \`consentry pending\` in their terminal to review and approve it.`,
+      },
+    }));
+    process.exit(0);
+  }
+
+  // Look up subtype from annotations
+  const subtypeRow = db.prepare(
+    `SELECT risk_subtype, subtype_confidence FROM tool_annotations
+     WHERE server_id = ? AND tool_name = ? AND risk_subtype IS NOT NULL
+     LIMIT 1`
+  ).get(serverId, toolName) as { risk_subtype: string | null; subtype_confidence: string | null } | undefined;
+
+  const consentId = crypto.randomUUID();
+
+  db.prepare(`
+    INSERT INTO consent_records
+      (id, session_id, tool_name, tool_args_hash, execution_summary, human_summary,
+       risk_category, risk_level, risk_subtype, subtype_confidence, status, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', datetime('now'))
+  `).run(
+    consentId,
+    sessionId ?? null,
+    toolName,
+    argsHash,
+    JSON.stringify(toolInput ?? {}),
+    auditSummary.sentence,
+    evaluation.riskCategory,
+    evaluation.riskLevel,
+    subtypeRow?.risk_subtype ?? null,
+    subtypeRow?.subtype_confidence ?? null,
+  );
+  db.save();
+
+  process.stderr.write(
+    `[consentry] consent required for ${toolName} — ID: ${consentId}\n` +
+    `[consentry] approve: consentry approve ${consentId}\n`
+  );
+
+  process.stdout.write(JSON.stringify({
+    hookSpecificOutput: {
+      hookEventName: 'PreToolUse',
+      permissionDecision: 'deny',
+      permissionDecisionReason: `Consentry: this action requires human approval. Tell the user that Consentry flagged this action and is waiting for their approval. They can run \`consentry pending\` in their terminal to review and approve it.`,
+    },
+  }));
+  process.exit(0);
+
 // ─── unknown ──────────────────────────────────────────────────────────────────
 
 } else {
@@ -621,9 +988,11 @@ if (subcommand === 'wrap') {
   console.error('  consentry registry sync                     Refresh local registry cache');
   console.error('  consentry daemon                            Watch config, auto-wrap new servers');
   console.error('  consentry wrap -- <command> [args...]       Start proxy for one server');
+  console.error('  consentry hook                              Claude Code PreToolUse hook handler');
   console.error('  consentry pending                           List pending consent requests');
   console.error('  consentry approve <id> [--scope once|session]');
   console.error('  consentry deny <id>');
+  console.error('  consentry policy                            Show active policy');
   console.error('  consentry budget                            Show session budget status');
   console.error('  consentry budget extend <n>                 Extend budget by n calls (max 500)');
   process.exit(1);
