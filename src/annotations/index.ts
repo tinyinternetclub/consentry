@@ -164,77 +164,238 @@ export function classifyArgument(
 
 // ─────────────────────────────────────────────────────────────────────────────
 
+interface AnnotationRow {
+  id: string;
+  serverId: string;
+  toolName: string;
+  argName: string;
+  riskType: RiskType;
+  confidence: Confidence;
+  riskSubtype: RiskSubtype;
+  subtypeConfidence: SubtypeConfidence;
+}
+
+/**
+ * Shared storage: insert annotation rows into the DB in a single transaction.
+ * Used by both the stdio proxy (handleToolsList) and the hook handler
+ * (annotateFromToolCall).
+ */
+function storeAnnotations(rows: AnnotationRow[], source: string = 'heuristic'): void {
+  if (rows.length === 0) return;
+  const db = getDb();
+
+  const insert = db.prepare(`
+    INSERT OR REPLACE INTO tool_annotations
+      (id, server_id, tool_name, argument_name, risk_type, confidence, risk_subtype, subtype_confidence, source, created_at, updated_at)
+    VALUES
+      (@id, @serverId, @toolName, @argName, @riskType, @confidence, @riskSubtype, @subtypeConfidence, '${source}', datetime('now'), datetime('now'))
+  `);
+
+  const insertMany = db.transaction(
+    (items: Parameters<typeof insert.run>[0][]) => {
+      for (const item of items) insert.run(item);
+    },
+  );
+
+  insertMany(rows);
+}
+
+/**
+ * Build annotation rows for a single tool from its metadata.
+ * Accepts partial metadata — works with full schema (from tools/list)
+ * or just a tool name + argument keys (from a hook call).
+ */
+function buildToolAnnotationRows(
+  serverId: string,
+  toolName: string,
+  args: Array<{ name: string; description?: string }>,
+  toolDescription?: string,
+): AnnotationRow[] {
+  const { subtype: riskSubtype, confidence: subtypeConfidence } =
+    classifyToolSubtype(toolName, toolDescription);
+
+  if (args.length === 0) {
+    return [{
+      id: crypto.randomUUID(),
+      serverId,
+      toolName,
+      argName: '__no_args__',
+      riskType: 'unknown' as RiskType,
+      confidence: 'none' as Confidence,
+      riskSubtype,
+      subtypeConfidence,
+    }];
+  }
+
+  return args.map(arg => {
+    const { riskType, confidence } = classifyArgument(arg.name, arg.description);
+    return {
+      id: crypto.randomUUID(),
+      serverId,
+      toolName,
+      argName: arg.name,
+      riskType,
+      confidence,
+      riskSubtype,
+      subtypeConfidence,
+    };
+  });
+}
+
 // Called by the proxy whenever a tools/list response is intercepted.
 // Stores one annotation row per argument of each tool.
 export function handleToolsList(
   serverCommand: string,
   tools: Tool[],
 ): void {
-  const db = getDb();
   const serverId = crypto
     .createHash("sha256")
     .update(serverCommand)
     .digest("hex")
     .slice(0, 16);
 
-  const insert = db.prepare(`
-    INSERT OR REPLACE INTO tool_annotations
-      (id, server_id, tool_name, argument_name, risk_type, confidence, risk_subtype, subtype_confidence, source, created_at, updated_at)
-    VALUES
-      (@id, @serverId, @toolName, @argName, @riskType, @confidence, @riskSubtype, @subtypeConfidence, 'heuristic', datetime('now'), datetime('now'))
-  `);
-
-  const insertMany = db.transaction(
-    (rows: Parameters<typeof insert.run>[0][]) => {
-      for (const row of rows) insert.run(row);
-    },
-  );
-
-  const rows = [];
+  const rows: AnnotationRow[] = [];
 
   for (const tool of tools) {
     const properties = tool.inputSchema?.properties ?? {};
-    const entries = Object.entries(properties);
-
-    // Classify tool-level subtype once (based on tool name + description)
-    const { subtype: riskSubtype, confidence: subtypeConfidence } =
-      classifyToolSubtype(tool.name, tool.description);
-
-    if (entries.length === 0) {
-      // Zero-argument tool — store a sentinel so policy knows this tool exists
-      rows.push({
-        id: crypto.randomUUID(),
-        serverId,
-        toolName: tool.name,
-        argName: '__no_args__',
-        riskType: 'unknown' as RiskType,
-        confidence: 'none' as Confidence,
-        riskSubtype,
-        subtypeConfidence,
-      });
-      continue;
-    }
-
-    for (const [argName, argSchema] of entries) {
-      const { riskType, confidence } = classifyArgument(
-        argName,
-        argSchema.description,
-      );
-      rows.push({
-        id: crypto.randomUUID(),
-        serverId,
-        toolName: tool.name,
-        argName,
-        riskType,
-        confidence,
-        riskSubtype,
-        subtypeConfidence,
-      });
-    }
+    const args = Object.entries(properties).map(([name, schema]) => ({
+      name,
+      description: schema.description,
+    }));
+    rows.push(...buildToolAnnotationRows(serverId, tool.name, args, tool.description));
   }
 
-  insertMany(rows);
+  storeAnnotations(rows);
+  storeToolMetadata(serverId, null, tools);
   process.stderr.write(
     `[consentry] annotated ${tools.length} tools (${rows.length} arguments) for server ${serverId}\n`,
   );
+}
+
+/**
+ * Persist tool descriptions and parameter schemas to the tool_metadata table.
+ * Called from handleToolsList (local proxy) and can be called independently
+ * for remote connectors when metadata is available from other sources.
+ *
+ * Does NOT overwrite AI-resolved or manual classifications — only updates
+ * description/parameters and heuristic classifications.
+ */
+export function storeToolMetadata(
+  connectorId: string,
+  connectorName: string | null,
+  tools: Tool[],
+): void {
+  const db = getDb();
+
+  for (const tool of tools) {
+    const { subtype, confidence } = classifyToolSubtype(tool.name, tool.description);
+
+    // Check if a classification already exists from AI or manual source
+    const existing = db.prepare(
+      `SELECT classified_by FROM tool_metadata WHERE tool_name = ?`
+    ).get(tool.name) as { classified_by: string } | undefined;
+
+    const preserveClassification = existing?.classified_by === 'ai' || existing?.classified_by === 'manual';
+
+    if (preserveClassification) {
+      // Update description/params but keep the existing classification
+      db.prepare(`
+        UPDATE tool_metadata
+        SET connector_id = ?, connector_name = COALESCE(?, connector_name),
+            description = ?, parameters_json = ?, updated_at = datetime('now')
+        WHERE tool_name = ?
+      `).run(
+        connectorId,
+        connectorName,
+        tool.description ?? null,
+        tool.inputSchema ? JSON.stringify(tool.inputSchema) : null,
+        tool.name,
+      );
+    } else {
+      // Insert or replace with heuristic classification
+      db.prepare(`
+        INSERT OR REPLACE INTO tool_metadata
+          (tool_name, connector_id, connector_name, description, parameters_json,
+           risk_type, risk_subtype, risk_confidence, classified_by, model_used,
+           created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'heuristic', NULL, datetime('now'), datetime('now'))
+      `).run(
+        tool.name,
+        connectorId,
+        connectorName,
+        tool.description ?? null,
+        tool.inputSchema ? JSON.stringify(tool.inputSchema) : null,
+        null,  // risk_type filled by AI classification later if needed
+        subtype !== 'unknown' ? subtype : null,
+        subtype !== 'unknown' ? confidence : null,
+      );
+    }
+  }
+}
+
+/**
+ * Just-in-time annotation from a hook call. When a PreToolUse hook fires for
+ * a remote connector tool, we only have the tool name and the argument keys
+ * (from tool_input). This function checks whether annotations already exist;
+ * if not, it creates them from whatever we have.
+ *
+ * Returns the serverId for downstream use.
+ */
+export function annotateFromToolCall(
+  serverId: string,
+  toolName: string,
+  toolInput: Record<string, unknown>,
+  catalogOverride?: { riskType: string; riskSubtype: string; confidence: string; description: string } | null,
+): void {
+  const db = getDb();
+
+  // Check if we already have annotations for this tool
+  const existing = db.prepare(
+    `SELECT COUNT(*) as count FROM tool_annotations WHERE server_id = ? AND tool_name = ?`
+  ).get(serverId, toolName) as { count: number } | undefined;
+
+  if (existing && existing.count > 0) {
+    // Annotations exist — check for any new argument keys we haven't seen
+    const knownArgs = db.prepare(
+      `SELECT argument_name FROM tool_annotations WHERE server_id = ? AND tool_name = ?`
+    ).all(serverId, toolName) as Array<{ argument_name: string }>;
+
+    const knownSet = new Set(knownArgs.map(r => r.argument_name));
+    const newArgs = Object.keys(toolInput).filter(k => !knownSet.has(k));
+
+    if (newArgs.length > 0) {
+      const rows = buildToolAnnotationRows(
+        serverId,
+        toolName,
+        newArgs.map(name => ({ name })),
+      );
+      storeAnnotations(rows);
+    }
+    return;
+  }
+
+  // First encounter — annotate from argument keys
+  const argKeys = Object.keys(toolInput);
+
+  if (catalogOverride) {
+    // Catalog hit — use the hardcoded classification for all arguments
+    const rows: AnnotationRow[] = argKeys.map(argName => ({
+      id: crypto.randomUUID(),
+      serverId,
+      toolName,
+      argName,
+      riskType: (catalogOverride.riskType === "none" ? "unknown" : catalogOverride.riskType) as RiskType,
+      confidence: catalogOverride.confidence as Confidence,
+      riskSubtype: catalogOverride.riskSubtype as RiskSubtype,
+      subtypeConfidence: catalogOverride.confidence as SubtypeConfidence,
+    }));
+    storeAnnotations(rows);
+  } else {
+    const rows = buildToolAnnotationRows(
+      serverId,
+      toolName,
+      argKeys.map(name => ({ name })),
+    );
+    storeAnnotations(rows);
+  }
 }

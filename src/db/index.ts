@@ -117,6 +117,24 @@ const SCHEMA = `
     fell_through  BOOLEAN,      -- true if max bounces reached and call was let through
     timestamp     DATETIME
   );
+
+  -- Cached tool metadata: descriptions, schemas, and AI-resolved risk classifications.
+  -- Populated by tools/list interception (local proxy), hook encounters (remote connectors),
+  -- or manual import. AI classification is a one-time cost per unknown tool.
+  CREATE TABLE IF NOT EXISTS tool_metadata (
+    tool_name         TEXT PRIMARY KEY,  -- canonical name (e.g. gcal_create_event, notion-search)
+    connector_id      TEXT,              -- server_id (local) or UUID (remote connector)
+    connector_name    TEXT,              -- human-readable: "Google Calendar", "Notion", etc.
+    description       TEXT,              -- full tool description from tools/list or registry
+    parameters_json   TEXT,              -- JSON schema of accepted parameters
+    risk_type         TEXT,              -- AI-resolved or heuristic: filesystem_path | network_target | etc.
+    risk_subtype      TEXT,              -- read | write | delete | execute | etc.
+    risk_confidence   TEXT,              -- high | medium | low
+    classified_by     TEXT,              -- heuristic | ai | manual
+    model_used        TEXT,              -- which model classified (null if heuristic/manual)
+    created_at        DATETIME,
+    updated_at        DATETIME
+  );
 `;
 
 const MIGRATIONS = [

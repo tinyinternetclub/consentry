@@ -61,8 +61,24 @@ export interface HooksConfig {
   dryRun?: Partial<DryRunConfig>;
 }
 
+// ─── Intent analysis config ──────────────────────────────────────────────
+
+export interface IntentAnalysisConfig {
+  /** "anthropic" uses @anthropic-ai/sdk; anything else uses OpenAI-compatible /chat/completions */
+  provider: "anthropic" | "openai-compatible";
+  /** Provider base URL, e.g. "https://api.anthropic.com" or "http://localhost:11434/v1" */
+  baseUrl: string;
+  /** API key — null/omitted for providers that don't need one (e.g. Ollama) */
+  apiKey?: string | null;
+  /** Model name — freeform, provider-specific */
+  model: string;
+  /** Timeout in milliseconds for API calls. Default: 30000 */
+  timeoutMs?: number;
+}
+
 export interface ConsentryConfig {
   hooks?: HooksConfig;
+  intentAnalysis?: IntentAnalysisConfig;
 }
 
 // ─── Reader ────────────────────────────────────────────────────────────────

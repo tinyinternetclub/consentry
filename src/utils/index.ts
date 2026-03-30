@@ -48,6 +48,28 @@ export function normalizePath(value: string): string {
  * produce the same hash. Used by the proxy (consent matching) and
  * hooks (loop detection).
  */
+/**
+ * Parse a Claude Code MCP tool identifier like "mcp__<uuid>__<toolName>".
+ * Only matches UUID-based remote connectors — named local servers
+ * (e.g. "mcp__filesystem__read_file") are already handled by the stdio proxy
+ * and must not be double-enforced by the hook.
+ * Returns null if the string doesn't match.
+ */
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function parseMcpToolIdentifier(identifier: string): {
+  serverKey: string;
+  toolName: string;
+  serverId: string;
+} | null {
+  const match = identifier.match(/^mcp__([^_]+(?:-[^_]+)*)__(.+)$/);
+  if (!match) return null;
+  const [, serverKey, toolName] = match;
+  if (!UUID_RE.test(serverKey)) return null;
+  const serverId = computeServerId(serverKey);
+  return { serverKey, toolName, serverId };
+}
+
 export function hashToolArgs(toolArgs: Record<string, unknown>): string {
   const normalized: Record<string, unknown> = {};
   for (const key of Object.keys(toolArgs).sort()) {
