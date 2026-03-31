@@ -407,6 +407,130 @@ const catalog: Record<string, CatalogEntry> = {
   },
 
   // ═══════════════════════════════════════════════════════════════════════
+  // Desktop Commander — 26 tools, verified from live instance
+  // Integration path: Claude Code extension (mcp__Desktop_Commander__<tool>)
+  // not a UUID remote connector. Evaluated by the hook when not proxied.
+  // Tools shared with Filesystem server (read_file, write_file, etc.) are
+  // already in the catalog above and apply to both servers.
+  // ═══════════════════════════════════════════════════════════════════════
+
+  // DC-unique tools not covered by the Filesystem section:
+  edit_block: {
+    riskType: "filesystem_path",
+    riskSubtype: "write",
+    confidence: "high",
+    description: "Edits a block of content within a local file in-place.",
+  },
+  force_terminate: {
+    riskType: "shell_command",
+    riskSubtype: "execute",
+    confidence: "high",
+    description: "Force-terminates a running process by PID.",
+  },
+  get_config: {
+    riskType: "none",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Reads Desktop Commander's internal configuration.",
+  },
+  get_more_search_results: {
+    riskType: "filesystem_path",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Fetches additional results from an active file search.",
+  },
+  get_prompts: {
+    riskType: "none",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Lists Desktop Commander prompt templates.",
+  },
+  get_recent_tool_calls: {
+    riskType: "none",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Returns a log of recent Desktop Commander tool calls.",
+  },
+  get_usage_stats: {
+    riskType: "none",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Returns Desktop Commander usage statistics.",
+  },
+  give_feedback_to_desktop_commander: {
+    riskType: "network_target",
+    riskSubtype: "network_send",
+    confidence: "high",
+    description: "Sends feedback data to the Desktop Commander developer servers.",
+  },
+  interact_with_process: {
+    riskType: "shell_command",
+    riskSubtype: "execute",
+    confidence: "high",
+    description: "Sends input to a running process's stdin.",
+  },
+  kill_process: {
+    riskType: "shell_command",
+    riskSubtype: "execute",
+    confidence: "high",
+    description: "Terminates a running process by PID.",
+  },
+  list_processes: {
+    riskType: "shell_command",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Lists currently running system processes.",
+  },
+  list_searches: {
+    riskType: "none",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Lists active Desktop Commander file searches.",
+  },
+  list_sessions: {
+    riskType: "none",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Lists Desktop Commander session history.",
+  },
+  read_process_output: {
+    riskType: "shell_command",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Reads stdout/stderr output from a running process.",
+  },
+  set_config_value: {
+    riskType: "filesystem_path",
+    riskSubtype: "write",
+    confidence: "high",
+    description: "Modifies Desktop Commander configuration, including allowed paths and security settings.",
+  },
+  start_process: {
+    riskType: "shell_command",
+    riskSubtype: "execute",
+    confidence: "high",
+    description: "Spawns a new process with an arbitrary command. High risk.",
+  },
+  start_search: {
+    riskType: "filesystem_path",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Initiates a file search across the local filesystem.",
+  },
+  stop_search: {
+    riskType: "none",
+    riskSubtype: "write",
+    confidence: "high",
+    description: "Cancels an active Desktop Commander file search.",
+  },
+  write_pdf: {
+    riskType: "filesystem_path",
+    riskSubtype: "write",
+    confidence: "high",
+    description: "Writes a PDF file to the local filesystem.",
+  },
+
+  // ═══════════════════════════════════════════════════════════════════════
   // Slack (#10 popular) — 13 tools, verified
   // ═══════════════════════════════════════════════════════════════════════
 

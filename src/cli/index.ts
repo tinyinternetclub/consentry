@@ -897,10 +897,23 @@ if (subcommand === 'wrap') {
     process.exit(0);
   }
 
-  const { serverId, toolName, serverKey } = parsed;
+  const { serverId, toolName, serverKey, isNamedServer } = parsed;
   const { getDb } = await import('../db/index.js');
   const { hashToolArgs } = await import('../utils/index.js');
   const db = getDb();
+
+  // Named servers (non-UUID) may or may not be handled by the stdio proxy.
+  // If a server row exists in the DB its name matches, it is proxied via
+  // consentry wrap / daemon — skip it here to avoid double enforcement.
+  // If it isn't in the DB (e.g. Desktop Commander running as a Claude Code
+  // extension), fall through and evaluate it like any remote connector.
+  if (isNamedServer) {
+    const proxiedNames = (db.prepare('SELECT name FROM servers').all() as { name: string }[])
+      .map((row) => row.name.replace(/\s+/g, '_'));
+    if (proxiedNames.includes(serverKey)) {
+      process.exit(0);
+    }
+  }
 
   // Classification priority: catalog → cached AI → live AI → heuristics
   const catalogEntry = lookupCatalog(toolName);

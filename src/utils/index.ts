@@ -49,11 +49,18 @@ export function normalizePath(value: string): string {
  * hooks (loop detection).
  */
 /**
- * Parse a Claude Code MCP tool identifier like "mcp__<uuid>__<toolName>".
- * Only matches UUID-based remote connectors — named local servers
- * (e.g. "mcp__filesystem__read_file") are already handled by the stdio proxy
- * and must not be double-enforced by the hook.
- * Returns null if the string doesn't match.
+ * Parse a Claude Code MCP tool identifier like "mcp__<serverKey>__<toolName>".
+ * Handles UUID-based remote connectors and named local/extension servers
+ * (e.g. "mcp__Desktop_Commander__start_process").
+ *
+ * isNamedServer = true  → named server (e.g. filesystem, Desktop_Commander)
+ * isNamedServer = false → UUID-based remote connector
+ *
+ * The hook uses isNamedServer to decide whether to check the proxied-servers
+ * list before evaluating: named servers handled by the stdio proxy are skipped,
+ * while named servers not in the proxy (e.g. DC in Claude Code) are evaluated.
+ *
+ * Returns null if the string doesn't match the mcp__ format at all.
  */
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -61,13 +68,18 @@ export function parseMcpToolIdentifier(identifier: string): {
   serverKey: string;
   toolName: string;
   serverId: string;
+  isNamedServer: boolean;
 } | null {
-  const match = identifier.match(/^mcp__([^_]+(?:-[^_]+)*)__(.+)$/);
-  if (!match) return null;
-  const [, serverKey, toolName] = match;
-  if (!UUID_RE.test(serverKey)) return null;
+  if (!identifier.startsWith('mcp__')) return null;
+  const rest = identifier.slice(5);       // drop 'mcp__'
+  const sep  = rest.indexOf('__');
+  if (sep === -1) return null;
+  const serverKey = rest.slice(0, sep);
+  const toolName  = rest.slice(sep + 2);
+  if (!serverKey || !toolName) return null;
+  const isNamedServer = !UUID_RE.test(serverKey);
   const serverId = computeServerId(serverKey);
-  return { serverKey, toolName, serverId };
+  return { serverKey, toolName, serverId, isNamedServer };
 }
 
 export function hashToolArgs(toolArgs: Record<string, unknown>): string {

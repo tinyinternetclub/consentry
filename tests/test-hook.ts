@@ -100,13 +100,36 @@ test('non-MCP tool passes through without output', () => {
   assert.strictEqual(result.stdout.trim(), '', 'expected empty stdout for non-MCP tools');
 });
 
-test('named local MCP server passes through without output', () => {
-  // mcp__filesystem__read_file — not a UUID, already handled by stdio proxy
+test('named local MCP server passes through without output', async () => {
+  // mcp__filesystem__read_file — named server, proxied via stdio proxy.
+  // The hook skips it because "filesystem" is in the servers table.
   const dbPath = makeTmpDb();
+
+  // Register "filesystem" as a proxied server so the hook recognises it.
+  const db = await openDb(dbPath);
+  db.run(`INSERT OR IGNORE INTO servers (id, name, command, args, source)
+          VALUES ('aabbccddaabbccdd', 'filesystem', 'npx', '[]', 'manual')`);
+  await saveDb(db, dbPath);
+  db.close();
+
   const result = runHook(dbPath, hookPayload('mcp__filesystem__read_file', { path: '/tmp/test.txt' }));
 
   assert.strictEqual(result.status, 0, `expected exit 0\nstderr: ${result.stderr}`);
-  assert.strictEqual(result.stdout.trim(), '', 'expected empty stdout for named local server');
+  assert.strictEqual(result.stdout.trim(), '', 'expected empty stdout for proxied named server');
+});
+
+test('unproxied named server (Desktop Commander) is evaluated by the hook', () => {
+  // mcp__Desktop_Commander__start_process — named server, NOT in the servers
+  // table (DC runs as a Claude Code extension, not via consentry wrap).
+  // The hook must evaluate it rather than pass it through.
+  // start_process is shell_command/execute — blocked by default policy.
+  const dbPath = makeTmpDb();
+  const result = runHook(dbPath, hookPayload('mcp__Desktop_Commander__start_process', { command: 'echo hello' }));
+  const out    = hookOutput(result.stdout);
+
+  assert.strictEqual(result.status, 0, `stderr: ${result.stderr}`);
+  assert.ok(out !== null, 'expected hookSpecificOutput (tool was evaluated, not passed through)');
+  assert.strictEqual(out!.permissionDecision, 'deny', 'expected deny — shell disabled by default policy');
 });
 
 test('catalog riskType "none" auto-allows without policy evaluation', () => {
