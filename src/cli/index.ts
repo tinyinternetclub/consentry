@@ -599,18 +599,172 @@ if (subcommand === 'wrap') {
 
 } else if (subcommand === 'policy') {
   await initDatabase();
-  const { loadPolicy } = await import('../policy/index.js');
-  const policy = loadPolicy();
-  const isDefault = policy.policy_id === 'default';
+  const { loadPolicy, savePolicy, resetPolicy } = await import('../policy/index.js');
 
-  console.log('');
-  console.log(`Active policy: ${isDefault ? 'Default (no custom policy configured)' : policy.policy_id}`);
-  console.log('');
-  console.log(JSON.stringify(policy, null, 2));
-  console.log('');
-  if (isDefault) {
-    console.log('To configure a custom policy, open the Consentry dashboard at http://localhost:9100');
-    console.log('and go to Organization → Policy.');
+  const policyAction = argv[1]; // set | add | remove | reset | undefined
+
+  if (!policyAction) {
+    // consentry policy  — show active policy
+    const policy = loadPolicy();
+    const isDefault = policy.policy_id === 'default';
+    console.log('');
+    console.log(`Active policy: ${isDefault ? 'Default (no custom policy configured)' : policy.policy_id}`);
+    console.log('');
+    console.log(JSON.stringify(policy, null, 2));
+    console.log('');
+    if (isDefault) {
+      console.log('To configure a custom policy, open the Consentry dashboard at http://localhost:9100');
+      console.log('and go to Organization → Policy.');
+    }
+
+  } else if (policyAction === 'reset') {
+    // consentry policy reset
+    resetPolicy();
+    console.log('Policy reset to default.');
+
+  } else if (policyAction === 'set') {
+    // consentry policy set <key> <value>
+    const key   = argv[2];
+    const value = argv[3];
+    if (!key || value === undefined) {
+      console.error('Usage: consentry policy set <key> <value>');
+      console.error('');
+      console.error('Scalar keys:');
+      console.error('  filesystem.mode           project_only | unrestricted');
+      console.error('  filesystem.block_hidden   true | false');
+      console.error('  network.enabled           true | false');
+      console.error('  shell.enabled             true | false');
+      console.error('  dangerous_operations.block_publish    true | false');
+      console.error('  dangerous_operations.block_cloud_cli  true | false');
+      console.error('  persistence.block_cron          true | false');
+      console.error('  persistence.block_launch_agents true | false');
+      console.error('  unknown_arguments.behavior  block | flag | allow');
+      console.error('  failure_behavior            fail_closed | fail_open');
+      console.error('  verbosity_mode              minimal | standard | detailed');
+      process.exit(1);
+    }
+
+    const policy = loadPolicy();
+    // Copy so we can safely set policy_id
+    const updated = { ...policy, policy_id: 'custom' };
+
+    type BoolSetter   = { type: 'bool';  set: (p: typeof updated, v: boolean)     => void };
+    type EnumSetter   = { type: 'enum';  values: string[]; set: (p: typeof updated, v: string) => void };
+    type SetterEntry  = BoolSetter | EnumSetter;
+
+    const SETTERS: Record<string, SetterEntry> = {
+      'filesystem.mode':                     { type: 'enum', values: ['project_only', 'unrestricted'],   set: (p, v) => { p.filesystem = { ...p.filesystem, mode: v as 'project_only' | 'unrestricted' }; } },
+      'filesystem.block_hidden':             { type: 'bool',                                              set: (p, v) => { p.filesystem = { ...p.filesystem, block_hidden: v }; } },
+      'network.enabled':                     { type: 'bool',                                              set: (p, v) => { p.network = { ...p.network, enabled: v }; } },
+      'shell.enabled':                       { type: 'bool',                                              set: (p, v) => { p.shell = { ...p.shell, enabled: v }; } },
+      'dangerous_operations.block_publish':  { type: 'bool',                                              set: (p, v) => { p.dangerous_operations = { ...p.dangerous_operations, block_publish: v }; } },
+      'dangerous_operations.block_cloud_cli':{ type: 'bool',                                              set: (p, v) => { p.dangerous_operations = { ...p.dangerous_operations, block_cloud_cli: v }; } },
+      'persistence.block_cron':              { type: 'bool',                                              set: (p, v) => { p.persistence = { ...p.persistence, block_cron: v }; } },
+      'persistence.block_launch_agents':     { type: 'bool',                                              set: (p, v) => { p.persistence = { ...p.persistence, block_launch_agents: v }; } },
+      'unknown_arguments.behavior':          { type: 'enum', values: ['block', 'flag', 'allow'],          set: (p, v) => { p.unknown_arguments = { behavior: v as 'block' | 'flag' | 'allow' }; } },
+      'failure_behavior':                    { type: 'enum', values: ['fail_closed', 'fail_open'],        set: (p, v) => { p.failure_behavior = v as 'fail_closed' | 'fail_open'; } },
+      'verbosity_mode':                      { type: 'enum', values: ['minimal', 'standard', 'detailed'], set: (p, v) => { p.verbosity_mode = v as 'minimal' | 'standard' | 'detailed'; } },
+    };
+
+    const setter = SETTERS[key];
+    if (!setter) {
+      console.error(`Unknown key: ${key}`);
+      console.error('Run `consentry policy set` with no arguments to see valid keys.');
+      process.exit(1);
+    }
+
+    if (setter.type === 'bool') {
+      const boolVal = ['true', '1', 'yes'].includes(value.toLowerCase())
+        ? true
+        : ['false', '0', 'no'].includes(value.toLowerCase())
+        ? false
+        : null;
+      if (boolVal === null) {
+        console.error(`Invalid value for ${key}: "${value}" — expected true or false`);
+        process.exit(1);
+      }
+      setter.set(updated, boolVal);
+    } else {
+      if (!setter.values.includes(value)) {
+        console.error(`Invalid value for ${key}: "${value}" — expected one of: ${setter.values.join(', ')}`);
+        process.exit(1);
+      }
+      setter.set(updated, value);
+    }
+
+    savePolicy(updated);
+    console.log(`Set ${key} = ${value}`);
+
+  } else if (policyAction === 'add' || policyAction === 'remove' || policyAction === 'clear') {
+    // consentry policy add <key> <value> [value2 ...]
+    // consentry policy remove <key> <value> [value2 ...]
+    // consentry policy clear <key>
+    const key    = argv[2];
+    const values = argv.slice(3); // one or more values
+
+    if (!key || (policyAction !== 'clear' && values.length === 0)) {
+      console.error(`Usage: consentry policy ${policyAction} <key>${policyAction !== 'clear' ? ' <value> [value2 ...]' : ''}`);
+      console.error('');
+      console.error('Array keys:');
+      console.error('  filesystem.restricted_paths   e.g. ~/.ssh');
+      console.error('  network.allowed_domains       e.g. example.com');
+      console.error('  shell.blocked_commands        e.g. "rm -rf"');
+      process.exit(1);
+    }
+
+    type ArraySetter = {
+      get: (p: typeof updated) => string[];
+      set: (p: typeof updated, arr: string[]) => void;
+      normalize?: (v: string) => string;
+    };
+    const ARRAY_SETTERS: Record<string, ArraySetter> = {
+      'filesystem.restricted_paths': { get: (p) => p.filesystem.restricted_paths, set: (p, arr) => { p.filesystem = { ...p.filesystem, restricted_paths: arr }; } },
+      'network.allowed_domains':     { get: (p) => p.network.allowed_domains,     set: (p, arr) => { p.network = { ...p.network, allowed_domains: arr }; }, normalize: (v) => v.toLowerCase() },
+      'shell.blocked_commands':      { get: (p) => p.shell.blocked_commands,      set: (p, arr) => { p.shell = { ...p.shell, blocked_commands: arr }; } },
+    };
+
+    const policy  = loadPolicy();
+    const updated = { ...policy, policy_id: 'custom' };
+
+    const arrSetter = ARRAY_SETTERS[key];
+    if (!arrSetter) {
+      console.error(`Unknown array key: ${key}`);
+      console.error('Run `consentry policy add` with no arguments to see valid keys.');
+      process.exit(1);
+    }
+
+    const current = [...arrSetter.get(updated)];
+
+    if (policyAction === 'clear') {
+      arrSetter.set(updated, []);
+      savePolicy(updated);
+      console.log(`Cleared ${key}`);
+    } else if (policyAction === 'add') {
+      const normalized = values.map((v) => arrSetter.normalize ? arrSetter.normalize(v) : v);
+      const toAdd      = normalized.filter((v) => !current.includes(v));
+      const skipped    = normalized.filter((v) => current.includes(v));
+      if (skipped.length) console.log(`Already in ${key} (skipped): ${skipped.map((v) => `"${v}"`).join(', ')}`);
+      if (toAdd.length) {
+        arrSetter.set(updated, [...current, ...toAdd]);
+        savePolicy(updated);
+        console.log(`Added to ${key}: ${toAdd.map((v) => `"${v}"`).join(', ')}`);
+      }
+    } else {
+      const normalized = values.map((v) => arrSetter.normalize ? arrSetter.normalize(v) : v);
+      const toRemove   = normalized.filter((v) => current.includes(v));
+      const missing    = normalized.filter((v) => !current.includes(v));
+      if (missing.length) console.log(`Not found in ${key} (skipped): ${missing.map((v) => `"${v}"`).join(', ')}`);
+      if (toRemove.length) {
+        arrSetter.set(updated, current.filter((v) => !toRemove.includes(v)));
+        savePolicy(updated);
+        console.log(`Removed from ${key}: ${toRemove.map((v) => `"${v}"`).join(', ')}`);
+      }
+    }
+
+  } else {
+    console.error(`Unknown policy action: ${policyAction}`);
+    console.error('Valid actions: set, add, remove, clear, reset');
+    process.exit(1);
   }
 
 // ─── consentry budget [extend <amount>] ──────────────────────────────────────
@@ -993,6 +1147,11 @@ if (subcommand === 'wrap') {
   console.error('  consentry approve <id> [--scope once|session]');
   console.error('  consentry deny <id>');
   console.error('  consentry policy                            Show active policy');
+  console.error('  consentry policy set <key> <value>          Set a policy field');
+  console.error('  consentry policy add <key> <v> [v2 ...]     Add one or more values to an array field');
+  console.error('  consentry policy remove <key> <v> [v2 ...]  Remove one or more values from an array field');
+  console.error('  consentry policy clear <key>                Clear all values from an array field');
+  console.error('  consentry policy reset                      Revert to default policy');
   console.error('  consentry budget                            Show session budget status');
   console.error('  consentry budget extend <n>                 Extend budget by n calls (max 500)');
   process.exit(1);

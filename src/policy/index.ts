@@ -41,6 +41,23 @@ const RULES = {
   UNKNOWN_ALLOW:         'unknown_argument_allowed',
 } as const;
 
+// Save a custom policy to the database, replacing any existing one.
+export function savePolicy(policy: Policy): void {
+  const db = getDb();
+  db.prepare(`
+    INSERT OR REPLACE INTO policies (id, preset, policy_json, created_at)
+    VALUES ('custom', NULL, ?, datetime('now'))
+  `).run(JSON.stringify(policy));
+  db.save();
+}
+
+// Delete the custom policy, reverting to the default.
+export function resetPolicy(): void {
+  const db = getDb();
+  db.prepare(`DELETE FROM policies WHERE id = 'custom'`).run();
+  db.save();
+}
+
 // Load the active policy from the database.
 // Falls back to the default balanced policy if none is configured.
 export function loadPolicy(): Policy {
