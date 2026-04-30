@@ -169,6 +169,143 @@ export function startApi(): void {
     res.json({ newMax: result.newMax, sessionId });
   });
 
+  // ─── Dashboard read endpoints ────────────────────────────────────────────────
+
+  // Distinct agents seen in sessions
+  app.get("/api/agents", (_req, res) => {
+    refreshDb();
+    const agents = getDb()
+      .prepare(
+        `SELECT DISTINCT agent_id as id, agent_name as name
+         FROM sessions
+         WHERE agent_id IS NOT NULL AND agent_name IS NOT NULL
+         ORDER BY agent_name`,
+      )
+      .all();
+    res.json(agents);
+  });
+
+  // All known MCP servers, mapped to the dashboard's shape
+  app.get("/api/servers", (_req, res) => {
+    refreshDb();
+    const rows = getDb()
+      .prepare(`SELECT * FROM servers ORDER BY name`)
+      .all() as Record<string, unknown>[];
+
+    const mapped = rows.map((s) => {
+      let args: string[] = [];
+      try { args = JSON.parse(s.args as string || "[]"); } catch { /* ignore */ }
+      return {
+        id: s.id,
+        name: s.name,
+        url: [s.command, ...args].filter(Boolean).join(" "),
+        trust_level: "limited",
+        trust_card: {},
+        last_seen_at: s.last_scanned || new Date().toISOString(),
+        created_at: s.last_scanned || new Date().toISOString(),
+        updated_at: s.last_scanned || new Date().toISOString(),
+      };
+    });
+    res.json(mapped);
+  });
+
+  // Most recent active policy, flattened for the dashboard
+  app.get("/api/policy", (_req, res) => {
+    refreshDb();
+    const row = getDb()
+      .prepare(`SELECT * FROM policies ORDER BY created_at DESC LIMIT 1`)
+      .get() as Record<string, unknown> | undefined;
+
+    let policyJson: Record<string, unknown> = {};
+    if (row?.policy_json) {
+      try { policyJson = JSON.parse(row.policy_json as string); } catch { /* ignore */ }
+    }
+
+    res.json({
+      id: row?.id ?? "default",
+      name: "Default Policy",
+      preset: row?.preset ?? "balanced",
+      verbosity_mode: policyJson.verbosity_mode ?? "standard",
+      scopes: null,
+      is_active: true,
+      created_at: row?.created_at ?? new Date().toISOString(),
+      updated_at: row?.created_at ?? new Date().toISOString(),
+    });
+  });
+
+  // All decision events, optionally filtered, joined with session for agent_name
+  app.get("/api/events", (req, res) => {
+    refreshDb();
+    const {
+      agent_id, risk_category, risk_level,
+      trigger_source, resolution, date_from, date_to,
+    } = req.query as Record<string, string>;
+
+    const conditions: string[] = [];
+    const params: unknown[] = [];
+
+    if (agent_id)       { conditions.push("de.agent_id = ?");      params.push(agent_id); }
+    if (risk_category)  { conditions.push("de.risk_category = ?"); params.push(risk_category); }
+    if (risk_level)     { conditions.push("de.risk_level = ?");    params.push(risk_level); }
+    if (trigger_source) { conditions.push("s.trigger_source = ?"); params.push(trigger_source); }
+    if (date_from)      { conditions.push("de.timestamp >= ?");    params.push(date_from); }
+    if (date_to)        { conditions.push("de.timestamp <= ?");    params.push(date_to); }
+
+    if (resolution) {
+      if (resolution === "pending") {
+        conditions.push("de.decision IS NULL");
+      } else {
+        const decisionMap: Record<string, string[]> = {
+          allow_once:    ["allowed", "allowed_once"],
+          allow_session: ["allowed_session"],
+          deny:          ["blocked"],
+        };
+        const vals = decisionMap[resolution] ?? [resolution];
+        conditions.push(`de.decision IN (${vals.map(() => "?").join(",")})`);
+        params.push(...vals);
+      }
+    }
+
+    const where = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
+
+    const rows = getDb()
+      .prepare(
+        `SELECT
+           de.id, de.session_id, de.agent_id,
+           s.agent_name, s.trigger_source,
+           de.server_id, de.tool_name,
+           de.risk_category, de.risk_level,
+           de.policy_rule_triggered, de.consent_id,
+           de.decision, de.timestamp, de.human_summary
+         FROM decision_events de
+         LEFT JOIN sessions s ON de.session_id = s.id
+         ${where}
+         ORDER BY de.timestamp DESC
+         LIMIT 100`,
+      )
+      .all(...params) as Record<string, unknown>[];
+
+    const toResolution = (d: string | null) => {
+      if (!d) return "pending";
+      if (d === "allowed" || d === "allowed_once") return "allow_once";
+      if (d === "allowed_session") return "allow_session";
+      if (d === "blocked") return "deny";
+      return null;
+    };
+
+    const toTrigger = (t: string | null) =>
+      t === "autonomous" ? "auto" : (t ?? "manual");
+
+    const mapped = rows.map((e) => ({
+      ...e,
+      resolution: toResolution(e.decision as string | null),
+      agent_name: (e.agent_name as string) || (e.agent_id as string) || "Unknown",
+      trigger_source: toTrigger(e.trigger_source as string | null),
+    }));
+
+    res.json(mapped);
+  });
+
   const server = app.listen(API_PORT, () => {
     process.stderr.write(
       `[consentry] API listening on http://localhost:${API_PORT}\n`,
