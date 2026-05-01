@@ -46,7 +46,7 @@ export default function StepTabs({
                 if (reachable) onStepClick(i);
               }}
               disabled={!reachable}
-              className={`relative text-[13px] pb-1.5 transition-colors ${
+              className={`relative text-[13px] pb-0  md:pb-1.5 leading-7 md:leading-5 transition-colors ${
                 i === currentStep
                   ? "font-normal text-neutral-900 dark:text-neutral-100"
                   : "font-normal " +
@@ -57,7 +57,7 @@ export default function StepTabs({
             >
               {label}
               {i === currentStep && (
-                <span className="absolute -bottom-px left-0 right-0 h-[2px] bg-neutral-900 dark:bg-neutral-100" />
+                <span className="absolute -bottom-[1px] left-0 right-0 h-[2px] bg-neutral-900 dark:bg-neutral-100" />
               )}
             </button>
           );
