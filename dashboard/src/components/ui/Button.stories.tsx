@@ -6,7 +6,15 @@ const meta: Meta<typeof Button> = {
   title: "Design System/Button",
   component: Button,
   tags: ["autodocs"],
-  parameters: { layout: "centered" },
+  parameters: {
+    layout: "centered",
+    docs: {
+      description: {
+        component:
+          "Primary action button with variant styles, optional icon, and full-width mode.",
+      },
+    },
+  },
   argTypes: {
     variant: {
       control: "select",

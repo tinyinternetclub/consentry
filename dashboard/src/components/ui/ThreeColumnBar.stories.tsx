@@ -5,7 +5,14 @@ const meta: Meta<typeof ThreeColumnBar> = {
   title: "Design System/ThreeColumnBar",
   component: ThreeColumnBar,
   tags: ["autodocs"],
-  parameters: { layout: "padded" },
+  parameters: {
+    layout: "padded",
+    docs: {
+      description: {
+        component: "A three-column layout bar used on the onboarding welcome screen to highlight key features.",
+      },
+    },
+  },
 };
 
 export default meta;

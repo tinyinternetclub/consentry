@@ -5,7 +5,14 @@ const meta: Meta<typeof DotBackground> = {
   title: "Design System/DotBackground",
   component: DotBackground,
   tags: ["autodocs"],
-  parameters: { layout: "fullscreen" },
+  parameters: {
+    layout: "fullscreen",
+    docs: {
+      description: {
+        component: "A decorative dot-grid background pattern used behind onboarding and landing content.",
+      },
+    },
+  },
 };
 
 export default meta;

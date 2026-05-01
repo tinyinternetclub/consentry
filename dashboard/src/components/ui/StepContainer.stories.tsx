@@ -5,7 +5,14 @@ const meta: Meta<typeof StepContainer> = {
   title: "Design System/StepContainer",
   component: StepContainer,
   tags: ["autodocs"],
-  parameters: { layout: "padded" },
+  parameters: {
+    layout: "padded",
+    docs: {
+      description: {
+        component: "A wrapper providing consistent padding and spacing for onboarding step content.",
+      },
+    },
+  },
 };
 
 export default meta;

@@ -72,17 +72,16 @@ export default function OnboardingWizard() {
           <div className="h-px bg-neutral-200 dark:bg-neutral-800 mt-4" />
         </div>
 
-   
-          <div className=" px-6">
-            <StepTabs
-              steps={steps}
-              currentStep={currentStep}
-              isReachable={isReachable}
-              onStepClick={(i) => {
-                if (isReachable(i)) setCurrentStep(i);
-              }}
-            />
-          </div>
+        <div className=" px-6">
+          <StepTabs
+            steps={steps}
+            currentStep={currentStep}
+            isReachable={isReachable}
+            onStepClick={(i) => {
+              if (isReachable(i)) setCurrentStep(i);
+            }}
+          />
+        </div>
 
         <div className="flex-1 w-full mx-auto max-w-[624px] px-6">
           {currentStep === 0 && <WelcomeStep onNext={goNext} />}
@@ -104,7 +103,6 @@ export default function OnboardingWizard() {
             />
           )}
         </div>
-
       </div>
     </DotBackground>
   );

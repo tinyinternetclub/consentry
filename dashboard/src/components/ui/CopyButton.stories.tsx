@@ -5,7 +5,14 @@ const meta: Meta<typeof CopyButton> = {
   title: "Design System/CopyButton",
   component: CopyButton,
   tags: ["autodocs"],
-  parameters: { layout: "centered" },
+  parameters: {
+    layout: "centered",
+    docs: {
+      description: {
+        component: "A button that copies text to the clipboard and shows a brief confirmation.",
+      },
+    },
+  },
 };
 
 export default meta;

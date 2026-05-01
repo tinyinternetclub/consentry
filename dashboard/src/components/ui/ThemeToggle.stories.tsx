@@ -5,7 +5,14 @@ const meta: Meta<typeof ThemeToggle> = {
   title: "Design System/ThemeToggle",
   component: ThemeToggle,
   tags: ["autodocs"],
-  parameters: { layout: "centered" },
+  parameters: {
+    layout: "centered",
+    docs: {
+      description: {
+        component: "A light/dark mode toggle button with two visual variants — one for onboarding, one for the sidebar.",
+      },
+    },
+  },
   argTypes: {
     variant: {
       control: "select",

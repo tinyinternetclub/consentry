@@ -1,44 +1,118 @@
+import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react";
-import StepTabs from "./StepTabs";
+import { fn, userEvent, within, expect } from "storybook/test";
+import SmallTabs from "./StepTabs";
 
-const STEPS = ["Welcome", "Connect", "Preset", "Ready"];
-
-const meta: Meta<typeof StepTabs> = {
-  title: "Design System/StepTabs",
-  component: StepTabs,
+const meta: Meta<typeof SmallTabs> = {
+  title: "Design System/SmallTabs",
+  component: SmallTabs,
   tags: ["autodocs"],
-  parameters: { layout: "padded" },
+  parameters: {
+    layout: "padded",
+    docs: {
+      description: {
+        component:
+          "Horizontal tab bar for step-based navigation. Tabs can be enabled or disabled via the isReachable callback, and the active tab shows an underline indicator.",
+      },
+    },
+  },
   argTypes: {
     onStepClick: { action: "stepClick" },
+    isReachable: {
+      description: "Callback that determines if a tab at index i is clickable",
+      control: false,
+    },
+    currentStep: {
+      description: "Zero-based index of the active tab",
+      control: { type: "number", min: 0 },
+    },
   },
 };
 
 export default meta;
-type Story = StoryObj<typeof StepTabs>;
+type Story = StoryObj<typeof SmallTabs>;
 
-export const FirstStep: Story = {
+export const Default: Story = {
   args: {
-    steps: STEPS,
+    steps: ["Welcome", "Connect", "Preset", "Ready"],
     currentStep: 0,
-    isReachable: (i) => i <= 0 || i === 1,
-    onStepClick: () => {},
-  },
-};
-
-export const MiddleStep: Story = {
-  args: {
-    steps: STEPS,
-    currentStep: 1,
-    isReachable: (i) => i <= 1 || i === 2,
-    onStepClick: () => {},
-  },
-};
-
-export const LastStep: Story = {
-  args: {
-    steps: STEPS,
-    currentStep: 3,
     isReachable: () => true,
-    onStepClick: () => {},
+    onStepClick: fn(),
+  },
+};
+
+export const Interactive: Story = {
+  args: {
+    steps: ["Welcome", "Connect", "Preset", "Ready"],
+    onStepClick: fn(),
+  },
+  render: function Render(args) {
+    const [currentStep, setCurrentStep] = useState(0);
+    return (
+      <SmallTabs
+        steps={args.steps}
+        currentStep={currentStep}
+        isReachable={(i) => i <= currentStep + 1}
+        onStepClick={(i) => {
+          setCurrentStep(i);
+          args.onStepClick?.(i);
+        }}
+      />
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const connectTab = canvas.getByRole("button", { name: "Connect" });
+    await userEvent.click(connectTab);
+    await expect(connectTab).not.toBeDisabled();
+
+    const presetTab = canvas.getByRole("button", { name: "Preset" });
+    await userEvent.click(presetTab);
+
+    const readyTab = canvas.getByRole("button", { name: "Ready" });
+    await userEvent.click(readyTab);
+  },
+};
+
+export const TwoSteps: Story = {
+  args: {
+    steps: ["Setup", "Done"],
+    currentStep: 0,
+    isReachable: () => true,
+    onStepClick: fn(),
+  },
+};
+
+export const ManySteps: Story = {
+  args: {
+    steps: [
+      "Welcome",
+      "Account",
+      "Connect",
+      "Configure",
+      "Policies",
+      "Agents",
+      "Review",
+      "Deploy",
+    ],
+    currentStep: 3,
+    isReachable: (i: number) => i <= 4,
+    onStepClick: fn(),
+  },
+  decorators: [
+    (Story) => (
+      <div className="w-80">
+        <Story />
+      </div>
+    ),
+  ],
+};
+
+export const AllDisabled: Story = {
+  args: {
+    steps: ["Welcome", "Connect", "Preset", "Ready"],
+    currentStep: 0,
+    isReachable: (i: number) => i === 0,
+    onStepClick: fn(),
   },
 };
