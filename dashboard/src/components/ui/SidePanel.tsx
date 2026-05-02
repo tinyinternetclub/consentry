@@ -1,0 +1,47 @@
+import { useEffect } from 'react';
+import { X } from 'lucide-react';
+
+interface SidePanelProps {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  children: React.ReactNode;
+}
+
+export default function SidePanel({ open, onClose, title, children }: SidePanelProps) {
+  useEffect(() => {
+    if (!open) return;
+    const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    document.addEventListener('keydown', handler);
+    return () => document.removeEventListener('keydown', handler);
+  }, [open, onClose]);
+
+  return (
+    <>
+      <div
+        className={`fixed inset-0 z-40 bg-black/20 backdrop-blur-sm transition-opacity duration-300 ${open ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}
+        onClick={onClose}
+      />
+      <div
+        className={`fixed inset-y-0 right-0 z-50 w-[480px] max-w-[90vw] flex flex-col bg-neutral-50 dark:bg-neutral-950 shadow-2xl transition-transform duration-300 ease-out ${open ? 'translate-x-0' : 'translate-x-full'}`}
+      >
+        <div className="flex items-start justify-between px-6 pt-8 pb-4 flex-shrink-0">
+          <span className="font-mono text-xl text-neutral-900 dark:text-neutral-100 leading-snug break-all pr-4">
+            {title}
+          </span>
+          <button
+            onClick={onClose}
+            className="flex-shrink-0 w-7 h-7 flex items-center justify-center rounded-md text-neutral-400 hover:text-neutral-600 hover:bg-neutral-100 dark:hover:text-neutral-300 dark:hover:bg-neutral-800 transition-colors"
+            aria-label="Close panel"
+          >
+            <X className="w-4 h-4" strokeWidth={1.5} />
+          </button>
+        </div>
+        <div className="h-px bg-neutral-200 dark:bg-neutral-800 flex-shrink-0" />
+        <div className="flex-1 overflow-y-auto px-6 py-6">
+          {children}
+        </div>
+      </div>
+    </>
+  );
+}
