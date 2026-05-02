@@ -20,7 +20,7 @@ export default function ThreeColumnBar({ columns, className = '', columnPadding 
   ];
 
   return (
-    <div className={`grid grid-cols-1 sm:grid-cols-3 py-10 gap-8 sm:gap-0 ${className}`}>
+    <div className={`grid grid-cols-1 sm:grid-cols-3 pb-10 gap-8 sm:gap-0 ${className}`}>
       {columns.map((col, i) => (
         <div key={i} className={colClass[i]}>
           {col.content}

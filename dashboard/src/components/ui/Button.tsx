@@ -40,13 +40,12 @@ export default function Button({
       onClick={onClick}
       disabled={disabled}
       className={cn(
-        'inline-flex items-center justify-center gap-2 rounded-lg font-mono text-[14px] font-normal transition-colors',
+        'inline-flex items-center justify-center gap-2 rounded-lg text-[14px] font-normal transition-colors',
         size === 'default' && 'px-4 py-2',
         fullWidth && 'w-full py-3.5',
         variantStyles[variant],
         className,
       )}
-      style={{ fontFamily: "'Chivo Mono', monospace" }}
     >
       {IconComponent && iconPosition === 'left' && (
         <IconComponent className="w-4 h-4" strokeWidth={1.5} />

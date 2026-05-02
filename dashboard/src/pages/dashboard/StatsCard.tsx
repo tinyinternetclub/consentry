@@ -1,4 +1,5 @@
 import type { LucideIcon } from "lucide-react";
+import { Typography } from "../../components/ui/Typography";
 
 interface StatsCardProps {
   label: string;
@@ -20,9 +21,7 @@ export default function StatsCard({
           className="w-5 h-5 text-neutral-500 dark:text-neutral-400"
           strokeWidth={1.5}
         />
-        <span className="text-sm font-normal text-neutral-500 dark:text-neutral-400">
-          {label}
-        </span>
+        <Typography variant="muted" as="span">{label}</Typography>
       </div>
       <div
         className={`text-3xl font-light ${

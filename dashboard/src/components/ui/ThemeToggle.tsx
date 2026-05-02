@@ -59,7 +59,7 @@ export default function ThemeToggle() {
               role="menuitem"
             >
               <Icon className="w-4 h-4 flex-shrink-0" strokeWidth={1.5} />
-              <span style={{ fontFamily: "'Chivo Mono', monospace" }}>{label}</span>
+              <span>{label}</span>
               {mode === m && (
                 <span className="ml-auto w-1.5 h-1.5 rounded-full bg-current opacity-70" />
               )}

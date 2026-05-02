@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { ChevronDown, BarChart3 } from 'lucide-react';
+import { formatLabel } from '../../lib/utils';
 import RiskBadge, { RiskLevel } from './RiskBadge';
 import FilterDropdown from './FilterDropdown';
+import { Typography } from './Typography';
 
 export interface EventRow {
   timestamp: string;
@@ -33,7 +35,7 @@ function SortChevron() {
 
 const RESOLUTION_OPTIONS = ['Approve once', 'Approve always', 'Deny once', 'Deny always'];
 
-const thClass = 'pb-2.5 pr-4 text-left text-[11px] font-medium text-neutral-600 dark:text-neutral-400 uppercase tracking-wider whitespace-nowrap';
+const thBase = 'pb-2.5 pr-4 text-left whitespace-nowrap';
 
 export default function EventTable({
   rows,
@@ -70,15 +72,15 @@ export default function EventTable({
         <table className="w-full border-collapse">
           <thead>
             <tr className="border-b border-neutral-200 dark:border-neutral-800">
-              <th className={`${thClass} min-w-[120px]`}>TIMESTAMP <SortChevron /></th>
+              <Typography variant="small" uppercase as="th" className={`${thBase} min-w-[120px]`}>Timestamp<SortChevron /></Typography>
               {!showResolution && (
-                <th className={thClass}>AGENT <SortChevron /></th>
+                <Typography variant="small" uppercase as="th" className={thBase}>Agent <SortChevron /></Typography>
               )}
-              <th className={thClass}>TOOL <SortChevron /></th>
-              <th className={thClass}>RISK <SortChevron /></th>
+              <Typography variant="small" uppercase as="th" className={thBase}>Tool <SortChevron /></Typography>
+              <Typography variant="small" uppercase as="th" className={thBase}>Risk <SortChevron /></Typography>
               {showResolution && (
                 <>
-                  <th className={thClass}>RESOLUTION</th>
+                  <Typography variant="small" uppercase as="th" className={thBase}>Resolution</Typography>
                   <th className="pb-2.5" />
                 </>
               )}
@@ -88,21 +90,21 @@ export default function EventTable({
             {rows.map((row, i) => (
               <tr
                 key={i}
-                className="border-b border-neutral-100 dark:border-neutral-800/60 hover:bg-neutral-50 dark:hover:bg-neutral-900/40 transition-colors"
+                className={`hover:bg-neutral-50 dark:hover:bg-neutral-900/40 transition-colors${i < rows.length - 1 ? " border-b border-neutral-100 dark:border-neutral-800/60" : ""}`}
               >
                 <td className="py-3 pr-4 text-sm text-neutral-600 dark:text-neutral-400 whitespace-nowrap">
                   {row.timestamp}
                 </td>
                 {!showResolution && (
-                  <td className="py-3 pr-4 text-sm font-medium text-neutral-900 dark:text-neutral-100 whitespace-nowrap">
+                  <td className="py-3 pr-4 text-sm  text-neutral-900 dark:text-neutral-100 whitespace-nowrap">
                     <span className="inline-flex items-center gap-1.5">
                       {row.agent}
                       <span className="text-neutral-400 dark:text-neutral-500">›</span>
                     </span>
                   </td>
                 )}
-                <td className="py-3 pr-4 text-sm text-neutral-900 dark:text-neutral-100 whitespace-nowrap font-mono">
-                  {row.tool}
+                <td className="py-3 pr-4 text-sm text-neutral-900 dark:text-neutral-100 whitespace-nowrap">
+                  {formatLabel(row.tool)}
                 </td>
                 <td className="py-3 pr-4 whitespace-nowrap">
                   <RiskBadge risk={row.risk} />

@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { ChevronDown } from 'lucide-react';
+import { formatLabel } from '../../lib/utils';
 
 interface FilterDropdownProps {
   label: string;
@@ -27,7 +28,7 @@ export default function FilterDropdown({ label, options }: FilterDropdownProps) 
         onClick={() => setOpen((o) => !o)}
         className="flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-neutral-200 dark:border-neutral-700 text-xs text-neutral-500 dark:text-neutral-400 hover:border-neutral-300 dark:hover:border-neutral-600 hover:text-neutral-700 dark:hover:text-neutral-300 transition-colors bg-white dark:bg-neutral-900"
       >
-        {selected ?? label}
+        {selected ? formatLabel(selected) : label}
         <ChevronDown className={`w-3 h-3 transition-transform ${open ? 'rotate-180' : ''}`} strokeWidth={1.5} />
       </button>
 
@@ -51,7 +52,7 @@ export default function FilterDropdown({ label, options }: FilterDropdownProps) 
                   : 'text-neutral-600 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-800'
               }`}
             >
-              {opt}
+              {formatLabel(opt)}
             </button>
           ))}
         </div>

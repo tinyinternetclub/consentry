@@ -4,6 +4,8 @@ import StatsCard from "./StatsCard";
 import ThemeToggle from "../../components/ui/ThemeToggle";
 import SectionHeader from "../../components/ui/SectionHeader";
 import EventTable, { EventRow } from "../../components/ui/EventTable";
+import ConsentTable, { ConsentRow } from "./ConsentTable";
+import ConsentDetailPanel from "./ConsentDetailPanel";
 import ThreeColumnBar from "../../components/ui/ThreeColumnBar";
 import { DotBackground } from "../../components/ui/DotBackground";
 
@@ -102,18 +104,61 @@ const ALL_ROWS: EventRow[] = [
   },
 ];
 
-const PENDING_ROWS: EventRow[] = [
+const PENDING_ROWS: ConsentRow[] = [
   {
     timestamp: "Apr 26, 2:42 PM",
-    agent: "ha.set_thermostat",
     tool: "ha.set_thermostat",
     risk: "medium",
+    summary: "Sets the living room thermostat to 72°F.",
+    status: "pending",
+    scope: "once",
+    riskCategory: "smart_home",
+    riskSubtype: "device_control",
+    policyRulesCount: 2,
+    policyRules: [
+      {
+        rule: "smart_home_require_consent",
+        riskCategory: "smart_home",
+        riskLevel: "medium",
+        reason: "Smart home device control requires explicit approval before changes are applied.",
+      },
+      {
+        rule: "physical_environment_change",
+        riskCategory: "smart_home",
+        riskLevel: "low",
+        reason: "This action modifies a physical setting in your environment.",
+      },
+    ],
+    agent: "Main Assistant",
+    triggerSource: "mcp_call",
+    declaredIntent: "Adjust home comfort settings",
+    intentMatch: true,
+    intentMatchReason: "Tool action aligns with declared intent to adjust home settings.",
+    id: "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+    reason: "Policy \"smart-home-control\" requires consent for thermostat changes.",
   },
   {
     timestamp: "Apr 25, 11:15 AM",
-    agent: "notion.query_database",
     tool: "notion.query_database",
     risk: "low",
+    summary: "Queries the Projects database in Notion for items with status In Progress.",
+    status: "pending",
+    scope: "once",
+    riskCategory: "data_access",
+    riskSubtype: "read",
+    policyRulesCount: 1,
+    policyRules: [
+      {
+        rule: "notion_require_consent",
+        riskCategory: "data_access",
+        riskLevel: "low",
+        reason: "Notion database access requires consent to prevent unintended data exposure.",
+      },
+    ],
+    agent: "Research Bot",
+    triggerSource: "mcp_call",
+    id: "f9e8d7c6-b5a4-3210-fedc-ba9876543210",
+    reason: "Policy \"notion-read\" requires consent for database queries.",
   },
 ];
 
@@ -189,6 +234,7 @@ interface TabIndicatorState {
 
 export default function Dashboard() {
   const [activeTab, setActiveTab] = useState(0);
+  const [detailRow, setDetailRow] = useState<ConsentRow | null>(null);
   const [prevTab, setPrevTab] = useState(0);
   const [animating, setAnimating] = useState(false);
   const [indicator, setIndicator] = useState<TabIndicatorState>({
@@ -222,8 +268,8 @@ export default function Dashboard() {
 
   const tabContent = [
     // Home
-    <div key="home">
-      <section className="mb-8">
+    <div key="home" className="space-y-14">
+      <section>
         <ThreeColumnBar
           columnPadding="py-0"
           columns={[
@@ -251,30 +297,17 @@ export default function Dashboard() {
         />
       </section>
 
-      <div className="h-px bg-neutral-200 dark:bg-neutral-800" />
-
-      <div className="mb-8" />
-
-      <section className="mb-12">
+      <section className="font-normal">
+        <div className="h-px bg-neutral-200 dark:bg-neutral-800 my-10" />
         <SectionHeader
           title="Pending Consents"
           description="Events flagged as high risk in the past 48 hours based on your policy at the time"
         />
-        <EventTable
-          rows={PENDING_ROWS}
-          showResolution
-          showFooter
-          footerRight={
-            <button className="bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-900 px-4 py-2 rounded text-sm font-medium">
-              Save
-            </button>
-          }
-        />
+        <ConsentTable rows={PENDING_ROWS} onRowClick={setDetailRow} />
       </section>
 
-      <div className="h-px bg-neutral-200 dark:bg-neutral-800 mb-8" />
-
       <section>
+        <div className="h-px bg-neutral-200 dark:bg-neutral-800 my-10" />
         <SectionHeader
           title="Recent calls"
           description="Recent calls in the past 24 hours based on your policy at the time"
@@ -292,11 +325,12 @@ export default function Dashboard() {
     </div>,
 
     // Activity
-    <div key="activity">
-      <section className="pt-8">
+    <div key="activity" className="space-y-14">
+      <section>
         <SectionHeader
           title="Overview"
           description="A summary of policy enforcement activity over the selected time window."
+          ruled={false}
         />
         <div
           className="w-full rounded-lg border border-neutral-200 dark:border-neutral-800 flex items-center justify-center text-[13px] text-neutral-400 dark:text-neutral-600"
@@ -306,22 +340,26 @@ export default function Dashboard() {
         </div>
       </section>
 
-      <div className="h-px bg-neutral-200 dark:bg-neutral-800 my-8" />
-
       <section>
+        <div className="h-px bg-neutral-200 dark:bg-neutral-800 my-10" />
         <SectionHeader
           title="Elevated Risk"
           description="Events flagged as high risk in the past 48 hours based on your policy at the time."
+          ruled={false}
         />
-        <EventTable rows={ELEVATED_ROWS} />
+        <EventTable
+          rows={ELEVATED_ROWS}
+          showFooter
+          footerRight="Viewing 1–4 of 4 Events"
+        />
       </section>
 
-      <div className="h-px bg-neutral-200 dark:bg-neutral-800 my-8" />
-
       <section>
+        <div className="h-px bg-neutral-200 dark:bg-neutral-800 my-10" />
         <SectionHeader
           title="All"
           description="All events flagged as high risk in the past 48 hours based on your policy at the time."
+          ruled={false}
         />
         <EventTable
           rows={ALL_ROWS}
@@ -340,14 +378,14 @@ export default function Dashboard() {
     </div>,
 
     // Servers
-    <div key="servers" className="pt-16 flex items-center justify-center">
+    <div key="servers" className="flex items-center justify-center">
       <p className="text-sm text-neutral-400 dark:text-neutral-500">
         Servers — coming soon
       </p>
     </div>,
 
     // Organization
-    <div key="organization" className="pt-16 flex items-center justify-center">
+    <div key="organization" className="flex items-center justify-center">
       <p className="text-sm text-neutral-400 dark:text-neutral-500">
         Organization — coming soon
       </p>
@@ -409,7 +447,7 @@ export default function Dashboard() {
 
           {/* Content with slide+fade animation */}
           <div
-            className="w-full mx-auto px-6 pb-16 overflow-hidden"
+            className="w-full mx-auto px-6 pt-10 pb-16 overflow-hidden"
             style={{ maxWidth: CONTENT_MAX + OUTER_PAD * 2 }}
           >
             <div
@@ -436,6 +474,7 @@ export default function Dashboard() {
       `}</style>
         </div>
       </div>
+      <ConsentDetailPanel row={detailRow} onClose={() => setDetailRow(null)} />
     </DotBackground>
   );
 }
