@@ -56,51 +56,53 @@ export default function OnboardingWizard() {
 
   return (
     <DotBackground>
-      <div className="min-h-screen flex flex-col transition-colors duration-200 mx-auto max-w-[624px]">
+      <div className="min-h-screen flex flex-col transition-colors duration-200 mx-auto">
         <header className="h-14 flex items-center flex-shrink-0">
           <div className="w-full mx-auto px-6 flex items-center justify-between">
-          <span className="font-medium text-[18px] text-neutral-900 dark:text-neutral-100 tracking-tight">
+            <span className="font-medium text-[18px] text-neutral-900 dark:text-neutral-100 tracking-tight">
               Consentry
             </span>
             <ThemeToggle />
           </div>
         </header>
 
-        <div className="mt-10 md:mt-10 w-full mx-auto max-w-[624px] px-6">
-          <Typography variant="h1">Onboarding</Typography>
-          <div className="h-px bg-neutral-200 dark:bg-neutral-800 mt-4" />
-        </div>
+        <div className="min-h-screen flex flex-col transition-colors duration-200 mx-auto w-full max-w-[624px]">
+          <div className="mt-10 md:mt-10 w-full mx-auto max-w-[624px] px-6">
+            <Typography variant="h1">Onboarding</Typography>
+            <div className="h-px bg-neutral-200 dark:bg-neutral-800 mt-4" />
+          </div>
 
-        <div className=" px-6">
-          <StepTabs
-            steps={steps}
-            currentStep={currentStep}
-            isReachable={isReachable}
-            onStepClick={(i) => {
-              if (isReachable(i)) setCurrentStep(i);
-            }}
-          />
-        </div>
-
-        <div className="flex-1 w-full mx-auto max-w-[624px] px-6">
-          {currentStep === 0 && <WelcomeStep onNext={goNext} />}
-          {currentStep === 1 && (
-            <ImportConfigStep state={state} setState={setState} />
-          )}
-          {currentStep === 2 && (
-            <PresetStep state={state} setState={setState} />
-          )}
-          {currentStep === 3 && (
-            <ReadyStep state={state} onComplete={handleComplete} />
-          )}
-
-          {showFooterNav && (
-            <StepFooter
-              onBack={goBack}
-              onNext={goNext}
-              nextDisabled={!canAdvance()}
+          <div className=" px-6">
+            <StepTabs
+              steps={steps}
+              currentStep={currentStep}
+              isReachable={isReachable}
+              onStepClick={(i) => {
+                if (isReachable(i)) setCurrentStep(i);
+              }}
             />
-          )}
+          </div>
+
+          <div className="flex-1 w-full mx-auto max-w-[624px] px-6">
+            {currentStep === 0 && <WelcomeStep onNext={goNext} />}
+            {currentStep === 1 && (
+              <ImportConfigStep state={state} setState={setState} />
+            )}
+            {currentStep === 2 && (
+              <PresetStep state={state} setState={setState} />
+            )}
+            {currentStep === 3 && (
+              <ReadyStep state={state} onComplete={handleComplete} />
+            )}
+
+            {showFooterNav && (
+              <StepFooter
+                onBack={goBack}
+                onNext={goNext}
+                nextDisabled={!canAdvance()}
+              />
+            )}
+          </div>
         </div>
       </div>
     </DotBackground>

@@ -18,20 +18,20 @@ const features = [
   {
     icon: ShieldCheck,
     title: "Policy Enforcement",
-    intro: "Structured policies with:",
-    bullets: ["toggles,", "allowlists across filesystem,", "and more."],
+    lead: "Rules for every scope, set by you.",
+    bullets: ["File access, web, shell commands", "Toggles and allowlists per scope"],
   },
   {
     icon: MessageSquare,
-    title: "Conversational Consent",
-    intro: "Rich blocking and consent flows via:",
-    bullets: ["Telegram, Slack,", "CLI,", "or any messaging interface."],
+    title: "Consent Routing",
+    lead: "Uncertain actions come to you first.",
+    bullets: ["Via Slack, Telegram, or CLI", "Full context on every request"],
   },
   {
     icon: LayoutGrid,
     title: "Visual Dashboard",
-    intro: "Review:",
-    bullets: ["sessions,", "events,", "and policies."],
+    lead: "One view of everything that happened.",
+    bullets: ["Sessions, tool calls, decisions", "Timelines and policy controls"],
   },
 ];
 
@@ -43,8 +43,9 @@ export default function WelcomeStep({ onNext }: Props) {
         <div className="order-2 sm:order-1 sm:col-span-2 sm:pr-6 space-y-4">
           <Typography variant="hero">Welcome to Consentry</Typography>
           <Typography variant="lead" as="p">
-            A local MCP policy enforcement layer that prevents out-of-scope
-            actions and surfaces structured consent with rich context.
+            Consentry sits between Claude and your tools. It enforces your
+            policies before every action — and routes anything uncertain to you
+            for approval, with full context on what's being asked and why.
           </Typography>
         </div>
         <div className="mx-auto md:order-1 sm:order-2 sm:pl-6 md:flex md:items-center md:justify-start sm:justify-end">
@@ -71,16 +72,16 @@ export default function WelcomeStep({ onNext }: Props) {
                   strokeWidth={1}
                 />
                 <Typography variant="h3" className="py-4 leading-5">{f.title}</Typography>
-                <Typography variant="body" size="sm" className="leading-4">
-                  {f.intro}
+                <Typography variant="body" size="sm" className="leading-[1.55]">
+                  {f.lead}
                 </Typography>
-                <ul className="mt-1 space-y-0.5">
+                <ul className="mt-1.5 space-y-1">
                   {f.bullets.map((b, j) => (
                     <li
                       key={j}
-                      className="text-[13px] font-normal text-neutral-700 dark:text-neutral-400 leading-[1.55] flex items-start gap-2"
+                      className="text-[13px] font-normal text-neutral-600 dark:text-neutral-400 leading-[1.5] flex items-start gap-2"
                     >
-                      <span className="mt-[7px] w-[3px] h-[3px] rounded-full bg-neutral-700 dark:bg-neutral-500 flex-shrink-0" />
+                      <span className="mt-[6px] w-[3px] h-[3px] rounded-full bg-neutral-400 dark:bg-neutral-500 flex-shrink-0" />
                       {b}
                     </li>
                   ))}
@@ -103,10 +104,9 @@ export default function WelcomeStep({ onNext }: Props) {
           <CircularBadge />
         </div>
         <div className="sm:col-span-2 sm:px-6 sm:border-l border-neutral-200/0 dark:border-neutral-800/0 flex items-center">
-          <Typography variant="body" size="default">
-            This wizard will import your OpenClaw config, set your policy
-            preset, configure server trust, and choose your verbosity
-            preference. Takes about{" "}
+          <Typography variant="body" size="default" className="leading-5 text-neutral-600">
+            This wizard will connect your AI clients, set your enforcement
+            policy, and get you up and running. Takes about{" "}
             <Typography variant="body" weight="semibold" as="span">
               2 minutes
             </Typography>

@@ -46,7 +46,7 @@ const variantDefaults: Record<
   h2: {
     as: "h2",
     className:
-      "font-normal text-neutral-900 dark:text-neutral-100 break-all text-[15px] sm:text-lg",
+      "font-normal text-neutral-900 dark:text-neutral-100 break-all text-[15px] sm:text-xl pb-2",
     allowedWeights: ["normal", "medium", "semibold"],
   },
   h3: {
@@ -73,7 +73,7 @@ const variantDefaults: Record<
   },
   small: {
     as: "p",
-    className: "text-xs font-medium text-neutral-500 dark:text-neutral-400",
+    className: "text-xs font-medium tracking-tight text-neutral-500 dark:text-neutral-400",
     allowedWeights: ["normal", "medium", "semibold"],
   },
   code: {

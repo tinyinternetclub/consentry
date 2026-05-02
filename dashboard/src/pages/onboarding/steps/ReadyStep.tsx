@@ -18,7 +18,7 @@ export default function ReadyStep({ state, onComplete }: Props) {
         </div>
         <Typography variant="hero" size="large">Ready to Go</Typography>
         <Typography variant="muted">
-          Here's a summary of your configuration.
+          You're set up. Here's what Consentry is configured to do.
         </Typography>
       </div>
 
@@ -86,7 +86,7 @@ export default function ReadyStep({ state, onComplete }: Props) {
       </div>
 
       <Typography variant="muted" size="sm" className="text-center pb-6">
-        You can adjust all settings later from the dashboard.
+        Everything here can be changed from the dashboard.
       </Typography>
     </StepContainer>
   );

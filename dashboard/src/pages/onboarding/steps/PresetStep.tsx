@@ -23,7 +23,7 @@ const presets: {
     icon: ShieldAlert,
     description: "Maximum safety. All actions require explicit consent.",
     detail:
-      "Every file write, web request, shell command, and server action will be blocked until you approve. Best for untrusted or new agents.",
+      "Every file write, web request, shell command, and server action requires your approval before it runs. The right choice for new or untrusted agents.",
   },
   {
     id: "balanced",
@@ -39,7 +39,7 @@ const presets: {
     icon: Zap,
     description: "Minimal friction. Only blocks truly dangerous operations.",
     detail:
-      "Only critical actions like modifying system settings, installing software, or unknown servers get blocked.",
+      "Only truly critical actions — modifying system settings, installing software, reaching unknown servers — require approval. Everything else goes through.",
   },
 ];
 
@@ -49,8 +49,8 @@ export default function PresetStep({ state, setState }: Props) {
       <div>
         <Typography variant="h2">Choose Policy Preset</Typography>
         <Typography variant="muted" className="mt-1">
-          Select a baseline for how Consentry enforces policies. You can
-          fine-tune individual scopes later.
+          Pick a starting point. You can adjust individual rules from the
+          dashboard at any time.
         </Typography>
       </div>
 

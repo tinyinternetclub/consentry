@@ -37,7 +37,7 @@ export default function ImportConfigStep({ state, setState }: Props) {
       <div>
         <Typography variant="h2">Connect Your AI Client</Typography>
         <Typography variant="muted" size="default" className="mt-1">
-          Select the clients you use. You can connect both.
+          Select the clients you use. Consentry will set up each one automatically.
         </Typography>
       </div>
 
@@ -50,9 +50,9 @@ export default function ImportConfigStep({ state, setState }: Props) {
           title="Claude Desktop"
           description={
             <>
-              Consentry will auto-detect your{" "}
+              Consentry will read your{" "}
               <Typography variant="code">claude_desktop_config.json</Typography>{" "}
-              and wrap your MCP servers automatically.
+              and wrap each MCP server automatically. No manual edits needed.
             </>
           }
         >
@@ -62,7 +62,7 @@ export default function ImportConfigStep({ state, setState }: Props) {
             </div>
             {DETECTED_SERVERS.length === 0 ? (
               <div className="px-4 py-3">
-                <Typography variant="muted" size="sm">No servers found. Open Claude Desktop first, then come back.</Typography>
+                <Typography variant="muted" size="sm">No servers detected. Open Claude Desktop at least once, then return here.</Typography>
               </div>
             ) : (
               DETECTED_SERVERS.map((s) => (
@@ -94,7 +94,7 @@ export default function ImportConfigStep({ state, setState }: Props) {
           onToggle={() => toggleClient("claude-code")}
           icon={Terminal}
           title="Claude Code"
-          description="Add the Consentry hook to your Claude Code settings to monitor remote connectors."
+          description="Paste this snippet into your Claude Code settings to intercept remote connector calls."
         >
           <div className="space-y-2">
             <div className="rounded-lg bg-neutral-900 dark:bg-neutral-950 border border-neutral-800 overflow-hidden">
@@ -107,8 +107,9 @@ export default function ImportConfigStep({ state, setState }: Props) {
               </pre>
             </div>
             <Typography variant="muted" size="sm" as="p">
-              Paste this into{" "}
+              Add to{" "}
               <Typography variant="code">~/.claude/settings.json</Typography>
+              {" "}— merge with any existing hooks entries.
             </Typography>
           </div>
         </SelectableCard>
