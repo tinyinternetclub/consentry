@@ -15,7 +15,7 @@ type TypographyVariant =
 
 type TypographyWeight = "normal" | "medium" | "semibold";
 type TypographyState = "active" | "inactive";
-type TypographySize = "default" | "sm";
+type TypographySize = "default" | "sm" | "large";
 
 const weightMap: Record<TypographyWeight, string> = {
   normal: "font-normal",
@@ -52,18 +52,18 @@ const variantDefaults: Record<
   h3: {
     as: "h3",
     className:
-      "font-normal text-neutral-900 dark:text-neutral-100 leading-snug break-all md:break-normal text-[15px]",
+      "font-normal text-neutral-900 dark:text-neutral-100 leading break-all md:break-normal text-[15px]",
     allowedWeights: ["normal", "medium", "semibold"],
   },
   lead: {
     as: "p",
     className:
-      "font-normal text-neutral-600 dark:text-neutral-300 leading-[1.6] text-[13px] min-[400px]:text-sm",
+      "font-normal text-neutral-600 dark:text-neutral-300 leading-[1.6] text-[13px] min-[400px]:text-sm  leading-2",
     allowedWeights: ["normal", "medium"],
   },
   body: {
     as: "p",
-    className: "font-normal text-neutral-700 dark:text-neutral-400",
+    className: "font-normal text-neutral-700 dark:text-neutral-400 leading-[2]",
     allowedWeights: ["normal", "medium"],
   },
   muted: {
@@ -72,7 +72,7 @@ const variantDefaults: Record<
     allowedWeights: ["normal", "medium"],
   },
   small: {
-    as: "small",
+    as: "p",
     className: "text-xs font-medium text-neutral-500 dark:text-neutral-400",
     allowedWeights: ["normal", "medium", "semibold"],
   },
@@ -97,6 +97,11 @@ const bodySizes: Record<string, string> = {
 const mutedSizes: Record<string, string> = {
   default: "text-[13px] min-[400px]:text-sm",
   sm: "text-xs",
+};
+
+const heroSizes: Record<string, string> = {
+  default: "",
+  large: "text-[20px] min-[400px]:text-[24px] sm:text-[24px]",
 };
 
 const stateSizes: Record<string, string> = {
@@ -149,6 +154,8 @@ const Typography = React.forwardRef<HTMLElement, TypographyProps>(
           variant === "body" && bodySizes[size],
           // Muted size variant
           variant === "muted" && mutedSizes[size],
+          // Hero size variant
+          variant === "hero" && size === "large" && heroSizes[size],
           // State size variant
           variant === "state" && stateSizes[size],
           // State active/inactive

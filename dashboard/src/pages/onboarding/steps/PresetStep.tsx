@@ -3,6 +3,7 @@ import type { OnboardingState } from "../OnboardingWizard";
 import type { PolicyPreset } from "../../../types";
 import StepContainer from "../../../components/ui/StepContainer";
 import SelectableCard from "../../../components/ui/SelectableCard";
+import { Typography } from "../../../components/ui/Typography";
 
 interface Props {
   state: OnboardingState;
@@ -46,13 +47,11 @@ export default function PresetStep({ state, setState }: Props) {
   return (
     <StepContainer>
       <div>
-        <h2 className="text-[15px] sm:text-lg font-normal text-neutral-900 dark:text-neutral-100 break-all">
-          Choose Policy Preset
-        </h2>
-        <p className="text-[13px] min-[400px]:text-sm text-neutral-500 dark:text-neutral-400 mt-1">
+        <Typography variant="h2">Choose Policy Preset</Typography>
+        <Typography variant="muted" className="mt-1">
           Select a baseline for how Consentry enforces policies. You can
           fine-tune individual scopes later.
-        </p>
+        </Typography>
       </div>
 
       <div className="grid gap-4">

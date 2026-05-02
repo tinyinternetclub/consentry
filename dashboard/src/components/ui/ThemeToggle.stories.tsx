@@ -9,14 +9,8 @@ const meta: Meta<typeof ThemeToggle> = {
     layout: "centered",
     docs: {
       description: {
-        component: "A light/dark mode toggle button with two visual variants — one for onboarding, one for the sidebar.",
+        component: "A light/dark mode toggle button for onboarding screens.",
       },
-    },
-  },
-  argTypes: {
-    variant: {
-      control: "select",
-      options: ["onboarding", "sidebar"],
     },
   },
 };
@@ -24,14 +18,4 @@ const meta: Meta<typeof ThemeToggle> = {
 export default meta;
 type Story = StoryObj<typeof ThemeToggle>;
 
-export const Onboarding: Story = {
-  args: {
-    variant: "onboarding",
-  },
-};
-
-export const Sidebar: Story = {
-  args: {
-    variant: "sidebar",
-  },
-};
+export const Default: Story = {};

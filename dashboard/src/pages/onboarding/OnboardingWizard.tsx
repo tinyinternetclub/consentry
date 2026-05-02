@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import ThemeToggle from "../../components/ui/ThemeToggle";
+import { Typography } from "../../components/ui/Typography";
 import WelcomeStep from "./steps/WelcomeStep";
 import ImportConfigStep from "./steps/ImportConfigStep";
 import PresetStep from "./steps/PresetStep";
@@ -58,17 +59,15 @@ export default function OnboardingWizard() {
       <div className="min-h-screen flex flex-col transition-colors duration-200 mx-auto max-w-[624px]">
         <header className="h-14 flex items-center flex-shrink-0">
           <div className="w-full mx-auto px-6 flex items-center justify-between">
-            <span className="text-[18px] font-medium text-neutral-900 dark:text-neutral-100 tracking-tight">
+          <span className="font-medium text-[18px] text-neutral-900 dark:text-neutral-100 tracking-tight">
               Consentry
             </span>
-            <ThemeToggle variant="onboarding" />
+            <ThemeToggle />
           </div>
         </header>
 
         <div className="mt-10 md:mt-10 w-full mx-auto max-w-[624px] px-6">
-          <h1 className="text-[22px] min-[400px]:text-[25px] sm:text-[28px] font-normal text-neutral-900 dark:text-neutral-100 leading-tight tracking-tight">
-            Onboarding
-          </h1>
+          <Typography variant="h1">Onboarding</Typography>
           <div className="h-px bg-neutral-200 dark:bg-neutral-800 mt-4" />
         </div>
 

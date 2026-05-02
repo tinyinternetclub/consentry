@@ -10,4 +10,7 @@ dist/
 *.tgz
 
 # Claude Code local config
-.claude/settings.local.json
+.claude/*
+
+# Tests
+/tests

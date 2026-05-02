@@ -1,6 +1,7 @@
 import { CheckCircle2, Users, ShieldCheck, ArrowRight } from "lucide-react";
 import type { OnboardingState } from "../OnboardingWizard";
 import StepContainer from "../../../components/ui/StepContainer";
+import { Typography } from "../../../components/ui/Typography";
 import Button from "../../../components/ui/Button";
 
 interface Props {
@@ -15,12 +16,10 @@ export default function ReadyStep({ state, onComplete }: Props) {
         <div className="w-16 h-16 rounded-2xl bg-[#9CCCD0] flex items-center justify-center mx-auto shadow-lg shadow-[#9CCCD0]/20">
           <CheckCircle2 className="w-8 h-8 text-white" strokeWidth={1} />
         </div>
-        <h2 className="text-[20px] min-[400px]:text-[24px] sm:text-[24px] font-normal text-neutral-900 dark:text-neutral-100 leading-tight break-all">
-          Ready to Go
-        </h2>
-        <p className="text-[13px] min-[400px]:text-sm text-neutral-500 dark:text-neutral-400">
+        <Typography variant="hero" size="large">Ready to Go</Typography>
+        <Typography variant="muted">
           Here's a summary of your configuration.
-        </p>
+        </Typography>
       </div>
 
       <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 rounded-xl divide-y divide-neutral-100 dark:divide-neutral-800">
@@ -29,13 +28,13 @@ export default function ReadyStep({ state, onComplete }: Props) {
             className="w-6 h-6 text-neutral-400 dark:text-neutral-500"
             strokeWidth={1}
           />
-          <div className="flex-1">
-            <p className="text-sm font-medium text-neutral-900 dark:text-neutral-100">
+          <div className="flex-1 space-y-2">
+            <Typography variant="body" weight="medium" as="p">
               Agents
-            </p>
-            <p className="text-xs text-neutral-500 dark:text-neutral-400">
+            </Typography>
+            <Typography variant="muted" size="sm" as="p">
               {state.agents.length} agents imported
-            </p>
+            </Typography>
           </div>
           <div className="flex -space-x-1">
             {state.agents.slice(0, 4).map((a) => (
@@ -64,13 +63,13 @@ export default function ReadyStep({ state, onComplete }: Props) {
             className="w-6 h-6 text-neutral-400 dark:text-neutral-500"
             strokeWidth={1}
           />
-          <div className="flex-1">
-            <p className="text-sm font-medium text-neutral-900 dark:text-neutral-100">
+          <div className="flex-1 space-y-2">
+            <Typography variant="body" weight="medium" as="p">
               Policy Preset
-            </p>
-            <p className="text-xs text-neutral-500 dark:text-neutral-400 capitalize">
+            </Typography>
+            <Typography variant="muted" size="sm" as="p" className="capitalize">
               {state.preset}
-            </p>
+            </Typography>
           </div>
         </div>
       </div>
@@ -86,9 +85,9 @@ export default function ReadyStep({ state, onComplete }: Props) {
         </Button>
       </div>
 
-      <p className="text-xs text-neutral-400 dark:text-neutral-500 text-center pb-6">
+      <Typography variant="muted" size="sm" className="text-center pb-6">
         You can adjust all settings later from the dashboard.
-      </p>
+      </Typography>
     </StepContainer>
   );
 }

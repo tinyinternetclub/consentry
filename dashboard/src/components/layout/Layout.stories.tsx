@@ -11,7 +11,7 @@ const meta: Meta<typeof Layout> = {
     layout: "fullscreen",
     docs: {
       description: {
-        component: "The top-level shell layout with sidebar navigation and main content area.",
+        component: "The top-level app shell wrapping the main content area.",
       },
     },
   },

@@ -80,7 +80,7 @@ export default function SelectableCard({
           </div>
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2">
-              <h3 className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
+              <h3 className="text-sm font-semibold text-neutral-900 dark:text-neutral-100 ">
                 {title}
               </h3>
               {badge && (
@@ -90,12 +90,12 @@ export default function SelectableCard({
               )}
             </div>
             {description && (
-              <div className="text-xs text-neutral-500 dark:text-neutral-400 font-normal mt-1 leading-relaxed">
+              <div className="text-xs text-neutral-500 dark:text-neutral-400 font-normal mt-1 leading-relaxed ">
                 {description}
               </div>
             )}
             {detail && (
-              <p className="text-xs text-neutral-500 dark:text-neutral-500 mt-3 leading-relaxed">
+              <p className="text-xs text-neutral-500 dark:text-neutral-500 mt-3 leading-relaxed ">
                 {detail}
               </p>
             )}
