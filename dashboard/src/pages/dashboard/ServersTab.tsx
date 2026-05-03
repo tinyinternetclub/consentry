@@ -30,6 +30,8 @@ import SidePanel from "../../components/ui/SidePanel";
 import RiskBadge, { RiskLevel } from "../../components/ui/RiskBadge";
 import Card from "../../components/ui/Card";
 import DropdownMenu from "../../components/ui/DropdownMenu";
+import EmptyState from "../../components/ui/EmptyState";
+import Button from "../../components/ui/Button";
 import { formatLabel } from "../../lib/utils";
 import { api } from "../../lib/api";
 import { useServers } from "../../hooks/useServers";
@@ -85,7 +87,7 @@ function riskSummary(server: ServerEntry): string {
     const n = counts[level];
     if (n) parts.push(`${n} ${level} risk`);
   }
-  return `${formatLabel(server.name)} exposes ${server.tools.length} tool${server.tools.length === 1 ? "" : "s"} — ${parts.join(", ")}.`;
+  return `${formatLabel(server.name)} exposes ${server.tools.length} tool${server.tools.length === 1 ? "" : "s"}${server.tools.length ? " - " + parts.join(", ") : ""}.`;
 }
 
 const SOURCE_LABELS: Record<Source, string> = {
@@ -240,7 +242,7 @@ function ServerDetailPanel({
               variant="muted"
               className="text-[12px] text-neutral-600 dark:text-neutral-400"
             >
-              {server.callCount.toLocaleString()}
+              {server.callCount ? server.callCount.toLocaleString() : "0"}
             </Typography>
 
             <Typography
@@ -275,14 +277,15 @@ function ServerDetailPanel({
 
         {/* Protect action */}
         {!server.protected && onWrap && (
-          <button
-            onClick={handleProtect}
+          <Button
+            fullWidth
+            icon={ShieldCheck}
+            iconPosition="left"
             disabled={wrapping}
-            className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-neutral-900 dark:bg-neutral-100 text-neutral-50 dark:text-neutral-900 text-[13px] font-medium hover:bg-neutral-700 dark:hover:bg-neutral-300 disabled:opacity-50 transition-colors"
+            onClick={handleProtect}
           >
-            <ShieldCheck className="w-4 h-4" strokeWidth={1.5} />
             {wrapping ? "Protecting…" : "Protect this server"}
-          </button>
+          </Button>
         )}
 
         {/* Separator */}
@@ -294,60 +297,70 @@ function ServerDetailPanel({
             <Typography variant="small" uppercase>
               Tools
             </Typography>
-            <DropdownMenu
-              value={sort}
-              options={SORT_OPTIONS}
-              onChange={(v) => setSort(v as SortMode)}
-            />
+            {sortedTools.length > 0 && (
+              <DropdownMenu
+                value={sort}
+                options={SORT_OPTIONS}
+                onChange={(v) => setSort(v as SortMode)}
+              />
+            )}
           </div>
-          <div>
-            {sortedTools.map((tool, i) => (
-              <div
-                key={tool.name}
-                className={`py-3 ${
-                  i < sortedTools.length - 1
-                    ? "border-b border-neutral-100 dark:border-neutral-800/60"
-                    : ""
-                }`}
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex-1 min-w-0">
-                    <Typography
-                      variant="muted"
-                      className="text-[13px] text-neutral-800 dark:text-neutral-200"
-                    >
-                      {formatLabel(tool.name)}
-                    </Typography>
-                    <Typography
-                      variant="muted"
-                      className="text-[13px] text-neutral-600 dark:text-neutral-400 mt-0.5 leading-relaxed"
-                    >
-                      {tool.description}
-                    </Typography>
-                  </div>
-                  <RiskBadge risk={tool.riskLevel} />
-                </div>
-                {(() => {
-                  const cfg = CLASSIFIED_CONFIG[tool.classifiedBy];
-                  const CfgIcon = cfg.icon;
-                  return (
-                    <div className="flex items-center gap-1 mt-1.5">
-                      <CfgIcon
-                        className={`w-3 h-3 flex-shrink-0 ${cfg.iconClass}`}
-                        strokeWidth={1.5}
-                      />
+          {sortedTools.length === 0 ? (
+            <EmptyState
+              icon={Package}
+              title="No tools found"
+              description="This server hasn't reported any tools yet."
+            />
+          ) : (
+            <div>
+              {sortedTools.map((tool, i) => (
+                <div
+                  key={tool.name}
+                  className={`py-3 ${
+                    i < sortedTools.length - 1
+                      ? "border-b border-neutral-100 dark:border-neutral-800/60"
+                      : ""
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex-1 min-w-0">
                       <Typography
                         variant="muted"
-                        className="text-[11px] text-neutral-400 dark:text-neutral-600"
+                        className="text-[13px] text-neutral-800 dark:text-neutral-200"
                       >
-                        {cfg.label}
+                        {formatLabel(tool.name)}
+                      </Typography>
+                      <Typography
+                        variant="muted"
+                        className="text-[13px] text-neutral-600 dark:text-neutral-400 mt-0.5 leading-relaxed"
+                      >
+                        {tool.description}
                       </Typography>
                     </div>
-                  );
-                })()}
-              </div>
-            ))}
-          </div>
+                    <RiskBadge risk={tool.riskLevel} />
+                  </div>
+                  {(() => {
+                    const cfg = CLASSIFIED_CONFIG[tool.classifiedBy];
+                    const CfgIcon = cfg.icon;
+                    return (
+                      <div className="flex items-center gap-1 mt-1.5">
+                        <CfgIcon
+                          className={`w-3 h-3 flex-shrink-0 ${cfg.iconClass}`}
+                          strokeWidth={1.5}
+                        />
+                        <Typography
+                          variant="muted"
+                          className="text-[11px] text-neutral-400 dark:text-neutral-600"
+                        >
+                          {cfg.label}
+                        </Typography>
+                      </div>
+                    );
+                  })()}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </SidePanel>
