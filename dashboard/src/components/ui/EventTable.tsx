@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChevronDown, BarChart3 } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import { formatLabel } from '../../lib/utils';
 import RiskBadge, { RiskLevel } from './RiskBadge';
 import FilterDropdown from './FilterDropdown';
@@ -55,7 +55,6 @@ export default function EventTable({
         <div className="flex items-center justify-between gap-3 mb-4 flex-wrap">
           {footerLeft && (
             <div className="flex items-center gap-2 text-xs text-neutral-600 dark:text-neutral-300">
-              <BarChart3 size={16} strokeWidth={1.5} className="text-neutral-600 dark:text-neutral-400 flex-shrink-0" />
               {footerLeft}
             </div>
           )}
@@ -147,7 +146,6 @@ export default function EventTable({
         <div className="mt-3 flex items-center justify-between">
           {footerLeft && !showFilterBar ? (
             <div className="flex items-center gap-2 text-xs text-neutral-600 dark:text-neutral-400">
-              <BarChart3 size={16} strokeWidth={1.5} className="flex-shrink-0" />
               {footerLeft}
             </div>
           ) : (

@@ -1,4 +1,5 @@
 import { ReactNode } from 'react';
+import { cn } from '../../lib/utils';
 
 interface Column {
   content: ReactNode;
@@ -20,7 +21,7 @@ export default function ThreeColumnBar({ columns, className = '', columnPadding 
   ];
 
   return (
-    <div className={`grid grid-cols-1 sm:grid-cols-3 pb-10 gap-8 sm:gap-0 ${className}`}>
+    <div className={cn('grid grid-cols-1 sm:grid-cols-3 py-8 gap-8 sm:gap-0', className)}>
       {columns.map((col, i) => (
         <div key={i} className={colClass[i]}>
           {col.content}

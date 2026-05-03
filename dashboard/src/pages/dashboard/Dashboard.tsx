@@ -1,4 +1,4 @@
-import { useState, useRef, useLayoutEffect } from "react";
+import { useState, useRef, useLayoutEffect, useCallback } from "react";
 import { ClipboardList, Activity, Server } from "lucide-react";
 import StatsCard from "./StatsCard";
 import ThemeToggle from "../../components/ui/ThemeToggle";
@@ -8,6 +8,9 @@ import ConsentTable, { ConsentRow } from "./ConsentTable";
 import ConsentDetailPanel from "./ConsentDetailPanel";
 import ThreeColumnBar from "../../components/ui/ThreeColumnBar";
 import { DotBackground } from "../../components/ui/DotBackground";
+import ServersTab, { ServerDetailPanel, type ServerEntry, type ServersTabHandle } from "./ServersTab";
+import { api } from "../../lib/api";
+import ActivityChart from "./ActivityChart";
 
 const TABS = ["Home", "Activity", "Servers", "Organization"];
 
@@ -235,6 +238,13 @@ interface TabIndicatorState {
 export default function Dashboard() {
   const [activeTab, setActiveTab] = useState(0);
   const [detailRow, setDetailRow] = useState<ConsentRow | null>(null);
+  const [selectedServer, setSelectedServer] = useState<ServerEntry | null>(null);
+  const serversTabRef = useRef<ServersTabHandle>(null);
+
+  const handleWrap = useCallback(async (name: string) => {
+    await api.post<{ protected: boolean; restartRequired: boolean }>(`/servers/${name}/wrap`);
+    await serversTabRef.current?.reload();
+  }, []);
   const [prevTab, setPrevTab] = useState(0);
   const [animating, setAnimating] = useState(false);
   const [indicator, setIndicator] = useState<TabIndicatorState>({
@@ -268,10 +278,11 @@ export default function Dashboard() {
 
   const tabContent = [
     // Home
-    <div key="home" className="space-y-14">
+    <div key="home" className="space-y-10">
       <section>
         <ThreeColumnBar
           columnPadding="py-0"
+          className="py-0"
           columns={[
             {
               content: (
@@ -298,19 +309,21 @@ export default function Dashboard() {
       </section>
 
       <section className="font-normal">
-        <div className="h-px bg-neutral-200 dark:bg-neutral-800 my-10" />
+        <div className="h-px bg-neutral-200 dark:bg-neutral-800 mb-8" />
         <SectionHeader
           title="Pending Consents"
           description="Events flagged as high risk in the past 48 hours based on your policy at the time"
+          ruled={false}
         />
         <ConsentTable rows={PENDING_ROWS} onRowClick={setDetailRow} />
       </section>
 
       <section>
-        <div className="h-px bg-neutral-200 dark:bg-neutral-800 my-10" />
+        <div className="h-px bg-neutral-200 dark:bg-neutral-800 mb-8" />
         <SectionHeader
           title="Recent calls"
           description="Recent calls in the past 24 hours based on your policy at the time"
+          ruled={false}
         />
         <EventTable
           rows={RECENT_ROWS}
@@ -332,16 +345,11 @@ export default function Dashboard() {
           description="A summary of policy enforcement activity over the selected time window."
           ruled={false}
         />
-        <div
-          className="w-full rounded-lg border border-neutral-200 dark:border-neutral-800 flex items-center justify-center text-[13px] text-neutral-400 dark:text-neutral-600"
-          style={{ height: 180 }}
-        >
-          Chart placeholder
-        </div>
+        <ActivityChart />
       </section>
 
       <section>
-        <div className="h-px bg-neutral-200 dark:bg-neutral-800 my-10" />
+        <div className="h-px bg-neutral-200 dark:bg-neutral-800 mb-10" />
         <SectionHeader
           title="Elevated Risk"
           description="Events flagged as high risk in the past 48 hours based on your policy at the time."
@@ -355,7 +363,7 @@ export default function Dashboard() {
       </section>
 
       <section>
-        <div className="h-px bg-neutral-200 dark:bg-neutral-800 my-10" />
+        <div className="h-px bg-neutral-200 dark:bg-neutral-800 mb-10" />
         <SectionHeader
           title="All"
           description="All events flagged as high risk in the past 48 hours based on your policy at the time."
@@ -368,8 +376,8 @@ export default function Dashboard() {
           showFooter
           footerLeft={
             <>
-              <span className="font-medium">12</span>
-              <span>Tool Triggers</span>
+              {/* <span className="font-medium">12</span>
+              <span className="uppercase">Tool Triggers</span> */}
             </>
           }
           footerRight="Viewing 1–10 of 12 Scans"
@@ -378,11 +386,7 @@ export default function Dashboard() {
     </div>,
 
     // Servers
-    <div key="servers" className="flex items-center justify-center">
-      <p className="text-sm text-neutral-400 dark:text-neutral-500">
-        Servers — coming soon
-      </p>
-    </div>,
+    <ServersTab key="servers" ref={serversTabRef} onServerClick={setSelectedServer} />,
 
     // Organization
     <div key="organization" className="flex items-center justify-center">
@@ -475,6 +479,7 @@ export default function Dashboard() {
         </div>
       </div>
       <ConsentDetailPanel row={detailRow} onClose={() => setDetailRow(null)} />
+      <ServerDetailPanel server={selectedServer} onClose={() => setSelectedServer(null)} onWrap={handleWrap} />
     </DotBackground>
   );
 }

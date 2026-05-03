@@ -95,7 +95,7 @@ export default function ConsentTable({ rows, onRowClick }: ConsentTableProps) {
                   type="checkbox"
                   checked={allChecked}
                   onChange={toggleAll}
-                  className="w-4 h-4 rounded border-neutral-300 dark:border-neutral-600 accent-neutral-900 dark:accent-neutral-100 cursor-pointer mt-2"
+                  className="w-4 h-4 rounded border-neutral-300 dark:border-neutral-600 accent-neutral-900 dark:accent-neutral-100 cursor-pointer"
                 />
               </th>
               <Typography variant="small" uppercase as="th" className={`${thBase} min-w-[120px]`}>
@@ -114,7 +114,7 @@ export default function ConsentTable({ rows, onRowClick }: ConsentTableProps) {
               <tr
                 key={i}
                 onClick={() => onRowClick?.(row)}
-                className="border-b border-neutral-100 dark:border-neutral-800/60 hover:bg-neutral-50 dark:hover:bg-neutral-900/40 transition-colors cursor-pointer"
+                className={`hover:bg-neutral-50 dark:hover:bg-neutral-900/40 transition-colors cursor-pointer${i < rows.length - 1 ? " border-b border-neutral-100 dark:border-neutral-800/60" : ""}`}
               >
                 <td className="py-3 pr-4">
                   <input
@@ -122,7 +122,7 @@ export default function ConsentTable({ rows, onRowClick }: ConsentTableProps) {
                     checked={checked.has(i)}
                     onChange={() => toggleRow(i)}
                     onClick={(e) => e.stopPropagation()}
-                    className="w-4 h-4 rounded border-neutral-300 dark:border-neutral-600 accent-neutral-900 dark:accent-neutral-100 cursor-pointer mt-2"
+                    className="w-4 h-4 rounded border-neutral-300 dark:border-neutral-600 accent-neutral-900 dark:accent-neutral-100 cursor-pointer"
                   />
                 </td>
                 <td className="py-3 pr-4 text-sm text-neutral-600 dark:text-neutral-400 whitespace-nowrap">
@@ -152,7 +152,7 @@ export default function ConsentTable({ rows, onRowClick }: ConsentTableProps) {
             options={RESOLUTION_OPTIONS}
             onChange={setResolution}
           />
-          <Button variant="primary" disabled={checked.size === 0} onClick={() => {}}>
+          <Button variant="primary" size="sm" disabled={checked.size === 0} onClick={() => {}}>
             Save{checked.size > 0 ? ` ${checked.size}` : ""}
           </Button>
         </div>

@@ -1,0 +1,577 @@
+import {
+  useState,
+  useMemo,
+  useCallback,
+  forwardRef,
+  useImperativeHandle,
+  type ForwardedRef,
+} from "react";
+import {
+  Server,
+  ShieldCheck,
+  ShieldOff,
+  Package,
+  GitBranch,
+  FolderOpen,
+  FileText,
+  BookOpen,
+  BadgeCheck,
+  Sparkles,
+  Wand2,
+  ExternalLink,
+  X,
+} from "lucide-react";
+import type { ElementType } from "react";
+import { Typography } from "../../components/ui/Typography";
+import ThreeColumnBar from "../../components/ui/ThreeColumnBar";
+import StatsCard from "./StatsCard";
+import SectionHeader from "../../components/ui/SectionHeader";
+import SidePanel from "../../components/ui/SidePanel";
+import RiskBadge, { RiskLevel } from "../../components/ui/RiskBadge";
+import Card from "../../components/ui/Card";
+import DropdownMenu from "../../components/ui/DropdownMenu";
+import { formatLabel } from "../../lib/utils";
+import { api } from "../../lib/api";
+import { useServers } from "../../hooks/useServers";
+
+// ---------------------------------------------------------------------------
+// Types
+// ---------------------------------------------------------------------------
+
+type Source = "registry" | "manual" | "auto-detected";
+type ClassifiedBy = "catalog" | "ai" | "heuristic";
+type SortMode = "risk" | "alpha";
+
+interface ServerTool {
+  name: string;
+  description: string;
+  riskLevel: RiskLevel;
+  riskSubtype: string;
+  classifiedBy: ClassifiedBy;
+}
+
+interface ServerEntry {
+  id: string;
+  name: string;
+  description: string;
+  command: string;
+  args: string[];
+  source: Source;
+  registryIdentifier?: string;
+  registryUrl?: string;
+  protected: boolean;
+  lastScanned: string;
+  callCount: number;
+  tools: ServerTool[];
+}
+
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+
+const RISK_ORDER: RiskLevel[] = ["critical", "high", "medium", "low"];
+
+function riskCounts(tools: ServerTool[]) {
+  const counts: Partial<Record<RiskLevel, number>> = {};
+  for (const t of tools) counts[t.riskLevel] = (counts[t.riskLevel] ?? 0) + 1;
+  return counts;
+}
+
+/** Plain-English risk summary for side panel header */
+function riskSummary(server: ServerEntry): string {
+  const counts = riskCounts(server.tools);
+  const parts: string[] = [];
+  for (const level of RISK_ORDER) {
+    const n = counts[level];
+    if (n) parts.push(`${n} ${level} risk`);
+  }
+  return `${formatLabel(server.name)} exposes ${server.tools.length} tool${server.tools.length === 1 ? "" : "s"} — ${parts.join(", ")}.`;
+}
+
+const SOURCE_LABELS: Record<Source, string> = {
+  registry: "MCP Registry",
+  manual: "Manually configured",
+  "auto-detected": "Auto-detected",
+};
+
+const CLASSIFIED_CONFIG: Record<
+  ClassifiedBy,
+  { label: string; icon: ElementType; iconClass: string }
+> = {
+  catalog: {
+    label: "Verified",
+    icon: BadgeCheck,
+    iconClass: "text-emerald-500 dark:text-emerald-500",
+  },
+  ai: {
+    label: "AI-assessed",
+    icon: Sparkles,
+    iconClass: "text-violet-400 dark:text-violet-500",
+  },
+  heuristic: {
+    label: "Auto-detected",
+    icon: Wand2,
+    iconClass: "text-neutral-400 dark:text-neutral-500",
+  },
+};
+
+const SORT_OPTIONS = [
+  { label: "Risk level", value: "risk" },
+  { label: "A–Z", value: "alpha" },
+];
+
+// Server → icon mapping
+const SERVER_ICONS: Record<string, ElementType> = {
+  github: GitBranch,
+  filesystem: FolderOpen,
+  notion: FileText,
+  obsidian: BookOpen,
+};
+
+function serverIcon(name: string): ElementType {
+  return SERVER_ICONS[name.toLowerCase()] ?? Server;
+}
+
+// ---------------------------------------------------------------------------
+// Protection badge (shared between list + card)
+// ---------------------------------------------------------------------------
+
+function ProtectionBadge({ isProtected }: { isProtected: boolean }) {
+  return isProtected ? (
+    <span className="inline-flex items-center gap-1.5">
+      <ShieldCheck className="w-4 h-4 text-emerald-500" strokeWidth={1.5} />
+      <Typography
+        variant="muted"
+        as="span"
+        className="text-[13px] text-emerald-600 dark:text-emerald-400"
+      >
+        Protected
+      </Typography>
+    </span>
+  ) : (
+    <span className="inline-flex items-center gap-1.5">
+      <ShieldOff className="w-4 h-4 text-amber-500" strokeWidth={1.5} />
+      <Typography
+        variant="muted"
+        as="span"
+        className="text-[13px] text-amber-600 dark:text-amber-400"
+      >
+        Unprotected
+      </Typography>
+    </span>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Server detail panel
+// ---------------------------------------------------------------------------
+
+function ServerDetailPanel({
+  server,
+  onClose,
+  onWrap,
+}: {
+  server: ServerEntry | null;
+  onClose: () => void;
+  onWrap?: (name: string) => Promise<void>;
+}) {
+  const [sort, setSort] = useState<SortMode>("risk");
+  const [wrapping, setWrapping] = useState(false);
+
+  const handleProtect = useCallback(async () => {
+    if (!server || !onWrap) return;
+    setWrapping(true);
+    try {
+      await onWrap(server.name);
+      onClose();
+    } finally {
+      setWrapping(false);
+    }
+  }, [server, onWrap, onClose]);
+
+  if (!server) return null;
+
+  const sortedTools = [...server.tools].sort((a, b) => {
+    if (sort === "alpha") return a.name.localeCompare(b.name);
+    return RISK_ORDER.indexOf(a.riskLevel) - RISK_ORDER.indexOf(b.riskLevel);
+  });
+
+  const panelTitle = (
+    <div className="flex items-center justify-between w-full">
+      <span className="text-[26px] font-normal tracking-tight text-neutral-900 dark:text-neutral-100 leading-none">
+        {formatLabel(server.name)}
+      </span>
+      <ProtectionBadge isProtected={server.protected} />
+    </div>
+  );
+
+  return (
+    <SidePanel open={!!server} onClose={onClose} title={panelTitle} hideClose>
+      <div className="space-y-6">
+        {/* Description + meta — key-value grid */}
+        <div className="space-y-3">
+          <Typography
+            variant="muted"
+            className="leading-relaxed text-neutral-600 dark:text-neutral-400"
+          >
+            {riskSummary(server)}
+          </Typography>
+          <div className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5">
+            <Typography
+              variant="muted"
+              className="text-[12px] text-neutral-400 dark:text-neutral-600 whitespace-nowrap"
+            >
+              Last scanned
+            </Typography>
+            <Typography
+              variant="muted"
+              className="text-[12px] text-neutral-600 dark:text-neutral-400"
+            >
+              {server.lastScanned}
+            </Typography>
+
+            <Typography
+              variant="muted"
+              className="text-[12px] text-neutral-400 dark:text-neutral-600 whitespace-nowrap"
+            >
+              Tool calls
+            </Typography>
+            <Typography
+              variant="muted"
+              className="text-[12px] text-neutral-600 dark:text-neutral-400"
+            >
+              {server.callCount.toLocaleString()}
+            </Typography>
+
+            <Typography
+              variant="muted"
+              className="text-[12px] text-neutral-400 dark:text-neutral-600 whitespace-nowrap"
+            >
+              Source
+            </Typography>
+            {server.source === "registry" && server.registryUrl ? (
+              <a
+                href={server.registryUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[12px] text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100 inline-flex items-center gap-1 transition-colors"
+              >
+                {SOURCE_LABELS[server.source]}
+                <ExternalLink
+                  className="w-3 h-3 flex-shrink-0"
+                  strokeWidth={1.5}
+                />
+              </a>
+            ) : (
+              <Typography
+                variant="muted"
+                className="text-[12px] text-neutral-600 dark:text-neutral-400"
+              >
+                {SOURCE_LABELS[server.source]}
+              </Typography>
+            )}
+          </div>
+        </div>
+
+        {/* Protect action */}
+        {!server.protected && onWrap && (
+          <button
+            onClick={handleProtect}
+            disabled={wrapping}
+            className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-neutral-900 dark:bg-neutral-100 text-neutral-50 dark:text-neutral-900 text-[13px] font-medium hover:bg-neutral-700 dark:hover:bg-neutral-300 disabled:opacity-50 transition-colors"
+          >
+            <ShieldCheck className="w-4 h-4" strokeWidth={1.5} />
+            {wrapping ? "Protecting…" : "Protect this server"}
+          </button>
+        )}
+
+        {/* Separator */}
+        <div className="h-px bg-neutral-200 dark:bg-neutral-800" />
+
+        {/* Tools */}
+        <div>
+          <div className="flex items-center justify-between mb-1">
+            <Typography variant="small" uppercase>
+              Tools
+            </Typography>
+            <DropdownMenu
+              value={sort}
+              options={SORT_OPTIONS}
+              onChange={(v) => setSort(v as SortMode)}
+            />
+          </div>
+          <div>
+            {sortedTools.map((tool, i) => (
+              <div
+                key={tool.name}
+                className={`py-3 ${
+                  i < sortedTools.length - 1
+                    ? "border-b border-neutral-100 dark:border-neutral-800/60"
+                    : ""
+                }`}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex-1 min-w-0">
+                    <Typography
+                      variant="muted"
+                      className="text-[13px] text-neutral-800 dark:text-neutral-200"
+                    >
+                      {formatLabel(tool.name)}
+                    </Typography>
+                    <Typography
+                      variant="muted"
+                      className="text-[13px] text-neutral-600 dark:text-neutral-400 mt-0.5 leading-relaxed"
+                    >
+                      {tool.description}
+                    </Typography>
+                  </div>
+                  <RiskBadge risk={tool.riskLevel} />
+                </div>
+                {(() => {
+                  const cfg = CLASSIFIED_CONFIG[tool.classifiedBy];
+                  const CfgIcon = cfg.icon;
+                  return (
+                    <div className="flex items-center gap-1 mt-1.5">
+                      <CfgIcon
+                        className={`w-3 h-3 flex-shrink-0 ${cfg.iconClass}`}
+                        strokeWidth={1.5}
+                      />
+                      <Typography
+                        variant="muted"
+                        className="text-[11px] text-neutral-400 dark:text-neutral-600"
+                      >
+                        {cfg.label}
+                      </Typography>
+                    </div>
+                  );
+                })()}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </SidePanel>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Card
+// ---------------------------------------------------------------------------
+
+function ServerCard({
+  server,
+  onClick,
+  onWrap,
+}: {
+  server: ServerEntry;
+  onClick: () => void;
+  onWrap?: (name: string) => Promise<void>;
+}) {
+  const Icon = serverIcon(server.name);
+  const [wrapping, setWrapping] = useState(false);
+
+  const handleProtect = useCallback(
+    async (e: React.MouseEvent) => {
+      e.stopPropagation();
+      if (!onWrap) return;
+      setWrapping(true);
+      try {
+        await onWrap(server.name);
+      } finally {
+        setWrapping(false);
+      }
+    },
+    [onWrap, server.name],
+  );
+
+  return (
+    <Card
+      hover
+      onClick={onClick}
+      className="dark:bg-neutral-900 dark:border-neutral-800 flex flex-col justify-between"
+    >
+      <div>
+        <div className="w-9 h-9 rounded-lg bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center mb-3">
+          <Icon
+            className="w-[18px] h-[18px] text-neutral-500 dark:text-neutral-400"
+            strokeWidth={1.5}
+          />
+        </div>
+        <Typography
+          variant="body"
+          weight="medium"
+          className="text-neutral-900 dark:text-neutral-100 text-sm mb-1"
+        >
+          {formatLabel(server.name)}
+        </Typography>
+        <Typography
+          variant="muted"
+          size="sm"
+          className="text-xs leading-relaxed line-clamp-2"
+        >
+          {server.description}
+        </Typography>
+      </div>
+      <div className="mt-4 pt-3 border-t border-neutral-100 dark:border-neutral-800 space-y-2">
+        <div className="flex items-center justify-between">
+          <ProtectionBadge isProtected={server.protected} />
+          <Typography variant="muted" size="sm" className="text-xs">
+            {server.tools.length} tools
+          </Typography>
+        </div>
+        {!server.protected && onWrap && (
+          <button
+            onClick={handleProtect}
+            disabled={wrapping}
+            className="w-full flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md bg-neutral-900 dark:bg-neutral-100 text-neutral-50 dark:text-neutral-900 text-[12px] font-medium hover:bg-neutral-700 dark:hover:bg-neutral-300 disabled:opacity-50 transition-colors"
+          >
+            <ShieldCheck className="w-3.5 h-3.5" strokeWidth={1.5} />
+            {wrapping ? "Protecting…" : "Protect this server"}
+          </button>
+        )}
+      </div>
+    </Card>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Main export
+// ---------------------------------------------------------------------------
+
+export interface ServersTabHandle {
+  reload: () => Promise<void>;
+}
+
+interface ServersTabProps {
+  onServerClick?: (server: ServerEntry) => void;
+}
+
+const ServersTab = forwardRef(function ServersTab(
+  { onServerClick }: ServersTabProps,
+  ref: ForwardedRef<ServersTabHandle>,
+) {
+  const { servers, loading, error, reload } = useServers();
+  const [restartPending, setRestartPending] = useState(false);
+
+  useImperativeHandle(ref, () => ({ reload }), [reload]);
+
+  const totalTools = useMemo(
+    () => servers.reduce((n, s) => n + s.tools.length, 0),
+    [servers],
+  );
+  const unprotected = useMemo(
+    () => servers.filter((s) => !s.protected).length,
+    [servers],
+  );
+
+  const handleWrap = useCallback(
+    async (name: string) => {
+      await api.post<{ protected: boolean; restartRequired: boolean }>(
+        `/servers/${name}/wrap`,
+      );
+      setRestartPending(true);
+      await reload();
+    },
+    [reload],
+  );
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-20">
+        <Typography variant="muted" size="sm">
+          Loading servers…
+        </Typography>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="flex items-center justify-center py-20">
+        <Typography variant="muted" size="sm">
+          Could not load servers — {error}
+        </Typography>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-10">
+      {/* Restart notice */}
+      {restartPending && (
+        <div className="flex items-center justify-between px-3 py-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-[13px] text-amber-700 dark:text-amber-400">
+          <span>Restart Claude Desktop to apply changes.</span>
+          <button
+            onClick={() => setRestartPending(false)}
+            className="ml-3 flex-shrink-0 text-amber-500 hover:text-amber-700 dark:hover:text-amber-300 transition-colors"
+            aria-label="Dismiss"
+          >
+            <X className="w-3.5 h-3.5" strokeWidth={1.5} />
+          </button>
+        </div>
+      )}
+
+      {/* Stats */}
+      <section>
+        <ThreeColumnBar
+          columnPadding="py-0"
+          className="py-0"
+          columns={[
+            {
+              content: (
+                <StatsCard
+                  icon={Server}
+                  label="Connected Servers"
+                  value={servers.length}
+                />
+              ),
+            },
+            {
+              content: (
+                <StatsCard
+                  icon={ShieldOff}
+                  label="Unprotected"
+                  value={unprotected}
+                  valueColor={unprotected > 0 ? "amber" : "neutral"}
+                />
+              ),
+            },
+            {
+              content: (
+                <StatsCard
+                  icon={Package}
+                  label="Tools Classified"
+                  value={totalTools}
+                />
+              ),
+            },
+          ]}
+        />
+      </section>
+
+      {/* Server cards */}
+      <section>
+        <div className="h-px bg-neutral-200 dark:bg-neutral-800 mb-8" />
+        <SectionHeader
+          title="Connected Servers"
+          description="MCP servers in your environment. Protected servers are wrapped by Consentry and subject to your active policy."
+          ruled={false}
+        />
+        <div className="grid grid-cols-2 gap-3">
+          {servers.map((server) => (
+            <ServerCard
+              key={server.id}
+              server={server}
+              onClick={() => onServerClick?.(server)}
+              onWrap={handleWrap}
+            />
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+});
+
+export default ServersTab;
+export { ServerDetailPanel };
+export type { ServerEntry };

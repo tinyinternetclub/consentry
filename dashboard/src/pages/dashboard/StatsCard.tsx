@@ -23,15 +23,12 @@ export default function StatsCard({
         />
         <Typography variant="muted" as="span">{label}</Typography>
       </div>
-      <div
-        className={`text-3xl font-light ${
-          valueColor === "amber"
-            ? "text-amber-500 dark:text-amber-400"
-            : "text-neutral-900 dark:text-neutral-100"
-        }`}
+      <Typography
+        variant="stat"
+        className={valueColor === "amber" ? "text-amber-500 dark:text-amber-400" : ""}
       >
         {value}
-      </div>
+      </Typography>
     </div>
   );
 }

@@ -2,6 +2,15 @@ import express from "express";
 import { getDb, refreshDb } from "../db/index.js";
 import { getSessionBudgetController } from "../hooks/loader.js";
 import { getActiveSessionId } from "../proxy/index.js";
+import {
+  listClaudeDesktopServers,
+  isWrapped,
+  wrapEntry,
+  unwrappedCommand,
+  unwrappedArgs,
+  addClaudeDesktopServer,
+  type McpServerEntry,
+} from "../config/index.js";
 
 const API_PORT = 9100;
 
@@ -185,28 +194,88 @@ export function startApi(): void {
     res.json(agents);
   });
 
-  // All known MCP servers, mapped to the dashboard's shape
+  // All known MCP servers, merged with live config to compute `protected`
   app.get("/api/servers", (_req, res) => {
     refreshDb();
     const rows = getDb()
-      .prepare(`SELECT * FROM servers ORDER BY name`)
+      .prepare(
+        `SELECT
+           s.id, s.name, s.command, s.args,
+           s.source, s.registry_identifier, s.registry_url,
+           s.last_scanned,
+           COUNT(de.id) AS call_count
+         FROM servers s
+         LEFT JOIN decision_events de ON de.server_id = s.id
+         GROUP BY s.id
+         ORDER BY s.name`,
+      )
       .all() as Record<string, unknown>[];
+
+    let configMap: Record<string, McpServerEntry> = {};
+    try { configMap = listClaudeDesktopServers(); } catch { /* daemon not running or no config */ }
 
     const mapped = rows.map((s) => {
       let args: string[] = [];
-      try { args = JSON.parse(s.args as string || "[]"); } catch { /* ignore */ }
+      try { args = JSON.parse((s.args as string) || "[]"); } catch { /* ignore */ }
+      const configEntry = configMap[s.name as string];
+      const isProtected = configEntry ? isWrapped(configEntry) : false;
+      // If wrapped, expose the original (unwrapped) command for display
+      const displayCommand = configEntry && isWrapped(configEntry)
+        ? (unwrappedCommand(configEntry) ?? (s.command as string))
+        : (s.command as string);
+      const displayArgs = configEntry && isWrapped(configEntry)
+        ? unwrappedArgs(configEntry)
+        : args;
+
       return {
         id: s.id,
         name: s.name,
-        url: [s.command, ...args].filter(Boolean).join(" "),
-        trust_level: "limited",
-        trust_card: {},
-        last_seen_at: s.last_scanned || new Date().toISOString(),
-        created_at: s.last_scanned || new Date().toISOString(),
-        updated_at: s.last_scanned || new Date().toISOString(),
+        command: displayCommand,
+        args: displayArgs,
+        source: (s.source as string) || "manual",
+        registry_identifier: s.registry_identifier ?? null,
+        protected: isProtected,
+        last_scanned: s.last_scanned ?? null,
+        call_count: Number(s.call_count ?? 0),
       };
     });
     res.json(mapped);
+  });
+
+  // Wrap a server with the Consentry proxy
+  app.post("/api/servers/:name/wrap", (req, res) => {
+    const { name } = req.params;
+    let configMap: Record<string, McpServerEntry>;
+    try { configMap = listClaudeDesktopServers(); } catch {
+      res.status(503).json({ error: "Could not read Claude Desktop config" });
+      return;
+    }
+    const entry = configMap[name];
+    if (!entry) { res.status(404).json({ error: "Server not found" }); return; }
+    if (isWrapped(entry)) { res.status(400).json({ error: "Already protected" }); return; }
+    const wrapped = wrapEntry(entry);
+    addClaudeDesktopServer(name, wrapped);
+    res.json({ protected: true, restartRequired: true });
+  });
+
+  // Unwrap a server from the Consentry proxy
+  app.post("/api/servers/:name/unwrap", (req, res) => {
+    const { name } = req.params;
+    let configMap: Record<string, McpServerEntry>;
+    try { configMap = listClaudeDesktopServers(); } catch {
+      res.status(503).json({ error: "Could not read Claude Desktop config" });
+      return;
+    }
+    const entry = configMap[name];
+    if (!entry) { res.status(404).json({ error: "Server not found" }); return; }
+    if (!isWrapped(entry)) { res.status(400).json({ error: "Not protected" }); return; }
+    const bare: McpServerEntry = {
+      command: unwrappedCommand(entry)!,
+      args: unwrappedArgs(entry),
+      ...(entry.env ? { env: entry.env } : {}),
+    };
+    addClaudeDesktopServer(name, bare);
+    res.json({ protected: false, restartRequired: true });
   });
 
   // Most recent active policy, flattened for the dashboard

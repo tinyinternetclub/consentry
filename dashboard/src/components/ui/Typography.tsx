@@ -11,13 +11,15 @@ type TypographyVariant =
   | "muted"
   | "small"
   | "code"
-  | "state";
+  | "state"
+  | "stat";
 
-type TypographyWeight = "normal" | "medium" | "semibold";
+type TypographyWeight = "light" | "normal" | "medium" | "semibold";
 type TypographyState = "active" | "inactive";
 type TypographySize = "default" | "sm" | "large";
 
 const weightMap: Record<TypographyWeight, string> = {
+  light: "font-light",
   normal: "font-normal",
   medium: "font-medium",
   semibold: "font-semibold",
@@ -35,19 +37,19 @@ const variantDefaults: Record<
     as: "h1",
     className:
       "font-normal text-neutral-900 dark:text-neutral-100 leading-tight break-all text-[18px] min-[400px]:text-[24px] sm:text-[22px]",
-    allowedWeights: ["normal", "medium"],
+    allowedWeights: ["light", "normal", "medium"],
   },
   h1: {
     as: "h1",
     className:
       "font-normal text-neutral-900 dark:text-neutral-100 leading-tight tracking-tight text-[22px] min-[400px]:text-[25px] sm:text-[28px]",
-    allowedWeights: ["normal", "medium"],
+    allowedWeights: ["light", "normal", "medium"],
   },
   h2: {
     as: "h2",
     className:
       "font-normal text-neutral-900 dark:text-neutral-100 break-all text-[15px] sm:text-xl pb-2",
-    allowedWeights: ["normal", "medium", "semibold"],
+    allowedWeights: ["light", "normal", "medium", "semibold"],
   },
   h3: {
     as: "h3",
@@ -86,6 +88,11 @@ const variantDefaults: Record<
     as: "span",
     className: "text-neutral-500 dark:text-neutral-400 text-[13px]",
     allowedWeights: ["normal", "medium"],
+  },
+  stat: {
+    as: "span",
+    className: "text-3xl font-light text-neutral-900 dark:text-neutral-100 leading-none",
+    allowedWeights: ["light", "normal"],
   },
 };
 

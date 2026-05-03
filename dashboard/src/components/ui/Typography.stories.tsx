@@ -30,11 +30,12 @@ const meta: Meta<typeof Typography> = {
         "small",
         "code",
         "state",
+        "stat",
       ],
     },
     weight: {
       control: "select",
-      options: [undefined, "normal", "medium", "semibold"],
+      options: [undefined, "light", "normal", "medium", "semibold"],
     },
     as: {
       control: "select",
@@ -156,6 +157,18 @@ export const Catalog: Story = {
         <Typography variant="state" state="active">
           Completed: Connect Step
         </Typography>
+      </div>
+      <div className="space-y-1">
+        <code className="text-xs text-neutral-400 uppercase tracking-wider">
+          stat
+        </code>
+        <Typography variant="stat">42</Typography>
+      </div>
+      <div className="space-y-1">
+        <code className="text-xs text-neutral-400 uppercase tracking-wider">
+          stat + className (amber)
+        </code>
+        <Typography variant="stat" className="text-amber-500">2</Typography>
       </div>
     </div>
   ),
@@ -384,6 +397,45 @@ export const OnboardingComposition: Story = {
           Paste this into{" "}
           <Typography variant="code">~/.claude/settings.json</Typography>
         </Typography>
+      </div>
+    </div>
+  ),
+};
+
+// ----------------------------------------------------------------------------
+// Dashboard Composition
+// ----------------------------------------------------------------------------
+export const DashboardComposition: Story = {
+  name: "Dashboard Section Layout",
+  parameters: { controls: { hideNoControlsWarning: true } },
+  render: () => (
+    <div className="max-w-[624px] space-y-8">
+      {/* Section header */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6 items-start">
+        <Typography variant="h2" weight="light" className="text-2xl pb-0">
+          Pending Consents
+        </Typography>
+        <div className="md:col-span-2 md:border-l border-neutral-200 dark:border-neutral-800 md:pl-6">
+          <Typography variant="muted" className="leading-relaxed">
+            Events flagged as high risk in the past 48 hours based on your policy at the time.
+          </Typography>
+        </div>
+      </div>
+
+      {/* Stats row */}
+      <div className="grid grid-cols-3">
+        {[
+          { label: "Pending Consents", value: "2", amber: true },
+          { label: "Active Sessions", value: "1", amber: false },
+          { label: "Active Servers", value: "3", amber: false },
+        ].map((stat, i) => (
+          <div key={i} className={`pb-10 ${i > 0 ? "pl-6 border-l border-neutral-200 dark:border-neutral-800" : "pr-6"}`}>
+            <Typography variant="muted" className="text-xs mb-3">{stat.label}</Typography>
+            <Typography variant="stat" className={stat.amber ? "text-amber-500" : ""}>
+              {stat.value}
+            </Typography>
+          </div>
+        ))}
       </div>
     </div>
   ),
