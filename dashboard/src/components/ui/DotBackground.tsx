@@ -13,7 +13,7 @@ export function DotBackground({ children }: { children: React.ReactNode }) {
       />
       {/* Radial gradient for the container to give a faded look */}
       <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-neutral-50 [mask-image:radial-gradient(ellipse_at_center,transparent_20%,black)] dark:bg-neutral-950"></div>
-      <div className="relative z-20">
+      <div className="relative z-[70]">
         {children}
       </div>
     </div>

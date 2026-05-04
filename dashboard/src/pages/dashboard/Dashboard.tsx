@@ -12,9 +12,7 @@ import ServersTab, { ServerDetailPanel, ConnectorDetailPanel, type ServerEntry, 
 import { api } from "../../lib/api";
 import ActivityChart from "./ActivityChart";
 import SettingsScreen from "./SettingsScreen";
-
 const TABS = ["Home", "Activity", "Servers", "Policy"];
-
 const ELEVATED_ROWS: EventRow[] = [
   {
     timestamp: "Apr 26, 9:58 AM",
@@ -41,7 +39,6 @@ const ELEVATED_ROWS: EventRow[] = [
     risk: "medium",
   },
 ];
-
 const ALL_ROWS: EventRow[] = [
   {
     timestamp: "Apr 26, 9:58 AM",
@@ -104,7 +101,6 @@ const ALL_ROWS: EventRow[] = [
     risk: "medium",
   },
 ];
-
 const PENDING_ROWS: ConsentRow[] = [
   {
     timestamp: "Apr 26, 2:42 PM",
@@ -162,7 +158,6 @@ const PENDING_ROWS: ConsentRow[] = [
     reason: "Policy \"notion-read\" requires consent for database queries.",
   },
 ];
-
 const RECENT_ROWS: EventRow[] = [
   {
     timestamp: "Apr 26, 9:25 AM",
@@ -213,7 +208,6 @@ const RECENT_ROWS: EventRow[] = [
     risk: "low",
   },
 ];
-
 const FILTER_OPTIONS = {
   Risk: ["Critical", "High", "Medium", "Low"],
   Agent: [
@@ -227,12 +221,10 @@ const FILTER_OPTIONS = {
   Categories: ["Filesystem", "Network", "Shell"],
   Tool: ["bash", "write_file", "shell.exec", "web_search", "script.run"],
 };
-
 interface TabIndicatorState {
   left: number;
   width: number;
 }
-
 export default function Dashboard() {
   const [activeTab, setActiveTab] = useState(0);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -240,7 +232,6 @@ export default function Dashboard() {
   const [selectedServer, setSelectedServer] = useState<ServerEntry | null>(null);
   const [selectedConnector, setSelectedConnector] = useState<ConnectorEntry | null>(null);
   const serversTabRef = useRef<ServersTabHandle>(null);
-
   const handleWrap = useCallback(async (name: string) => {
     await api.post<{ protected: boolean; restartRequired: boolean }>(`/servers/${name}/wrap`);
     await serversTabRef.current?.reload();
@@ -253,7 +244,6 @@ export default function Dashboard() {
   });
   const navRef = useRef<HTMLDivElement>(null);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
-
   // Update indicator position when active tab changes or on mount
   useLayoutEffect(() => {
     const btn = tabRefs.current[activeTab];
@@ -267,7 +257,6 @@ export default function Dashboard() {
       });
     }
   }, [activeTab]);
-
   const handleTabChange = (i: number) => {
     if (i === activeTab || animating) return;
     setPrevTab(activeTab);
@@ -275,7 +264,6 @@ export default function Dashboard() {
     setAnimating(true);
     setTimeout(() => setAnimating(false), 220);
   };
-
   const tabContent = [
     // Home
     <div key="home" className="space-y-10">
@@ -307,7 +295,6 @@ export default function Dashboard() {
           ]}
         />
       </section>
-
       <section className="font-normal">
         <div className="h-px bg-neutral-200 dark:bg-neutral-800 mb-8" />
         <SectionHeader
@@ -317,7 +304,6 @@ export default function Dashboard() {
         />
         <ConsentTable rows={PENDING_ROWS} onRowClick={setDetailRow} />
       </section>
-
       <section>
         <div className="h-px bg-neutral-200 dark:bg-neutral-800 mb-8" />
         <SectionHeader
@@ -336,7 +322,6 @@ export default function Dashboard() {
         />
       </section>
     </div>,
-
     // Activity
     <div key="activity" className="space-y-14">
       <section>
@@ -347,7 +332,6 @@ export default function Dashboard() {
         />
         <ActivityChart />
       </section>
-
       <section>
         <div className="h-px bg-neutral-200 dark:bg-neutral-800 mb-10" />
         <SectionHeader
@@ -361,7 +345,6 @@ export default function Dashboard() {
           footerRight="Viewing 1–4 of 4 Events"
         />
       </section>
-
       <section>
         <div className="h-px bg-neutral-200 dark:bg-neutral-800 mb-10" />
         <SectionHeader
@@ -376,18 +359,16 @@ export default function Dashboard() {
           showFooter
           footerLeft={
             <>
-              {/* <span className="font-medium">12</span>
-              <span className="uppercase">Tool Triggers</span> */}
+              {/* <span className=\"font-medium\">12</span>
+              <span className=\"uppercase\">Tool Triggers</span> */}
             </>
           }
           footerRight="Viewing 1–10 of 12 Scans"
         />
       </section>
     </div>,
-
     // Servers
-    <ServersTab key="servers" ref={serversTabRef} onServerClick={setSelectedServer} onConnectorClick={setSelectedConnector} />,
-
+    <ServersTab key="servers" ref={serversTabRef} onServerClick={setSelectedServer} onConnectorClick={setSelectedConnector} />, 
     // Organization
     <div key="organization" className="flex items-center justify-center">
       <p className="text-sm text-neutral-400 dark:text-neutral-500">
@@ -395,9 +376,7 @@ export default function Dashboard() {
       </p>
     </div>,
   ];
-
   const direction = activeTab > prevTab ? 1 : -1;
-
   return (
     <>
       <AppHeader
@@ -432,7 +411,6 @@ export default function Dashboard() {
                       }}
                       onClick={() => handleTabChange(i)}
                       className={`relative text-3xl pb-2.5 transition-colors font-normal leading-tight tracking-tight text-[22px] min-[400px]:text-[25px] sm:text-[28px]
-
                       ${
                         i === activeTab
                           ? "text-neutral-900 dark:text-neutral-100"
@@ -446,7 +424,6 @@ export default function Dashboard() {
               </div>
             </div>
           </div>
-
           {/* Content with slide+fade animation */}
           <div
             className="w-full mx-auto px-6 pt-10 pb-16 overflow-hidden"
@@ -462,7 +439,6 @@ export default function Dashboard() {
               {tabContent[activeTab]}
             </div>
           </div>
-
           <style>{`
         @keyframes slideInRight {
           from { opacity: 0; transform: translateX(24px); }
@@ -475,11 +451,11 @@ export default function Dashboard() {
       `}</style>
         </div>
       </div>
-      <SettingsScreen open={settingsOpen} onClose={() => setSettingsOpen(false)} />
-      <ConsentDetailPanel row={detailRow} onClose={() => setDetailRow(null)} />
-      <ServerDetailPanel server={selectedServer} onClose={() => setSelectedServer(null)} onWrap={handleWrap} />
-      <ConnectorDetailPanel connector={selectedConnector} onClose={() => setSelectedConnector(null)} />
     </DotBackground>
+    <SettingsScreen open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+    <ConsentDetailPanel row={detailRow} onClose={() => setDetailRow(null)} />
+    <ServerDetailPanel server={selectedServer} onClose={() => setSelectedServer(null)} onWrap={handleWrap} />
+    <ConnectorDetailPanel connector={selectedConnector} onClose={() => setSelectedConnector(null)} />
     </>
   );
 }

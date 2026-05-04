@@ -13,7 +13,7 @@ export default function AppHeader({
   onSettingsClose,
 }: AppHeaderProps) {
   return (
-    <header className="fixed top-0 left-0 right-0 z-[60] h-20 flex-shrink-0 pointer-events-none">
+    <header className="fixed top-0 left-0 right-0 z-[100] h-20 flex-shrink-0 pointer-events-none">
       {/* solid readable top area */}
       <div className="absolute inset-x-0 top-0 h-14 bg-white dark:bg-neutral-950" />
 
