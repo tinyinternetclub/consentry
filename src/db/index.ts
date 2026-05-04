@@ -194,17 +194,53 @@ export interface WrappedDatabase {
 
 let _sqlJs: Awaited<ReturnType<typeof initSqlJs>> | null = null;
 
+function isSQLiteDatabase(bytes: Uint8Array): boolean {
+  return Buffer.from(bytes.subarray(0, 16)).equals(
+    Buffer.from('SQLite format 3\0', 'binary')
+  );
+}
+
+function describeInvalidDatabase(bytes: Uint8Array): string {
+  const preview = Buffer.from(bytes.subarray(0, 64))
+    .toString('utf8')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  return preview ? ` First bytes decode as: ${JSON.stringify(preview)}.` : '';
+}
+
 function loadFromDisk(): Uint8Array | null {
   try {
-    return fs.readFileSync(DB_PATH);
-  } catch {
-    return null; // file doesn't exist yet
+    const bytes = fs.readFileSync(DB_PATH);
+
+    if (bytes.length === 0) {
+      return null;
+    }
+
+    if (!isSQLiteDatabase(bytes)) {
+      throw new Error(
+        `Refusing to open invalid SQLite database at ${DB_PATH}.${describeInvalidDatabase(bytes)}`
+      );
+    }
+
+    return new Uint8Array(bytes);
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === 'ENOENT') {
+      return null; // file doesn't exist yet
+    }
+
+    throw err;
   }
 }
 
 function saveToDisk(db: SqlJsDatabase): void {
   fs.mkdirSync(DB_DIR, { recursive: true });
-  fs.writeFileSync(DB_PATH, Buffer.from(db.export()));
+
+  const tmpPath = `${DB_PATH}.tmp`;
+  const bytes = Buffer.from(db.export());
+
+  fs.writeFileSync(tmpPath, bytes);
+  fs.renameSync(tmpPath, DB_PATH);
 }
 
 function toNamedParams(params: unknown[]): Record<string, unknown> | undefined {
