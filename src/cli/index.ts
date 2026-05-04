@@ -858,6 +858,17 @@ if (subcommand === 'wrap') {
     process.exit(1);
   }
 
+// ─── consentry serve ──────────────────────────────────────────────────────────
+// Starts just the dashboard API (DB + Express on :9100) without wrapping any
+// MCP server. Useful for browsing the dashboard, reviewing events, and
+// managing policy when no proxy is currently running.
+
+} else if (subcommand === 'serve') {
+  await initDatabase();
+  startApi();
+  // app.listen() keeps the event loop alive — process stays up until Ctrl+C
+  process.stderr.write('[consentry] Dashboard API running on http://localhost:9100\n');
+
 // ─── consentry daemon ─────────────────────────────────────────────────────────
 
 } else if (subcommand === 'daemon') {
@@ -1153,6 +1164,7 @@ if (subcommand === 'wrap') {
   console.error('  consentry add --command "<cmd>"             Add server with custom command');
   console.error('  consentry remove <name>                     Remove a server');
   console.error('  consentry registry sync                     Refresh local registry cache');
+  console.error('  consentry serve                             Start the dashboard API on :9100 (no proxy)');
   console.error('  consentry daemon                            Watch config, auto-wrap new servers');
   console.error('  consentry wrap -- <command> [args...]       Start proxy for one server');
   console.error('  consentry hook                              Claude Code PreToolUse hook handler');
