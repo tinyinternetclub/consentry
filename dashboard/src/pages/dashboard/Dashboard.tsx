@@ -1,7 +1,7 @@
 import { useState, useRef, useLayoutEffect, useCallback } from "react";
 import { ClipboardList, Activity, Server } from "lucide-react";
 import StatsCard from "./StatsCard";
-import ThemeToggle from "../../components/ui/ThemeToggle";
+import AppHeader from "../../components/layout/AppHeader";
 import SectionHeader from "../../components/ui/SectionHeader";
 import EventTable, { EventRow } from "../../components/ui/EventTable";
 import ConsentTable, { ConsentRow } from "./ConsentTable";
@@ -11,11 +11,9 @@ import { DotBackground } from "../../components/ui/DotBackground";
 import ServersTab, { ServerDetailPanel, ConnectorDetailPanel, type ServerEntry, type ConnectorEntry, type ServersTabHandle } from "./ServersTab";
 import { api } from "../../lib/api";
 import ActivityChart from "./ActivityChart";
+import SettingsScreen from "./SettingsScreen";
 
-const TABS = ["Home", "Activity", "Servers", "Organization"];
-
-const CONTENT_MAX = 560;
-const OUTER_PAD = 24;
+const TABS = ["Home", "Activity", "Servers", "Policy"];
 
 const ELEVATED_ROWS: EventRow[] = [
   {
@@ -237,6 +235,7 @@ interface TabIndicatorState {
 
 export default function Dashboard() {
   const [activeTab, setActiveTab] = useState(0);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [detailRow, setDetailRow] = useState<ConsentRow | null>(null);
   const [selectedServer, setSelectedServer] = useState<ServerEntry | null>(null);
   const [selectedConnector, setSelectedConnector] = useState<ConnectorEntry | null>(null);
@@ -400,17 +399,15 @@ export default function Dashboard() {
   const direction = activeTab > prevTab ? 1 : -1;
 
   return (
+    <>
+      <AppHeader
+        mode={settingsOpen ? 'settings' : 'dashboard'}
+        onSettingsOpen={() => setSettingsOpen(true)}
+        onSettingsClose={() => setSettingsOpen(false)}
+      />
     <DotBackground>
       <div className="relative min-h-screen  dark:bg-neutral-950 flex flex-col transition-colors duration-200">
-        <header className="h-14 flex items-center flex-shrink-0">
-          <div className="w-full mx-auto px-6 flex items-center justify-between">
-            <span className="font-medium text-[18px] text-neutral-900 dark:text-neutral-100 tracking-tight">
-              Consentry
-            </span>
-            <ThemeToggle />
-          </div>
-        </header>
-
+        <div className="h-14 flex-shrink-0" />
         <div className="min-h-screen flex flex-col transition-colors duration-200 mx-auto w-full max-w-[624px]">
           {/* Tab bar */}
           <div className="">
@@ -453,7 +450,6 @@ export default function Dashboard() {
           {/* Content with slide+fade animation */}
           <div
             className="w-full mx-auto px-6 pt-10 pb-16 overflow-hidden"
-            style={{ maxWidth: CONTENT_MAX + OUTER_PAD * 2 }}
           >
             <div
               key={activeTab}
@@ -479,9 +475,11 @@ export default function Dashboard() {
       `}</style>
         </div>
       </div>
+      <SettingsScreen open={settingsOpen} onClose={() => setSettingsOpen(false)} />
       <ConsentDetailPanel row={detailRow} onClose={() => setDetailRow(null)} />
       <ServerDetailPanel server={selectedServer} onClose={() => setSelectedServer(null)} onWrap={handleWrap} />
       <ConnectorDetailPanel connector={selectedConnector} onClose={() => setSelectedConnector(null)} />
     </DotBackground>
+    </>
   );
 }
