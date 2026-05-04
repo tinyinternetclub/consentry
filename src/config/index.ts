@@ -313,7 +313,14 @@ function syncConfig(): void {
   }
 }
 
+let _daemonActive = false;
+
+export function isDaemonActive(): boolean {
+  return _daemonActive;
+}
+
 export function startDaemon(): void {
+  _daemonActive = true;
   process.stderr.write(`[consentry daemon] watching ${CLAUDE_DESKTOP_CONFIG_PATH}\n`);
 
   syncConfig();

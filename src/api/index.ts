@@ -1,6 +1,7 @@
 import fs from "fs";
 import os from "os";
 import path from "path";
+import { execSync } from "child_process";
 import express from "express";
 import { getDb, refreshDb } from "../db/index.js";
 import { getSessionBudgetController } from "../hooks/loader.js";
@@ -12,9 +13,16 @@ import {
   unwrappedCommand,
   unwrappedArgs,
   addClaudeDesktopServer,
+  isDaemonActive,
   type McpServerEntry,
 } from "../config/index.js";
 import { CONNECTOR_MANIFEST, lookupCatalog } from "../catalog/index.js";
+import { loadPolicy, savePolicy, resetPolicy } from "../policy/index.js";
+import {
+  loadConsentryConfig,
+  saveConsentryConfig,
+  type ConsentryConfig,
+} from "../hooks/config.js";
 
 /** Returns true if `consentry hook` is wired into ~/.claude/settings.json PreToolUse hooks. */
 function isHookRegistered(): boolean {
@@ -333,28 +341,90 @@ export function startApi(): void {
     res.json(connectors);
   });
 
-  // Most recent active policy, flattened for the dashboard
-  app.get("/api/policy", (_req, res) => {
-    refreshDb();
-    const row = getDb()
-      .prepare(`SELECT * FROM policies ORDER BY created_at DESC LIMIT 1`)
-      .get() as Record<string, unknown> | undefined;
+  // Installed Claude Code extensions (remote connectors) from extensions-installations.json
+  app.get("/api/extensions", (_req, res) => {
+    const extensionsPath = path.join(
+      os.homedir(),
+      "Library", "Application Support", "Claude", "extensions-installations.json"
+    );
+    try {
+      const raw = JSON.parse(fs.readFileSync(extensionsPath, "utf8")) as {
+        extensions?: Record<string, {
+          manifest?: {
+            display_name?: string;
+            description?: string;
+            tools?: { name: string }[];
+          };
+        }>;
+      };
+      const extensions = Object.entries(raw.extensions ?? {}).map(([id, entry]) => ({
+        id,
+        displayName: entry.manifest?.display_name ?? id,
+        description: entry.manifest?.description ?? "",
+        tools: (entry.manifest?.tools ?? []).map((t) => t.name),
+      }));
+      res.json(extensions);
+    } catch {
+      res.json([]);
+    }
+  });
 
-    let policyJson: Record<string, unknown> = {};
-    if (row?.policy_json) {
-      try { policyJson = JSON.parse(row.policy_json as string); } catch { /* ignore */ }
+  // Install the consentry hook into ~/.claude/settings.json
+  app.post("/api/hook/install", (_req, res) => {
+    if (isHookRegistered()) {
+      res.json({ installed: true, alreadyPresent: true });
+      return;
     }
 
-    res.json({
-      id: row?.id ?? "default",
-      name: "Default Policy",
-      preset: row?.preset ?? "balanced",
-      verbosity_mode: policyJson.verbosity_mode ?? "standard",
-      scopes: null,
-      is_active: true,
-      created_at: row?.created_at ?? new Date().toISOString(),
-      updated_at: row?.created_at ?? new Date().toISOString(),
+    let command = "consentry hook";
+    try {
+      command = execSync("which consentry", { encoding: "utf8" }).trim() + " hook";
+    } catch { /* not in PATH — fall back to bare name */ }
+
+    const settingsPath = path.join(os.homedir(), ".claude", "settings.json");
+    let settings: Record<string, unknown> = {};
+    try {
+      settings = JSON.parse(fs.readFileSync(settingsPath, "utf8")) as Record<string, unknown>;
+    } catch { /* file missing or invalid — start fresh */ }
+
+    if (!settings.hooks || typeof settings.hooks !== "object") settings.hooks = {};
+    const hooks = settings.hooks as Record<string, unknown>;
+    if (!Array.isArray(hooks.PreToolUse)) hooks.PreToolUse = [];
+    (hooks.PreToolUse as unknown[]).push({
+      matcher: "mcp__[0-9a-f]{8}-",
+      hooks: [{ type: "command", command, timeout: 10 }],
     });
+
+    const tmp = settingsPath + ".tmp";
+    fs.writeFileSync(tmp, JSON.stringify(settings, null, 2) + "\n", "utf8");
+    fs.renameSync(tmp, settingsPath);
+
+    res.json({ installed: true, alreadyPresent: false });
+  });
+
+  // Active policy — returns the full policy JSON
+  app.get("/api/policy", (_req, res) => {
+    refreshDb();
+    res.json(loadPolicy());
+  });
+
+  // Save a custom policy
+  app.put("/api/policy", (req, res) => {
+    refreshDb();
+    const policy = req.body as Parameters<typeof savePolicy>[0];
+    if (!policy || typeof policy !== "object") {
+      res.status(400).json({ error: "Invalid policy body" });
+      return;
+    }
+    savePolicy(policy);
+    res.json({ ok: true });
+  });
+
+  // Reset to default policy
+  app.delete("/api/policy", (_req, res) => {
+    refreshDb();
+    resetPolicy();
+    res.json(loadPolicy());
   });
 
   // All decision events, optionally filtered, joined with session for agent_name
@@ -428,6 +498,162 @@ export function startApi(): void {
     }));
 
     res.json(mapped);
+  });
+
+  // ─── Intent analysis connection test ─────────────────────────────────────
+
+  app.post("/api/intent/test", async (req, res) => {
+    const { provider, baseUrl, apiKey, model } = req.body as {
+      provider: string;
+      baseUrl: string;
+      apiKey?: string | null;
+      model: string;
+    };
+
+    if (!baseUrl || !model) {
+      res.status(400).json({ ok: false, error: "baseUrl and model are required" });
+      return;
+    }
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 10000);
+
+    try {
+      let testRes: Response;
+      const ping = "Respond with the single word: ok";
+
+      if (provider === "anthropic") {
+        testRes = await fetch(`${baseUrl.replace(/\/+$/, "")}/v1/messages`, {
+          method: "POST",
+          signal: controller.signal,
+          headers: {
+            "Content-Type": "application/json",
+            "x-api-key": apiKey ?? "",
+            "anthropic-version": "2023-06-01",
+          },
+          body: JSON.stringify({
+            model,
+            max_tokens: 5,
+            messages: [{ role: "user", content: ping }],
+          }),
+        });
+      } else {
+        const headers: Record<string, string> = { "Content-Type": "application/json" };
+        if (apiKey) headers["Authorization"] = `Bearer ${apiKey}`;
+        testRes = await fetch(`${baseUrl.replace(/\/+$/, "")}/chat/completions`, {
+          method: "POST",
+          signal: controller.signal,
+          headers,
+          body: JSON.stringify({
+            model,
+            max_tokens: 5,
+            messages: [{ role: "user", content: ping }],
+          }),
+        });
+      }
+
+      clearTimeout(timer);
+
+      if (!testRes.ok) {
+        const body = await testRes.text();
+        const snippet = body.slice(0, 300);
+        res.json({ ok: false, error: `${testRes.status} ${testRes.statusText}: ${snippet}` });
+        return;
+      }
+
+      res.json({ ok: true });
+    } catch (err: unknown) {
+      clearTimeout(timer);
+      const msg = err instanceof Error ? err.message : String(err);
+      res.json({ ok: false, error: msg.includes("aborted") ? "Request timed out (10s)" : msg });
+    }
+  });
+
+  // ─── Status ──────────────────────────────────────────────────────────────
+
+  app.get("/api/status", (_req, res) => {
+    res.json({
+      daemonActive: isDaemonActive(),
+      version: "0.1.0",
+      apiPort: API_PORT,
+    });
+  });
+
+  // ─── Config read/write ────────────────────────────────────────────────────
+
+  app.get("/api/config", (_req, res) => {
+    res.json(loadConsentryConfig());
+  });
+
+  app.put("/api/config", (req, res) => {
+    const patch = req.body as Partial<ConsentryConfig>;
+    const current = loadConsentryConfig();
+    const updated: ConsentryConfig = { ...current, ...patch };
+    // Deep-merge intentAnalysis if present in patch
+    if (patch.intentAnalysis !== undefined) {
+      updated.intentAnalysis = patch.intentAnalysis ?? undefined;
+    }
+    saveConsentryConfig(updated);
+    res.json(updated);
+  });
+
+  // ─── LaunchAgent (macOS only) ──────────────────────────────────────────────
+
+  const LAUNCH_AGENT_PATH = path.join(
+    os.homedir(),
+    "Library",
+    "LaunchAgents",
+    "com.consentry.daemon.plist",
+  );
+
+  function launchAgentPlist(): string {
+    const bin = execSync("which consentry", { encoding: "utf8" }).trim();
+    return `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.consentry.daemon</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>${bin}</string>
+    <string>daemon</string>
+  </array>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <false/>
+  <key>StandardOutPath</key>
+  <string>${path.join(os.homedir(), ".consentry", "daemon.log")}</string>
+  <key>StandardErrorPath</key>
+  <string>${path.join(os.homedir(), ".consentry", "daemon.err")}</string>
+</dict>
+</plist>
+`;
+  }
+
+  app.get("/api/daemon/launch-agent", (_req, res) => {
+    res.json({ installed: fs.existsSync(LAUNCH_AGENT_PATH) });
+  });
+
+  app.post("/api/daemon/launch-agent", (_req, res) => {
+    try {
+      const dir = path.dirname(LAUNCH_AGENT_PATH);
+      if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(LAUNCH_AGENT_PATH, launchAgentPlist(), "utf8");
+      res.json({ installed: true });
+    } catch (err) {
+      res.status(500).json({ error: String(err) });
+    }
+  });
+
+  app.delete("/api/daemon/launch-agent", (_req, res) => {
+    try {
+      if (fs.existsSync(LAUNCH_AGENT_PATH)) fs.unlinkSync(LAUNCH_AGENT_PATH);
+      res.json({ installed: false });
+    } catch (err) {
+      res.status(500).json({ error: String(err) });
+    }
   });
 
   const server = app.listen(API_PORT, () => {

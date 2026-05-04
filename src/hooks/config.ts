@@ -79,9 +79,10 @@ export interface IntentAnalysisConfig {
 export interface ConsentryConfig {
   hooks?: HooksConfig;
   intentAnalysis?: IntentAnalysisConfig;
+  autoWrap?: boolean;
 }
 
-// ─── Reader ────────────────────────────────────────────────────────────────
+// ─── Reader / Writer ──────────────────────────────────────────────────────
 
 export function loadConsentryConfig(): ConsentryConfig {
   try {
@@ -95,4 +96,10 @@ export function loadConsentryConfig(): ConsentryConfig {
     );
     return {};
   }
+}
+
+export function saveConsentryConfig(config: ConsentryConfig): void {
+  const dir = path.dirname(CONSENTRY_CONFIG_PATH);
+  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(CONSENTRY_CONFIG_PATH, JSON.stringify(config, null, 2) + "\n", "utf8");
 }
