@@ -39,7 +39,7 @@ const MOCK_TOOLS: Record<string, ServerEntry["tools"]> = {
     { name: "list_directory", description: "Lists files and directories in a local directory.",               riskLevel: "low",    riskSubtype: "read",   classifiedBy: "catalog" },
     { name: "search_files",   description: "Searches for files matching a pattern on the local filesystem.", riskLevel: "low",    riskSubtype: "read",   classifiedBy: "catalog" },
   ],
-  obsidian: [
+  "obsidian-vault": [
     { name: "obsidian_write_note",   description: "Creates or overwrites a note in the Obsidian vault.",   riskLevel: "medium", riskSubtype: "write", classifiedBy: "heuristic" },
     { name: "obsidian_read_note",    description: "Reads the contents of a note from the Obsidian vault.", riskLevel: "low",    riskSubtype: "read",  classifiedBy: "heuristic" },
     { name: "obsidian_search_notes", description: "Searches notes in the Obsidian vault by keyword.",      riskLevel: "low",    riskSubtype: "read",  classifiedBy: "heuristic" },
@@ -50,7 +50,7 @@ const MOCK_DESCRIPTIONS: Record<string, string> = {
   github:     "Access GitHub repositories, issues, pull requests, and code search.",
   notion:     "Search, read, create, and update pages and databases in Notion.",
   filesystem: "Read, write, and manage files on the local filesystem.",
-  obsidian:   "Read, write, and search notes in an Obsidian vault.",
+  "obsidian-vault": "Read, write, and search notes in an Obsidian vault.",
 };
 
 // Registry URLs derived from registry_identifier (npm packages → npmjs.com)

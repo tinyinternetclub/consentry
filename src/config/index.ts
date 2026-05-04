@@ -255,6 +255,7 @@ export function deleteServerRecords(command: string): void {
   const serverId = computeServerId(command);
   const db = getDb();
 
+  db.prepare(`DELETE FROM servers           WHERE id = ?`).run(serverId);
   db.prepare(`DELETE FROM tool_annotations WHERE server_id = ?`).run(serverId);
   db.prepare(`DELETE FROM decision_events   WHERE server_id = ?`).run(serverId);
 }
