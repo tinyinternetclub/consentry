@@ -25,7 +25,7 @@ export default function StatsCard({
       </div>
       <Typography
         variant="stat"
-        className={valueColor === "amber" ? "text-amber-500 dark:text-amber-400" : ""}
+        className={valueColor === "amber" ? "text-status-amber" : ""}
       >
         {value}
       </Typography>

@@ -30,11 +30,11 @@ export default function SelectableCard({
   className,
 }: SelectableCardProps) {
   const borderClass = selected
-    ? "border-[#9CCCD0] bg-[#9CCCD0]/20 dark:bg-[#9CCCD0]/30"
+    ? "border-sage-300 bg-sage-50 dark:border-sage-600 dark:bg-sage-900/40"
     : "border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 hover:border-neutral-300 dark:hover:border-neutral-600";
 
   const iconBgClass = selected
-    ? "bg-[#9CCCD0] text-white"
+    ? "bg-sage-200 text-sage-700 dark:bg-sage-700 dark:text-sage-100"
     : "bg-neutral-100 dark:bg-neutral-800 text-neutral-500 dark:text-neutral-400";
 
   const handleContainerClick = (e: React.MouseEvent) => {
@@ -84,7 +84,7 @@ export default function SelectableCard({
                 {title}
               </h3>
               {badge && (
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-teal-600 dark:text-teal-400 bg-teal-100 dark:bg-teal-950/50 px-1.5 py-0.5 rounded">
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-sage-600 dark:text-sage-400 bg-sage-100 dark:bg-sage-950/50 px-1.5 py-0.5 rounded">
                   {badge}
                 </span>
               )}

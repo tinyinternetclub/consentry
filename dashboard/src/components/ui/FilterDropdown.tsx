@@ -5,11 +5,15 @@ import { formatLabel } from '../../lib/utils';
 interface FilterDropdownProps {
   label: string;
   options: string[];
+  value?: string | null;
+  onChange?: (value: string | null) => void;
 }
 
-export default function FilterDropdown({ label, options }: FilterDropdownProps) {
+export default function FilterDropdown({ label, options, value, onChange }: FilterDropdownProps) {
+  const controlled = onChange !== undefined;
+  const [localSelected, setLocalSelected] = useState<string | null>(null);
+  const selected = controlled ? (value ?? null) : localSelected;
   const [open, setOpen] = useState(false);
-  const [selected, setSelected] = useState<string | null>(null);
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -21,6 +25,12 @@ export default function FilterDropdown({ label, options }: FilterDropdownProps) 
     document.addEventListener('mousedown', handleClick);
     return () => document.removeEventListener('mousedown', handleClick);
   }, []);
+
+  function select(opt: string | null) {
+    if (controlled) onChange!(opt);
+    else setLocalSelected(opt);
+    setOpen(false);
+  }
 
   return (
     <div ref={ref} className="relative">
@@ -36,7 +46,7 @@ export default function FilterDropdown({ label, options }: FilterDropdownProps) 
         <div className="absolute right-0 mt-1 z-10 min-w-[120px] bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 rounded-md shadow-md py-1">
           {selected !== null && (
             <button
-              onClick={() => { setSelected(null); setOpen(false); }}
+              onClick={() => select(null)}
               className="w-full text-left px-3 py-1.5 text-xs text-neutral-400 dark:text-neutral-500 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors"
             >
               Clear
@@ -45,7 +55,7 @@ export default function FilterDropdown({ label, options }: FilterDropdownProps) 
           {options.map((opt) => (
             <button
               key={opt}
-              onClick={() => { setSelected(opt); setOpen(false); }}
+              onClick={() => select(opt)}
               className={`w-full text-left px-3 py-1.5 text-xs transition-colors ${
                 selected === opt
                   ? 'text-neutral-900 dark:text-neutral-100 font-medium bg-neutral-50 dark:bg-neutral-800'

@@ -1,4 +1,4 @@
-import { useState, useRef, useLayoutEffect, useCallback } from "react";
+import { useState, useRef, useLayoutEffect, useCallback, useMemo } from "react";
 import { ClipboardList, Activity, Server } from "lucide-react";
 import StatsCard from "./StatsCard";
 import AppHeader from "../../components/layout/AppHeader";
@@ -7,100 +7,37 @@ import EventTable, { EventRow } from "../../components/ui/EventTable";
 import ConsentTable, { ConsentRow } from "./ConsentTable";
 import ConsentDetailPanel from "./ConsentDetailPanel";
 import ThreeColumnBar from "../../components/ui/ThreeColumnBar";
-import { DotBackground } from "../../components/ui/DotBackground";
-import ServersTab, { ServerDetailPanel, ConnectorDetailPanel, type ServerEntry, type ConnectorEntry, type ServersTabHandle } from "./ServersTab";
+import PageShell from "../../components/layout/PageShell";
+import ServersTab, {
+  ServerDetailPanel,
+  ConnectorDetailPanel,
+  type ServerEntry,
+  type ConnectorEntry,
+  type ServersTabHandle,
+} from "./ServersTab";
 import { api } from "../../lib/api";
 import ActivityChart from "./ActivityChart";
 import SettingsScreen from "./SettingsScreen";
+import PolicyTab from "./PolicyTab";
+import { useAllEvents, type ApiEvent } from "../../hooks/useEvents";
 const TABS = ["Home", "Activity", "Servers", "Policy"];
-const ELEVATED_ROWS: EventRow[] = [
-  {
-    timestamp: "Apr 26, 9:58 AM",
-    agent: "claude-3-5",
-    tool: "bash",
-    risk: "critical",
-  },
-  {
-    timestamp: "Apr 26, 9:46 AM",
-    agent: "code-agent",
-    tool: "write_file",
-    risk: "high",
-  },
-  {
-    timestamp: "Apr 26, 9:29 AM",
-    agent: "claude-3-5",
-    tool: "computer_use",
-    risk: "high",
-  },
-  {
-    timestamp: "Apr 26, 9:00 AM",
-    agent: "research-bot",
-    tool: "web_search",
-    risk: "medium",
-  },
-];
-const ALL_ROWS: EventRow[] = [
-  {
-    timestamp: "Apr 26, 9:58 AM",
-    agent: "claude-3-5",
-    tool: "bash",
-    risk: "critical",
-  },
-  {
-    timestamp: "Apr 26, 9:46 AM",
-    agent: "code-agent",
-    tool: "write_file",
-    risk: "high",
-  },
-  {
-    timestamp: "Apr 26, 9:29 AM",
-    agent: "claude-3-5",
-    tool: "computer_use",
-    risk: "high",
-  },
-  {
-    timestamp: "Apr 26, 9:00 AM",
-    agent: "research-bot",
-    tool: "web_search",
-    risk: "medium",
-  },
-  {
-    timestamp: "Apr 26, 9:00 AM",
-    agent: "code-agent",
-    tool: "read_file",
-    risk: "low",
-  },
-  {
-    timestamp: "Apr 26, 8:00 AM",
-    agent: "claude-3-5",
-    tool: "str_replace_editor",
-    risk: "low",
-  },
-  {
-    timestamp: "Apr 26, 8:00 AM",
-    agent: "research-bot",
-    tool: "mcp_call",
-    risk: "medium",
-  },
-  {
-    timestamp: "Apr 26, 7:00 AM",
-    agent: "code-agent",
-    tool: "bash",
-    risk: "high",
-  },
-  {
-    timestamp: "Apr 26, 6:00 AM",
-    agent: "claude-3-5",
-    tool: "write_file",
-    risk: "low",
-  },
-  {
-    timestamp: "Apr 26, 5:00 AM",
-    agent: "research-bot",
-    tool: "computer_use",
-    risk: "medium",
-  },
-];
+
+function formatEventTimestamp(iso: string): string {
+  const d = new Date(iso);
+  return d.toLocaleDateString("en-US", { month: "short", day: "numeric" }) +
+    ", " + d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+}
+
+function apiEventToRow(e: ApiEvent): EventRow {
+  return {
+    timestamp: formatEventTimestamp(e.timestamp),
+    agent: e.agent_name || "Unknown",
+    tool: e.tool_name,
+    risk: (e.risk_level ?? "low") as EventRow["risk"],
+    status: e.decision ?? undefined,
+    resolution: e.resolution ?? undefined,
+  };
+}
 const PENDING_ROWS: ConsentRow[] = [
   {
     timestamp: "Apr 26, 2:42 PM",
@@ -117,7 +54,8 @@ const PENDING_ROWS: ConsentRow[] = [
         rule: "smart_home_require_consent",
         riskCategory: "smart_home",
         riskLevel: "medium",
-        reason: "Smart home device control requires explicit approval before changes are applied.",
+        reason:
+          "Smart home device control requires explicit approval before changes are applied.",
       },
       {
         rule: "physical_environment_change",
@@ -130,15 +68,18 @@ const PENDING_ROWS: ConsentRow[] = [
     triggerSource: "mcp_call",
     declaredIntent: "Adjust home comfort settings",
     intentMatch: true,
-    intentMatchReason: "Tool action aligns with declared intent to adjust home settings.",
+    intentMatchReason:
+      "Tool action aligns with declared intent to adjust home settings.",
     id: "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
-    reason: "Policy \"smart-home-control\" requires consent for thermostat changes.",
+    reason:
+      'Policy "smart-home-control" requires consent for thermostat changes.',
   },
   {
     timestamp: "Apr 25, 11:15 AM",
     tool: "notion.query_database",
     risk: "low",
-    summary: "Queries the Projects database in Notion for items with status In Progress.",
+    summary:
+      "Queries the Projects database in Notion for items with status In Progress.",
     status: "pending",
     scope: "once",
     riskCategory: "data_access",
@@ -149,13 +90,14 @@ const PENDING_ROWS: ConsentRow[] = [
         rule: "notion_require_consent",
         riskCategory: "data_access",
         riskLevel: "low",
-        reason: "Notion database access requires consent to prevent unintended data exposure.",
+        reason:
+          "Notion database access requires consent to prevent unintended data exposure.",
       },
     ],
     agent: "Research Bot",
     triggerSource: "mcp_call",
     id: "f9e8d7c6-b5a4-3210-fedc-ba9876543210",
-    reason: "Policy \"notion-read\" requires consent for database queries.",
+    reason: 'Policy "notion-read" requires consent for database queries.',
   },
 ];
 const RECENT_ROWS: EventRow[] = [
@@ -228,12 +170,33 @@ interface TabIndicatorState {
 export default function Dashboard() {
   const [activeTab, setActiveTab] = useState(0);
   const [settingsOpen, setSettingsOpen] = useState(false);
+
+  // Live activity data
+  const fortyEightHoursAgo = useMemo(() => {
+    const d = new Date(Date.now() - 48 * 60 * 60 * 1000);
+    return d.toISOString();
+  }, []);
+  const { events: allEvents } = useAllEvents();
+  const { events: recentEvents } = useAllEvents({ dateFrom: fortyEightHoursAgo });
+
+  const allRows = useMemo(() => allEvents.map(apiEventToRow), [allEvents]);
+  const elevatedRows = useMemo(
+    () => recentEvents
+      .filter((e) => e.risk_level === "high" || (e.risk_level as string) === "critical")
+      .map(apiEventToRow),
+    [recentEvents],
+  );
   const [detailRow, setDetailRow] = useState<ConsentRow | null>(null);
-  const [selectedServer, setSelectedServer] = useState<ServerEntry | null>(null);
-  const [selectedConnector, setSelectedConnector] = useState<ConnectorEntry | null>(null);
+  const [selectedServer, setSelectedServer] = useState<ServerEntry | null>(
+    null,
+  );
+  const [selectedConnector, setSelectedConnector] =
+    useState<ConnectorEntry | null>(null);
   const serversTabRef = useRef<ServersTabHandle>(null);
   const handleWrap = useCallback(async (name: string) => {
-    await api.post<{ protected: boolean; restartRequired: boolean }>(`/servers/${name}/wrap`);
+    await api.post<{ protected: boolean; restartRequired: boolean }>(
+      `/servers/${name}/wrap`,
+    );
     await serversTabRef.current?.reload();
   }, []);
   const [prevTab, setPrevTab] = useState(0);
@@ -336,126 +299,126 @@ export default function Dashboard() {
         <div className="h-px bg-neutral-200 dark:bg-neutral-800 mb-10" />
         <SectionHeader
           title="Elevated Risk"
-          description="Events flagged as high risk in the past 48 hours based on your policy at the time."
+          description="Tool calls classified as high or critical risk in the past 48 hours."
           ruled={false}
         />
         <EventTable
-          rows={ELEVATED_ROWS}
+          rows={elevatedRows}
           showFooter
-          footerRight="Viewing 1–4 of 4 Events"
+          footerRight={
+            elevatedRows.length > 0
+              ? `Viewing 1–${elevatedRows.length} of ${elevatedRows.length} Events`
+              : "No elevated risk events in the past 48 hours"
+          }
         />
       </section>
       <section>
         <div className="h-px bg-neutral-200 dark:bg-neutral-800 mb-10" />
         <SectionHeader
           title="All"
-          description="All events flagged as high risk in the past 48 hours based on your policy at the time."
+          description="All tool call events processed by Consentry."
           ruled={false}
         />
         <EventTable
-          rows={ALL_ROWS}
+          rows={allRows}
+          showStatusColumns
           showFilterBar
           filterOptions={FILTER_OPTIONS}
           showFooter
-          footerLeft={
-            <>
-              {/* <span className=\"font-medium\">12</span>
-              <span className=\"uppercase\">Tool Triggers</span> */}
-            </>
-          }
-          footerRight="Viewing 1–10 of 12 Scans"
+          paginate
         />
       </section>
     </div>,
     // Servers
-    <ServersTab key="servers" ref={serversTabRef} onServerClick={setSelectedServer} onConnectorClick={setSelectedConnector} />, 
-    // Organization
-    <div key="organization" className="flex items-center justify-center">
-      <p className="text-sm text-neutral-400 dark:text-neutral-500">
-        Organization — coming soon
-      </p>
-    </div>,
+    <ServersTab
+      key="servers"
+      ref={serversTabRef}
+      onServerClick={setSelectedServer}
+      onConnectorClick={setSelectedConnector}
+    />,
+    // Policy
+    <PolicyTab key="policy" />,
   ];
   const direction = activeTab > prevTab ? 1 : -1;
+  const tabBar = (
+    <div className="z-10 overflow-x-auto scrollbar-thin pr-2">
+      <nav
+        ref={navRef}
+        className="relative flex items-end gap-7"
+        style={{ minWidth: "max-content" }}
+      >
+        <div className="absolute bottom-0 left-0 right-0 h-px bg-neutral-200 dark:bg-neutral-800" />
+        {/* Sliding indicator */}
+        <span
+          className="absolute bottom-0 h-[2px] bg-neutral-900 dark:bg-neutral-100 transition-all duration-200 ease-out"
+          style={{ left: indicator.left, width: indicator.width }}
+        />
+        {TABS.map((label, i) => (
+          <button
+            key={label}
+            ref={(el) => {
+              tabRefs.current[i] = el;
+            }}
+            onClick={() => handleTabChange(i)}
+            className={`relative pb-2.5 transition-colors font-normal leading-tight tracking-tight text-[22px] min-[400px]:text-[25px] sm:text-[28px]
+            ${
+              i === activeTab
+                ? "text-neutral-900 dark:text-neutral-100"
+                : "text-neutral-500 hover:text-neutral-700 dark:hover:text-neutral-300"
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </nav>
+    </div>
+  );
+
   return (
     <>
       <AppHeader
-        mode={settingsOpen ? 'settings' : 'dashboard'}
+        mode={settingsOpen ? "settings" : "dashboard"}
         onSettingsOpen={() => setSettingsOpen(true)}
         onSettingsClose={() => setSettingsOpen(false)}
       />
-    <DotBackground>
-      <div className="relative min-h-screen  dark:bg-neutral-950 flex flex-col transition-colors duration-200">
-        <div className="h-14 flex-shrink-0" />
-        <div className="min-h-screen flex flex-col transition-colors duration-200 mx-auto w-full max-w-[624px]">
-          {/* Tab bar */}
-          <div className="">
-            <div className="mt-10 md:mt-10 w-full mx-auto max-w-[624px] px-6">
-              <div className="z-10 overflow-x-auto scrollbar-thin pr-2 bg-b">
-                <nav
-                  ref={navRef}
-                  className="relative flex items-end gap-7"
-                  style={{ minWidth: "max-content" }}
-                >
-                  <div className="absolute bottom-0 left-0 right-0 h-px bg-neutral-200 dark:bg-neutral-800" />
-                  {/* Sliding indicator */}
-                  <span
-                    className="absolute bottom-0 h-[2px] bg-neutral-900 dark:bg-neutral-100 transition-all duration-200 ease-out"
-                    style={{ left: indicator.left, width: indicator.width }}
-                  />
-                  {TABS.map((label, i) => (
-                    <button
-                      key={label}
-                      ref={(el) => {
-                        tabRefs.current[i] = el;
-                      }}
-                      onClick={() => handleTabChange(i)}
-                      className={`relative text-3xl pb-2.5 transition-colors font-normal leading-tight tracking-tight text-[22px] min-[400px]:text-[25px] sm:text-[28px]
-                      ${
-                        i === activeTab
-                          ? "text-neutral-900 dark:text-neutral-100"
-                          : "text-neutral-500 hover:text-neutral-700 dark:hover:text-neutral-300"
-                      }`}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </nav>
-              </div>
-            </div>
-          </div>
-          {/* Content with slide+fade animation */}
+      <PageShell tabBar={tabBar}>
+        <div className="overflow-hidden">
           <div
-            className="w-full mx-auto px-6 pt-10 pb-16 overflow-hidden"
+            key={activeTab}
+            style={{
+              animation: animating
+                ? `slideIn${direction > 0 ? "Right" : "Left"} 200ms ease-out`
+                : undefined,
+            }}
           >
-            <div
-              key={activeTab}
-              style={{
-                animation: animating
-                  ? `slideIn${direction > 0 ? "Right" : "Left"} 200ms ease-out`
-                  : undefined,
-              }}
-            >
-              {tabContent[activeTab]}
-            </div>
+            {tabContent[activeTab]}
           </div>
-          <style>{`
-        @keyframes slideInRight {
-          from { opacity: 0; transform: translateX(24px); }
-          to   { opacity: 1; transform: translateX(0); }
-        }
-        @keyframes slideInLeft {
-          from { opacity: 0; transform: translateX(-24px); }
-          to   { opacity: 1; transform: translateX(0); }
-        }
-      `}</style>
         </div>
-      </div>
-    </DotBackground>
-    <SettingsScreen open={settingsOpen} onClose={() => setSettingsOpen(false)} />
-    <ConsentDetailPanel row={detailRow} onClose={() => setDetailRow(null)} />
-    <ServerDetailPanel server={selectedServer} onClose={() => setSelectedServer(null)} onWrap={handleWrap} />
-    <ConnectorDetailPanel connector={selectedConnector} onClose={() => setSelectedConnector(null)} />
+        <style>{`
+          @keyframes slideInRight {
+            from { opacity: 0; transform: translateX(24px); }
+            to   { opacity: 1; transform: translateX(0); }
+          }
+          @keyframes slideInLeft {
+            from { opacity: 0; transform: translateX(-24px); }
+            to   { opacity: 1; transform: translateX(0); }
+          }
+        `}</style>
+      </PageShell>
+      <SettingsScreen
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+      />
+      <ConsentDetailPanel row={detailRow} onClose={() => setDetailRow(null)} />
+      <ServerDetailPanel
+        server={selectedServer}
+        onClose={() => setSelectedServer(null)}
+        onWrap={handleWrap}
+      />
+      <ConnectorDetailPanel
+        connector={selectedConnector}
+        onClose={() => setSelectedConnector(null)}
+      />
     </>
   );
 }

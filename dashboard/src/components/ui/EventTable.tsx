@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import { formatLabel } from '../../lib/utils';
 import RiskBadge, { RiskLevel } from './RiskBadge';
 import FilterDropdown from './FilterDropdown';
@@ -10,6 +10,8 @@ export interface EventRow {
   agent: string;
   tool: string;
   risk: RiskLevel;
+  status?: string;      // decision: allowed | blocked | allowed_once | allowed_session
+  resolution?: string;  // allow_once | allow_session | deny | pending
 }
 
 interface FilterOptions {
@@ -22,11 +24,13 @@ interface FilterOptions {
 interface EventTableProps {
   rows: EventRow[];
   showResolution?: boolean;
+  showStatusColumns?: boolean;
   showFilterBar?: boolean;
   filterOptions?: FilterOptions;
   showFooter?: boolean;
   footerLeft?: React.ReactNode;
   footerRight?: React.ReactNode;
+  paginate?: boolean;
 }
 
 function SortChevron() {
@@ -34,20 +38,90 @@ function SortChevron() {
 }
 
 const RESOLUTION_OPTIONS = ['Approve once', 'Approve always', 'Deny once', 'Deny always'];
+const PER_PAGE_OPTIONS = [10, 20, 50] as const;
 
 const thBase = 'pb-2.5 pr-4 text-left whitespace-nowrap';
+
+function StatusBadge({ status }: { status: string }) {
+  const map: Record<string, { label: string; className: string }> = {
+    allowed:         { label: 'Allowed',   className: 'text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/30' },
+    allowed_once:    { label: 'Consented', className: 'text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/30' },
+    allowed_session: { label: 'Consented', className: 'text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/30' },
+    blocked:         { label: 'Blocked',   className: 'text-red-700 dark:text-red-400 bg-red-50 dark:bg-red-900/30' },
+  };
+  const entry = map[status] ?? { label: status, className: 'text-neutral-500 bg-neutral-100 dark:bg-neutral-800' };
+  return (
+    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium ${entry.className}`}>
+      {entry.label}
+    </span>
+  );
+}
+
+function ResolutionLabel({ resolution }: { resolution: string }) {
+  const map: Record<string, string> = {
+    allow_once:    'Allow once',
+    allow_session: 'Allow session',
+    deny:          'Denied',
+    pending:       'Pending',
+  };
+  return (
+    <span className="text-xs text-neutral-500 dark:text-neutral-400">
+      {map[resolution] ?? resolution}
+    </span>
+  );
+}
 
 export default function EventTable({
   rows,
   showResolution = false,
+  showStatusColumns = false,
   showFilterBar = false,
   filterOptions = {},
   showFooter = false,
   footerLeft,
   footerRight,
+  paginate = false,
 }: EventTableProps) {
   const [checked, setChecked] = useState<Record<number, boolean>>({});
   const [resolution, setResolution] = useState<Record<number, string>>({});
+
+  // Controlled filters
+  const [filterRisk, setFilterRisk] = useState<string | null>(null);
+  const [filterAgent, setFilterAgent] = useState<string | null>(null);
+  const [filterCategory, setFilterCategory] = useState<string | null>(null);
+  const [filterTool, setFilterTool] = useState<string | null>(null);
+
+  const hasActiveFilter = filterRisk !== null || filterAgent !== null || filterCategory !== null || filterTool !== null;
+
+  function clearFilters() {
+    setFilterRisk(null);
+    setFilterAgent(null);
+    setFilterCategory(null);
+    setFilterTool(null);
+  }
+
+  // Pagination
+  const [page, setPage] = useState(1);
+  const [perPage, setPerPage] = useState<10 | 20 | 50>(10);
+
+  // Apply filters
+  const filtered = rows.filter((row) => {
+    if (filterRisk && row.risk.toLowerCase() !== filterRisk.toLowerCase()) return false;
+    if (filterAgent && row.agent !== filterAgent) return false;
+    if (filterTool && row.tool !== filterTool) return false;
+    return true;
+  });
+
+  // Apply pagination
+  const totalRows = filtered.length;
+  const totalPages = paginate ? Math.max(1, Math.ceil(totalRows / perPage)) : 1;
+  const clampedPage = Math.min(page, totalPages);
+  const displayRows = paginate
+    ? filtered.slice((clampedPage - 1) * perPage, clampedPage * perPage)
+    : filtered;
+
+  const startIdx = paginate ? (clampedPage - 1) * perPage + 1 : 1;
+  const endIdx = paginate ? Math.min(clampedPage * perPage, totalRows) : totalRows;
 
   return (
     <div>
@@ -59,10 +133,26 @@ export default function EventTable({
             </div>
           )}
           <div className="flex items-center gap-2 flex-wrap ml-auto">
-            {filterOptions.Risk && <FilterDropdown label="Risk" options={filterOptions.Risk} />}
-            {filterOptions.Agent && <FilterDropdown label="Agent" options={filterOptions.Agent} />}
-            {filterOptions.Categories && <FilterDropdown label="Categories" options={filterOptions.Categories} />}
-            {filterOptions.Tool && <FilterDropdown label="Tool" options={filterOptions.Tool} />}
+            {hasActiveFilter && (
+              <button
+                onClick={clearFilters}
+                className="text-xs text-neutral-400 dark:text-neutral-500 hover:text-neutral-600 dark:hover:text-neutral-300 transition-colors"
+              >
+                Clear filters
+              </button>
+            )}
+            {filterOptions.Risk && (
+              <FilterDropdown label="Risk" options={filterOptions.Risk} value={filterRisk} onChange={setFilterRisk} />
+            )}
+            {filterOptions.Agent && (
+              <FilterDropdown label="Agent" options={filterOptions.Agent} value={filterAgent} onChange={setFilterAgent} />
+            )}
+            {filterOptions.Categories && (
+              <FilterDropdown label="Categories" options={filterOptions.Categories} value={filterCategory} onChange={setFilterCategory} />
+            )}
+            {filterOptions.Tool && (
+              <FilterDropdown label="Tool" options={filterOptions.Tool} value={filterTool} onChange={setFilterTool} />
+            )}
           </div>
         </div>
       )}
@@ -77,6 +167,12 @@ export default function EventTable({
               )}
               <Typography variant="small" uppercase as="th" className={thBase}>Tool <SortChevron /></Typography>
               <Typography variant="small" uppercase as="th" className={thBase}>Risk <SortChevron /></Typography>
+              {showStatusColumns && (
+                <>
+                  <Typography variant="small" uppercase as="th" className={thBase}>Status</Typography>
+                  <Typography variant="small" uppercase as="th" className={thBase}>Resolution</Typography>
+                </>
+              )}
               {showResolution && (
                 <>
                   <Typography variant="small" uppercase as="th" className={thBase}>Resolution</Typography>
@@ -86,16 +182,16 @@ export default function EventTable({
             </tr>
           </thead>
           <tbody>
-            {rows.map((row, i) => (
+            {displayRows.map((row, i) => (
               <tr
                 key={i}
-                className={`hover:bg-neutral-50 dark:hover:bg-neutral-900/40 transition-colors${i < rows.length - 1 ? " border-b border-neutral-100 dark:border-neutral-800/60" : ""}`}
+                className={`hover:bg-neutral-50 dark:hover:bg-neutral-900/40 transition-colors${i < displayRows.length - 1 ? " border-b border-neutral-100 dark:border-neutral-800/60" : ""}`}
               >
                 <td className="py-3 pr-4 text-sm text-neutral-600 dark:text-neutral-400 whitespace-nowrap">
                   {row.timestamp}
                 </td>
                 {!showResolution && (
-                  <td className="py-3 pr-4 text-sm  text-neutral-900 dark:text-neutral-100 whitespace-nowrap">
+                  <td className="py-3 pr-4 text-sm text-neutral-900 dark:text-neutral-100 whitespace-nowrap">
                     <span className="inline-flex items-center gap-1.5">
                       {row.agent}
                       <span className="text-neutral-400 dark:text-neutral-500">›</span>
@@ -108,6 +204,16 @@ export default function EventTable({
                 <td className="py-3 pr-4 whitespace-nowrap">
                   <RiskBadge risk={row.risk} />
                 </td>
+                {showStatusColumns && (
+                  <>
+                    <td className="py-3 pr-4 whitespace-nowrap">
+                      {row.status ? <StatusBadge status={row.status} /> : <span className="text-xs text-neutral-400">—</span>}
+                    </td>
+                    <td className="py-3 pr-4 whitespace-nowrap">
+                      {row.resolution ? <ResolutionLabel resolution={row.resolution} /> : <span className="text-xs text-neutral-400">—</span>}
+                    </td>
+                  </>
+                )}
                 {showResolution && (
                   <>
                     <td className="py-3 pr-4">
@@ -143,17 +249,60 @@ export default function EventTable({
       <div className="h-px bg-neutral-200 dark:bg-neutral-800 mt-0" />
 
       {showFooter && (
-        <div className="mt-3 flex items-center justify-between">
-          {footerLeft && !showFilterBar ? (
-            <div className="flex items-center gap-2 text-xs text-neutral-600 dark:text-neutral-400">
-              {footerLeft}
-            </div>
-          ) : (
-            <div />
-          )}
-          {footerRight && (
-            <div className="text-xs text-neutral-600 dark:text-neutral-400 text-right">{footerRight}</div>
-          )}
+        <div className="mt-3 flex items-center justify-between gap-4 flex-wrap">
+          <div className="flex items-center gap-2">
+            {footerLeft && !showFilterBar && (
+              <div className="flex items-center gap-2 text-xs text-neutral-600 dark:text-neutral-400">
+                {footerLeft}
+              </div>
+            )}
+            {paginate && (
+              <div className="flex items-center gap-1.5 text-xs text-neutral-400 dark:text-neutral-600">
+                <span>Show</span>
+                {PER_PAGE_OPTIONS.map((n) => (
+                  <button
+                    key={n}
+                    onClick={() => { setPerPage(n); setPage(1); }}
+                    className={`px-1.5 py-0.5 rounded transition-colors ${
+                      perPage === n
+                        ? 'text-neutral-900 dark:text-neutral-100 font-medium'
+                        : 'hover:text-neutral-600 dark:hover:text-neutral-300'
+                    }`}
+                  >
+                    {n}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+          <div className="flex items-center gap-3">
+            {paginate && totalRows > 0 && (
+              <span className="text-xs text-neutral-400 dark:text-neutral-600">
+                Viewing {startIdx}–{endIdx} of {totalRows} Events
+              </span>
+            )}
+            {!paginate && footerRight && (
+              <div className="text-xs text-neutral-600 dark:text-neutral-400 text-right">{footerRight}</div>
+            )}
+            {paginate && (
+              <div className="flex items-center gap-1">
+                <button
+                  disabled={clampedPage <= 1}
+                  onClick={() => setPage((p) => p - 1)}
+                  className="p-1 rounded text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-300 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                >
+                  <ChevronLeft className="w-3.5 h-3.5" strokeWidth={1.5} />
+                </button>
+                <button
+                  disabled={clampedPage >= totalPages}
+                  onClick={() => setPage((p) => p + 1)}
+                  className="p-1 rounded text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-300 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                >
+                  <ChevronRight className="w-3.5 h-3.5" strokeWidth={1.5} />
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       )}
     </div>

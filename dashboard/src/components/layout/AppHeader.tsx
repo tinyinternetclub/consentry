@@ -2,7 +2,7 @@ import { Settings, X } from "lucide-react";
 import ThemeToggle from "../ui/ThemeToggle";
 
 interface AppHeaderProps {
-  mode: "dashboard" | "settings";
+  mode: "dashboard" | "settings" | "onboarding";
   onSettingsOpen: () => void;
   onSettingsClose: () => void;
 }
@@ -13,7 +13,7 @@ export default function AppHeader({
   onSettingsClose,
 }: AppHeaderProps) {
   return (
-    <header className="fixed top-0 left-0 right-0 z-[101] h-20 flex-shrink-0 pointer-events-none">
+    <header className={`fixed top-0 left-0 right-0 ${mode === "settings" ? "z-[110]" : "z-[100]"} h-20 flex-shrink-0 pointer-events-none`}>
       {/* solid readable top area */}
       <div className="absolute inset-x-0 top-0 h-14 bg-white dark:bg-neutral-950" />
 
@@ -45,7 +45,7 @@ export default function AppHeader({
             >
               <Settings className="w-[18px] h-[18px]" strokeWidth={1.5} />
             </button>
-          ) : (
+          ) : mode !== "onboarding" ? (
             <button
               onClick={onSettingsClose}
               className="w-8 h-8 flex items-center justify-center rounded-md text-neutral-400 hover:text-neutral-600 hover:bg-neutral-100 dark:hover:text-neutral-300 dark:hover:bg-neutral-800 transition-colors"
@@ -53,6 +53,8 @@ export default function AppHeader({
             >
               <X className="w-[18px] h-[18px]" strokeWidth={1.5} />
             </button>
+          ) : (
+            <div />
           )}
         </div>
       </div>

@@ -22,6 +22,7 @@ interface UseConnectorsResult {
   connectors: ConnectorEntry[];
   loading: boolean;
   error: string | null;
+  reload: () => Promise<void>;
 }
 
 export function useConnectors(): UseConnectorsResult {
@@ -44,5 +45,5 @@ export function useConnectors(): UseConnectorsResult {
 
   useEffect(() => { void load(); }, [load]);
 
-  return { connectors, loading, error };
+  return { connectors, loading, error, reload: load };
 }

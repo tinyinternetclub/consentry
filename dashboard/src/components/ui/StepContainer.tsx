@@ -8,7 +8,7 @@ interface StepContainerProps {
 
 export default function StepContainer({ children, className }: StepContainerProps) {
   return (
-    <div className={cn("space-y-6 py-10 md:py-14 font-normal", className)}>
+    <div className={cn("space-y-6 pb-10 md:pb-14 font-normal", className)}>
       {children}
     </div>
   );

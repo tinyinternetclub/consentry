@@ -164,11 +164,11 @@ function serverIcon(name: string): ElementType {
 function ProtectionBadge({ isProtected }: { isProtected: boolean }) {
   return isProtected ? (
     <span className="inline-flex items-center gap-1.5">
-      <ShieldCheck className="w-4 h-4 text-emerald-500" strokeWidth={1.5} />
+      <ShieldCheck className="w-4 h-4 text-sage-500" strokeWidth={1.5} />
       <Typography
         variant="muted"
         as="span"
-        className="text-[13px] text-emerald-600 dark:text-emerald-400"
+        className="text-[13px] text-sage-600 dark:text-sage-400"
       >
         Protected
       </Typography>

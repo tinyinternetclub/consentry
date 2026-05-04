@@ -11,7 +11,7 @@ export interface ApiEvent {
   server_id: string;
   tool_name: string;
   risk_category: string;
-  risk_level: "low" | "medium" | "high";
+  risk_level: "low" | "medium" | "high" | "critical";
   policy_rule_triggered: string;
   consent_id: string | null;
   decision: string;
@@ -59,6 +59,43 @@ interface UseEventsResult {
   data: DailyBucket[];
   loading: boolean;
   error: string | null;
+}
+
+interface UseAllEventsResult {
+  events: ApiEvent[];
+  loading: boolean;
+  error: string | null;
+}
+
+export function useAllEvents(params?: { dateFrom?: string; dateTo?: string }): UseAllEventsResult {
+  const [events, setEvents] = useState<ApiEvent[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const url = new URL("/api/events", window.location.origin);
+    if (params?.dateFrom) url.searchParams.set("date_from", params.dateFrom);
+    if (params?.dateTo) url.searchParams.set("date_to", params.dateTo);
+
+    setLoading(true);
+    setError(null);
+
+    fetch(url.toString())
+      .then((r) => {
+        if (!r.ok) throw new Error(`${r.status} ${r.statusText}`);
+        return r.json() as Promise<ApiEvent[]>;
+      })
+      .then((data) => {
+        setEvents(data);
+        setLoading(false);
+      })
+      .catch((err: Error) => {
+        setError(err.message);
+        setLoading(false);
+      });
+  }, [params?.dateFrom, params?.dateTo]);
+
+  return { events, loading, error };
 }
 
 export function useEvents(params?: { dateFrom?: string; dateTo?: string }): UseEventsResult {
