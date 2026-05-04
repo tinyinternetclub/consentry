@@ -391,32 +391,163 @@ function ServerDetailPanel({
 }
 
 // ---------------------------------------------------------------------------
-// Hook status badge (for remote connectors)
+// Risk level helper for catalog tools (riskType + riskSubtype → RiskLevel)
 // ---------------------------------------------------------------------------
 
-function HookBadge({ hookActive }: { hookActive: boolean }) {
-  return hookActive ? (
-    <span className="inline-flex items-center gap-1.5">
-      <ShieldCheck className="w-4 h-4 text-emerald-500" strokeWidth={1.5} />
-      <Typography
-        variant="muted"
-        as="span"
-        className="text-[13px] text-emerald-600 dark:text-emerald-400"
-      >
-        Monitored
-      </Typography>
-    </span>
-  ) : (
-    <span className="inline-flex items-center gap-1.5">
-      <ShieldOff className="w-4 h-4 text-amber-500" strokeWidth={1.5} />
-      <Typography
-        variant="muted"
-        as="span"
-        className="text-[13px] text-amber-600 dark:text-amber-400"
-      >
-        Hook not active
-      </Typography>
-    </span>
+function riskLevelFromCatalog(riskType: string, riskSubtype: string): RiskLevel {
+  if (riskType === "none") return "low";
+  if (riskType === "shell_command") return "critical";
+  if (riskType === "filesystem_path") {
+    if (riskSubtype === "delete") return "critical";
+    if (riskSubtype === "write" || riskSubtype === "execute") return "high";
+    return "medium";
+  }
+  if (riskType === "network_target") {
+    if (riskSubtype === "delete") return "high";
+    if (riskSubtype === "write" || riskSubtype === "network_send") return "medium";
+    return "low";
+  }
+  return "medium";
+}
+
+// ---------------------------------------------------------------------------
+// Connector detail panel
+// ---------------------------------------------------------------------------
+
+function ConnectorDetailPanel({
+  connector,
+  onClose,
+}: {
+  connector: ConnectorEntry | null;
+  onClose: () => void;
+}) {
+  const [sort, setSort] = useState<SortMode>("risk");
+
+  if (!connector) return null;
+
+  const sortedTools = [...connector.tools].sort((a, b) => {
+    const aLevel = riskLevelFromCatalog(a.riskType, a.riskSubtype);
+    const bLevel = riskLevelFromCatalog(b.riskType, b.riskSubtype);
+    if (sort === "alpha") return a.name.localeCompare(b.name);
+    return RISK_ORDER.indexOf(aLevel) - RISK_ORDER.indexOf(bLevel);
+  });
+
+  const panelTitle = (
+    <div className="flex items-center justify-between w-full">
+      <span className="text-[26px] font-normal tracking-tight text-neutral-900 dark:text-neutral-100 leading-none">
+        {connector.displayName}
+      </span>
+      <ProtectionBadge isProtected={connector.hookActive} />
+    </div>
+  );
+
+  return (
+    <SidePanel open={!!connector} onClose={onClose} title={panelTitle} hideClose>
+      <div className="space-y-6">
+        {/* Description + meta */}
+        <div className="space-y-3">
+          <Typography
+            variant="muted"
+            className="leading-relaxed text-neutral-600 dark:text-neutral-400"
+          >
+            {connector.description}
+          </Typography>
+          <div className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5">
+            <Typography
+              variant="muted"
+              className="text-[12px] text-neutral-400 dark:text-neutral-600 whitespace-nowrap"
+            >
+              Intercepted via
+            </Typography>
+            <Typography
+              variant="muted"
+              className="text-[12px] text-neutral-600 dark:text-neutral-400"
+            >
+              Consentry hook (Claude Code)
+            </Typography>
+
+            <Typography
+              variant="muted"
+              className="text-[12px] text-neutral-400 dark:text-neutral-600 whitespace-nowrap"
+            >
+              Catalog tools
+            </Typography>
+            <Typography
+              variant="muted"
+              className="text-[12px] text-neutral-600 dark:text-neutral-400"
+            >
+              {connector.tools.length}
+            </Typography>
+          </div>
+        </div>
+
+        {/* Separator */}
+        <div className="h-px bg-neutral-200 dark:bg-neutral-800" />
+
+        {/* Tools */}
+        <div>
+          <div className="flex items-center justify-between mb-1">
+            <Typography variant="small" uppercase>
+              Tools
+            </Typography>
+            {sortedTools.length > 0 && (
+              <DropdownMenu
+                value={sort}
+                options={SORT_OPTIONS}
+                onChange={(v) => setSort(v as SortMode)}
+              />
+            )}
+          </div>
+          <div>
+            {sortedTools.map((tool, i) => {
+              const level = riskLevelFromCatalog(tool.riskType, tool.riskSubtype);
+              const cfg = CLASSIFIED_CONFIG["catalog"];
+              const CfgIcon = cfg.icon;
+              return (
+                <div
+                  key={tool.name}
+                  className={`py-3 ${
+                    i < sortedTools.length - 1
+                      ? "border-b border-neutral-100 dark:border-neutral-800/60"
+                      : ""
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex-1 min-w-0">
+                      <Typography
+                        variant="muted"
+                        className="text-[13px] text-neutral-800 dark:text-neutral-200"
+                      >
+                        {formatLabel(tool.name)}
+                      </Typography>
+                      <Typography
+                        variant="muted"
+                        className="text-[13px] text-neutral-600 dark:text-neutral-400 mt-0.5 leading-relaxed"
+                      >
+                        {tool.description}
+                      </Typography>
+                    </div>
+                    <RiskBadge risk={level} />
+                  </div>
+                  <div className="flex items-center gap-1 mt-1.5">
+                    <CfgIcon
+                      className={`w-3 h-3 flex-shrink-0 ${cfg.iconClass}`}
+                      strokeWidth={1.5}
+                    />
+                    <Typography
+                      variant="muted"
+                      className="text-[11px] text-neutral-400 dark:text-neutral-600"
+                    >
+                      {cfg.label}
+                    </Typography>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </SidePanel>
   );
 }
 
@@ -424,10 +555,14 @@ function HookBadge({ hookActive }: { hookActive: boolean }) {
 // Connector card (remote connectors — no wrap action)
 // ---------------------------------------------------------------------------
 
-function ConnectorCard({ connector }: { connector: ConnectorEntry }) {
+function ConnectorCard({ connector, onClick }: { connector: ConnectorEntry; onClick: () => void }) {
   const Icon = connectorIcon(connector.id);
   return (
-    <Card className="dark:bg-neutral-900 dark:border-neutral-800 flex flex-col justify-between">
+    <Card
+      hover
+      onClick={onClick}
+      className="dark:bg-neutral-900 dark:border-neutral-800 flex flex-col justify-between"
+    >
       <div>
         <div className="w-9 h-9 rounded-lg bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center mb-3">
           <Icon
@@ -452,7 +587,7 @@ function ConnectorCard({ connector }: { connector: ConnectorEntry }) {
       </div>
       <div className="mt-4 pt-3 border-t border-neutral-100 dark:border-neutral-800">
         <div className="flex items-center justify-between">
-          <HookBadge hookActive={connector.hookActive} />
+          <ProtectionBadge isProtected={connector.hookActive} />
           <Typography variant="muted" size="sm" className="text-xs">
             {connector.tools.length} tools
           </Typography>
@@ -554,10 +689,11 @@ export interface ServersTabHandle {
 
 interface ServersTabProps {
   onServerClick?: (server: ServerEntry) => void;
+  onConnectorClick?: (connector: ConnectorEntry) => void;
 }
 
 const ServersTab = forwardRef(function ServersTab(
-  { onServerClick }: ServersTabProps,
+  { onServerClick, onConnectorClick }: ServersTabProps,
   ref: ForwardedRef<ServersTabHandle>,
 ) {
   const { servers, loading, error, reload } = useServers();
@@ -693,7 +829,11 @@ const ServersTab = forwardRef(function ServersTab(
           />
           <div className="grid grid-cols-2 gap-3">
             {connectors.map((connector) => (
-              <ConnectorCard key={connector.id} connector={connector} />
+              <ConnectorCard
+                key={connector.id}
+                connector={connector}
+                onClick={() => onConnectorClick?.(connector)}
+              />
             ))}
           </div>
         </section>
@@ -703,5 +843,6 @@ const ServersTab = forwardRef(function ServersTab(
 });
 
 export default ServersTab;
-export { ServerDetailPanel };
+export { ServerDetailPanel, ConnectorDetailPanel };
 export type { ServerEntry };
+export type { ConnectorEntry } from "../../hooks/useConnectors";

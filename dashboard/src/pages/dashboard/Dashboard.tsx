@@ -8,7 +8,7 @@ import ConsentTable, { ConsentRow } from "./ConsentTable";
 import ConsentDetailPanel from "./ConsentDetailPanel";
 import ThreeColumnBar from "../../components/ui/ThreeColumnBar";
 import { DotBackground } from "../../components/ui/DotBackground";
-import ServersTab, { ServerDetailPanel, type ServerEntry, type ServersTabHandle } from "./ServersTab";
+import ServersTab, { ServerDetailPanel, ConnectorDetailPanel, type ServerEntry, type ConnectorEntry, type ServersTabHandle } from "./ServersTab";
 import { api } from "../../lib/api";
 import ActivityChart from "./ActivityChart";
 
@@ -239,6 +239,7 @@ export default function Dashboard() {
   const [activeTab, setActiveTab] = useState(0);
   const [detailRow, setDetailRow] = useState<ConsentRow | null>(null);
   const [selectedServer, setSelectedServer] = useState<ServerEntry | null>(null);
+  const [selectedConnector, setSelectedConnector] = useState<ConnectorEntry | null>(null);
   const serversTabRef = useRef<ServersTabHandle>(null);
 
   const handleWrap = useCallback(async (name: string) => {
@@ -386,7 +387,7 @@ export default function Dashboard() {
     </div>,
 
     // Servers
-    <ServersTab key="servers" ref={serversTabRef} onServerClick={setSelectedServer} />,
+    <ServersTab key="servers" ref={serversTabRef} onServerClick={setSelectedServer} onConnectorClick={setSelectedConnector} />,
 
     // Organization
     <div key="organization" className="flex items-center justify-center">
@@ -480,6 +481,7 @@ export default function Dashboard() {
       </div>
       <ConsentDetailPanel row={detailRow} onClose={() => setDetailRow(null)} />
       <ServerDetailPanel server={selectedServer} onClose={() => setSelectedServer(null)} onWrap={handleWrap} />
+      <ConnectorDetailPanel connector={selectedConnector} onClose={() => setSelectedConnector(null)} />
     </DotBackground>
   );
 }
