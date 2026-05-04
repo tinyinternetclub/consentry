@@ -814,3 +814,100 @@ export function lookupCatalog(toolName: string): CatalogEntry | null {
 export function isInCatalog(toolName: string): boolean {
   return toolName in catalog;
 }
+
+// ─── Connector manifest ────────────────────────────────────────────────────────
+// Groups catalog tools by connector for dashboard display and API responses.
+
+export interface ConnectorManifestEntry {
+  id: string;
+  displayName: string;
+  description: string;
+  tools: string[];
+}
+
+export const CONNECTOR_MANIFEST: ConnectorManifestEntry[] = [
+  {
+    id: "gmail",
+    displayName: "Gmail",
+    description: "Read, compose, and manage Gmail messages and drafts.",
+    tools: [
+      "gmail_get_profile", "gmail_list_labels", "gmail_list_drafts",
+      "gmail_search_messages", "gmail_read_message", "gmail_read_thread",
+      "gmail_create_draft",
+    ],
+  },
+  {
+    id: "gcal",
+    displayName: "Google Calendar",
+    description: "Read, create, update, and manage Google Calendar events.",
+    tools: [
+      "gcal_list_calendars", "gcal_list_events", "gcal_get_event",
+      "gcal_find_meeting_times", "gcal_find_my_free_time", "gcal_create_event",
+      "gcal_update_event", "gcal_delete_event", "gcal_respond_to_event",
+    ],
+  },
+  {
+    id: "notion",
+    displayName: "Notion",
+    description: "Search, read, create, and update pages and databases in Notion.",
+    tools: [
+      "notion-search", "notion-fetch", "notion-get-users", "notion-get-teams",
+      "notion-get-comments", "notion-create-pages", "notion-create-database",
+      "notion-create-view", "notion-create-comment", "notion-update-page",
+      "notion-update-data-source", "notion-update-view", "notion-duplicate-page",
+      "notion-move-pages",
+    ],
+  },
+  {
+    id: "figma",
+    displayName: "Figma",
+    description: "Access and analyze Figma designs, components, and variables.",
+    tools: [
+      "use_figma", "get_screenshot", "get_design_context", "get_metadata",
+      "get_variable_defs", "get_figjam", "generate_diagram", "search_design_system",
+      "create_design_system_rules", "create_new_file", "whoami",
+      "get_code_connect_map", "get_code_connect_suggestions", "add_code_connect_map",
+      "send_code_connect_mappings",
+    ],
+  },
+  {
+    id: "filesystem",
+    displayName: "Filesystem",
+    description: "Read, write, and manage files on the local filesystem.",
+    tools: [
+      "read_file", "write_file", "edit_file", "create_directory", "list_directory",
+      "list_directory_with_sizes", "directory_tree", "move_file", "search_files",
+      "get_file_info", "read_multiple_files", "read_text_file", "read_media_file",
+      "list_allowed_directories",
+    ],
+  },
+  {
+    id: "slack",
+    displayName: "Slack",
+    description: "Send messages, read channels, and search Slack workspaces.",
+    tools: [
+      "slack_send_message", "slack_send_message_draft", "slack_schedule_message",
+      "slack_read_channel", "slack_read_thread", "slack_read_user_profile",
+      "slack_search_channels", "slack_search_public", "slack_search_public_and_private",
+      "slack_search_users", "slack_create_canvas", "slack_read_canvas",
+      "slack_update_canvas",
+    ],
+  },
+  {
+    id: "canva",
+    displayName: "Canva",
+    description: "Create, edit, and manage Canva designs and brand assets.",
+    tools: [
+      "search-designs", "search-folders", "get-design", "get-design-content",
+      "get-design-pages", "get-design-thumbnail", "get-export-formats",
+      "get-presenter-notes", "get-assets", "list-brand-kits", "list-comments",
+      "list-replies", "list-folder-items", "resolve-shortlink", "export-design",
+      "generate-design", "generate-design-structured", "create-design-from-candidate",
+      "create-folder", "comment-on-design", "reply-to-comment", "resize-design",
+      "move-item-to-folder", "import-design-from-url", "upload-asset-from-url",
+      "request-outline-review", "start-editing-transaction",
+      "perform-editing-operations", "commit-editing-transaction",
+      "cancel-editing-transaction",
+    ],
+  },
+];

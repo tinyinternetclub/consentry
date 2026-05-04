@@ -8,7 +8,7 @@ interface ButtonProps {
   icon?: ElementType;
   iconPosition?: 'left' | 'right';
   disabled?: boolean;
-  onClick?: () => void;
+  onClick?: React.MouseEventHandler<HTMLButtonElement>;
   children: ReactNode;
   className?: string;
 }

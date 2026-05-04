@@ -1,3 +1,6 @@
+import fs from "fs";
+import os from "os";
+import path from "path";
 import express from "express";
 import { getDb, refreshDb } from "../db/index.js";
 import { getSessionBudgetController } from "../hooks/loader.js";
@@ -11,6 +14,26 @@ import {
   addClaudeDesktopServer,
   type McpServerEntry,
 } from "../config/index.js";
+import { CONNECTOR_MANIFEST, lookupCatalog } from "../catalog/index.js";
+
+/** Returns true if `consentry hook` is wired into ~/.claude/settings.json PreToolUse hooks. */
+function isHookRegistered(): boolean {
+  try {
+    const raw = fs.readFileSync(path.join(os.homedir(), ".claude", "settings.json"), "utf8");
+    const settings = JSON.parse(raw) as Record<string, unknown>;
+    const groups = (settings?.hooks as Record<string, unknown>)?.PreToolUse as unknown[];
+    if (!Array.isArray(groups)) return false;
+    return groups.some((group: unknown) => {
+      const hooks = (group as Record<string, unknown>)?.hooks as unknown[];
+      return Array.isArray(hooks) && hooks.some((h: unknown) =>
+        typeof (h as Record<string, unknown>)?.command === "string" &&
+        ((h as Record<string, unknown>).command as string).includes("consentry")
+      );
+    });
+  } catch {
+    return false;
+  }
+}
 
 const API_PORT = 9100;
 
@@ -201,7 +224,7 @@ export function startApi(): void {
       .prepare(
         `SELECT
            s.id, s.name, s.command, s.args,
-           s.source, s.registry_identifier, s.registry_url,
+           s.source, s.registry_identifier,
            s.last_scanned,
            COUNT(de.id) AS call_count
          FROM servers s
@@ -214,31 +237,41 @@ export function startApi(): void {
     let configMap: Record<string, McpServerEntry> = {};
     try { configMap = listClaudeDesktopServers(); } catch { /* daemon not running or no config */ }
 
-    const mapped = rows.map((s) => {
-      let args: string[] = [];
-      try { args = JSON.parse((s.args as string) || "[]"); } catch { /* ignore */ }
-      const configEntry = configMap[s.name as string];
-      const isProtected = configEntry ? isWrapped(configEntry) : false;
-      // If wrapped, expose the original (unwrapped) command for display
-      const displayCommand = configEntry && isWrapped(configEntry)
-        ? (unwrappedCommand(configEntry) ?? (s.command as string))
-        : (s.command as string);
-      const displayArgs = configEntry && isWrapped(configEntry)
-        ? unwrappedArgs(configEntry)
-        : args;
+    // One entry per config key — deduplicate by name, keeping highest call_count row.
+    const seen = new Set<string>();
+    const mapped = rows
+      .filter((s) => {
+        const name = s.name as string;
+        if (!configMap[name]) return false;
+        if (seen.has(name)) return false;
+        seen.add(name);
+        return true;
+      })
+      .map((s) => {
+        let args: string[] = [];
+        try { args = JSON.parse((s.args as string) || "[]"); } catch { /* ignore */ }
+        const configEntry = configMap[s.name as string];
+        const isProtected = configEntry ? isWrapped(configEntry) : false;
+        // If wrapped, expose the original (unwrapped) command for display
+        const displayCommand = configEntry && isWrapped(configEntry)
+          ? (unwrappedCommand(configEntry) ?? (s.command as string))
+          : (s.command as string);
+        const displayArgs = configEntry && isWrapped(configEntry)
+          ? unwrappedArgs(configEntry)
+          : args;
 
-      return {
-        id: s.id,
-        name: s.name,
-        command: displayCommand,
-        args: displayArgs,
-        source: (s.source as string) || "manual",
-        registry_identifier: s.registry_identifier ?? null,
-        protected: isProtected,
-        last_scanned: s.last_scanned ?? null,
-        call_count: Number(s.call_count ?? 0),
-      };
-    });
+        return {
+          id: s.id,
+          name: s.name,
+          command: displayCommand,
+          args: displayArgs,
+          source: (s.source as string) || "manual",
+          registry_identifier: s.registry_identifier ?? null,
+          protected: isProtected,
+          last_scanned: s.last_scanned ?? null,
+          call_count: Number(s.call_count ?? 0),
+        };
+      });
     res.json(mapped);
   });
 
@@ -276,6 +309,28 @@ export function startApi(): void {
     };
     addClaudeDesktopServer(name, bare);
     res.json({ protected: false, restartRequired: true });
+  });
+
+  // Remote connectors from the hardcoded catalog, enriched with hook status
+  app.get("/api/connectors", (_req, res) => {
+    const hookActive = isHookRegistered();
+    const connectors = CONNECTOR_MANIFEST.map(({ id, displayName, description, tools }) => ({
+      id,
+      displayName,
+      description,
+      type: "remote" as const,
+      hookActive,
+      tools: tools.map((name) => {
+        const entry = lookupCatalog(name);
+        return {
+          name,
+          riskType: entry?.riskType ?? "unknown",
+          riskSubtype: entry?.riskSubtype ?? "unknown",
+          description: entry?.description ?? "",
+        };
+      }),
+    }));
+    res.json(connectors);
   });
 
   // Most recent active policy, flattened for the dashboard

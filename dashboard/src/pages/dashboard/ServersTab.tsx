@@ -20,6 +20,12 @@ import {
   Wand2,
   ExternalLink,
   X,
+  Globe,
+  Mail,
+  Calendar,
+  MessageSquare,
+  Layers,
+  Palette,
 } from "lucide-react";
 import type { ElementType } from "react";
 import { Typography } from "../../components/ui/Typography";
@@ -35,6 +41,7 @@ import Button from "../../components/ui/Button";
 import { formatLabel } from "../../lib/utils";
 import { api } from "../../lib/api";
 import { useServers } from "../../hooks/useServers";
+import { useConnectors, type ConnectorEntry } from "../../hooks/useConnectors";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -128,7 +135,23 @@ const SERVER_ICONS: Record<string, ElementType> = {
   filesystem: FolderOpen,
   notion: FileText,
   obsidian: BookOpen,
+  "obsidian-vault": BookOpen,
 };
+
+// Remote connector → icon mapping
+const CONNECTOR_ICONS: Record<string, ElementType> = {
+  gmail:      Mail,
+  gcal:       Calendar,
+  notion:     FileText,
+  figma:      Layers,
+  filesystem: FolderOpen,
+  slack:      MessageSquare,
+  canva:      Palette,
+};
+
+function connectorIcon(id: string): ElementType {
+  return CONNECTOR_ICONS[id.toLowerCase()] ?? Globe;
+}
 
 function serverIcon(name: string): ElementType {
   return SERVER_ICONS[name.toLowerCase()] ?? Server;
@@ -368,6 +391,78 @@ function ServerDetailPanel({
 }
 
 // ---------------------------------------------------------------------------
+// Hook status badge (for remote connectors)
+// ---------------------------------------------------------------------------
+
+function HookBadge({ hookActive }: { hookActive: boolean }) {
+  return hookActive ? (
+    <span className="inline-flex items-center gap-1.5">
+      <ShieldCheck className="w-4 h-4 text-emerald-500" strokeWidth={1.5} />
+      <Typography
+        variant="muted"
+        as="span"
+        className="text-[13px] text-emerald-600 dark:text-emerald-400"
+      >
+        Monitored
+      </Typography>
+    </span>
+  ) : (
+    <span className="inline-flex items-center gap-1.5">
+      <ShieldOff className="w-4 h-4 text-amber-500" strokeWidth={1.5} />
+      <Typography
+        variant="muted"
+        as="span"
+        className="text-[13px] text-amber-600 dark:text-amber-400"
+      >
+        Hook not active
+      </Typography>
+    </span>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Connector card (remote connectors — no wrap action)
+// ---------------------------------------------------------------------------
+
+function ConnectorCard({ connector }: { connector: ConnectorEntry }) {
+  const Icon = connectorIcon(connector.id);
+  return (
+    <Card className="dark:bg-neutral-900 dark:border-neutral-800 flex flex-col justify-between">
+      <div>
+        <div className="w-9 h-9 rounded-lg bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center mb-3">
+          <Icon
+            className="w-[18px] h-[18px] text-neutral-500 dark:text-neutral-400"
+            strokeWidth={1.5}
+          />
+        </div>
+        <Typography
+          variant="body"
+          weight="medium"
+          className="text-neutral-900 dark:text-neutral-100 text-sm mb-1"
+        >
+          {connector.displayName}
+        </Typography>
+        <Typography
+          variant="muted"
+          size="sm"
+          className="text-xs leading-relaxed line-clamp-2"
+        >
+          {connector.description}
+        </Typography>
+      </div>
+      <div className="mt-4 pt-3 border-t border-neutral-100 dark:border-neutral-800">
+        <div className="flex items-center justify-between">
+          <HookBadge hookActive={connector.hookActive} />
+          <Typography variant="muted" size="sm" className="text-xs">
+            {connector.tools.length} tools
+          </Typography>
+        </div>
+      </div>
+    </Card>
+  );
+}
+
+// ---------------------------------------------------------------------------
 // Card
 // ---------------------------------------------------------------------------
 
@@ -433,14 +528,16 @@ function ServerCard({
           </Typography>
         </div>
         {!server.protected && onWrap && (
-          <button
-            onClick={handleProtect}
+          <Button
+            size="sm"
+            fullWidth
+            icon={ShieldCheck}
+            iconPosition="left"
             disabled={wrapping}
-            className="w-full flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md bg-neutral-900 dark:bg-neutral-100 text-neutral-50 dark:text-neutral-900 text-[12px] font-medium hover:bg-neutral-700 dark:hover:bg-neutral-300 disabled:opacity-50 transition-colors"
+            onClick={handleProtect}
           >
-            <ShieldCheck className="w-3.5 h-3.5" strokeWidth={1.5} />
             {wrapping ? "Protecting…" : "Protect this server"}
-          </button>
+          </Button>
         )}
       </div>
     </Card>
@@ -464,13 +561,16 @@ const ServersTab = forwardRef(function ServersTab(
   ref: ForwardedRef<ServersTabHandle>,
 ) {
   const { servers, loading, error, reload } = useServers();
+  const { connectors } = useConnectors();
   const [restartPending, setRestartPending] = useState(false);
 
   useImperativeHandle(ref, () => ({ reload }), [reload]);
 
   const totalTools = useMemo(
-    () => servers.reduce((n, s) => n + s.tools.length, 0),
-    [servers],
+    () =>
+      servers.reduce((n, s) => n + s.tools.length, 0) +
+      connectors.reduce((n, c) => n + c.tools.length, 0),
+    [servers, connectors],
   );
   const unprotected = useMemo(
     () => servers.filter((s) => !s.protected).length,
@@ -562,12 +662,12 @@ const ServersTab = forwardRef(function ServersTab(
         />
       </section>
 
-      {/* Server cards */}
+      {/* Local server cards */}
       <section>
         <div className="h-px bg-neutral-200 dark:bg-neutral-800 mb-8" />
         <SectionHeader
-          title="Connected Servers"
-          description="MCP servers in your environment. Protected servers are wrapped by Consentry and subject to your active policy."
+          title="Local Servers"
+          description="MCP servers running locally and proxied by Consentry. Protected servers are subject to your active policy."
           ruled={false}
         />
         <div className="grid grid-cols-2 gap-3">
@@ -581,6 +681,23 @@ const ServersTab = forwardRef(function ServersTab(
           ))}
         </div>
       </section>
+
+      {/* Remote connector cards */}
+      {connectors.length > 0 && (
+        <section>
+          <div className="h-px bg-neutral-200 dark:bg-neutral-800 mb-8" />
+          <SectionHeader
+            title="Remote Connectors"
+            description="Web-based MCP connectors intercepted by the Consentry hook before every tool call."
+            ruled={false}
+          />
+          <div className="grid grid-cols-2 gap-3">
+            {connectors.map((connector) => (
+              <ConnectorCard key={connector.id} connector={connector} />
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 });
