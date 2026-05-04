@@ -1,10 +1,9 @@
 import {
-  LineChart,
-  Line,
+  AreaChart,
+  Area,
   XAxis,
   YAxis,
   CartesianGrid,
-  LabelList,
 } from "recharts";
 import {
   ChartContainer,
@@ -16,21 +15,7 @@ import {
 } from "../../components/ui/chart";
 import { useEvents } from "../../hooks/useEvents";
 import { Typography } from "../../components/ui/Typography";
-
-const chartConfig = {
-  allowed: {
-    label: "Allowed",
-    color: "hsl(152 60% 48%)",   // emerald
-  },
-  consented: {
-    label: "Consented",
-    color: "hsl(38 92% 50%)",    // amber
-  },
-  blocked: {
-    label: "Blocked",
-    color: "hsl(0 72% 58%)",     // red
-  },
-} satisfies ChartConfig;
+import { usePalette } from "../../context/PaletteContext";
 
 function ChartSkeleton() {
   return (
@@ -50,19 +35,37 @@ function ChartError({ message }: { message: string }) {
 
 export default function ActivityChart() {
   const { data, loading, error } = useEvents();
+  const { theme } = usePalette();
+
+  const chartConfig = {
+    allowed:   { label: "Allowed",   color: theme.chart.allowed },
+    consented: { label: "Consented", color: theme.chart.consented },
+    blocked:   { label: "Blocked",   color: theme.chart.blocked },
+  } satisfies ChartConfig;
 
   if (loading) return <ChartSkeleton />;
   if (error) return <ChartError message={error} />;
 
-  // Only label the last data point on each line to avoid clutter
-  const isLast = (_: unknown, index: number) => index === data.length - 1;
-
   return (
     <ChartContainer config={chartConfig} className="h-[220px] w-full">
-      <LineChart
+      <AreaChart
         data={data}
-        margin={{ top: 24, right: 48, left: 0, bottom: 0 }}
+        margin={{ top: 16, right: 16, left: 0, bottom: 0 }}
       >
+        <defs>
+          <linearGradient id="grad-allowed" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="5%"  stopColor="var(--color-allowed)"   stopOpacity={0.3} />
+            <stop offset="95%" stopColor="var(--color-allowed)"   stopOpacity={0.03} />
+          </linearGradient>
+          <linearGradient id="grad-consented" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="5%"  stopColor="var(--color-consented)" stopOpacity={0.4} />
+            <stop offset="95%" stopColor="var(--color-consented)" stopOpacity={0.05} />
+          </linearGradient>
+          <linearGradient id="grad-blocked" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="5%"  stopColor="var(--color-blocked)"   stopOpacity={0.4} />
+            <stop offset="95%" stopColor="var(--color-blocked)"   stopOpacity={0.05} />
+          </linearGradient>
+        </defs>
         <CartesianGrid
           vertical={false}
           stroke="currentColor"
@@ -85,87 +88,14 @@ export default function ActivityChart() {
         />
         <ChartTooltip
           cursor={{ stroke: "currentColor", strokeWidth: 1, className: "text-neutral-200 dark:text-neutral-700" }}
-          content={<ChartTooltipContent indicator="dashed" />}
+          content={<ChartTooltipContent indicator="dot" />}
         />
         <ChartLegend content={<ChartLegendContent />} />
-
-        <Line
-          dataKey="allowed"
-          type="monotone"
-          stroke="var(--color-allowed)"
-          strokeWidth={1.5}
-          strokeDasharray="4 2"
-          dot={false}
-          activeDot={{ r: 3, strokeWidth: 0 }}
-        >
-          <LabelList
-            dataKey="allowed"
-            position="top"
-            style={{ fontSize: 11, fill: "var(--color-allowed)" }}
-            formatter={(v: number) => (v > 0 ? v : "")}
-            content={(props) => {
-              if (!isLast(null, props.index as number)) return null;
-              const { x, y, value } = props;
-              if (!value) return null;
-              return (
-                <text x={Number(x) + 6} y={Number(y)} dy={4} fontSize={11} fill="var(--color-allowed)" textAnchor="start">
-                  {value}
-                </text>
-              );
-            }}
-          />
-        </Line>
-
-        <Line
-          dataKey="consented"
-          type="monotone"
-          stroke="var(--color-consented)"
-          strokeWidth={1.5}
-          strokeDasharray="4 2"
-          dot={false}
-          activeDot={{ r: 3, strokeWidth: 0 }}
-        >
-          <LabelList
-            dataKey="consented"
-            position="top"
-            content={(props) => {
-              if (!isLast(null, props.index as number)) return null;
-              const { x, y, value } = props;
-              if (!value) return null;
-              return (
-                <text x={Number(x) + 6} y={Number(y)} dy={4} fontSize={11} fill="var(--color-consented)" textAnchor="start">
-                  {value}
-                </text>
-              );
-            }}
-          />
-        </Line>
-
-        <Line
-          dataKey="blocked"
-          type="monotone"
-          stroke="var(--color-blocked)"
-          strokeWidth={1.5}
-          strokeDasharray="4 2"
-          dot={false}
-          activeDot={{ r: 3, strokeWidth: 0 }}
-        >
-          <LabelList
-            dataKey="blocked"
-            position="top"
-            content={(props) => {
-              if (!isLast(null, props.index as number)) return null;
-              const { x, y, value } = props;
-              if (!value) return null;
-              return (
-                <text x={Number(x) + 6} y={Number(y)} dy={4} fontSize={11} fill="var(--color-blocked)" textAnchor="start">
-                  {value}
-                </text>
-              );
-            }}
-          />
-        </Line>
-      </LineChart>
+        {/* Render largest first so smaller series are drawn on top */}
+        <Area dataKey="allowed"   type="monotone" stroke="var(--color-allowed)"   fill="url(#grad-allowed)"   strokeWidth={1.5} dot={false} activeDot={{ r: 3, strokeWidth: 0 }} />
+        <Area dataKey="consented" type="monotone" stroke="var(--color-consented)" fill="url(#grad-consented)" strokeWidth={1.5} dot={false} activeDot={{ r: 3, strokeWidth: 0 }} />
+        <Area dataKey="blocked"   type="monotone" stroke="var(--color-blocked)"   fill="url(#grad-blocked)"   strokeWidth={1.5} dot={false} activeDot={{ r: 3, strokeWidth: 0 }} />
+      </AreaChart>
     </ChartContainer>
   );
 }

@@ -1,24 +1,18 @@
 import type { RiskLevel } from '../../types';
+import { usePalette } from '../../context/PaletteContext';
 
-const riskColors: Record<RiskLevel, string> = {
-  low: 'bg-emerald-50 text-emerald-700 ring-emerald-600/20',
-  medium: 'bg-amber-50 text-amber-700 ring-amber-600/20',
-  high: 'bg-orange-50 text-orange-700 ring-orange-600/20',
-  critical: 'bg-red-50 text-red-700 ring-red-600/20',
-};
-
-const statusColors: Record<string, string> = {
-  pending: 'bg-amber-50 text-amber-700 ring-amber-600/20',
-  allow_once: 'bg-emerald-50 text-emerald-700 ring-emerald-600/20',
-  allow_session: 'bg-teal-50 text-teal-700 ring-teal-600/20',
-  deny: 'bg-red-50 text-red-700 ring-red-600/20',
-  denied: 'bg-red-50 text-red-700 ring-red-600/20',
-  active: 'bg-emerald-50 text-emerald-700 ring-emerald-600/20',
-  completed: 'bg-slate-50 text-slate-600 ring-slate-500/20',
-  errored: 'bg-red-50 text-red-700 ring-red-600/20',
-  trusted: 'bg-emerald-50 text-emerald-700 ring-emerald-600/20',
-  limited: 'bg-amber-50 text-amber-700 ring-amber-600/20',
-  untrusted: 'bg-red-50 text-red-700 ring-red-600/20',
+const STATUS_KEY_MAP: Record<string, 'allow' | 'allowSession' | 'deny' | 'pending' | 'completed' | 'limited'> = {
+  allow_once:    'allow',
+  allow_session: 'allowSession',
+  active:        'allow',
+  trusted:       'allow',
+  deny:          'deny',
+  denied:        'deny',
+  errored:       'deny',
+  untrusted:     'deny',
+  pending:       'pending',
+  completed:     'completed',
+  limited:       'limited',
 };
 
 interface BadgeProps {
@@ -30,12 +24,16 @@ interface BadgeProps {
 }
 
 export default function Badge({ children, variant = 'neutral', level, status, className = '' }: BadgeProps) {
-  let colorClasses = 'bg-slate-50 text-slate-600 ring-slate-500/20';
+  const { theme } = usePalette();
+  const neutral = 'bg-neutral-100 text-neutral-500 ring-neutral-400/20';
+
+  let colorClasses = neutral;
 
   if (variant === 'risk' && level) {
-    colorClasses = riskColors[level] || colorClasses;
+    colorClasses = theme.risk[level] || neutral;
   } else if (variant === 'status' && status) {
-    colorClasses = statusColors[status] || colorClasses;
+    const key = STATUS_KEY_MAP[status];
+    colorClasses = key ? (theme.status[key] || neutral) : neutral;
   }
 
   return (

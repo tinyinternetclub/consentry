@@ -1,12 +1,16 @@
-const dotColors: Record<string, string> = {
-  pending: 'bg-amber-400',
-  allow_once: 'bg-emerald-400',
-  allow_session: 'bg-teal-400',
-  deny: 'bg-red-400',
-  denied: 'bg-red-400',
-  active: 'bg-emerald-400',
-  completed: 'bg-slate-400',
-  errored: 'bg-red-400',
+import { usePalette } from '../../context/PaletteContext';
+
+type DotKey = 'allow' | 'allowSession' | 'deny' | 'pending' | 'completed';
+
+const STATUS_KEY_MAP: Record<string, DotKey> = {
+  allow_once:    'allow',
+  allow_session: 'allowSession',
+  active:        'allow',
+  deny:          'deny',
+  denied:        'deny',
+  errored:       'deny',
+  pending:       'pending',
+  completed:     'completed',
 };
 
 interface StatusDotProps {
@@ -16,7 +20,9 @@ interface StatusDotProps {
 }
 
 export default function StatusDot({ status, pulse = false, className = '' }: StatusDotProps) {
-  const color = dotColors[status] || 'bg-slate-300';
+  const { theme } = usePalette();
+  const key = STATUS_KEY_MAP[status];
+  const color = key ? theme.dot[key] : 'bg-neutral-300';
 
   return (
     <span className={`relative inline-flex h-2 w-2 ${className}`}>
