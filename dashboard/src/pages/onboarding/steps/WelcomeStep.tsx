@@ -4,6 +4,7 @@ import {
   MessageSquare,
   LayoutGrid,
 } from "lucide-react";
+import ShieldCheckIcon from "../../../components/ui/ShieldCheck";
 import StepContainer from "../../../components/ui/StepContainer";
 import Button from "../../../components/ui/Button";
 import ThreeColumnBar from "../../../components/ui/ThreeColumnBar";
@@ -48,12 +49,8 @@ export default function WelcomeStep({ onNext }: Props) {
             for approval, with full context on what's being asked and why.
           </Typography>
         </div>
-        <div className="mx-auto md:order-1 sm:order-2 sm:pl-6 md:flex md:items-center md:justify-start sm:justify-end">
-          <img
-            src="/shield-check.png"
-            alt="Shield with checkmark"
-            className="w-40 md:w-24 sm:w-full object-contain dark:opacity-80"
-          />
+        <div className="order-1 sm:order-2 sm:pl-6">
+          <ShieldCheckIcon />
         </div>
       </div>
 
@@ -99,7 +96,7 @@ export default function WelcomeStep({ onNext }: Props) {
       <div className="h-px bg-neutral-200 dark:bg-neutral-800" />
 
       {/* Setup info */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 md:pt-10 gap-6 sm:gap-0">
+      <div className="grid grid-cols-1 sm:grid-cols-3 md:py-6 gap-6 sm:gap-0">
         <div className="mx-auto md:flex mdLitems-center md:justify-center">
           <CircularBadge />
         </div>

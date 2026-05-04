@@ -1,7 +1,5 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import ThemeToggle from "../../components/ui/ThemeToggle";
-import { Typography } from "../../components/ui/Typography";
 import WelcomeStep from "./steps/WelcomeStep";
 import ImportConfigStep from "./steps/ImportConfigStep";
 import PresetStep from "./steps/PresetStep";
@@ -9,11 +7,11 @@ import ReadyStep from "./steps/ReadyStep";
 import StepTabs from "../../components/ui/StepTabs";
 import StepFooter from "../../components/ui/StepFooter";
 import type { PolicyPreset } from "../../types";
-import { DotBackground } from "../../components/ui/DotBackground";
+import AppHeader from "../../components/layout/AppHeader";
+import PageShell from "../../components/layout/PageShell";
 
 export interface OnboardingState {
   clients: ("claude-desktop" | "claude-code")[];
-  agents: { key: string; name: string; role: string; model: string }[];
   preset: PolicyPreset;
 }
 
@@ -22,9 +20,10 @@ const steps = ["Welcome", "Connect", "Preset", "Ready"];
 export default function OnboardingWizard() {
   const navigate = useNavigate();
   const [currentStep, setCurrentStep] = useState(0);
+  const [prevStep, setPrevStep] = useState(0);
+  const [animating, setAnimating] = useState(false);
   const [state, setState] = useState<OnboardingState>({
     clients: ["claude-desktop"],
-    agents: [],
     preset: "balanced",
   });
 
@@ -34,14 +33,20 @@ export default function OnboardingWizard() {
     return true;
   };
 
+  const changeStep = (next: number) => {
+    if (next === currentStep || animating) return;
+    setPrevStep(currentStep);
+    setCurrentStep(next);
+    setAnimating(true);
+    setTimeout(() => setAnimating(false), 220);
+  };
+
   const goNext = () => {
-    if (canAdvance()) {
-      setCurrentStep((s) => Math.min(steps.length - 1, s + 1));
-    }
+    if (canAdvance()) changeStep(Math.min(steps.length - 1, currentStep + 1));
   };
 
   const goBack = () => {
-    setCurrentStep((s) => Math.max(0, s - 1));
+    changeStep(Math.max(0, currentStep - 1));
   };
 
   const handleComplete = () => {
@@ -54,36 +59,38 @@ export default function OnboardingWizard() {
   const isReachable = (i: number) =>
     i <= currentStep || (i === currentStep + 1 && canAdvance());
 
+  const [, setSettingsOpen] = useState(false);
+
+  const direction = currentStep > prevStep ? 1 : -1;
+
+  const tabBar = (
+    <StepTabs
+      steps={steps}
+      currentStep={currentStep}
+      isReachable={isReachable}
+      onStepClick={(i) => {
+        if (isReachable(i)) changeStep(i);
+      }}
+    />
+  );
+
   return (
-    <DotBackground>
-      <div className="min-h-screen flex flex-col transition-colors duration-200 mx-auto">
-        <header className="h-14 flex items-center flex-shrink-0">
-          <div className="w-full mx-auto px-6 flex items-center justify-between">
-            <span className="font-medium text-[18px] text-neutral-900 dark:text-neutral-100 tracking-tight">
-              Consentry
-            </span>
-            <ThemeToggle />
-          </div>
-        </header>
-
-        <div className="min-h-screen flex flex-col transition-colors duration-200 mx-auto w-full max-w-[624px]">
-          <div className="mt-10 md:mt-10 w-full mx-auto max-w-[624px] px-6">
-            <Typography variant="h1">Onboarding</Typography>
-            <div className="h-px bg-neutral-200 dark:bg-neutral-800 mt-4" />
-          </div>
-
-          <div className=" px-6">
-            <StepTabs
-              steps={steps}
-              currentStep={currentStep}
-              isReachable={isReachable}
-              onStepClick={(i) => {
-                if (isReachable(i)) setCurrentStep(i);
-              }}
-            />
-          </div>
-
-          <div className="flex-1 w-full mx-auto max-w-[624px] px-6">
+    <>
+      <AppHeader
+        mode={"onboarding"}
+        onSettingsOpen={() => setSettingsOpen(true)}
+        onSettingsClose={() => setSettingsOpen(false)}
+      />
+      <PageShell tabBar={tabBar}>
+        <div className="overflow-hidden">
+          <div
+            key={currentStep}
+            style={{
+              animation: animating
+                ? `slideIn${direction > 0 ? "Right" : "Left"} 200ms ease-out`
+                : undefined,
+            }}
+          >
             {currentStep === 0 && <WelcomeStep onNext={goNext} />}
             {currentStep === 1 && (
               <ImportConfigStep state={state} setState={setState} />
@@ -104,7 +111,17 @@ export default function OnboardingWizard() {
             )}
           </div>
         </div>
-      </div>
-    </DotBackground>
+        <style>{`
+          @keyframes slideInRight {
+            from { opacity: 0; transform: translateX(24px); }
+            to   { opacity: 1; transform: translateX(0); }
+          }
+          @keyframes slideInLeft {
+            from { opacity: 0; transform: translateX(-24px); }
+            to   { opacity: 1; transform: translateX(0); }
+          }
+        `}</style>
+      </PageShell>
+    </>
   );
 }
