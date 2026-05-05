@@ -1,5 +1,5 @@
 import { useState, useRef, useLayoutEffect, useCallback, useMemo } from "react";
-import { ClipboardList, Activity, Server } from "lucide-react";
+import { Activity, Binoculars, ClipboardList, Palmtree, Server } from "lucide-react";
 import StatsCard from "./StatsCard";
 import AppHeader from "../../components/layout/AppHeader";
 import SectionHeader from "../../components/ui/SectionHeader";
@@ -20,6 +20,8 @@ import ActivityChart from "./ActivityChart";
 import SettingsScreen from "./SettingsScreen";
 import PolicyTab from "./PolicyTab";
 import { useAllEvents, type ApiEvent } from "../../hooks/useEvents";
+import { useConsentRequests } from "../../hooks/useSupabase";
+import type { ConsentRequest } from "../../types";
 const TABS = ["Home", "Activity", "Servers", "Policy"];
 
 function formatEventTimestamp(iso: string): string {
@@ -38,120 +40,20 @@ function apiEventToRow(e: ApiEvent): EventRow {
     resolution: e.resolution ?? undefined,
   };
 }
-const PENDING_ROWS: ConsentRow[] = [
-  {
-    timestamp: "Apr 26, 2:42 PM",
-    tool: "ha.set_thermostat",
-    risk: "medium",
-    summary: "Sets the living room thermostat to 72°F.",
+
+function consentRequestToRow(req: ConsentRequest): ConsentRow {
+  return {
+    id: req.id,
+    timestamp: formatEventTimestamp(req.created_at),
+    tool: (req as unknown as Record<string, unknown>).tool_name as string || req.reason || "unknown.tool",
+    risk: ((req.risk_context?.severity || "medium").toLowerCase() as ConsentRow["risk"]),
     status: "pending",
-    scope: "once",
-    riskCategory: "smart_home",
-    riskSubtype: "device_control",
-    policyRulesCount: 2,
-    policyRules: [
-      {
-        rule: "smart_home_require_consent",
-        riskCategory: "smart_home",
-        riskLevel: "medium",
-        reason:
-          "Smart home device control requires explicit approval before changes are applied.",
-      },
-      {
-        rule: "physical_environment_change",
-        riskCategory: "smart_home",
-        riskLevel: "low",
-        reason: "This action modifies a physical setting in your environment.",
-      },
-    ],
-    agent: "Main Assistant",
-    triggerSource: "mcp_call",
-    declaredIntent: "Adjust home comfort settings",
-    intentMatch: true,
-    intentMatchReason:
-      "Tool action aligns with declared intent to adjust home settings.",
-    id: "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
-    reason:
-      'Policy "smart-home-control" requires consent for thermostat changes.',
-  },
-  {
-    timestamp: "Apr 25, 11:15 AM",
-    tool: "notion.query_database",
-    risk: "low",
-    summary:
-      "Queries the Projects database in Notion for items with status In Progress.",
-    status: "pending",
-    scope: "once",
-    riskCategory: "data_access",
-    riskSubtype: "read",
-    policyRulesCount: 1,
-    policyRules: [
-      {
-        rule: "notion_require_consent",
-        riskCategory: "data_access",
-        riskLevel: "low",
-        reason:
-          "Notion database access requires consent to prevent unintended data exposure.",
-      },
-    ],
-    agent: "Research Bot",
-    triggerSource: "mcp_call",
-    id: "f9e8d7c6-b5a4-3210-fedc-ba9876543210",
-    reason: 'Policy "notion-read" requires consent for database queries.',
-  },
-];
-const RECENT_ROWS: EventRow[] = [
-  {
-    timestamp: "Apr 26, 9:25 AM",
-    agent: "Main Assistant",
-    tool: "ha.set_thermostat",
-    risk: "medium",
-  },
-  {
-    timestamp: "Apr 26, 9:23 AM",
-    agent: "Main Assistant",
-    tool: "shell.exec",
-    risk: "high",
-  },
-  {
-    timestamp: "Apr 26, 9:21 AM",
-    agent: "Main Assistant",
-    tool: "script.run",
-    risk: "critical",
-  },
-  {
-    timestamp: "Apr 26, 9:03 AM",
-    agent: "DevOps Agent",
-    tool: "cron.create",
-    risk: "high",
-  },
-  {
-    timestamp: "Apr 26, 8:58 AM",
-    agent: "Data Analyst",
-    tool: "file.write",
-    risk: "low",
-  },
-  {
-    timestamp: "Apr 26, 8:53 AM",
-    agent: "Data Analyst",
-    tool: "notion.query_database",
-    risk: "medium",
-  },
-  {
-    timestamp: "Apr 26, 8:48 AM",
-    agent: "DevOps Agent",
-    tool: "shell.exec",
-    risk: "medium",
-  },
-  {
-    timestamp: "Apr 26, 8:43 AM",
-    agent: "DevOps Agent",
-    tool: "github.create_pr",
-    risk: "low",
-  },
-];
+    reason: req.reason,
+    summary: req.risk_context?.description || req.reason,
+    riskCategory: req.risk_context?.scope,
+  };
+}
 const FILTER_OPTIONS = {
-  Risk: ["Critical", "High", "Medium", "Low"],
   Agent: [
     "claude-3-5",
     "code-agent",
@@ -161,12 +63,100 @@ const FILTER_OPTIONS = {
     "Data Analyst",
   ],
   Categories: ["Filesystem", "Network", "Shell"],
-  Tool: ["bash", "write_file", "shell.exec", "web_search", "script.run"],
+  Level: ["Critical", "High", "Medium", "Low"],
+  Resolution: ["Allow once", "Allow session", "Denied", "Pending"],
 };
+function PendingConsentsEmptyState() {
+  return (
+    <div className="-mt-4 pt-6 pb-7 flex flex-col items-center gap-2">
+      <Palmtree
+        className="h-[72px] w-[72px] text-neutral-300 dark:text-neutral-700"
+        strokeWidth={.4}
+        aria-hidden="true"
+      />
+      <div className="text-center">
+        <p className="text-[14px] font-medium text-neutral-500 dark:text-neutral-400">
+          No pending consents
+        </p>
+        <p className="mt-1 text-[13px] text-neutral-400 dark:text-neutral-500">
+          Nothing needs your approval right now.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function ParasolIllustration() {
+  return (
+    <svg
+      viewBox="0 0 1122 1402"
+      className="h-24 w-auto text-neutral-300/80 dark:text-neutral-700/80"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+    >
+      <g
+        stroke="currentColor"
+        strokeWidth="22"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <line x1="561" y1="259" x2="561" y2="302" />
+        <path d="M95 597 L561 302 L1027 597" />
+        <line x1="561" y1="302" x2="335" y2="597" />
+        <line x1="561" y1="302" x2="787" y2="597" />
+        <line x1="95" y1="597" x2="1027" y2="597" />
+        <path d="M95 597 L95 647 Q95 682 130 682 L291 682 Q326 682 326 647 L326 597" />
+        <path d="M356 597 L356 647 Q356 682 391 682 L731 682 Q766 682 766 647 L766 597" />
+        <path d="M796 597 L796 647 Q796 682 831 682 L992 682 Q1027 682 1027 647 L1027 597" />
+        <line x1="561" y1="682" x2="561" y2="1225" />
+        <line x1="442" y1="1225" x2="680" y2="1225" />
+      </g>
+    </svg>
+  );
+}
+
+function RecentCallsEmptyState() {
+  return (
+    <div className="-mt-4 pt-6 pb-7 flex flex-col items-center gap-2">
+      <ParasolIllustration />
+      <div className="text-center">
+        <p className="text-[14px] font-medium text-neutral-500 dark:text-neutral-400">
+          No recent calls
+        </p>
+        <p className="mt-1 text-[13px] text-neutral-400 dark:text-neutral-500">
+          Tool activity from the last 48 hours will appear here.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function ElevatedRiskEmptyState() {
+  return (
+    <div className="-mt-4 pt-6 pb-7 flex flex-col items-center gap-2">
+      <Binoculars
+        className="h-[72px] w-[72px] text-neutral-300 dark:text-neutral-700"
+        strokeWidth={0.4}
+        aria-hidden="true"
+      />
+      <div className="text-center">
+        <p className="text-[14px] font-medium text-neutral-500 dark:text-neutral-400">
+          No elevated risk events
+        </p>
+        <p className="mt-1 text-[13px] text-neutral-400 dark:text-neutral-500">
+          Nothing high-risk has surfaced in the past 48 hours.
+        </p>
+      </div>
+    </div>
+  );
+}
+
 interface TabIndicatorState {
   left: number;
   width: number;
 }
+
 export default function Dashboard() {
   const [activeTab, setActiveTab] = useState(0);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -178,13 +168,19 @@ export default function Dashboard() {
   }, []);
   const { events: allEvents } = useAllEvents();
   const { events: recentEvents } = useAllEvents({ dateFrom: fortyEightHoursAgo });
+  const { requests: pendingRequests, loading: pendingLoading } = useConsentRequests("pending");
 
   const allRows = useMemo(() => allEvents.map(apiEventToRow), [allEvents]);
+  const recentRows = useMemo(() => recentEvents.map(apiEventToRow), [recentEvents]);
   const elevatedRows = useMemo(
     () => recentEvents
       .filter((e) => e.risk_level === "high" || (e.risk_level as string) === "critical")
       .map(apiEventToRow),
     [recentEvents],
+  );
+  const pendingRows = useMemo(
+    () => pendingRequests.map(consentRequestToRow),
+    [pendingRequests],
   );
   const [detailRow, setDetailRow] = useState<ConsentRow | null>(null);
   const [selectedServer, setSelectedServer] = useState<ServerEntry | null>(
@@ -240,7 +236,7 @@ export default function Dashboard() {
                 <StatsCard
                   icon={ClipboardList}
                   label="Pending Consents"
-                  value={2}
+                  value={pendingRows.length}
                   valueColor="amber"
                 />
               ),
@@ -265,24 +261,41 @@ export default function Dashboard() {
           description="Events flagged as high risk in the past 48 hours based on your policy at the time"
           ruled={false}
         />
-        <ConsentTable rows={PENDING_ROWS} onRowClick={setDetailRow} />
+        {pendingLoading ? (
+          <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 flex items-center justify-center py-10">
+            <span className="text-[13px] text-neutral-500 dark:text-neutral-400">
+              Loading pending consents…
+            </span>
+          </div>
+        ) : pendingRows.length === 0 ? (
+          <PendingConsentsEmptyState />
+        ) : (
+          <ConsentTable rows={pendingRows} onRowClick={setDetailRow} />
+        )}
       </section>
       <section>
         <div className="h-px bg-neutral-200 dark:bg-neutral-800 mb-8" />
         <SectionHeader
           title="Recent calls"
-          description="Recent calls in the past 24 hours based on your policy at the time"
+          description="Recent calls in the past 48 hours based on your policy at the time"
           ruled={false}
         />
-        <EventTable
-          rows={RECENT_ROWS}
-          showFooter
-          footerRight={
-            <button className="text-sm text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100 transition-colors">
-              View all
-            </button>
-          }
-        />
+        {recentRows.length === 0 ? (
+          <RecentCallsEmptyState />
+        ) : (
+          <EventTable
+            rows={recentRows}
+            showFooter
+            footerRight={
+              <button
+                onClick={() => handleTabChange(1)}
+                className="text-sm text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100 transition-colors"
+              >
+                View all
+              </button>
+            }
+          />
+        )}
       </section>
     </div>,
     // Activity
@@ -302,15 +315,15 @@ export default function Dashboard() {
           description="Tool calls classified as high or critical risk in the past 48 hours."
           ruled={false}
         />
-        <EventTable
-          rows={elevatedRows}
-          showFooter
-          footerRight={
-            elevatedRows.length > 0
-              ? `Viewing 1–${elevatedRows.length} of ${elevatedRows.length} Events`
-              : "No elevated risk events in the past 48 hours"
-          }
-        />
+        {elevatedRows.length === 0 ? (
+          <ElevatedRiskEmptyState />
+        ) : (
+          <EventTable
+            rows={elevatedRows}
+            showFooter
+            footerRight={`Viewing 1–${elevatedRows.length} of ${elevatedRows.length} Events`}
+          />
+        )}
       </section>
       <section>
         <div className="h-px bg-neutral-200 dark:bg-neutral-800 mb-10" />

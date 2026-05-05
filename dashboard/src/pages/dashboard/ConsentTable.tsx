@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Umbrella } from "lucide-react";
 import { formatLabel } from "../../lib/utils";
 import RiskBadge, { RiskLevel } from "../../components/ui/RiskBadge";
 import { Typography } from "../../components/ui/Typography";
@@ -69,6 +69,30 @@ export default function ConsentTable({ rows, onRowClick }: ConsentTableProps) {
       selectAllRef.current.indeterminate = someChecked;
     }
   }, [someChecked]);
+
+  if (rows.length === 0) {
+    return (
+      <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-[linear-gradient(180deg,rgba(255,255,255,0.92),rgba(248,249,247,0.92))] dark:bg-[linear-gradient(180deg,rgba(23,23,23,0.92),rgba(20,24,21,0.92))] px-8 py-10">
+        <div className="mx-auto flex max-w-md flex-col items-center text-center">
+          <Umbrella
+            className="h-28 w-28 text-neutral-300 dark:text-neutral-700"
+            strokeWidth={1.5}
+            aria-hidden="true"
+          />
+          <Typography variant="h3" weight="medium" className="mt-2">
+            No pending consents
+          </Typography>
+          <Typography
+            variant="muted"
+            className="mt-2 max-w-sm leading-relaxed text-neutral-500 dark:text-neutral-400"
+          >
+            Nothing needs your approval right now. If an agent attempts something
+            outside your policy, it will show up here for review.
+          </Typography>
+        </div>
+      </div>
+    );
+  }
 
   const toggleAll = () => {
     setChecked(allChecked ? new Set() : new Set(rows.map((_, i) => i)));
