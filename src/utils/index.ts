@@ -22,6 +22,27 @@ export function computeServerId(command: string, args: string[] = []): string {
 }
 
 /**
+ * Convert a machine/server key into a human-readable label.
+ * Examples:
+ *   filesystem            -> Filesystem
+ *   Desktop_Commander     -> Desktop Commander
+ *   local-agent-mode-foo  -> Foo
+ */
+export function humanizeServerKey(serverKey: string): string {
+  const normalized = serverKey
+    .replace(/^local-agent-mode-/, "")
+    .replace(/[_-]+/g, " ")
+    .trim();
+
+  if (!normalized) return serverKey;
+
+  return normalized
+    .split(/\s+/)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ");
+}
+
+/**
  * Returns true if the string looks like a filesystem path.
  */
 export function looksLikePath(value: string): boolean {

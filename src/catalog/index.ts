@@ -815,6 +815,15 @@ export function isInCatalog(toolName: string): boolean {
   return toolName in catalog;
 }
 
+/**
+ * Resolve a tool name to its connector manifest entry.
+ * Useful when we need a human-readable connector name for historical
+ * events that don't have a matching row in the servers table.
+ */
+export function lookupConnectorByTool(toolName: string): ConnectorManifestEntry | null {
+  return CONNECTOR_MANIFEST.find((entry) => entry.tools.includes(toolName)) ?? null;
+}
+
 // ─── Connector manifest ────────────────────────────────────────────────────────
 // Groups catalog tools by connector for dashboard display and API responses.
 

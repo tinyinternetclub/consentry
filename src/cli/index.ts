@@ -923,7 +923,7 @@ if (subcommand === 'wrap') {
   const { summarizeToolEvent } = await import('../summarizer/index.js');
   const { classifyToolRisk } = await import('../intent/index.js');
   const { loadConsentryConfig } = await import('../hooks/config.js');
-  const { lookupCatalog } = await import('../catalog/index.js');
+  const { lookupCatalog, lookupConnectorByTool } = await import('../catalog/index.js');
   const crypto = await import('crypto');
 
   await initDatabase();
@@ -947,8 +947,18 @@ if (subcommand === 'wrap') {
 
   const { serverId, toolName, serverKey, isNamedServer } = parsed;
   const { getDb } = await import('../db/index.js');
-  const { hashToolArgs } = await import('../utils/index.js');
+  const { hashToolArgs, humanizeServerKey } = await import('../utils/index.js');
   const db = getDb();
+
+  const ensureObservedServerRow = (name: string): void => {
+    db.prepare(`
+      INSERT INTO servers (id, name, source)
+      VALUES (?, ?, 'auto-detected')
+      ON CONFLICT(id) DO UPDATE SET
+        name = COALESCE(servers.name, excluded.name),
+        source = COALESCE(servers.source, excluded.source)
+    `).run(serverId, name);
+  };
 
   // Named servers (non-UUID) may or may not be handled by the stdio proxy.
   // If a server row exists in the DB its name matches, it is proxied via
@@ -961,6 +971,13 @@ if (subcommand === 'wrap') {
     if (proxiedNames.includes(serverKey)) {
       process.exit(0);
     }
+
+    ensureObservedServerRow(humanizeServerKey(serverKey));
+  }
+
+  const connector = lookupConnectorByTool(toolName);
+  if (connector) {
+    ensureObservedServerRow(connector.displayName);
   }
 
   // Classification priority: catalog → cached AI → live AI → heuristics

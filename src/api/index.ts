@@ -16,7 +16,7 @@ import {
   isDaemonActive,
   type McpServerEntry,
 } from "../config/index.js";
-import { CONNECTOR_MANIFEST, lookupCatalog } from "../catalog/index.js";
+import { CONNECTOR_MANIFEST, lookupCatalog, lookupConnectorByTool } from "../catalog/index.js";
 import { loadPolicy, savePolicy, resetPolicy } from "../policy/index.js";
 import { DEFAULT_POLICY } from "../policy/types.js";
 import {
@@ -24,6 +24,7 @@ import {
   saveConsentryConfig,
   type ConsentryConfig,
 } from "../hooks/config.js";
+import { humanizeServerKey } from "../utils/index.js";
 
 /** Returns true if `consentry hook` is wired into ~/.claude/settings.json PreToolUse hooks. */
 function isHookRegistered(): boolean {
@@ -55,6 +56,29 @@ function safeLoadPolicy() {
   }
 }
 
+function resolveServerDisplayName(row: Record<string, unknown>): string | null {
+  const joinedName = typeof row.server_name === "string" && row.server_name.trim()
+    ? row.server_name.trim()
+    : null;
+  if (joinedName) return joinedName;
+
+  const metadataName = typeof row.connector_name === "string" && row.connector_name.trim()
+    ? row.connector_name.trim()
+    : null;
+  if (metadataName) return metadataName;
+
+  const toolName = typeof row.tool_name === "string" ? row.tool_name : null;
+  const connector = toolName ? lookupConnectorByTool(toolName) : null;
+  if (connector) return connector.displayName;
+
+  const agentName = typeof row.agent_name === "string" ? row.agent_name : null;
+  if (agentName?.startsWith("local-agent-mode-")) {
+    return humanizeServerKey(agentName);
+  }
+
+  return null;
+}
+
 export function startApi(): void {
   const app = express();
   app.use(express.json());
@@ -64,12 +88,18 @@ export function startApi(): void {
     refreshDb();
     const records = getDb()
       .prepare(
-        `SELECT * FROM consent_records
-         WHERE status = 'pending'
+        `SELECT cr.*, s.name AS server_name, tm.connector_name
+         FROM consent_records cr
+         LEFT JOIN servers s ON cr.server_id = s.id
+         LEFT JOIN tool_metadata tm ON tm.tool_name = cr.tool_name AND tm.connector_id = cr.server_id
+         WHERE cr.status = 'pending'
          ORDER BY created_at ASC`,
       )
-      .all();
-    res.json(records);
+      .all() as Record<string, unknown>[];
+    res.json(records.map((record) => ({
+      ...record,
+      server_name: resolveServerDisplayName(record),
+    })));
   });
 
   // Approve a pending consent request; scope controls how long approval lasts
@@ -485,12 +515,14 @@ export function startApi(): void {
         `SELECT
            de.id, de.session_id, de.agent_id,
            s.agent_name, s.trigger_source,
-           de.server_id, de.tool_name,
+           de.server_id, sv.name AS server_name, tm.connector_name, de.tool_name,
            de.risk_category, de.risk_level,
            de.policy_rule_triggered, de.consent_id,
            de.decision, de.timestamp, de.human_summary
          FROM decision_events de
          LEFT JOIN sessions s ON de.session_id = s.id
+         LEFT JOIN servers sv ON de.server_id = sv.id
+         LEFT JOIN tool_metadata tm ON tm.tool_name = de.tool_name AND tm.connector_id = de.server_id
          ${where}
          ORDER BY de.timestamp DESC
          LIMIT 100`,
@@ -510,6 +542,7 @@ export function startApi(): void {
 
     const mapped = rows.map((e) => ({
       ...e,
+      server_name: resolveServerDisplayName(e),
       resolution: toResolution(e.decision as string | null),
       agent_name: (e.agent_name as string) || (e.agent_id as string) || "Unknown",
       trigger_source: toTrigger(e.trigger_source as string | null),
