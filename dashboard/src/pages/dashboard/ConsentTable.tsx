@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { ChevronDown, Umbrella } from "lucide-react";
-import { formatLabel } from "../../lib/utils";
+import { formatServerName } from "../../lib/utils";
 import Divider from "../../components/ui/Divider";
 import RiskBadge, { RiskLevel } from "../../components/ui/RiskBadge";
 import { Typography } from "../../components/ui/Typography";
@@ -160,7 +160,7 @@ export default function ConsentTable({ rows, onRowClick }: ConsentTableProps) {
                   {row.timestamp}
                 </td>
                 <td className="py-3 pr-4 text-sm text-neutral-600 dark:text-neutral-400 whitespace-nowrap">
-                  {row.server ? formatLabel(row.server) : '—'}
+                  {row.server ? formatServerName(row.server) : '—'}
                 </td>
                 <td className="py-3 pr-4 text-sm text-neutral-900 dark:text-neutral-100 whitespace-nowrap">
                   {row.tool}

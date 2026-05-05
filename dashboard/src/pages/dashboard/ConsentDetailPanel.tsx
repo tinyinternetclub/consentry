@@ -6,6 +6,7 @@ import Button from '../../components/ui/Button';
 import { Typography } from '../../components/ui/Typography';
 import type { RiskLevel } from '../../types';
 import type { ConsentRow, PolicyRule } from './ConsentTable';
+import { formatServerName } from '../../lib/utils';
 
 interface Props {
   row: ConsentRow | null;
@@ -297,7 +298,7 @@ export default function ConsentDetailPanel({ row, onClose }: Props) {
         <InfoCard
           icon={ListChecks}
           label="Server"
-          value={row.server ? formatLabel(row.server) : '—'}
+          value={row.server ? formatServerName(row.server) : '—'}
         />
 
         {/* Policy Rules */}

@@ -1,6 +1,7 @@
 import { useState, useCallback, useEffect } from "react";
 import { api } from "../lib/api";
 import type { ServerEntry } from "../pages/dashboard/ServersTab";
+import { formatServerName } from "../lib/utils";
 
 // Raw shape returned by GET /api/servers
 interface ApiServer {
@@ -70,10 +71,11 @@ function formatLastScanned(iso: string | null): string {
 
 function toServerEntry(s: ApiServer): ServerEntry {
   const name = s.name ?? "";
+  const normalizedName = formatServerName(name);
   return {
     id: s.id,
-    name,
-    description: MOCK_DESCRIPTIONS[name] ?? `MCP server: ${name}`,
+    name: normalizedName,
+    description: MOCK_DESCRIPTIONS[name] ?? MOCK_DESCRIPTIONS[name.toLowerCase()] ?? `MCP server: ${normalizedName}`,
     command: s.command ?? "",
     args: s.args ?? [],
     source: s.source ?? "manual",
@@ -82,7 +84,7 @@ function toServerEntry(s: ApiServer): ServerEntry {
     protected: s.protected,
     lastScanned: formatLastScanned(s.last_scanned),
     callCount: s.call_count,
-    tools: MOCK_TOOLS[name] ?? [],
+    tools: MOCK_TOOLS[name] ?? MOCK_TOOLS[name.toLowerCase()] ?? [],
   };
 }
 

@@ -26,6 +26,7 @@ import { useAllEvents, type ApiEvent } from "../../hooks/useEvents";
 import { useConsentRequests } from "../../hooks/useSupabase";
 import { useServers } from "../../hooks/useServers";
 import type { ConsentRequest } from "../../types";
+import { formatLabel, formatServerName } from "../../lib/utils";
 const TABS = ["Home", "Activity", "Servers", "Policy"];
 
 function formatEventTimestamp(iso: string): string {
@@ -37,10 +38,14 @@ function formatEventTimestamp(iso: string): string {
 function apiEventToRow(e: ApiEvent): EventRow {
   return {
     timestamp: formatEventTimestamp(e.timestamp),
+    timestampValue: e.timestamp,
     agent: e.agent_name || "Unknown",
-    server: e.server_name || e.server_id || undefined,
+    agentContext: e.trigger_source ? formatLabel(e.trigger_source) : undefined,
+    server: e.server_name ? formatServerName(e.server_name) : (e.server_id || undefined),
     tool: e.tool_name,
     risk: (e.risk_level ?? "low") as EventRow["risk"],
+    category: e.risk_category || undefined,
+    summary: e.human_summary || undefined,
     status: e.decision ?? undefined,
     resolution: e.resolution ?? undefined,
   };
@@ -51,7 +56,9 @@ function consentRequestToRow(req: ConsentRequest): ConsentRow {
   return {
     id: req.id,
     timestamp: formatEventTimestamp(req.created_at),
-    server: (details.server_name as string) || undefined,
+    server: typeof details.server_name === "string" && details.server_name
+      ? formatServerName(details.server_name)
+      : undefined,
     tool: (details.tool_name as string) || req.reason || "unknown.tool",
     risk: ((req.risk_context?.severity || "medium").toLowerCase() as ConsentRow["risk"]),
     status: req.status,
@@ -136,7 +143,8 @@ export default function Dashboard() {
   );
   const filterOptions = useMemo(() => ({
     Agent: [...new Set(allRows.map((r) => r.agent).filter((a) => a !== "Unknown"))].sort(),
-    Categories: ["Filesystem", "Network", "Shell"],
+    Server: [...new Set(allRows.map((r) => r.server).filter(Boolean) as string[])].sort(),
+    Categories: [...new Set(allRows.map((r) => r.category).filter(Boolean) as string[])].sort(),
     Level: ["Critical", "High", "Medium", "Low"],
     Resolution: ["Allow once", "Allow session", "Denied", "Pending"],
   }), [allRows]);
@@ -365,7 +373,7 @@ export default function Dashboard() {
         onSettingsClose={() => setSettingsOpen(false)}
       />
       <PageShell tabBar={tabBar}>
-        <div className="overflow-hidden">
+        <div className="overflow-visible">
           <div
             key={activeTab}
             style={{

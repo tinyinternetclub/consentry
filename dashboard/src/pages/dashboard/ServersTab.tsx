@@ -39,7 +39,7 @@ import Divider from "../../components/ui/Divider";
 import DropdownMenu from "../../components/ui/DropdownMenu";
 import EmptyState from "../../components/ui/EmptyState";
 import Button from "../../components/ui/Button";
-import { formatLabel } from "../../lib/utils";
+import { formatLabel, formatServerName } from "../../lib/utils";
 import { api } from "../../lib/api";
 import { useServers } from "../../hooks/useServers";
 import { useConnectors, type ConnectorEntry } from "../../hooks/useConnectors";
@@ -95,7 +95,7 @@ function riskSummary(server: ServerEntry): string {
     const n = counts[level];
     if (n) parts.push(`${n} ${level} risk`);
   }
-  return `${formatLabel(server.name)} exposes ${server.tools.length} tool${server.tools.length === 1 ? "" : "s"}${server.tools.length ? " - " + parts.join(", ") : ""}.`;
+  return `${formatServerName(server.name)} exposes ${server.tools.length} tool${server.tools.length === 1 ? "" : "s"}${server.tools.length ? " - " + parts.join(", ") : ""}.`;
 }
 
 const SOURCE_LABELS: Record<Source, string> = {
@@ -137,6 +137,7 @@ const SERVER_ICONS: Record<string, ElementType> = {
   notion: FileText,
   obsidian: BookOpen,
   "obsidian-vault": BookOpen,
+  "obsidian vault": BookOpen,
 };
 
 // Remote connector → icon mapping
@@ -225,7 +226,7 @@ function ServerDetailPanel({
   const panelTitle = (
     <div className="flex items-center justify-between w-full">
       <Typography variant="h1" as="span" className="leading-none">
-        {formatLabel(server.name)}
+        {formatServerName(server.name)}
       </Typography>
       <ProtectionBadge isProtected={server.protected} />
     </div>
@@ -646,7 +647,7 @@ function ServerCard({
           weight="medium"
           className="text-neutral-900 dark:text-neutral-100 text-sm mb-1"
         >
-          {formatLabel(server.name)}
+          {formatServerName(server.name)}
         </Typography>
         <Typography
           variant="muted"
