@@ -18,6 +18,7 @@ import {
 } from "../config/index.js";
 import { CONNECTOR_MANIFEST, lookupCatalog } from "../catalog/index.js";
 import { loadPolicy, savePolicy, resetPolicy } from "../policy/index.js";
+import { DEFAULT_POLICY } from "../policy/types.js";
 import {
   loadConsentryConfig,
   saveConsentryConfig,
@@ -44,6 +45,15 @@ function isHookRegistered(): boolean {
 }
 
 const API_PORT = 9100;
+
+function safeLoadPolicy() {
+  try {
+    refreshDb();
+    return loadPolicy();
+  } catch {
+    return DEFAULT_POLICY;
+  }
+}
 
 export function startApi(): void {
   const app = express();
@@ -404,27 +414,35 @@ export function startApi(): void {
 
   // Active policy — returns the full policy JSON
   app.get("/api/policy", (_req, res) => {
-    refreshDb();
-    res.json(loadPolicy());
+    res.json(safeLoadPolicy());
   });
 
   // Save a custom policy
   app.put("/api/policy", (req, res) => {
-    refreshDb();
-    const policy = req.body as Parameters<typeof savePolicy>[0];
-    if (!policy || typeof policy !== "object") {
-      res.status(400).json({ error: "Invalid policy body" });
-      return;
+    try {
+      refreshDb();
+      const policy = req.body as Parameters<typeof savePolicy>[0];
+      if (!policy || typeof policy !== "object") {
+        res.status(400).json({ error: "Invalid policy body" });
+        return;
+      }
+      savePolicy(policy);
+      res.json({ ok: true });
+    } catch {
+      res.status(500).json({ error: "Failed to save policy" });
     }
-    savePolicy(policy);
-    res.json({ ok: true });
   });
 
   // Reset to default policy
   app.delete("/api/policy", (_req, res) => {
-    refreshDb();
-    resetPolicy();
-    res.json(loadPolicy());
+    try {
+      refreshDb();
+      resetPolicy();
+    } catch {
+      // If reset fails, still return the in-memory default so the dashboard
+      // can recover instead of getting stuck behind a 500.
+    }
+    res.json(safeLoadPolicy());
   });
 
   // All decision events, optionally filtered, joined with session for agent_name

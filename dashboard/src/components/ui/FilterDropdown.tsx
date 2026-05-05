@@ -43,7 +43,7 @@ export default function FilterDropdown({ label, options, value, onChange }: Filt
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-1 z-10 min-w-[120px] bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 rounded-md shadow-md py-1">
+        <div className="absolute left-0 mt-1 z-10 min-w-[120px] bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 rounded-md shadow-md py-1">
           {selected !== null && (
             <button
               onClick={() => select(null)}

@@ -50,7 +50,7 @@ export default function ActivityChart() {
     <ChartContainer config={chartConfig} className="h-[220px] w-full">
       <AreaChart
         data={data}
-        margin={{ top: 16, right: 16, left: 0, bottom: 0 }}
+        margin={{ top: 16, right: 8, left: 0, bottom: 8 }}
       >
         <defs>
           <linearGradient id="grad-allowed" x1="0" y1="0" x2="0" y2="1">
@@ -75,6 +75,8 @@ export default function ActivityChart() {
           dataKey="date"
           tickLine={false}
           axisLine={false}
+          padding={{ left: 8, right: 8 }}
+          minTickGap={20}
           tick={{ fontSize: 11, fill: "currentColor" }}
           className="text-neutral-400 dark:text-neutral-600"
         />

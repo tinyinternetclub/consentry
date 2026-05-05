@@ -37,6 +37,28 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
+function SettingsPanel({ title, hint, children }: { title?: string; hint?: string; children?: React.ReactNode }) {
+  return (
+    <div className="rounded-lg border border-neutral-200 dark:border-neutral-800 bg-neutral-50/60 dark:bg-neutral-900/40 px-4 pt-5 pb-4">
+      {(title || hint) && (
+        <div className="mb-4 space-y-1.5 border-b border-neutral-200/80 dark:border-neutral-800/80 pb-4">
+          {title && (
+            <p className="text-[10px] font-medium uppercase tracking-[0.18em] leading-[1.15] text-neutral-500 dark:text-neutral-500">
+              {title}
+            </p>
+          )}
+          {hint && (
+            <p className="text-[11px] leading-relaxed text-neutral-500 dark:text-neutral-600">
+              {hint}
+            </p>
+          )}
+        </div>
+      )}
+      {children}
+    </div>
+  );
+}
+
 function Toggle({ checked, onChange }: { checked: boolean; onChange?: (v: boolean) => void }) {
   return (
     <label className="relative inline-flex items-center cursor-pointer">
@@ -121,6 +143,13 @@ function ThemePicker() {
 
 type ProviderOption = 'anthropic' | 'openai-compatible' | 'ollama';
 
+type IntentSettingsSnapshot = {
+  provider: ProviderOption;
+  baseUrl: string;
+  apiKey: string;
+  model: string;
+};
+
 const PROVIDER_DEFAULTS: Record<ProviderOption, { baseUrl: string; model: string; needsKey: boolean }> = {
   anthropic:          { baseUrl: 'https://api.anthropic.com',      model: 'claude-haiku-4-5-20251001', needsKey: true },
   'openai-compatible': { baseUrl: 'https://api.openai.com/v1',     model: 'gpt-4o-mini',               needsKey: true },
@@ -141,9 +170,7 @@ export default function SettingsScreen({ open, onClose: _onClose }: Props) {
   const [baseUrl, setBaseUrl] = useState(PROVIDER_DEFAULTS.ollama.baseUrl);
   const [apiKey, setApiKey] = useState('');
   const [model, setModel] = useState(PROVIDER_DEFAULTS.ollama.model);
-
-  // ── Policy state ──────────────────────────────────────────────────────────
-  const [policyPreset, setPolicyPreset] = useState<string>('Balanced');
+  const [intentSnapshot, setIntentSnapshot] = useState<IntentSettingsSnapshot | null>(null);
 
   // ── Intent save / test state ──────────────────────────────────────────────
   type SaveState = 'idle' | 'saving' | 'saved' | 'error';
@@ -174,22 +201,34 @@ export default function SettingsScreen({ open, onClose: _onClose }: Props) {
         const mapped: ProviderOption = p === 'anthropic' ? 'anthropic'
           : (ia.baseUrl as string)?.includes('11434') ? 'ollama'
           : 'openai-compatible';
+        const nextBaseUrl = (ia.baseUrl as string) ?? PROVIDER_DEFAULTS[mapped].baseUrl;
+        const nextApiKey = (ia.apiKey as string) ?? '';
+        const nextModel = (ia.model as string) ?? PROVIDER_DEFAULTS[mapped].model;
         setProvider(mapped);
-        setBaseUrl((ia.baseUrl as string) ?? PROVIDER_DEFAULTS[mapped].baseUrl);
-        setApiKey((ia.apiKey as string) ?? '');
-        setModel((ia.model as string) ?? PROVIDER_DEFAULTS[mapped].model);
+        setBaseUrl(nextBaseUrl);
+        setApiKey(nextApiKey);
+        setModel(nextModel);
+        setIntentSnapshot({
+          provider: mapped,
+          baseUrl: nextBaseUrl,
+          apiKey: nextApiKey,
+          model: nextModel,
+        });
       } else {
         setAiEnabled(false);
         setProvider('ollama');
         setBaseUrl(PROVIDER_DEFAULTS.ollama.baseUrl);
         setApiKey('');
         setModel(PROVIDER_DEFAULTS.ollama.model);
+        setIntentSnapshot({
+          provider: 'ollama',
+          baseUrl: PROVIDER_DEFAULTS.ollama.baseUrl,
+          apiKey: '',
+          model: PROVIDER_DEFAULTS.ollama.model,
+        });
       }
     }).catch(() => {});
 
-    api.get<{ preset?: string }>('/policy').then((p) => {
-      if (p.preset) setPolicyPreset(p.preset.charAt(0).toUpperCase() + p.preset.slice(1));
-    }).catch(() => {});
   }, [open]);
 
   // ── Persist helpers ───────────────────────────────────────────────────────
@@ -231,6 +270,12 @@ export default function SettingsScreen({ open, onClose: _onClose }: Props) {
         model: model.trim(),
       };
       await api.put('/config', { intentAnalysis });
+      setIntentSnapshot({
+        provider,
+        baseUrl: baseUrl.trim(),
+        apiKey: provider === 'ollama' ? '' : apiKey.trim(),
+        model: model.trim(),
+      });
       setSaveState('saved');
       setTimeout(() => setSaveState('idle'), 2000);
     } catch {
@@ -279,6 +324,13 @@ export default function SettingsScreen({ open, onClose: _onClose }: Props) {
     setTestState('idle');
     setTestError(null);
   }, []);
+
+  const hasIntentChanges = aiEnabled && intentSnapshot !== null && (
+    provider !== intentSnapshot.provider ||
+    baseUrl.trim() !== intentSnapshot.baseUrl ||
+    (provider === 'ollama' ? '' : apiKey.trim()) !== intentSnapshot.apiKey ||
+    model.trim() !== intentSnapshot.model
+  );
 
   return (
     <div
@@ -340,7 +392,7 @@ export default function SettingsScreen({ open, onClose: _onClose }: Props) {
             <Section title="Intent Analysis">
               <div className="py-3">
                 <p className="text-[13px] text-neutral-600 dark:text-neutral-400 leading-relaxed">
-                  Consentry uses AI to analyze tool calls in real time, classifying what kind of action they're attempting before forwarding them. This helps surface unexpected or risky behavior that rule-based checks alone might miss.
+                  Use AI to classify tool calls that Consentry cannot confidently categorize on its own.
                 </p>
               </div>
               <Row
@@ -351,6 +403,9 @@ export default function SettingsScreen({ open, onClose: _onClose }: Props) {
                   checked={aiEnabled}
                   onChange={async (v) => {
                     setAiEnabled(v);
+                    setTestState('idle');
+                    setTestError(null);
+                    setSaveState('idle');
                     if (!v) {
                       await api.put('/config', { intentAnalysis: null }).catch(() => {});
                     }
@@ -359,117 +414,108 @@ export default function SettingsScreen({ open, onClose: _onClose }: Props) {
               </Row>
               {aiEnabled && (
                 <>
-                  <div className="py-3 text-[12px] text-neutral-500 dark:text-neutral-500 leading-relaxed">
-                    AI risk classification uses a language model to assign a risk type to tool calls that aren't in Consentry's built-in catalog. The model sees the tool name, description, and parameters — never your data.
-                  </div>
-                  <Row
-                    label="Provider"
-                    tooltip="The AI provider to use for risk classification."
-                  >
-                    <div className="relative">
-                      <select
-                        value={provider}
-                        onChange={(e) => handleProviderChange(e.target.value as ProviderOption)}
-                        className="appearance-none pl-2.5 pr-7 py-1.5 rounded-md border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-[13px] text-neutral-700 dark:text-neutral-300 focus:outline-none focus:ring-1 focus:ring-neutral-400 cursor-pointer"
-                      >
-                        <option value="anthropic">Anthropic</option>
-                        <option value="openai-compatible">OpenAI-compatible</option>
-                        <option value="ollama">Ollama (local)</option>
-                      </select>
-                      <ChevronDown className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 w-3 h-3 text-neutral-400" strokeWidth={1.5} />
-                    </div>
-                  </Row>
-                  <Row
-                    label="Base URL"
-                    tooltip="The API endpoint for your provider."
-                  >
-                    <SettingsInput
-                      value={baseUrl}
-                      onChange={(v) => { setBaseUrl(v); setValidationErrors((e) => ({ ...e, baseUrl: '' })); }}
-                      error={validationErrors.baseUrl}
+                  <div className="pt-3 space-y-3">
+                    <SettingsPanel
+                      title="What the model sees"
+                      hint="The model sees the tool name, description, and parameters needed for classification. It does not see your broader chat history."
                     />
-                  </Row>
-                  {PROVIDER_DEFAULTS[provider].needsKey && (
-                    <Row
-                      label="API key"
-                      tooltip="Your API key for the selected provider. Stored locally in ~/.consentry/config.json."
-                    >
-                      <SettingsInput
-                        type="password"
-                        value={apiKey}
-                        onChange={(v) => { setApiKey(v); setValidationErrors((e) => ({ ...e, apiKey: '' })); }}
-                        placeholder="sk-..."
-                        error={validationErrors.apiKey}
-                      />
-                    </Row>
-                  )}
-                  <Row
-                    label="Model"
-                    tooltip="The model to use for classification. Enter the model ID exactly as your provider expects it."
-                  >
-                    <SettingsInput
-                      value={model}
-                      onChange={(v) => { setModel(v); setValidationErrors((e) => ({ ...e, model: '' })); }}
-                      placeholder={PROVIDER_DEFAULTS[provider].model}
-                      error={validationErrors.model}
-                    />
-                  </Row>
 
-                  {/* Actions row */}
-                  <div className="py-3.5 flex items-center justify-between gap-3">
-                    {/* Test connection result */}
-                    <div className="text-[12px]">
-                      {testState === 'ok' && (
-                        <span className="text-emerald-600 dark:text-emerald-400">Connected successfully</span>
-                      )}
-                      {testState === 'error' && (
-                        <span className="text-red-500 dark:text-red-400 leading-relaxed">{testError}</span>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      <button
-                        onClick={handleTestConnection}
-                        disabled={testState === 'testing' || saveState === 'saving'}
-                        className="px-3 py-1.5 rounded-md border border-neutral-200 dark:border-neutral-700 text-[13px] text-neutral-600 dark:text-neutral-400 hover:border-neutral-300 dark:hover:border-neutral-600 hover:text-neutral-800 dark:hover:text-neutral-200 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-                      >
-                        {testState === 'testing' ? 'Testing…' : 'Test connection'}
-                      </button>
-                      <button
-                        onClick={handleSaveIntent}
-                        disabled={saveState === 'saving'}
-                        className="px-3 py-1.5 rounded-md bg-neutral-900 dark:bg-neutral-100 text-[13px] text-white dark:text-neutral-900 hover:bg-neutral-700 dark:hover:bg-neutral-300 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-                      >
-                        {saveState === 'saving' ? 'Saving…' : saveState === 'saved' ? 'Saved' : saveState === 'error' ? 'Error' : 'Save'}
-                      </button>
-                    </div>
+                    <SettingsPanel
+                      title="Provider setup"
+                      hint="Choose the model provider and connection details Consentry should use for risk classification."
+                    >
+                      <div className="divide-y divide-neutral-100 dark:divide-neutral-800">
+                        <Row
+                          label="Provider"
+                          tooltip="The AI provider to use for risk classification."
+                        >
+                          <div className="relative">
+                            <select
+                              value={provider}
+                              onChange={(e) => handleProviderChange(e.target.value as ProviderOption)}
+                              className="appearance-none pl-2.5 pr-7 py-1.5 rounded-md border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-[13px] text-neutral-700 dark:text-neutral-300 focus:outline-none focus:ring-1 focus:ring-neutral-400 cursor-pointer"
+                            >
+                              <option value="anthropic">Anthropic</option>
+                              <option value="openai-compatible">OpenAI-compatible</option>
+                              <option value="ollama">Ollama (local)</option>
+                            </select>
+                            <ChevronDown className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 w-3 h-3 text-neutral-400" strokeWidth={1.5} />
+                          </div>
+                        </Row>
+                        <Row
+                          label="Base URL"
+                          tooltip="The API endpoint for your provider."
+                        >
+                          <SettingsInput
+                            value={baseUrl}
+                            onChange={(v) => { setBaseUrl(v); setValidationErrors((e) => ({ ...e, baseUrl: '' })); }}
+                            error={validationErrors.baseUrl}
+                          />
+                        </Row>
+                        {PROVIDER_DEFAULTS[provider].needsKey && (
+                          <Row
+                            label="API key"
+                            tooltip="Your API key for the selected provider. Stored locally in ~/.consentry/config.json."
+                          >
+                            <SettingsInput
+                              type="password"
+                              value={apiKey}
+                              onChange={(v) => { setApiKey(v); setValidationErrors((e) => ({ ...e, apiKey: '' })); }}
+                              placeholder="sk-..."
+                              error={validationErrors.apiKey}
+                            />
+                          </Row>
+                        )}
+                        <Row
+                          label="Model"
+                          tooltip="The model to use for classification. Enter the model ID exactly as your provider expects it."
+                        >
+                          <SettingsInput
+                            value={model}
+                            onChange={(v) => { setModel(v); setValidationErrors((e) => ({ ...e, model: '' })); }}
+                            placeholder={PROVIDER_DEFAULTS[provider].model}
+                            error={validationErrors.model}
+                          />
+                        </Row>
+                      </div>
+                    </SettingsPanel>
+
+                    {(hasIntentChanges || testState === 'ok' || testState === 'error' || saveState !== 'idle') && (
+                      <SettingsPanel title="Connection status" hint="Test the provider before saving if you want to confirm the configuration works.">
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="text-[12px] min-h-[18px]">
+                            {testState === 'ok' && (
+                              <span className="text-emerald-600 dark:text-emerald-400">Connected successfully</span>
+                            )}
+                            {testState === 'error' && (
+                              <span className="text-red-500 dark:text-red-400 leading-relaxed">{testError}</span>
+                            )}
+                          </div>
+                          {hasIntentChanges && (
+                            <div className="flex items-center gap-2 shrink-0">
+                              <button
+                                onClick={handleTestConnection}
+                                disabled={testState === 'testing' || saveState === 'saving'}
+                                className="px-3 py-1.5 rounded-md border border-neutral-200 dark:border-neutral-700 text-[13px] text-neutral-600 dark:text-neutral-400 hover:border-neutral-300 dark:hover:border-neutral-600 hover:text-neutral-800 dark:hover:text-neutral-200 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                              >
+                                {testState === 'testing' ? 'Testing…' : 'Test connection'}
+                              </button>
+                              <button
+                                onClick={handleSaveIntent}
+                                disabled={saveState === 'saving'}
+                                className="px-3 py-1.5 rounded-md bg-neutral-900 dark:bg-neutral-100 text-[13px] text-white dark:text-neutral-900 hover:bg-neutral-700 dark:hover:bg-neutral-300 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                              >
+                                {saveState === 'saving' ? 'Saving…' : saveState === 'saved' ? 'Saved' : saveState === 'error' ? 'Error' : 'Save'}
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      </SettingsPanel>
+                    )}
                   </div>
                 </>
               )}
             </Section>
-
-            {/* ── Policy ────────────────────────────────────────────────── */}
-            <Section title="Policy">
-              <Row
-                label="Default policy preset"
-                tooltip="Controls how aggressively Consentry enforces rules. Configure in the Policy tab."
-              >
-                <span className="text-[13px] text-neutral-500 dark:text-neutral-400">{policyPreset}</span>
-              </Row>
-              <Row
-                label="Denial cooldown"
-                tooltip="After a tool call is denied, new requests for the same call are blocked for 60 seconds to prevent the agent from re-requesting in a tight loop."
-              >
-                <span className="text-[13px] text-neutral-500 dark:text-neutral-400">60 s</span>
-              </Row>
-            </Section>
-
-            {/* ── Theme ─────────────────────────────────────────────────── */}
-            <section className="space-y-3">
-              <p className="text-[11px] font-medium uppercase tracking-widest text-neutral-400 dark:text-neutral-600">
-                Theme
-              </p>
-              <ThemePicker />
-            </section>
 
             {/* ── About ─────────────────────────────────────────────────── */}
             <Section title="About">
@@ -487,6 +533,14 @@ export default function SettingsScreen({ open, onClose: _onClose }: Props) {
                 </a>
               </Row>
             </Section>
+
+            {/* ── Theme ─────────────────────────────────────────────────── */}
+            <section className="space-y-3">
+              <p className="text-[11px] font-medium uppercase tracking-widest text-neutral-400 dark:text-neutral-600">
+                Theme
+              </p>
+              <ThemePicker />
+            </section>
 
           </div>
         </div>

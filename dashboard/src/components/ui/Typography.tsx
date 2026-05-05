@@ -75,7 +75,8 @@ const variantDefaults: Record<
   },
   small: {
     as: "p",
-    className: "text-xs font-medium tracking-tight text-neutral-500 dark:text-neutral-400",
+    className:
+      "text-xs font-medium tracking-tight text-neutral-500 dark:text-neutral-400",
     allowedWeights: ["normal", "medium", "semibold"],
   },
   code: {
@@ -91,7 +92,8 @@ const variantDefaults: Record<
   },
   stat: {
     as: "span",
-    className: "text-3xl font-light text-neutral-900 dark:text-neutral-100 leading-none",
+    className:
+      "text-3xl font-light text-neutral-900 dark:text-neutral-100 leading-none",
     allowedWeights: ["light", "normal"],
   },
 };
@@ -121,6 +123,10 @@ const stateStyles: Record<TypographyState, string> = {
   inactive: "",
 };
 
+const uppercaseStyles: Partial<Record<TypographyVariant, string>> = {
+  small: "uppercase tracking-[0.18em] leading-[1.15]",
+};
+
 interface TypographyProps extends React.HTMLAttributes<HTMLElement> {
   variant?: TypographyVariant;
   as?: React.ElementType;
@@ -142,7 +148,7 @@ const Typography = React.forwardRef<HTMLElement, TypographyProps>(
       size = "default",
       ...props
     },
-    ref
+    ref,
   ) => {
     const defaults = variantDefaults[variant];
     const Component = as ?? defaults.as;
@@ -167,14 +173,14 @@ const Typography = React.forwardRef<HTMLElement, TypographyProps>(
           variant === "state" && stateSizes[size],
           // State active/inactive
           variant === "state" && state && stateStyles[state],
-          // Uppercase toggle (only applies to 'small' variant)
-          uppercase && "uppercase tracking-wider",
-          className
+          // Uppercase label treatment for variants that opt into it
+          uppercase && uppercaseStyles[variant],
+          className,
         )}
         {...props}
       />
     );
-  }
+  },
 );
 Typography.displayName = "Typography";
 

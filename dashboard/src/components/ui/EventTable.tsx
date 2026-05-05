@@ -15,10 +15,10 @@ export interface EventRow {
 }
 
 interface FilterOptions {
-  Risk?: string[];
+  Level?: string[];
   Agent?: string[];
   Categories?: string[];
-  Tool?: string[];
+  Resolution?: string[];
 }
 
 interface EventTableProps {
@@ -86,29 +86,60 @@ export default function EventTable({
   const [resolution, setResolution] = useState<Record<number, string>>({});
 
   // Controlled filters
-  const [filterRisk, setFilterRisk] = useState<string | null>(null);
+  const [filterLevel, setFilterLevel] = useState<string | null>(null);
   const [filterAgent, setFilterAgent] = useState<string | null>(null);
   const [filterCategory, setFilterCategory] = useState<string | null>(null);
-  const [filterTool, setFilterTool] = useState<string | null>(null);
+  const [filterResolution, setFilterResolution] = useState<string | null>(null);
+  const [filterDateFrom, setFilterDateFrom] = useState('');
+  const [filterDateTo, setFilterDateTo] = useState('');
 
-  const hasActiveFilter = filterRisk !== null || filterAgent !== null || filterCategory !== null || filterTool !== null;
+  const hasActiveFilter =
+    filterLevel !== null ||
+    filterAgent !== null ||
+    filterCategory !== null ||
+    filterResolution !== null ||
+    filterDateFrom !== '' ||
+    filterDateTo !== '';
 
   function clearFilters() {
-    setFilterRisk(null);
+    setFilterLevel(null);
     setFilterAgent(null);
     setFilterCategory(null);
-    setFilterTool(null);
+    setFilterResolution(null);
+    setFilterDateFrom('');
+    setFilterDateTo('');
   }
 
   // Pagination
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState<10 | 20 | 50>(10);
 
+  const RESOLUTION_DISPLAY: Record<string, string> = {
+    allow_once:    'Allow once',
+    allow_session: 'Allow session',
+    deny:          'Denied',
+    pending:       'Pending',
+  };
+
   // Apply filters
   const filtered = rows.filter((row) => {
-    if (filterRisk && row.risk.toLowerCase() !== filterRisk.toLowerCase()) return false;
+    if (filterLevel && row.risk.toLowerCase() !== filterLevel.toLowerCase()) return false;
     if (filterAgent && row.agent !== filterAgent) return false;
-    if (filterTool && row.tool !== filterTool) return false;
+    if (filterResolution && row.resolution) {
+      const display = RESOLUTION_DISPLAY[row.resolution] ?? row.resolution;
+      if (display !== filterResolution) return false;
+    } else if (filterResolution && !row.resolution) {
+      return false;
+    }
+    if (filterDateFrom || filterDateTo) {
+      const ts = new Date(row.timestamp);
+      if (filterDateFrom && ts < new Date(filterDateFrom)) return false;
+      if (filterDateTo) {
+        const to = new Date(filterDateTo);
+        to.setDate(to.getDate() + 1);
+        if (ts >= to) return false;
+      }
+    }
     return true;
   });
 
@@ -141,18 +172,30 @@ export default function EventTable({
                 Clear filters
               </button>
             )}
-            {filterOptions.Risk && (
-              <FilterDropdown label="Risk" options={filterOptions.Risk} value={filterRisk} onChange={setFilterRisk} />
-            )}
             {filterOptions.Agent && (
               <FilterDropdown label="Agent" options={filterOptions.Agent} value={filterAgent} onChange={setFilterAgent} />
             )}
             {filterOptions.Categories && (
               <FilterDropdown label="Categories" options={filterOptions.Categories} value={filterCategory} onChange={setFilterCategory} />
             )}
-            {filterOptions.Tool && (
-              <FilterDropdown label="Tool" options={filterOptions.Tool} value={filterTool} onChange={setFilterTool} />
+            {filterOptions.Level && (
+              <FilterDropdown label="Level" options={filterOptions.Level} value={filterLevel} onChange={setFilterLevel} />
             )}
+            {filterOptions.Resolution && (
+              <FilterDropdown label="Resolution" options={filterOptions.Resolution} value={filterResolution} onChange={setFilterResolution} />
+            )}
+            <input
+              type="date"
+              value={filterDateFrom}
+              onChange={(e) => { setFilterDateFrom(e.target.value); setPage(1); }}
+              className="h-[30px] px-2.5 text-xs border border-neutral-200 dark:border-neutral-700 rounded-lg bg-white dark:bg-neutral-900 text-neutral-700 dark:text-neutral-300 focus:outline-none focus:ring-1 focus:ring-neutral-400 cursor-pointer"
+            />
+            <input
+              type="date"
+              value={filterDateTo}
+              onChange={(e) => { setFilterDateTo(e.target.value); setPage(1); }}
+              className="h-[30px] px-2.5 text-xs border border-neutral-200 dark:border-neutral-700 rounded-lg bg-white dark:bg-neutral-900 text-neutral-700 dark:text-neutral-300 focus:outline-none focus:ring-1 focus:ring-neutral-400 cursor-pointer"
+            />
           </div>
         </div>
       )}

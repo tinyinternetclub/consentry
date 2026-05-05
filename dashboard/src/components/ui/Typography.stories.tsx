@@ -121,15 +121,9 @@ export const Catalog: Story = {
       </div>
       <div className="space-y-1">
         <code className="text-xs text-neutral-400 uppercase tracking-wider">
-          small
-        </code>
-        <Typography variant="small">Email address</Typography>
-      </div>
-      <div className="space-y-1">
-        <code className="text-xs text-neutral-400 uppercase tracking-wider">
           small + uppercase
         </code>
-        <Typography variant="small" uppercase>
+        <Typography variant="small" uppercase className="tracking-tighter">
           Detected Servers
         </Typography>
       </div>
