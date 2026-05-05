@@ -39,13 +39,13 @@ export default function Modal({ open, onClose, title, children, size = 'md' }: M
         if (e.target === overlayRef.current) onClose();
       }}
     >
-      <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm" />
-      <div className={`relative bg-white rounded-xl shadow-2xl ${sizes[size]} w-full max-h-[85vh] flex flex-col animate-in`}>
-        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
-          <h2 className="text-base font-semibold text-slate-900">{title}</h2>
+      <div className="fixed inset-0 bg-neutral-900/50 backdrop-blur-sm" />
+      <div className={`relative bg-white dark:bg-neutral-950 rounded-xl shadow-2xl ${sizes[size]} w-full max-h-[85vh] flex flex-col animate-in`}>
+        <div className="flex items-center justify-between px-5 py-4 border-b border-neutral-200 dark:border-neutral-800">
+          <h2 className="text-base font-semibold text-neutral-900 dark:text-neutral-100">{title}</h2>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
+            className="p-1.5 rounded-lg text-neutral-400 hover:text-neutral-600 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
           >
             <X className="w-4 h-4" strokeWidth={1.5} />
           </button>

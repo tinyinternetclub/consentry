@@ -18,7 +18,7 @@ const meta: Meta<typeof Button> = {
   argTypes: {
     variant: {
       control: "select",
-      options: ["primary", "secondary", "outline"],
+      options: ["primary", "secondary", "outline", "danger", "ghost"],
     },
     size: {
       control: "select",
@@ -30,6 +30,7 @@ const meta: Meta<typeof Button> = {
       options: ["left", "right"],
     },
     disabled: { control: "boolean" },
+    icon: { control: false },
     onClick: { action: "clicked" },
   },
 };

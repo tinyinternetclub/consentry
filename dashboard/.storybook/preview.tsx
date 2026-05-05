@@ -1,5 +1,6 @@
 import type { Preview } from '@storybook/react-vite';
 import { ThemeProvider } from '../src/context/ThemeContext';
+import { PaletteProvider } from '../src/context/PaletteContext';
 import '../src/index.css';
 
 const preview: Preview = {
@@ -17,7 +18,9 @@ const preview: Preview = {
   decorators: [
     (Story) => (
       <ThemeProvider>
-        <Story />
+        <PaletteProvider>
+          <Story />
+        </PaletteProvider>
       </ThemeProvider>
     ),
   ],

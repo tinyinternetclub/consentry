@@ -1,3 +1,4 @@
+import Divider from "./Divider";
 import { Typography } from "./Typography";
 
 interface SectionHeaderProps {
@@ -16,7 +17,7 @@ export default function SectionHeader({ title, description, ruled = true }: Sect
           <Typography variant="muted" className="leading-relaxed">{description}</Typography>
         </div>
       </div>
-      {ruled && <div className="h-px bg-neutral-200 dark:bg-neutral-800 mb-4" />}
+      {ruled && <Divider className="mb-4" />}
     </>
   );
 }
