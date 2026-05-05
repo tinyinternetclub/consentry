@@ -177,15 +177,16 @@ function createConsentRecord(
   getDb()
     .prepare(
       `INSERT INTO consent_records
-        (id, session_id, tool_name, tool_args_hash, execution_summary, human_summary,
+        (id, session_id, server_id, tool_name, tool_args_hash, execution_summary, human_summary,
          risk_category, risk_level, risk_subtype, subtype_confidence, status,
          agent_name, task_id, declared_intent_types, declared_intent,
          intent_match, intent_match_reason, intent_analysis_tier, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?, datetime('now'))`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?, datetime('now'))`,
     )
     .run(
       id,
       sessionId,
+      serverId,
       toolName,
       toolArgsHash,
       JSON.stringify(toolArgs),
@@ -315,7 +316,7 @@ export async function startProxy(command: string, args: string[], agentName?: st
   loadHooks();
   const intentApiConfig = loadIntentApiConfig();
   const child = spawn(command, args, { stdio: ["pipe", "pipe", "pipe"] });
-  const serverId = computeServerId(command);
+  const serverId = computeServerId(command, args);
   let sessionId: string | null = null;
   let resolvedAgentName: string | null = null;
   let intentContext: IntentContext = emptyIntentContext();

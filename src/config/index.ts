@@ -227,13 +227,15 @@ interface ServerRowParams {
 }
 
 export function upsertServerRow(params: ServerRowParams): void {
-  const id = computeServerId(params.command);
+  const id = computeServerId(params.command, params.args);
   try {
     getDb().prepare(`
       INSERT INTO servers (id, name, command, args, registry_identifier, source)
       VALUES (?, ?, ?, ?, ?, ?)
       ON CONFLICT(id) DO UPDATE SET
         name = excluded.name,
+        command = excluded.command,
+        args = excluded.args,
         registry_identifier = COALESCE(excluded.registry_identifier, registry_identifier),
         source = excluded.source
     `).run(
@@ -249,10 +251,188 @@ export function upsertServerRow(params: ServerRowParams): void {
   }
 }
 
+interface ConfiguredServer extends ServerRowParams {}
+
+interface ServerRecordRow {
+  id: string;
+  name: string | null;
+  command: string | null;
+  args: string | null;
+  tls_enabled?: number | null;
+  fingerprint?: string | null;
+  tool_list_hash?: string | null;
+  last_scanned?: string | null;
+  allow_full_context?: number | null;
+  registry_identifier?: string | null;
+  source?: string | null;
+}
+
+export interface ReconcileServerRowsResult {
+  configuredServers: number;
+  migratedReferences: number;
+  backfilledConsents: number;
+}
+
+function listConfiguredServers(): ConfiguredServer[] {
+  const configured: ConfiguredServer[] = [];
+  const seen = new Set<string>();
+
+  const pushServer = (name: string, entry: McpServerEntry): void => {
+    const command = isWrapped(entry) ? unwrappedCommand(entry) : entry.command;
+    if (!command) return;
+
+    const args = isWrapped(entry) ? unwrappedArgs(entry) : (entry.args ?? []);
+    const key = JSON.stringify([name, command, args]);
+    if (seen.has(key)) return;
+    seen.add(key);
+
+    configured.push({
+      name,
+      command,
+      args,
+      source: 'auto-detected',
+    });
+  };
+
+  try {
+    for (const [name, entry] of Object.entries(listClaudeDesktopServers())) {
+      pushServer(name, entry);
+    }
+  } catch {
+    // Ignore missing/unreadable config and continue with any other sources.
+  }
+
+  const openClawPath = detectOpenClawConfigPath();
+  if (openClawPath) {
+    try {
+      const config = readJsonFile<OpenClawConfig>(openClawPath);
+      for (const agentCfg of Object.values(config.agents ?? {})) {
+        for (const [name, entry] of Object.entries(agentCfg.mcpServers ?? {})) {
+          pushServer(name, entry);
+        }
+      }
+    } catch {
+      // Ignore malformed OpenClaw config for reconciliation purposes.
+    }
+  }
+
+  return configured;
+}
+
+function migrateServerReferences(newId: string, legacyId: string): number {
+  if (legacyId === newId) return 0;
+
+  const db = getDb();
+  let changes = 0;
+
+  changes += db.prepare(`UPDATE decision_events SET server_id = ? WHERE server_id = ?`).run(newId, legacyId).changes;
+  changes += db.prepare(`UPDATE consent_records SET server_id = ? WHERE server_id = ?`).run(newId, legacyId).changes;
+  changes += db.prepare(`UPDATE tool_annotations SET server_id = ? WHERE server_id = ?`).run(newId, legacyId).changes;
+  changes += db.prepare(`UPDATE tool_metadata SET connector_id = ? WHERE connector_id = ?`).run(newId, legacyId).changes;
+  changes += db.prepare(`UPDATE intent_bounces SET server_id = ? WHERE server_id = ?`).run(newId, legacyId).changes;
+  db.prepare(`DELETE FROM servers WHERE id = ?`).run(legacyId);
+
+  return changes;
+}
+
+function backfillConsentServerIds(serverId: string): number {
+  return getDb().prepare(`
+    UPDATE consent_records
+    SET server_id = (
+      SELECT de.server_id
+      FROM decision_events de
+      WHERE de.session_id = consent_records.session_id
+        AND de.tool_name = consent_records.tool_name
+        AND de.server_id = ?
+        AND de.timestamp <= consent_records.created_at
+      ORDER BY de.timestamp DESC
+      LIMIT 1
+    )
+    WHERE consent_records.server_id IS NULL
+      AND EXISTS (
+        SELECT 1
+        FROM decision_events de
+        WHERE de.session_id = consent_records.session_id
+          AND de.tool_name = consent_records.tool_name
+          AND de.server_id = ?
+          AND de.timestamp <= consent_records.created_at
+      )
+  `).run(serverId, serverId).changes;
+}
+
+export function reconcileConfiguredServerRows(): ReconcileServerRowsResult {
+  const configuredServers = listConfiguredServers();
+  const db = getDb();
+  let migratedReferences = 0;
+  let backfilledConsents = 0;
+
+  db.transaction<ConfiguredServer>((servers) => {
+    for (const server of servers) {
+      const newId = computeServerId(server.command, server.args);
+      const commandOnlyId = computeServerId(server.command);
+      const legacyIds = new Set<string>();
+      if (commandOnlyId !== newId) legacyIds.add(commandOnlyId);
+
+      const sameNameRows = db
+        .prepare(`SELECT * FROM servers WHERE name = ?`)
+        .all(server.name) as unknown as ServerRecordRow[];
+
+      for (const row of sameNameRows) {
+        if (row.id && row.id !== newId) legacyIds.add(row.id);
+      }
+
+      const seed = sameNameRows.find((row) => row.id === newId) ?? sameNameRows[0];
+
+      db.prepare(`
+        INSERT INTO servers (
+          id, name, command, args, tls_enabled, fingerprint, tool_list_hash,
+          last_scanned, allow_full_context, registry_identifier, source
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(id) DO UPDATE SET
+          name = excluded.name,
+          command = excluded.command,
+          args = excluded.args,
+          tls_enabled = COALESCE(excluded.tls_enabled, tls_enabled),
+          fingerprint = COALESCE(excluded.fingerprint, fingerprint),
+          tool_list_hash = COALESCE(excluded.tool_list_hash, tool_list_hash),
+          last_scanned = COALESCE(excluded.last_scanned, last_scanned),
+          allow_full_context = COALESCE(excluded.allow_full_context, allow_full_context),
+          registry_identifier = COALESCE(excluded.registry_identifier, registry_identifier),
+          source = excluded.source
+      `).run(
+        newId,
+        server.name,
+        server.command,
+        JSON.stringify(server.args),
+        seed?.tls_enabled ?? null,
+        seed?.fingerprint ?? null,
+        seed?.tool_list_hash ?? null,
+        seed?.last_scanned ?? null,
+        seed?.allow_full_context ?? null,
+        server.registryIdentifier ?? seed?.registry_identifier ?? null,
+        server.source,
+      );
+
+      for (const legacyId of legacyIds) {
+        migratedReferences += migrateServerReferences(newId, legacyId);
+      }
+
+      backfilledConsents += backfillConsentServerIds(newId);
+    }
+  })(configuredServers);
+
+  return {
+    configuredServers: configuredServers.length,
+    migratedReferences,
+    backfilledConsents,
+  };
+}
+
 // ─── DB: delete server + all associated records ────────────────────────────────
 
-export function deleteServerRecords(command: string): void {
-  const serverId = computeServerId(command);
+export function deleteServerRecords(command: string, args: string[] = []): void {
+  const serverId = computeServerId(command, args);
   const db = getDb();
 
   db.prepare(`DELETE FROM servers           WHERE id = ?`).run(serverId);

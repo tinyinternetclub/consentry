@@ -10,12 +10,15 @@ import path from "path";
 import os from "os";
 
 /**
- * Consistent server ID — SHA-256(command).slice(0, 16).
+ * Consistent server ID — SHA-256(command + args).slice(0, 16).
  * Used by the proxy, config, annotations, and anywhere a server needs
  * a stable identifier derived from its underlying command.
+ * Args are included so two servers sharing the same runtime (e.g. "node")
+ * get distinct IDs based on their entry-point path.
  */
-export function computeServerId(command: string): string {
-  return crypto.createHash("sha256").update(command).digest("hex").slice(0, 16);
+export function computeServerId(command: string, args: string[] = []): string {
+  const key = args.length ? `${command} ${args.join(" ")}` : command;
+  return crypto.createHash("sha256").update(key).digest("hex").slice(0, 16);
 }
 
 /**

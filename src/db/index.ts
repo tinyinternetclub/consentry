@@ -93,6 +93,7 @@ const SCHEMA = `
   CREATE TABLE IF NOT EXISTS consent_records (
     id                TEXT PRIMARY KEY,
     session_id        TEXT,
+    server_id         TEXT,
     tool_name         TEXT,
     tool_args_hash    TEXT,     -- hash of arguments for matching retries
     execution_summary TEXT,     -- JSON: raw tool arguments
@@ -161,6 +162,7 @@ const MIGRATIONS = [
 
   `ALTER TABLE consent_records ADD COLUMN risk_subtype TEXT`,
   `ALTER TABLE consent_records ADD COLUMN subtype_confidence TEXT`,
+  `ALTER TABLE consent_records ADD COLUMN server_id TEXT`,
   `ALTER TABLE consent_records ADD COLUMN agent_name TEXT`,
   `ALTER TABLE consent_records ADD COLUMN task_id TEXT`,
   `ALTER TABLE consent_records ADD COLUMN declared_intent_types TEXT`,

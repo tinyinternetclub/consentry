@@ -18,10 +18,12 @@ import {
   deriveServerName,
   promptClientRestart,
   startDaemon,
+  reconcileConfiguredServerRows,
 } from '../config/index.js';
 import { search, syncRegistryCache, cacheInfo, getRunCommand } from '../registry/index.js';
 import readline from 'readline';
 import { initDatabase } from '../db/index.js';
+import type { ReconcileServerRowsResult } from '../config/index.js';
 
 const API_BASE = 'http://localhost:9100';
 const argv = process.argv.slice(2); // drop 'node' and script path
@@ -45,6 +47,18 @@ function ask(question: string): Promise<string> {
   });
 }
 
+function reconcileServerRowsOnStartup(): ReconcileServerRowsResult {
+  const result = reconcileConfiguredServerRows();
+  if (result.migratedReferences === 0 && result.backfilledConsents === 0) return result;
+
+  process.stderr.write(
+    `[consentry] reconciled ${result.configuredServers} configured server(s): ` +
+      `${result.migratedReferences} migrated reference(s), ` +
+      `${result.backfilledConsents} consent backfill(s)\n`,
+  );
+  return result;
+}
+
 // ─── consentry wrap ───────────────────────────────────────────────────────────
 
 if (subcommand === 'wrap') {
@@ -64,6 +78,7 @@ if (subcommand === 'wrap') {
 
   const [command, ...args] = argv.slice(separatorIndex + 1);
   await initDatabase();
+  reconcileServerRowsOnStartup();
   startApi();
   await startProxy(command, args, agentName);
 
@@ -296,6 +311,7 @@ if (subcommand === 'wrap') {
 
   // Get the underlying command before removing (for DB cleanup)
   const underlyingCmd = isWrapped(entry) ? unwrappedCommand(entry) : entry.command;
+  const underlyingArgs = isWrapped(entry) ? unwrappedArgs(entry) : (entry.args ?? []);
 
   const removed = removeClaudeDesktopServer(name);
   if (!removed) {
@@ -303,7 +319,7 @@ if (subcommand === 'wrap') {
     process.exit(1);
   }
 
-  if (underlyingCmd) deleteServerRecords(underlyingCmd);
+  if (underlyingCmd) deleteServerRecords(underlyingCmd, underlyingArgs);
 
   console.log(`\nRemoved "${name}" and cleaned up associated DB records.`);
   await promptClientRestart();
@@ -338,6 +354,7 @@ if (subcommand === 'wrap') {
     for (const [i, r] of dbRecords.entries()) {
       const what = (r.human_summary as string) ?? (r.tool_name as string);
       console.log(`  [${i + 1}] ${what}`);
+      if (r.tool_name) console.log(`      Tool: ${r.tool_name}`);
       console.log(`      Risk: ${r.risk_level} (${r.risk_category})`);
       console.log(`      ID:   ${r.id}`);
       console.log(`      consentry approve ${r.id}`);
@@ -865,14 +882,33 @@ if (subcommand === 'wrap') {
 
 } else if (subcommand === 'serve') {
   await initDatabase();
+  reconcileServerRowsOnStartup();
   startApi();
   // app.listen() keeps the event loop alive — process stays up until Ctrl+C
   process.stderr.write('[consentry] Dashboard API running on http://localhost:9100\n');
+
+// ─── consentry repair ────────────────────────────────────────────────────────
+// Reconcile configured server identities against the live DB without starting
+// the dashboard API or a proxy process.
+
+} else if (subcommand === 'repair') {
+  await initDatabase();
+  const result = reconcileServerRowsOnStartup();
+  if (result.migratedReferences === 0 && result.backfilledConsents === 0) {
+    console.log('No server ID repairs were needed.');
+  } else {
+    console.log(
+      `Reconciled ${result.configuredServers} configured server(s): ` +
+      `${result.migratedReferences} migrated reference(s), ` +
+      `${result.backfilledConsents} consent backfill(s).`,
+    );
+  }
 
 // ─── consentry daemon ─────────────────────────────────────────────────────────
 
 } else if (subcommand === 'daemon') {
   await initDatabase();
+  reconcileServerRowsOnStartup();
   startDaemon();
 
 // ─── consentry hook ──────────────────────────────────────────────────────────
@@ -891,6 +927,7 @@ if (subcommand === 'wrap') {
   const crypto = await import('crypto');
 
   await initDatabase();
+  reconcileServerRowsOnStartup();
 
   // Read hook input from stdin
   const chunks: Buffer[] = [];
@@ -1120,12 +1157,13 @@ if (subcommand === 'wrap') {
 
   db.prepare(`
     INSERT INTO consent_records
-      (id, session_id, tool_name, tool_args_hash, execution_summary, human_summary,
+      (id, session_id, server_id, tool_name, tool_args_hash, execution_summary, human_summary,
        risk_category, risk_level, risk_subtype, subtype_confidence, status, created_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', datetime('now'))
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', datetime('now'))
   `).run(
     consentId,
     sessionId ?? null,
+    serverId,
     toolName,
     argsHash,
     JSON.stringify(toolInput ?? {}),
@@ -1165,6 +1203,7 @@ if (subcommand === 'wrap') {
   console.error('  consentry remove <name>                     Remove a server');
   console.error('  consentry registry sync                     Refresh local registry cache');
   console.error('  consentry serve                             Start the dashboard API on :9100 (no proxy)');
+  console.error('  consentry repair                            Reconcile configured server IDs in the DB');
   console.error('  consentry daemon                            Watch config, auto-wrap new servers');
   console.error('  consentry wrap -- <command> [args...]       Start proxy for one server');
   console.error('  consentry hook                              Claude Code PreToolUse hook handler');

@@ -8,13 +8,14 @@ import { test } from 'node:test';
 import assert from 'node:assert';
 import initSqlJs from 'sql.js';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import crypto from 'node:crypto';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const TSX  = join(ROOT, 'node_modules', '.bin', 'tsx');
+const NODE = process.execPath;
 
 // Opens a sql.js database from a file path
 async function openDb(dbPath: string) {
@@ -49,15 +50,36 @@ function tables(db: any): string[] {
 
 // Runs initDatabase() in a subprocess with the given DB path
 function runInitDb(dbPath: string): void {
-  const result = spawnSync(TSX, [join(ROOT, 'tests', 'fixtures', 'run-initdb.ts')], {
+  const result = spawnSync(NODE, ['--import', 'tsx', join(ROOT, 'tests', 'fixtures', 'run-initdb.ts')], {
     env: { ...process.env, CONSENTRY_DB_PATH: dbPath },
     encoding: 'utf8',
-    timeout: 15_000,
+    timeout: 30_000,
     cwd: ROOT,
   });
   if (result.status !== 0) {
     throw new Error(`initDatabase subprocess failed:\n${result.stderr}\n${result.stdout}`);
   }
+}
+
+function runReconcile(dbPath: string, homeDir: string): void {
+  const result = spawnSync(NODE, ['--import', 'tsx', join(ROOT, 'tests', 'fixtures', 'run-reconcile.ts')], {
+    env: {
+      ...process.env,
+      HOME: homeDir,
+      CONSENTRY_DB_PATH: dbPath,
+    },
+    encoding: 'utf8',
+    timeout: 30_000,
+    cwd: ROOT,
+  });
+  if (result.status !== 0) {
+    throw new Error(`reconcile subprocess failed:\n${result.stderr}\n${result.stdout}`);
+  }
+}
+
+function serverId(command: string, args: string[] = []): string {
+  const key = args.length ? `${command} ${args.join(' ')}` : command;
+  return crypto.createHash('sha256').update(key).digest('hex').slice(0, 16);
 }
 
 // ─── Test 1: fresh DB ────────────────────────────────────────────────────────
@@ -182,6 +204,82 @@ test('old DB: extracted_target is renamed to tool_args_json, new columns added',
     const consentCols = cols(db2, 'consent_records');
     console.log('  consent_records columns (post-migration):', consentCols.join(', '));
     assert.ok(consentCols.includes('human_summary'), 'human_summary should be added to consent_records');
+
+    db2.close();
+  } finally {
+    rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('reconcileConfiguredServerRows migrates legacy server IDs and backfills null consent server_id', async () => {
+  const tmpDir = mkdtempSync(join(tmpdir(), 'consentry-test-'));
+  const dbPath = join(tmpDir, 'consentry.db');
+  const homeDir = join(tmpDir, 'home');
+  const claudeConfigPath = join(homeDir, 'Library', 'Application Support', 'Claude', 'claude_desktop_config.json');
+
+  try {
+    runInitDb(dbPath);
+
+    mkdirSync(dirname(claudeConfigPath), { recursive: true });
+    writeFileSync(
+      claudeConfigPath,
+      JSON.stringify({
+        mcpServers: {
+          'obsidian-vault': {
+            command: 'consentry',
+            args: ['wrap', '--', 'node', '/tmp/obsidian/index.js'],
+          },
+        },
+      }, null, 2),
+    );
+
+    const SQL = await initSqlJs();
+    const db = new SQL.Database(readFileSync(dbPath));
+    db.run(`
+      INSERT INTO servers (id, name, command, args, source)
+      VALUES ('legacy-server-row', 'obsidian-vault', '/old/bin/obsidian-mcp', '[]', 'auto-detected');
+
+      INSERT INTO decision_events (
+        id, session_id, server_id, tool_name, tool_args_json, human_summary,
+        risk_category, risk_level, policy_rule_triggered, decision, timestamp
+      ) VALUES (
+        'event-1', 'session-1', '${serverId('node')}', 'list_notes', '{}', 'summary',
+        'filesystem', 'medium', 'policy', 'require_consent', '2026-05-05 17:38:15'
+      );
+
+      INSERT INTO consent_records (
+        id, session_id, server_id, tool_name, tool_args_hash, execution_summary,
+        human_summary, risk_category, risk_level, status, created_at
+      ) VALUES (
+        'consent-1', 'session-1', NULL, 'list_notes', 'hash-1', '{}',
+        'summary', 'filesystem', 'medium', 'pending', '2026-05-05 17:38:15'
+      );
+    `);
+    writeFileSync(dbPath, Buffer.from(db.export()));
+    db.close();
+
+    runReconcile(dbPath, homeDir);
+
+    const db2 = await openDb(dbPath);
+    const expectedId = serverId('node', ['/tmp/obsidian/index.js']);
+
+    const serverRows = db2.exec(`SELECT id, name, command, args FROM servers WHERE name = 'obsidian-vault'`);
+    assert.strictEqual(serverRows[0]?.values.length, 1, 'expected exactly one obsidian-vault server row');
+    assert.deepStrictEqual(serverRows[0]?.values[0], [
+      expectedId,
+      'obsidian-vault',
+      'node',
+      '["/tmp/obsidian/index.js"]',
+    ]);
+
+    const eventRows = db2.exec(`SELECT server_id FROM decision_events WHERE id = 'event-1'`);
+    assert.strictEqual(eventRows[0]?.values[0]?.[0], expectedId, 'decision_events.server_id should be migrated');
+
+    const consentRows = db2.exec(`SELECT server_id FROM consent_records WHERE id = 'consent-1'`);
+    assert.strictEqual(consentRows[0]?.values[0]?.[0], expectedId, 'consent_records.server_id should be backfilled');
+
+    const legacyRows = db2.exec(`SELECT id FROM servers WHERE id = 'legacy-server-row'`);
+    assert.strictEqual(legacyRows[0]?.values.length ?? 0, 0, 'legacy server row should be removed');
 
     db2.close();
   } finally {
