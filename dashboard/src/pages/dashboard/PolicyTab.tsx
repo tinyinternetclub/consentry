@@ -12,7 +12,10 @@ import {
   Zap,
 } from "lucide-react";
 import { api } from "../../lib/api";
+import Divider from "../../components/ui/Divider";
+import Panel from "../../components/ui/Panel";
 import SectionHeader from "../../components/ui/SectionHeader";
+import Toggle from "../../components/ui/Toggle";
 import { Typography } from "../../components/ui/Typography";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -175,26 +178,6 @@ function inferSourcePreset(policy: PolicyState): PresetKey | null {
 
 // ─── Reusable primitives ──────────────────────────────────────────────────────
 
-function Toggle({
-  checked,
-  onChange,
-}: {
-  checked: boolean;
-  onChange: (v: boolean) => void;
-}) {
-  return (
-    <label className="relative inline-flex items-center cursor-pointer shrink-0">
-      <input
-        type="checkbox"
-        checked={checked}
-        onChange={(e) => onChange(e.target.checked)}
-        className="sr-only peer"
-      />
-      <div className="w-9 h-5 bg-neutral-200 dark:bg-neutral-700 rounded-full peer-focus:outline-none transition-colors peer-checked:bg-[var(--palette-accent)]" />
-      <div className="absolute left-0.5 top-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform peer-checked:translate-x-4" />
-    </label>
-  );
-}
 
 function SegmentedControl<T extends string>({
   options,
@@ -397,43 +380,6 @@ function ScopeRowSplit({
   );
 }
 
-function ScopePanel({
-  title,
-  hint,
-  children,
-}: {
-  title?: string;
-  hint?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="rounded-lg border border-neutral-200 dark:border-neutral-800 bg-neutral-50/60 dark:bg-neutral-900/40 px-4 pt-5 pb-4">
-      {(title || hint) && (
-        <div className="mb-4 space-y-1.5 border-b border-neutral-200/80 dark:border-neutral-800/80 pb-4">
-          {title && (
-            <Typography
-              variant="small"
-              uppercase
-              className="text-neutral-500 dark:text-neutral-500"
-            >
-              {title}
-            </Typography>
-          )}
-          {hint && (
-            <Typography
-              variant="muted"
-              size="sm"
-              className="leading-relaxed text-neutral-500 dark:text-neutral-600"
-            >
-              {hint}
-            </Typography>
-          )}
-        </div>
-      )}
-      {children}
-    </div>
-  );
-}
 
 function ScopeGroup({
   title,
@@ -626,12 +572,12 @@ export default function PolicyTab() {
       {/* ── Protection level ─────────────────────────────────────────────── */}
       <section className="space-y-5">
         <div>
-          <p className="text-[11px] font-medium uppercase tracking-widest text-neutral-500 dark:text-neutral-600 mb-1">
+          <Typography variant="small" uppercase className="mb-1">
             Protection level
-          </p>
-          <p className="text-[13px] text-neutral-500 dark:text-neutral-500">
+          </Typography>
+          <Typography variant="muted">
             Pick the closest fit. Most people can stop here.
-          </p>
+          </Typography>
         </div>
 
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -718,7 +664,7 @@ export default function PolicyTab() {
 
       {/* ── Scope configuration ──────────────────────────────────────────── */}
       <section className="space-y-8">
-        <div className="h-px bg-neutral-200 dark:bg-neutral-800" />
+        <Divider />
         <SectionHeader
           title="Scope"
           description="Adjust the basics here. Expand advanced settings only if you need more control."
@@ -743,7 +689,7 @@ export default function PolicyTab() {
                 icon={Folder}
               >
                 <div className="space-y-3">
-                  <ScopePanel
+                  <Panel
                     title="Access rules"
                     hint="Choose where agents can work, then add a few extra safeguards."
                   >
@@ -772,7 +718,7 @@ export default function PolicyTab() {
                         hint="Prevents access to dotfiles and hidden directories."
                       >
                         <Toggle
-                          checked={policy.filesystem.block_hidden}
+                          enabled={policy.filesystem.block_hidden}
                           onChange={(v) =>
                             patch("filesystem", {
                               ...policy.filesystem,
@@ -782,9 +728,9 @@ export default function PolicyTab() {
                         />
                       </ScopeRow>
                     </div>
-                  </ScopePanel>
+                  </Panel>
 
-                  <ScopePanel
+                  <Panel
                     title="Always blocked paths"
                     hint="These locations stay off-limits no matter which access mode you choose."
                   >
@@ -806,7 +752,7 @@ export default function PolicyTab() {
                         placeholder={"~/.ssh\n~/.aws\n~/.gnupg"}
                       />
                     </div>
-                  </ScopePanel>
+                  </Panel>
                 </div>
               </ScopeSection>
 
@@ -816,7 +762,7 @@ export default function PolicyTab() {
                 description="Controls whether agents can use the internet."
                 icon={Globe}
               >
-                <ScopePanel
+                <Panel
                   title="Connection rules"
                   hint="Turn this on only if agents need to reach outside services."
                 >
@@ -825,16 +771,16 @@ export default function PolicyTab() {
                     hint="When off, all outbound network calls from tool use are blocked."
                   >
                     <Toggle
-                      checked={policy.network.enabled}
+                      enabled={policy.network.enabled}
                       onChange={(v) =>
                         patch("network", { ...policy.network, enabled: v })
                       }
                     />
                   </ScopeRow>
-                </ScopePanel>
+                </Panel>
                 {policy.network.enabled && (
                   <div className="pt-3">
-                    <ScopePanel
+                    <Panel
                       title="Allowed destinations"
                       hint="Leave this empty to allow any domain, or list the ones agents can reach."
                     >
@@ -857,7 +803,7 @@ export default function PolicyTab() {
                           placeholder={"api.github.com\n*.anthropic.com"}
                         />
                       </div>
-                    </ScopePanel>
+                    </Panel>
                   </div>
                 )}
               </ScopeSection>
@@ -868,7 +814,7 @@ export default function PolicyTab() {
                 description="Controls whether agents can run terminal commands."
                 icon={Terminal}
               >
-                <ScopePanel
+                <Panel
                   title="Command access"
                   hint="Terminal access is powerful, so keep it narrow unless you trust the environment."
                 >
@@ -877,16 +823,16 @@ export default function PolicyTab() {
                     hint="Disabling this prevents agents from running any terminal commands."
                   >
                     <Toggle
-                      checked={policy.shell.enabled}
+                      enabled={policy.shell.enabled}
                       onChange={(v) =>
                         patch("shell", { ...policy.shell, enabled: v })
                       }
                     />
                   </ScopeRow>
-                </ScopePanel>
+                </Panel>
                 {policy.shell.enabled && (
                   <div className="pt-3">
-                    <ScopePanel
+                    <Panel
                       title="Blocked commands"
                       hint="These command prefixes are always denied even when shell access is on."
                     >
@@ -908,7 +854,7 @@ export default function PolicyTab() {
                           placeholder={"git push\nrm -rf /"}
                         />
                       </div>
-                    </ScopePanel>
+                    </Panel>
                   </div>
                 )}
               </ScopeSection>
@@ -931,7 +877,7 @@ export default function PolicyTab() {
                   hint="Prevents agents from publishing or deploying content to external services."
                 >
                   <Toggle
-                    checked={policy.dangerous_operations.block_publish}
+                    enabled={policy.dangerous_operations.block_publish}
                     onChange={(v) =>
                       patch("dangerous_operations", {
                         ...policy.dangerous_operations,
@@ -945,7 +891,7 @@ export default function PolicyTab() {
                   hint="Blocks AWS, GCP, Azure, and similar CLI tools that modify infrastructure."
                 >
                   <Toggle
-                    checked={policy.dangerous_operations.block_cloud_cli}
+                    enabled={policy.dangerous_operations.block_cloud_cli}
                     onChange={(v) =>
                       patch("dangerous_operations", {
                         ...policy.dangerous_operations,
@@ -959,7 +905,7 @@ export default function PolicyTab() {
                   hint="Prevents agents from scheduling persistent background tasks."
                 >
                   <Toggle
-                    checked={policy.persistence.block_cron}
+                    enabled={policy.persistence.block_cron}
                     onChange={(v) =>
                       patch("persistence", {
                         ...policy.persistence,
@@ -973,7 +919,7 @@ export default function PolicyTab() {
                   hint="Prevents agents from installing macOS LaunchAgents that run at login."
                 >
                   <Toggle
-                    checked={policy.persistence.block_launch_agents}
+                    enabled={policy.persistence.block_launch_agents}
                     onChange={(v) =>
                       patch("persistence", {
                         ...policy.persistence,

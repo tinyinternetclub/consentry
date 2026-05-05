@@ -1,6 +1,10 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
 import { DotBackground } from '../../components/ui/DotBackground';
+import { Typography } from '../../components/ui/Typography';
+import Toggle from '../../components/ui/Toggle';
+import Panel from '../../components/ui/Panel';
+import Button from '../../components/ui/Button';
 import { THEMES, usePalette } from '../../context/PaletteContext';
 import InfoTooltip from '../../components/ui/InfoTooltip';
 import { api } from '../../lib/api';
@@ -27,9 +31,9 @@ function Row({ label, tooltip, children }: { label: string; tooltip?: string; ch
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="space-y-1">
-      <p className="text-[11px] font-medium uppercase tracking-widest text-neutral-400 dark:text-neutral-600 mb-1">
+      <Typography variant="small" uppercase className="mb-1 text-neutral-400 dark:text-neutral-600">
         {title}
-      </p>
+      </Typography>
       <div className="divide-y divide-neutral-100 dark:divide-neutral-800">
         {children}
       </div>
@@ -37,42 +41,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-function SettingsPanel({ title, hint, children }: { title?: string; hint?: string; children?: React.ReactNode }) {
-  return (
-    <div className="rounded-lg border border-neutral-200 dark:border-neutral-800 bg-neutral-50/60 dark:bg-neutral-900/40 px-4 pt-5 pb-4">
-      {(title || hint) && (
-        <div className="mb-4 space-y-1.5 border-b border-neutral-200/80 dark:border-neutral-800/80 pb-4">
-          {title && (
-            <p className="text-[10px] font-medium uppercase tracking-[0.18em] leading-[1.15] text-neutral-500 dark:text-neutral-500">
-              {title}
-            </p>
-          )}
-          {hint && (
-            <p className="text-[11px] leading-relaxed text-neutral-500 dark:text-neutral-600">
-              {hint}
-            </p>
-          )}
-        </div>
-      )}
-      {children}
-    </div>
-  );
-}
 
-function Toggle({ checked, onChange }: { checked: boolean; onChange?: (v: boolean) => void }) {
-  return (
-    <label className="relative inline-flex items-center cursor-pointer">
-      <input
-        type="checkbox"
-        checked={checked}
-        onChange={(e) => onChange?.(e.target.checked)}
-        className="sr-only peer"
-      />
-      <div className="w-9 h-5 bg-neutral-200 dark:bg-neutral-700 rounded-full peer peer-focus:outline-none transition-colors peer-checked:bg-[var(--palette-accent)]" />
-      <div className="absolute left-0.5 top-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform peer-checked:translate-x-4" />
-    </label>
-  );
-}
 
 function SettingsInput({ value, onChange, placeholder, type = 'text', error }: {
   value: string;
@@ -346,9 +315,9 @@ export default function SettingsScreen({ open, onClose: _onClose }: Props) {
         >
           {/* Heading */}
           <div className="mt-10 w-full mx-auto max-w-[624px] px-6">
-            <span className="inline-block pb-2.5 text-[22px] min-[400px]:text-[25px] sm:text-[28px] font-normal leading-tight tracking-tight text-neutral-900 dark:text-neutral-100">
+            <Typography variant="h1" className="inline-block pb-2.5">
               Settings
-            </span>
+            </Typography>
           </div>
 
           {/* Content */}
@@ -360,13 +329,13 @@ export default function SettingsScreen({ open, onClose: _onClose }: Props) {
                 label="Auto-wrap new servers"
                 tooltip="Automatically wraps any new MCP servers added to your Claude Desktop config with the Consentry proxy."
               >
-                <Toggle checked={autoWrap} onChange={saveAutoWrap} />
+                <Toggle enabled={autoWrap} onChange={saveAutoWrap} />
               </Row>
               <Row
                 label="Launch at device login"
                 tooltip="Installs a macOS LaunchAgent so the Consentry daemon starts automatically when you log in."
               >
-                <Toggle checked={launchAgentInstalled} onChange={toggleLaunchAgent} />
+                <Toggle enabled={launchAgentInstalled} onChange={toggleLaunchAgent} />
               </Row>
               <Row
                 label="Daemon status"
@@ -391,16 +360,16 @@ export default function SettingsScreen({ open, onClose: _onClose }: Props) {
             {/* ── Intent Analysis ────────────────────────────────────────── */}
             <Section title="Intent Analysis">
               <div className="py-3">
-                <p className="text-[13px] text-neutral-600 dark:text-neutral-400 leading-relaxed">
+                <Typography variant="muted" className="leading-relaxed">
                   Use AI to classify tool calls that Consentry cannot confidently categorize on its own.
-                </p>
+                </Typography>
               </div>
               <Row
                 label="AI risk classification"
                 tooltip="Uses an AI model to classify tool calls that Consentry doesn't recognize. Requires a compatible provider."
               >
                 <Toggle
-                  checked={aiEnabled}
+                  enabled={aiEnabled}
                   onChange={async (v) => {
                     setAiEnabled(v);
                     setTestState('idle');
@@ -415,12 +384,12 @@ export default function SettingsScreen({ open, onClose: _onClose }: Props) {
               {aiEnabled && (
                 <>
                   <div className="pt-3 space-y-3">
-                    <SettingsPanel
+                    <Panel
                       title="What the model sees"
                       hint="The model sees the tool name, description, and parameters needed for classification. It does not see your broader chat history."
                     />
 
-                    <SettingsPanel
+                    <Panel
                       title="Provider setup"
                       hint="Choose the model provider and connection details Consentry should use for risk classification."
                     >
@@ -478,10 +447,10 @@ export default function SettingsScreen({ open, onClose: _onClose }: Props) {
                           />
                         </Row>
                       </div>
-                    </SettingsPanel>
+                    </Panel>
 
                     {(hasIntentChanges || testState === 'ok' || testState === 'error' || saveState !== 'idle') && (
-                      <SettingsPanel title="Connection status" hint="Test the provider before saving if you want to confirm the configuration works.">
+                      <Panel title="Connection status" hint="Test the provider before saving if you want to confirm the configuration works.">
                         <div className="flex items-center justify-between gap-3">
                           <div className="text-[12px] min-h-[18px]">
                             {testState === 'ok' && (
@@ -493,24 +462,26 @@ export default function SettingsScreen({ open, onClose: _onClose }: Props) {
                           </div>
                           {hasIntentChanges && (
                             <div className="flex items-center gap-2 shrink-0">
-                              <button
+                              <Button
+                                variant="outline"
+                                size="sm"
                                 onClick={handleTestConnection}
                                 disabled={testState === 'testing' || saveState === 'saving'}
-                                className="px-3 py-1.5 rounded-md border border-neutral-200 dark:border-neutral-700 text-[13px] text-neutral-600 dark:text-neutral-400 hover:border-neutral-300 dark:hover:border-neutral-600 hover:text-neutral-800 dark:hover:text-neutral-200 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                               >
                                 {testState === 'testing' ? 'Testing…' : 'Test connection'}
-                              </button>
-                              <button
+                              </Button>
+                              <Button
+                                variant="primary"
+                                size="sm"
                                 onClick={handleSaveIntent}
                                 disabled={saveState === 'saving'}
-                                className="px-3 py-1.5 rounded-md bg-neutral-900 dark:bg-neutral-100 text-[13px] text-white dark:text-neutral-900 hover:bg-neutral-700 dark:hover:bg-neutral-300 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                               >
                                 {saveState === 'saving' ? 'Saving…' : saveState === 'saved' ? 'Saved' : saveState === 'error' ? 'Error' : 'Save'}
-                              </button>
+                              </Button>
                             </div>
                           )}
                         </div>
-                      </SettingsPanel>
+                      </Panel>
                     )}
                   </div>
                 </>
@@ -536,9 +507,9 @@ export default function SettingsScreen({ open, onClose: _onClose }: Props) {
 
             {/* ── Theme ─────────────────────────────────────────────────── */}
             <section className="space-y-3">
-              <p className="text-[11px] font-medium uppercase tracking-widest text-neutral-400 dark:text-neutral-600">
+              <Typography variant="small" uppercase className="text-neutral-400 dark:text-neutral-600">
                 Theme
-              </p>
+              </Typography>
               <ThemePicker />
             </section>
 

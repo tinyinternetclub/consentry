@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import type { OnboardingState } from "../OnboardingWizard";
 import StepContainer from "../../../components/ui/StepContainer";
+import Button from "../../../components/ui/Button";
 import CopyButton from "../../../components/ui/CopyButton";
 import SelectableCard from "../../../components/ui/SelectableCard";
 import { Typography } from "../../../components/ui/Typography";
@@ -169,13 +170,14 @@ export default function ImportConfigStep({ state, setState }: Props) {
               </div>
             ) : (
               <>
-                <button
+                <Button
+                  variant="secondary"
+                  fullWidth
                   onClick={handleInstall}
                   disabled={installing}
-                  className="w-full rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 px-4 py-2.5 text-sm font-medium text-neutral-800 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                 >
                   {installing ? "Setting up…" : "Set up automatically"}
-                </button>
+                </Button>
                 {installError && (
                   <Typography
                     variant="muted"
@@ -185,17 +187,16 @@ export default function ImportConfigStep({ state, setState }: Props) {
                     {installError}
                   </Typography>
                 )}
-                <button
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  icon={showManual ? ChevronUp : ChevronDown}
+                  iconPosition="left"
                   onClick={() => setShowManual((v) => !v)}
-                  className="flex items-center gap-1 text-xs text-neutral-400 dark:text-neutral-500 hover:text-neutral-600 dark:hover:text-neutral-300 transition-colors"
+                  className="text-xs text-neutral-400 dark:text-neutral-500"
                 >
-                  {showManual ? (
-                    <ChevronUp className="w-3 h-3" />
-                  ) : (
-                    <ChevronDown className="w-3 h-3" />
-                  )}
                   Set up manually
-                </button>
+                </Button>
                 {showManual && (
                   <div className="space-y-2">
                     <div className="rounded-lg bg-neutral-900 dark:bg-neutral-950 border border-neutral-800 overflow-hidden">

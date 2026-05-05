@@ -30,11 +30,12 @@ import {
 import type { ElementType } from "react";
 import { Typography } from "../../components/ui/Typography";
 import ThreeColumnBar from "../../components/ui/ThreeColumnBar";
-import StatsCard from "./StatsCard";
+import StatsCard from "../../components/ui/StatsCard";
 import SectionHeader from "../../components/ui/SectionHeader";
 import SidePanel from "../../components/ui/SidePanel";
 import RiskBadge, { RiskLevel } from "../../components/ui/RiskBadge";
 import Card from "../../components/ui/Card";
+import Divider from "../../components/ui/Divider";
 import DropdownMenu from "../../components/ui/DropdownMenu";
 import EmptyState from "../../components/ui/EmptyState";
 import Button from "../../components/ui/Button";
@@ -223,9 +224,9 @@ function ServerDetailPanel({
 
   const panelTitle = (
     <div className="flex items-center justify-between w-full">
-      <span className="text-[26px] font-normal tracking-tight text-neutral-900 dark:text-neutral-100 leading-none">
+      <Typography variant="h1" as="span" className="leading-none">
         {formatLabel(server.name)}
-      </span>
+      </Typography>
       <ProtectionBadge isProtected={server.protected} />
     </div>
   );
@@ -312,7 +313,7 @@ function ServerDetailPanel({
         )}
 
         {/* Separator */}
-        <div className="h-px bg-neutral-200 dark:bg-neutral-800" />
+        <Divider />
 
         {/* Tools */}
         <div>
@@ -482,7 +483,7 @@ function ConnectorDetailPanel({
         </div>
 
         {/* Separator */}
-        <div className="h-px bg-neutral-200 dark:bg-neutral-800" />
+        <Divider />
 
         {/* Tools */}
         <div>
@@ -800,7 +801,7 @@ const ServersTab = forwardRef(function ServersTab(
 
       {/* Local server cards */}
       <section>
-        <div className="h-px bg-neutral-200 dark:bg-neutral-800 mb-8" />
+        <Divider className="mb-8" />
         <SectionHeader
           title="Local Servers"
           description="MCP servers running locally and proxied by Consentry. Protected servers are subject to your active policy."
@@ -821,7 +822,7 @@ const ServersTab = forwardRef(function ServersTab(
       {/* Remote connector cards */}
       {connectors.length > 0 && (
         <section>
-          <div className="h-px bg-neutral-200 dark:bg-neutral-800 mb-8" />
+          <Divider className="mb-8" />
           <SectionHeader
             title="Remote Connectors"
             description="Web-based MCP connectors intercepted by the Consentry hook before every tool call."

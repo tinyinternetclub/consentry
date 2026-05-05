@@ -4,7 +4,7 @@ import WelcomeStep from "./steps/WelcomeStep";
 import ImportConfigStep from "./steps/ImportConfigStep";
 import PresetStep from "./steps/PresetStep";
 import ReadyStep from "./steps/ReadyStep";
-import StepTabs from "../../components/ui/StepTabs";
+import Tabs from "../../components/ui/Tabs";
 import StepFooter from "../../components/ui/StepFooter";
 import type { PolicyPreset } from "../../types";
 import AppHeader from "../../components/layout/AppHeader";
@@ -64,7 +64,7 @@ export default function OnboardingWizard() {
   const direction = currentStep > prevStep ? 1 : -1;
 
   const tabBar = (
-    <StepTabs
+    <Tabs
       steps={steps}
       currentStep={currentStep}
       isReachable={isReachable}

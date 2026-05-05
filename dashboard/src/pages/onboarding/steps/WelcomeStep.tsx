@@ -4,6 +4,7 @@ import {
   MessageSquare,
   LayoutGrid,
 } from "lucide-react";
+import Divider from "../../../components/ui/Divider";
 import ShieldCheckIcon from "../../../components/ui/ShieldCheck";
 import StepContainer from "../../../components/ui/StepContainer";
 import Button from "../../../components/ui/Button";
@@ -55,7 +56,7 @@ export default function WelcomeStep({ onNext }: Props) {
       </div>
 
       {/* Divider */}
-      <div className="h-px bg-neutral-200 dark:bg-neutral-800" />
+      <Divider />
 
       {/* Features */}
       <ThreeColumnBar
@@ -93,7 +94,7 @@ export default function WelcomeStep({ onNext }: Props) {
         }
       />
 
-      <div className="h-px bg-neutral-200 dark:bg-neutral-800" />
+      <Divider />
 
       {/* Setup info */}
       <div className="grid grid-cols-1 sm:grid-cols-3 md:py-6 gap-6 sm:gap-0">
