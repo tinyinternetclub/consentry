@@ -5,6 +5,7 @@ import ConsentTable, { ConsentRow } from "./ConsentTable";
 const SAMPLE_ROWS: ConsentRow[] = [
   {
     timestamp: "Apr 26, 2:42 PM",
+    server: "home_assistant",
     tool: "ha.set_thermostat",
     risk: "medium",
     summary: "Sets the living room thermostat to 72°F.",
@@ -30,13 +31,14 @@ const SAMPLE_ROWS: ConsentRow[] = [
     agent: "Main Assistant",
     triggerSource: "mcp_call",
     declaredIntent: "Adjust home comfort settings",
-    intentMatch: true,
+    intentMatch: "match",
     intentMatchReason: "Tool action aligns with declared intent.",
     id: "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
     reason: "Policy requires consent for thermostat changes.",
   },
   {
     timestamp: "Apr 25, 11:15 AM",
+    server: "notion",
     tool: "notion.query_database",
     risk: "low",
     summary: "Queries the Projects database for items with status In Progress.",

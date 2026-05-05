@@ -115,11 +115,21 @@ export function useConsentRequests(status?: string) {
         const mapped = data.map((r): ConsentRequest => ({
           id: r.id as string,
           event_id: '',
-          status: 'pending',
+          status: ((r.status as string) || 'pending') as ConsentRequest['status'],
           code: 0,
           type: (r.risk_category as string) || 'unknown',
           reason: (r.human_summary as string) || (r.tool_name as string) || 'Consent required',
-          details: {},
+          details: {
+            tool_name: (r.tool_name as string) || '',
+            server_name: (r.server_name as string) || '',
+            risk_subtype: (r.risk_subtype as string) || '',
+            subtype_confidence: (r.subtype_confidence as string) || '',
+            agent_name: (r.agent_name as string) || '',
+            declared_intent: (r.declared_intent as string) || '',
+            intent_match: (r.intent_match as string) || '',
+            intent_match_reason: (r.intent_match_reason as string) || '',
+            intent_analysis_tier: (r.intent_analysis_tier as string) || '',
+          },
           risk_context: {
             scope: (r.risk_category as string) || '',
             severity: (r.risk_level as string) || '',

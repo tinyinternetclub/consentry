@@ -1,6 +1,10 @@
 import { useState } from 'react';
 import { ChevronDown, ChevronUp, Clock, ShieldAlert, ListChecks, Bot, Check, X } from 'lucide-react';
 import SidePanel from '../../components/ui/SidePanel';
+import Badge from '../../components/ui/Badge';
+import Button from '../../components/ui/Button';
+import { Typography } from '../../components/ui/Typography';
+import type { RiskLevel } from '../../types';
 import type { ConsentRow, PolicyRule } from './ConsentTable';
 
 interface Props {
@@ -9,32 +13,6 @@ interface Props {
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
-
-function statusBadgeClass(status: string) {
-  switch (status.toLowerCase()) {
-    case 'pending':  return 'bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400';
-    case 'approved': return 'bg-green-50 text-green-700 dark:bg-green-900/30 dark:text-green-400';
-    case 'denied':   return 'bg-red-50 text-red-700 dark:bg-red-900/30 dark:text-red-400';
-    default:         return 'bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400';
-  }
-}
-
-function riskBadgeClass(risk: string) {
-  switch (risk.toLowerCase()) {
-    case 'critical': return 'bg-red-50 text-red-700 dark:bg-red-900/30 dark:text-red-400';
-    case 'high':     return 'bg-orange-50 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400';
-    case 'medium':   return 'bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400';
-    default:         return 'bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400';
-  }
-}
-
-function Badge({ children, className }: { children: React.ReactNode; className: string }) {
-  return (
-    <span className={`px-2 py-0.5 rounded-md text-[12px] font-medium ${className}`}>
-      {children}
-    </span>
-  );
-}
 
 function cap(s: string) {
   return s.charAt(0).toUpperCase() + s.slice(1);
@@ -50,6 +28,18 @@ function formatScope(scope?: string) {
   return scope ?? '—';
 }
 
+const MATCH_DESCRIPTIONS: Record<string, string> = {
+  match: 'The requested action aligns with the agent\'s stated reason.',
+  mismatch: 'The requested action does not appear to align with the agent\'s stated reason.',
+  partial: 'The requested action partially aligns with the agent\'s stated reason.',
+  unknown: 'Consentry could not determine whether the action matches the stated reason.',
+};
+
+const STATUS_MAP: Record<string, string> = {
+  pending: 'pending',
+  approved: 'allow_once',
+  denied: 'deny',
+};
 
 const categoryPhrases: Record<string, string> = {
   filesystem:   'file system',
@@ -61,12 +51,53 @@ const categoryPhrases: Record<string, string> = {
   database:     'database',
 };
 
-function riskDescription(riskCategory?: string): React.ReactNode {
+function riskDescription(
+  riskCategory?: string,
+  riskSubtype?: string,
+  subtypeConfidence?: string,
+): React.ReactNode {
+  if (riskCategory === 'filesystem') {
+    if (riskSubtype === 'write' && subtypeConfidence === 'high') {
+      return 'This action will modify files on your computer. This could create new files or change existing ones.';
+    }
+    if (riskSubtype === 'write' && subtypeConfidence === 'medium') {
+      return 'This action may modify files on your computer. This could create new files or change existing ones.';
+    }
+    if (riskSubtype === 'delete' && subtypeConfidence === 'high') {
+      return 'This action will delete a file from your computer. This cannot be undone.';
+    }
+    if (riskSubtype === 'delete' && subtypeConfidence === 'medium') {
+      return 'This action may delete files from your computer. Deleted files may not be recoverable.';
+    }
+    return 'This action will access files on your computer. It may expose file names and folder structure within that path.';
+  }
+
+  if (riskCategory === 'shell') {
+    return 'This action will run a command on your computer. Shell commands can read, modify, or delete files.';
+  }
+
+  if (riskCategory === 'network') {
+    if (riskSubtype === 'network_send' && subtypeConfidence === 'high') {
+      return 'This action will send data to an external server or website.';
+    }
+    if (riskSubtype === 'network_send' && subtypeConfidence === 'medium') {
+      return 'This action may send data to an external server or website.';
+    }
+    if (riskSubtype === 'read' && (subtypeConfidence === 'high' || subtypeConfidence === 'medium')) {
+      return 'This action will fetch data from an external server or website. It is not expected to send your data externally.';
+    }
+    return 'This action will connect to an external server or website. It may send or receive data over the network.';
+  }
+
+  if (riskCategory === 'persistence_schedule') {
+    return 'This action will create a scheduled task that runs automatically, even when you are not actively using the application.';
+  }
+
   const phrase = riskCategory
     ? (categoryPhrases[riskCategory] ?? riskCategory.replace(/_/g, ' '))
     : null;
   if (!phrase) return 'The risk level reflects the potential impact of this type of tool call.';
-  return <>The risk associated with this type of tool call involves <strong>{phrase}</strong> access which carries an elevated risk.</>;
+  return `This action involves ${phrase}.`;
 }
 
 function StatusDescription({ status, scope, timestamp, resolvedAt }: {
@@ -120,26 +151,6 @@ function InfoCard({ icon: Icon, label, value, defaultOpen = false, children }: {
   );
 }
 
-// ── Action buttons for pending state ─────────────────────────────────────────
-
-function ActionButton({ icon: Icon, label, onClick, variant = 'default' }: {
-  icon: React.ElementType;
-  label: string;
-  onClick?: () => void;
-  variant?: 'default' | 'deny';
-}) {
-  const base = 'w-full flex items-center justify-center gap-2.5 px-4 py-2.5 rounded-lg text-[13px] font-medium transition-colors border';
-  const cls = variant === 'deny'
-    ? `${base} border-neutral-200 dark:border-neutral-700 text-neutral-600 dark:text-neutral-400 hover:bg-red-50 hover:text-red-700 hover:border-red-200 dark:hover:bg-red-900/20 dark:hover:text-red-400`
-    : `${base} border-neutral-200 dark:border-neutral-700 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-800`;
-  return (
-    <button className={cls} onClick={onClick}>
-      <Icon className="w-3.5 h-3.5 flex-shrink-0" strokeWidth={2} />
-      {label}
-    </button>
-  );
-}
-
 // ── Rule list for Policy Rules expanded ──────────────────────────────────────
 
 function RuleList({ rules }: { rules: PolicyRule[] }) {
@@ -151,11 +162,11 @@ function RuleList({ rules }: { rules: PolicyRule[] }) {
             <span className="text-[13px] font-medium text-neutral-700 dark:text-neutral-300">
               {formatLabel(r.rule)}
             </span>
-            <Badge className={riskBadgeClass(r.riskLevel)}>{cap(r.riskLevel)}</Badge>
+            <Badge variant="risk" level={r.riskLevel as RiskLevel}>{cap(r.riskLevel)}</Badge>
           </div>
-          <p className="text-[12px] text-neutral-500 dark:text-neutral-400 leading-relaxed">
+          <Typography variant="muted" size="sm" className="leading-relaxed">
             {r.reason}
-          </p>
+          </Typography>
         </div>
       ))}
     </div>
@@ -186,6 +197,7 @@ export default function ConsentDetailPanel({ row, onClose }: Props) {
 
   const status = row.status ?? 'pending';
   const isPending = status.toLowerCase() === 'pending';
+  const matchDescription = row.intentMatch ? MATCH_DESCRIPTIONS[row.intentMatch] ?? row.intentMatch : null;
 
   const detailFields: [string, string][] = [
     ['Id', row.id],
@@ -200,12 +212,12 @@ export default function ConsentDetailPanel({ row, onClose }: Props) {
       {/* Summary */}
       {row.summary && (
         <div className="mb-6">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-neutral-400 dark:text-neutral-500 mb-2">
+          <Typography variant="small" uppercase className="mb-2">
             Summary
-          </p>
-          <p className="text-sm text-neutral-700 dark:text-neutral-300 leading-relaxed">
+          </Typography>
+          <Typography variant="muted" className="leading-relaxed">
             {row.summary}
-          </p>
+          </Typography>
         </div>
       )}
 
@@ -214,24 +226,24 @@ export default function ConsentDetailPanel({ row, onClose }: Props) {
         <InfoCard
           icon={Clock}
           label="Status"
-          value={<Badge className={statusBadgeClass(status)}>{cap(status)}</Badge>}
+          value={<Badge variant="status" status={STATUS_MAP[status.toLowerCase()] ?? status}>{cap(status)}</Badge>}
           defaultOpen={isPending}
         >
           {isPending ? (
             <div className="flex flex-col gap-2">
-              <p className="text-[13px] text-neutral-500 dark:text-neutral-400 leading-relaxed">
+              <Typography variant="muted" className="leading-relaxed">
                 This tool call was automatically triggered at {row.timestamp}.
-              </p>
+              </Typography>
               <div className="flex flex-col gap-1.5">
-                <ActionButton icon={Check} label="Allow once" />
-                <ActionButton icon={Check} label="Allow for session" />
-                <ActionButton icon={X} label="Deny" variant="deny" />
+                <Button variant="outline" fullWidth icon={Check} iconPosition="left">Allow once</Button>
+                <Button variant="outline" fullWidth icon={Check} iconPosition="left">Allow for session</Button>
+                <Button variant="danger" fullWidth icon={X} iconPosition="left">Deny</Button>
               </div>
             </div>
           ) : (
-            <p className="text-[13px] text-neutral-500 dark:text-neutral-400 leading-relaxed">
+            <Typography variant="muted" className="leading-relaxed">
               <StatusDescription status={status} scope={row.scope} timestamp={row.timestamp} resolvedAt={row.resolvedAt} />
-            </p>
+            </Typography>
           )}
         </InfoCard>
 
@@ -239,11 +251,40 @@ export default function ConsentDetailPanel({ row, onClose }: Props) {
         <InfoCard
           icon={ShieldAlert}
           label="Risk"
-          value={<Badge className={riskBadgeClass(row.risk)}>{cap(row.risk)}</Badge>}
+          value={<Badge variant="risk" level={row.risk as RiskLevel}>{cap(row.risk)}</Badge>}
         >
-          <p className="text-[13px] text-neutral-500 dark:text-neutral-400 leading-relaxed">
-            {riskDescription(row.riskCategory)}
-          </p>
+          <div className="space-y-4">
+            <div>
+              <Typography variant="small" uppercase className="mb-2">
+                What this means
+              </Typography>
+              <Typography variant="muted" className="leading-relaxed">
+                {riskDescription(row.riskCategory, row.riskSubtype, row.subtypeConfidence)}
+              </Typography>
+            </div>
+
+            {row.declaredIntent && (
+              <div>
+                <Typography variant="small" uppercase className="mb-2">
+                  The agent&apos;s stated reason
+                </Typography>
+                <Typography variant="muted" className="leading-relaxed">
+                  &quot;{row.declaredIntent}&quot;
+                </Typography>
+              </div>
+            )}
+
+            {matchDescription && row.intentMatch !== 'unknown' && (
+              <div>
+                <Typography variant="small" uppercase className="mb-2">
+                  Intent check
+                </Typography>
+                <Typography variant="muted" className="leading-relaxed">
+                  {row.intentMatchReason || matchDescription}
+                </Typography>
+              </div>
+            )}
+          </div>
         </InfoCard>
 
         {/* Agent */}
@@ -251,6 +292,12 @@ export default function ConsentDetailPanel({ row, onClose }: Props) {
           icon={Bot}
           label="Agent"
           value={row.agent ?? '—'}
+        />
+
+        <InfoCard
+          icon={ListChecks}
+          label="Server"
+          value={row.server ? formatLabel(row.server) : '—'}
         />
 
         {/* Policy Rules */}

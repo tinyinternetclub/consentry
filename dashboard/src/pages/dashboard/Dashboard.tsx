@@ -1,6 +1,9 @@
-import { useState, useRef, useLayoutEffect, useCallback, useMemo } from "react";
+import { useState, useRef, useLayoutEffect, useCallback, useMemo, useEffect } from "react";
 import { Activity, Binoculars, ClipboardList, Palmtree, Server } from "lucide-react";
-import StatsCard from "./StatsCard";
+import StatsCard from "../../components/ui/StatsCard";
+import Button from "../../components/ui/Button";
+import Divider from "../../components/ui/Divider";
+import EmptyState from "../../components/ui/EmptyState";
 import AppHeader from "../../components/layout/AppHeader";
 import SectionHeader from "../../components/ui/SectionHeader";
 import EventTable, { EventRow } from "../../components/ui/EventTable";
@@ -21,6 +24,7 @@ import SettingsScreen from "./SettingsScreen";
 import PolicyTab from "./PolicyTab";
 import { useAllEvents, type ApiEvent } from "../../hooks/useEvents";
 import { useConsentRequests } from "../../hooks/useSupabase";
+import { useServers } from "../../hooks/useServers";
 import type { ConsentRequest } from "../../types";
 const TABS = ["Home", "Activity", "Servers", "Policy"];
 
@@ -34,6 +38,7 @@ function apiEventToRow(e: ApiEvent): EventRow {
   return {
     timestamp: formatEventTimestamp(e.timestamp),
     agent: e.agent_name || "Unknown",
+    server: e.server_name || e.server_id || undefined,
     tool: e.tool_name,
     risk: (e.risk_level ?? "low") as EventRow["risk"],
     status: e.decision ?? undefined,
@@ -42,50 +47,26 @@ function apiEventToRow(e: ApiEvent): EventRow {
 }
 
 function consentRequestToRow(req: ConsentRequest): ConsentRow {
+  const details = req.details as Record<string, unknown>;
   return {
     id: req.id,
     timestamp: formatEventTimestamp(req.created_at),
-    tool: (req as unknown as Record<string, unknown>).tool_name as string || req.reason || "unknown.tool",
+    server: (details.server_name as string) || undefined,
+    tool: (details.tool_name as string) || req.reason || "unknown.tool",
     risk: ((req.risk_context?.severity || "medium").toLowerCase() as ConsentRow["risk"]),
-    status: "pending",
+    status: req.status,
     reason: req.reason,
     summary: req.risk_context?.description || req.reason,
     riskCategory: req.risk_context?.scope,
+    riskSubtype: (details.risk_subtype as string) || undefined,
+    subtypeConfidence: (details.subtype_confidence as string) || undefined,
+    agent: (details.agent_name as string) || undefined,
+    declaredIntent: (details.declared_intent as string) || undefined,
+    intentMatch: (details.intent_match as string) || undefined,
+    intentMatchReason: (details.intent_match_reason as string) || undefined,
+    intentAnalysisTier: (details.intent_analysis_tier as string) || undefined,
   };
 }
-const FILTER_OPTIONS = {
-  Agent: [
-    "claude-3-5",
-    "code-agent",
-    "research-bot",
-    "Main Assistant",
-    "DevOps Agent",
-    "Data Analyst",
-  ],
-  Categories: ["Filesystem", "Network", "Shell"],
-  Level: ["Critical", "High", "Medium", "Low"],
-  Resolution: ["Allow once", "Allow session", "Denied", "Pending"],
-};
-function PendingConsentsEmptyState() {
-  return (
-    <div className="-mt-4 pt-6 pb-7 flex flex-col items-center gap-2">
-      <Palmtree
-        className="h-[72px] w-[72px] text-neutral-300 dark:text-neutral-700"
-        strokeWidth={.4}
-        aria-hidden="true"
-      />
-      <div className="text-center">
-        <p className="text-[14px] font-medium text-neutral-500 dark:text-neutral-400">
-          No pending consents
-        </p>
-        <p className="mt-1 text-[13px] text-neutral-400 dark:text-neutral-500">
-          Nothing needs your approval right now.
-        </p>
-      </div>
-    </div>
-  );
-}
-
 function ParasolIllustration() {
   return (
     <svg
@@ -116,42 +97,6 @@ function ParasolIllustration() {
   );
 }
 
-function RecentCallsEmptyState() {
-  return (
-    <div className="-mt-4 pt-6 pb-7 flex flex-col items-center gap-2">
-      <ParasolIllustration />
-      <div className="text-center">
-        <p className="text-[14px] font-medium text-neutral-500 dark:text-neutral-400">
-          No recent calls
-        </p>
-        <p className="mt-1 text-[13px] text-neutral-400 dark:text-neutral-500">
-          Tool activity from the last 48 hours will appear here.
-        </p>
-      </div>
-    </div>
-  );
-}
-
-function ElevatedRiskEmptyState() {
-  return (
-    <div className="-mt-4 pt-6 pb-7 flex flex-col items-center gap-2">
-      <Binoculars
-        className="h-[72px] w-[72px] text-neutral-300 dark:text-neutral-700"
-        strokeWidth={0.4}
-        aria-hidden="true"
-      />
-      <div className="text-center">
-        <p className="text-[14px] font-medium text-neutral-500 dark:text-neutral-400">
-          No elevated risk events
-        </p>
-        <p className="mt-1 text-[13px] text-neutral-400 dark:text-neutral-500">
-          Nothing high-risk has surfaced in the past 48 hours.
-        </p>
-      </div>
-    </div>
-  );
-}
-
 interface TabIndicatorState {
   left: number;
   width: number;
@@ -169,6 +114,13 @@ export default function Dashboard() {
   const { events: allEvents } = useAllEvents();
   const { events: recentEvents } = useAllEvents({ dateFrom: fortyEightHoursAgo });
   const { requests: pendingRequests, loading: pendingLoading } = useConsentRequests("pending");
+  const { servers } = useServers();
+  const [activeSessions, setActiveSessions] = useState(0);
+  useEffect(() => {
+    api.get<Array<{ end_time: string | null }>>("/sessions")
+      .then((sessions) => setActiveSessions(sessions.filter((s) => s.end_time === null).length))
+      .catch(() => setActiveSessions(0));
+  }, []);
 
   const allRows = useMemo(() => allEvents.map(apiEventToRow), [allEvents]);
   const recentRows = useMemo(() => recentEvents.map(apiEventToRow), [recentEvents]);
@@ -182,6 +134,12 @@ export default function Dashboard() {
     () => pendingRequests.map(consentRequestToRow),
     [pendingRequests],
   );
+  const filterOptions = useMemo(() => ({
+    Agent: [...new Set(allRows.map((r) => r.agent).filter((a) => a !== "Unknown"))].sort(),
+    Categories: ["Filesystem", "Network", "Shell"],
+    Level: ["Critical", "High", "Medium", "Low"],
+    Resolution: ["Allow once", "Allow session", "Denied", "Pending"],
+  }), [allRows]);
   const [detailRow, setDetailRow] = useState<ConsentRow | null>(null);
   const [selectedServer, setSelectedServer] = useState<ServerEntry | null>(
     null,
@@ -243,19 +201,19 @@ export default function Dashboard() {
             },
             {
               content: (
-                <StatsCard icon={Activity} label="Active Sessions" value={1} />
+                <StatsCard icon={Activity} label="Active Sessions" value={activeSessions} />
               ),
             },
             {
               content: (
-                <StatsCard icon={Server} label="Active Servers" value={3} />
+                <StatsCard icon={Server} label="Active Servers" value={servers.length} />
               ),
             },
           ]}
         />
       </section>
       <section className="font-normal">
-        <div className="h-px bg-neutral-200 dark:bg-neutral-800 mb-8" />
+        <Divider className="mb-8" />
         <SectionHeader
           title="Pending Consents"
           description="Events flagged as high risk in the past 48 hours based on your policy at the time"
@@ -268,31 +226,38 @@ export default function Dashboard() {
             </span>
           </div>
         ) : pendingRows.length === 0 ? (
-          <PendingConsentsEmptyState />
+          <EmptyState
+            size="lg"
+            icon={Palmtree}
+            title="No pending consents"
+            description="Nothing needs your approval right now."
+          />
         ) : (
           <ConsentTable rows={pendingRows} onRowClick={setDetailRow} />
         )}
       </section>
       <section>
-        <div className="h-px bg-neutral-200 dark:bg-neutral-800 mb-8" />
+        <Divider className="mb-8" />
         <SectionHeader
           title="Recent calls"
           description="Recent calls in the past 48 hours based on your policy at the time"
           ruled={false}
         />
         {recentRows.length === 0 ? (
-          <RecentCallsEmptyState />
+          <EmptyState
+            size="lg"
+            icon={<ParasolIllustration />}
+            title="No recent calls"
+            description="Tool activity from the last 48 hours will appear here."
+          />
         ) : (
           <EventTable
             rows={recentRows}
             showFooter
             footerRight={
-              <button
-                onClick={() => handleTabChange(1)}
-                className="text-sm text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100 transition-colors"
-              >
+              <Button variant="ghost" size="sm" onClick={() => handleTabChange(1)}>
                 View all
-              </button>
+              </Button>
             }
           />
         )}
@@ -309,14 +274,19 @@ export default function Dashboard() {
         <ActivityChart />
       </section>
       <section>
-        <div className="h-px bg-neutral-200 dark:bg-neutral-800 mb-10" />
+        <Divider className="mb-10" />
         <SectionHeader
           title="Elevated Risk"
           description="Tool calls classified as high or critical risk in the past 48 hours."
           ruled={false}
         />
         {elevatedRows.length === 0 ? (
-          <ElevatedRiskEmptyState />
+          <EmptyState
+            size="lg"
+            icon={Binoculars}
+            title="No elevated risk events"
+            description="Nothing high-risk has surfaced in the past 48 hours."
+          />
         ) : (
           <EventTable
             rows={elevatedRows}
@@ -326,7 +296,7 @@ export default function Dashboard() {
         )}
       </section>
       <section>
-        <div className="h-px bg-neutral-200 dark:bg-neutral-800 mb-10" />
+        <Divider className="mb-10" />
         <SectionHeader
           title="All"
           description="All tool call events processed by Consentry."
@@ -336,7 +306,7 @@ export default function Dashboard() {
           rows={allRows}
           showStatusColumns
           showFilterBar
-          filterOptions={FILTER_OPTIONS}
+          filterOptions={filterOptions}
           showFooter
           paginate
         />
@@ -360,7 +330,7 @@ export default function Dashboard() {
         className="relative flex items-end gap-7"
         style={{ minWidth: "max-content" }}
       >
-        <div className="absolute bottom-0 left-0 right-0 h-px bg-neutral-200 dark:bg-neutral-800" />
+        <Divider className="absolute bottom-0 left-0 right-0" />
         {/* Sliding indicator */}
         <span
           className="absolute bottom-0 h-[2px] bg-neutral-900 dark:bg-neutral-100 transition-all duration-200 ease-out"

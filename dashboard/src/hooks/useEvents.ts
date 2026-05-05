@@ -9,6 +9,7 @@ export interface ApiEvent {
   agent_name: string;
   trigger_source: string;
   server_id: string;
+  server_name?: string | null;
   tool_name: string;
   risk_category: string;
   risk_level: "low" | "medium" | "high" | "critical";

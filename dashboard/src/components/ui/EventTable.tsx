@@ -1,13 +1,15 @@
 import { useState } from 'react';
-import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, Inbox } from 'lucide-react';
 import { formatLabel } from '../../lib/utils';
 import RiskBadge, { RiskLevel } from './RiskBadge';
-import FilterDropdown from './FilterDropdown';
+import DropdownMenu, { type DropdownOption } from './DropdownMenu';
+import EmptyState from './EmptyState';
 import { Typography } from './Typography';
 
 export interface EventRow {
   timestamp: string;
   agent: string;
+  server?: string;
   tool: string;
   risk: RiskLevel;
   status?: string;      // decision: allowed | blocked | allowed_once | allowed_session
@@ -37,7 +39,12 @@ function SortChevron() {
   return <ChevronDown className="inline w-3 h-3 ml-0.5 opacity-50" strokeWidth={1.5} />;
 }
 
-const RESOLUTION_OPTIONS = ['Approve once', 'Approve always', 'Deny once', 'Deny always'];
+const RESOLUTION_OPTIONS: DropdownOption[] = [
+  { label: 'Approve once',   value: 'approve_once' },
+  { label: 'Approve always', value: 'approve_always' },
+  { label: 'Deny once',      value: 'deny_once' },
+  { label: 'Deny always',    value: 'deny_always' },
+];
 const PER_PAGE_OPTIONS = [10, 20, 50] as const;
 
 const thBase = 'pb-2.5 pr-4 text-left whitespace-nowrap';
@@ -83,7 +90,9 @@ export default function EventTable({
   paginate = false,
 }: EventTableProps) {
   const [checked, setChecked] = useState<Record<number, boolean>>({});
-  const [resolution, setResolution] = useState<Record<number, string>>({});
+  const [resolution, setResolution] = useState<Record<number, string>>(
+    () => Object.fromEntries(RESOLUTION_OPTIONS.map((_, i) => [i, RESOLUTION_OPTIONS[0].value]))
+  );
 
   // Controlled filters
   const [filterLevel, setFilterLevel] = useState<string | null>(null);
@@ -173,16 +182,16 @@ export default function EventTable({
               </button>
             )}
             {filterOptions.Agent && (
-              <FilterDropdown label="Agent" options={filterOptions.Agent} value={filterAgent} onChange={setFilterAgent} />
+              <DropdownMenu size="sm" nullable placeholder="Agent" options={filterOptions.Agent.map((o) => ({ label: o, value: o }))} value={filterAgent} onChange={setFilterAgent} />
             )}
             {filterOptions.Categories && (
-              <FilterDropdown label="Categories" options={filterOptions.Categories} value={filterCategory} onChange={setFilterCategory} />
+              <DropdownMenu size="sm" nullable placeholder="Categories" options={filterOptions.Categories.map((o) => ({ label: o, value: o }))} value={filterCategory} onChange={setFilterCategory} />
             )}
             {filterOptions.Level && (
-              <FilterDropdown label="Level" options={filterOptions.Level} value={filterLevel} onChange={setFilterLevel} />
+              <DropdownMenu size="sm" nullable placeholder="Level" options={filterOptions.Level.map((o) => ({ label: o, value: o }))} value={filterLevel} onChange={setFilterLevel} />
             )}
             {filterOptions.Resolution && (
-              <FilterDropdown label="Resolution" options={filterOptions.Resolution} value={filterResolution} onChange={setFilterResolution} />
+              <DropdownMenu size="sm" nullable placeholder="Resolution" options={filterOptions.Resolution.map((o) => ({ label: o, value: o }))} value={filterResolution} onChange={setFilterResolution} />
             )}
             <input
               type="date"
@@ -208,6 +217,7 @@ export default function EventTable({
               {!showResolution && (
                 <Typography variant="small" uppercase as="th" className={thBase}>Agent <SortChevron /></Typography>
               )}
+              <Typography variant="small" uppercase as="th" className={thBase}>Server <SortChevron /></Typography>
               <Typography variant="small" uppercase as="th" className={thBase}>Tool <SortChevron /></Typography>
               <Typography variant="small" uppercase as="th" className={thBase}>Risk <SortChevron /></Typography>
               {showStatusColumns && (
@@ -225,6 +235,21 @@ export default function EventTable({
             </tr>
           </thead>
           <tbody>
+            {displayRows.length === 0 && (
+              <tr>
+                <td colSpan={10}>
+                  <EmptyState
+                    icon={Inbox}
+                    title={hasActiveFilter ? 'No matching events' : 'No events yet'}
+                    description={
+                      hasActiveFilter
+                        ? 'Try clearing your filters to see all events.'
+                        : 'Events will appear here once your agents start making tool calls.'
+                    }
+                  />
+                </td>
+              </tr>
+            )}
             {displayRows.map((row, i) => (
               <tr
                 key={i}
@@ -241,8 +266,11 @@ export default function EventTable({
                     </span>
                   </td>
                 )}
+                <td className="py-3 pr-4 text-sm text-neutral-600 dark:text-neutral-400 whitespace-nowrap">
+                  {row.server ? formatLabel(row.server) : '—'}
+                </td>
                 <td className="py-3 pr-4 text-sm text-neutral-900 dark:text-neutral-100 whitespace-nowrap">
-                  {formatLabel(row.tool)}
+                  {row.tool}
                 </td>
                 <td className="py-3 pr-4 whitespace-nowrap">
                   <RiskBadge risk={row.risk} />
@@ -260,18 +288,11 @@ export default function EventTable({
                 {showResolution && (
                   <>
                     <td className="py-3 pr-4">
-                      <div className="relative inline-block">
-                        <select
-                          value={resolution[i] ?? RESOLUTION_OPTIONS[0]}
-                          onChange={(e) => setResolution((prev) => ({ ...prev, [i]: e.target.value }))}
-                          className="appearance-none pl-3 pr-7 py-1.5 text-sm border border-neutral-200 dark:border-neutral-700 rounded bg-white dark:bg-neutral-900 text-neutral-700 dark:text-neutral-300 cursor-pointer focus:outline-none focus:ring-1 focus:ring-neutral-400"
-                        >
-                          {RESOLUTION_OPTIONS.map((opt) => (
-                            <option key={opt} value={opt}>{opt}</option>
-                          ))}
-                        </select>
-                        <ChevronDown className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 w-3 h-3 text-neutral-400" strokeWidth={1.5} />
-                      </div>
+                      <DropdownMenu
+                        value={resolution[i] ?? RESOLUTION_OPTIONS[0].value}
+                        options={RESOLUTION_OPTIONS}
+                        onChange={(val) => setResolution((prev) => ({ ...prev, [i]: val }))}
+                      />
                     </td>
                     <td className="py-3">
                       <input

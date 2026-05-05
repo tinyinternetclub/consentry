@@ -19,6 +19,7 @@ export default function EventDetailModal({ event, onClose }: Props) {
       <div className="space-y-5">
         <div className="grid grid-cols-2 gap-4">
           <Field label="Agent" value={event.agent_name} />
+          <Field label="Server" value={event.server_name || event.server_id || '—'} />
           <Field label="Tool" value={event.tool_name} />
           <Field label="Trigger" value={event.trigger_source} />
           <Field label="Target" value={event.extracted_target} />

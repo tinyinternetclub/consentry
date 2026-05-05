@@ -2,11 +2,11 @@ import type { Meta, StoryObj } from "@storybook/react";
 import EventTable from "./EventTable";
 
 const sampleRows = [
-  { timestamp: "2025-04-28 14:32:10", agent: "claude-desktop", tool: "read_file", risk: "low" as const },
-  { timestamp: "2025-04-28 14:31:05", agent: "claude-code", tool: "bash", risk: "medium" as const },
-  { timestamp: "2025-04-28 14:30:00", agent: "claude-desktop", tool: "http_post", risk: "high" as const },
-  { timestamp: "2025-04-28 14:28:22", agent: "claude-code", tool: "write_file", risk: "critical" as const },
-  { timestamp: "2025-04-28 14:25:15", agent: "claude-desktop", tool: "read_file", risk: "low" as const },
+  { timestamp: "2025-04-28 14:32:10", agent: "claude-desktop", server: "filesystem", tool: "read_file", risk: "low" as const },
+  { timestamp: "2025-04-28 14:31:05", agent: "claude-code", server: "shell", tool: "bash", risk: "medium" as const },
+  { timestamp: "2025-04-28 14:30:00", agent: "claude-desktop", server: "github", tool: "http_post", risk: "high" as const },
+  { timestamp: "2025-04-28 14:28:22", agent: "claude-code", server: "filesystem", tool: "write_file", risk: "critical" as const },
+  { timestamp: "2025-04-28 14:25:15", agent: "claude-desktop", server: "filesystem", tool: "read_file", risk: "low" as const },
 ];
 
 const meta: Meta<typeof EventTable> = {
@@ -91,6 +91,7 @@ export const FullFeatured: Story = {
 const manyRows = Array.from({ length: 50 }, (_, i) => ({
   timestamp: `2025-04-28 ${String(14 - Math.floor(i / 60)).padStart(2, "0")}:${String(59 - (i % 60)).padStart(2, "0")}:00`,
   agent: i % 3 === 0 ? "claude-desktop" : "claude-code",
+  server: ["filesystem", "shell", "github", "notion", "search"][i % 5],
   tool: ["read_file", "bash", "http_post", "write_file", "search"][i % 5],
   risk: (["low", "medium", "high", "critical"] as const)[i % 4],
 }));

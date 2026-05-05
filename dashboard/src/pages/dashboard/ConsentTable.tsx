@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { ChevronDown, Umbrella } from "lucide-react";
 import { formatLabel } from "../../lib/utils";
+import Divider from "../../components/ui/Divider";
 import RiskBadge, { RiskLevel } from "../../components/ui/RiskBadge";
 import { Typography } from "../../components/ui/Typography";
 import Button from "../../components/ui/Button";
@@ -15,6 +16,7 @@ export interface PolicyRule {
 
 export interface ConsentRow {
   timestamp: string;
+  server?: string;
   tool: string;
   risk: RiskLevel;
   summary?: string;
@@ -29,8 +31,10 @@ export interface ConsentRow {
   agentId?: string;
   triggerSource?: string;
   declaredIntent?: string;
-  intentMatch?: boolean;
+  intentMatch?: string;
   intentMatchReason?: string;
+  intentAnalysisTier?: string;
+  subtypeConfidence?: string;
   id?: string;
   reason?: string;
 }
@@ -126,6 +130,9 @@ export default function ConsentTable({ rows, onRowClick }: ConsentTableProps) {
                 Timestamp <SortChevron />
               </Typography>
               <Typography variant="small" uppercase as="th" className={thBase}>
+                Server <SortChevron />
+              </Typography>
+              <Typography variant="small" uppercase as="th" className={thBase}>
                 Tool <SortChevron />
               </Typography>
               <Typography variant="small" uppercase as="th" className={thBase}>
@@ -152,8 +159,11 @@ export default function ConsentTable({ rows, onRowClick }: ConsentTableProps) {
                 <td className="py-3 pr-4 text-sm text-neutral-600 dark:text-neutral-400 whitespace-nowrap">
                   {row.timestamp}
                 </td>
+                <td className="py-3 pr-4 text-sm text-neutral-600 dark:text-neutral-400 whitespace-nowrap">
+                  {row.server ? formatLabel(row.server) : '—'}
+                </td>
                 <td className="py-3 pr-4 text-sm text-neutral-900 dark:text-neutral-100 whitespace-nowrap">
-                  {formatLabel(row.tool)}
+                  {row.tool}
                 </td>
                 <td className="py-3 pr-4 whitespace-nowrap">
                   <RiskBadge risk={row.risk} />
@@ -164,7 +174,7 @@ export default function ConsentTable({ rows, onRowClick }: ConsentTableProps) {
         </table>
       </div>
 
-      <div className="h-px bg-neutral-200 dark:bg-neutral-800" />
+      <Divider />
 
       <div className="mt-3 flex items-center justify-between gap-3">
         <Typography variant="muted" size="sm">

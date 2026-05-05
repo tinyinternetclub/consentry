@@ -69,6 +69,7 @@ export interface Event {
   agent_id: string;
   agent_name: string;
   server_id: string | null;
+  server_name?: string | null;
   tool_name: string;
   trigger_source: 'manual' | 'scheduled' | 'auto';
   extracted_target: string;
