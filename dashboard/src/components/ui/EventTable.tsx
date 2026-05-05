@@ -515,16 +515,6 @@ export default function EventTable({
                   Timestamp
                   <SortChevron />
                 </Typography>
-                {!showResolution && (
-                  <Typography
-                    variant="small"
-                    uppercase
-                    as="th"
-                    className={`${thBase} pt-3`}
-                  >
-                    Agent <SortChevron />
-                  </Typography>
-                )}
                 <Typography
                   variant="small"
                   uppercase
@@ -541,6 +531,16 @@ export default function EventTable({
                 >
                   Tool <SortChevron />
                 </Typography>
+                {!showResolution && (
+                  <Typography
+                    variant="small"
+                    uppercase
+                    as="th"
+                    className={`${thBase} pt-3`}
+                  >
+                    Agent <SortChevron />
+                  </Typography>
+                )}
                 <Typography
                   variant="small"
                   uppercase
@@ -629,20 +629,6 @@ export default function EventTable({
                       );
                     })()}
                   </td>
-                  {!showResolution && (
-                    <td className="py-3 pr-4 whitespace-nowrap">
-                      <div>
-                        <div className="text-sm text-neutral-900 dark:text-neutral-100">
-                          {row.agent}
-                        </div>
-                        {row.agentContext && (
-                          <div className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
-                            {row.agentContext}
-                          </div>
-                        )}
-                      </div>
-                    </td>
-                  )}
                   <td className="py-3 pr-4 whitespace-nowrap">
                     {row.server ? (
                       isServerId(row.server) ? (
@@ -675,6 +661,20 @@ export default function EventTable({
                       )}
                     </div>
                   </td>
+                  {!showResolution && (
+                    <td className="py-3 pr-4 whitespace-nowrap">
+                      <div>
+                        <div className="text-sm text-neutral-900 dark:text-neutral-100">
+                          {row.agent}
+                        </div>
+                        {row.agentContext && (
+                          <div className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
+                            {row.agentContext}
+                          </div>
+                        )}
+                      </div>
+                    </td>
+                  )}
                   <td className="py-3 pr-4">
                     <div className="flex min-w-[110px] flex-col gap-1">
                       <RiskBadge risk={row.risk} />
