@@ -2,6 +2,7 @@ import { useState, useCallback, useEffect } from "react";
 import { api } from "../lib/api";
 import type { ServerEntry } from "../pages/dashboard/ServersTab";
 import { formatServerName } from "../lib/utils";
+import { useTimeFormat } from "../context/TimeFormatContext";
 
 // Raw shape returned by GET /api/servers
 interface ApiServer {
@@ -63,13 +64,13 @@ function registryUrl(identifier: string | null): string | undefined {
   return undefined;
 }
 
-function formatLastScanned(iso: string | null): string {
+function formatLastScanned(iso: string | null, formatTime: (d: Date) => string): string {
   if (!iso) return "Never";
   const d = new Date(iso);
-  return d.toLocaleDateString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  return d.toLocaleDateString("en-US", { month: "short", day: "numeric" }) + ", " + formatTime(d);
 }
 
-function toServerEntry(s: ApiServer): ServerEntry {
+function toServerEntry(s: ApiServer, formatTime: (d: Date) => string): ServerEntry {
   const name = s.name ?? "";
   const normalizedName = formatServerName(name);
   return {
@@ -82,7 +83,7 @@ function toServerEntry(s: ApiServer): ServerEntry {
     registryIdentifier: s.registry_identifier ?? undefined,
     registryUrl: registryUrl(s.registry_identifier),
     protected: s.protected,
-    lastScanned: formatLastScanned(s.last_scanned),
+    lastScanned: formatLastScanned(s.last_scanned, formatTime),
     callCount: s.call_count,
     tools: MOCK_TOOLS[name] ?? MOCK_TOOLS[name.toLowerCase()] ?? [],
   };
@@ -99,19 +100,20 @@ export function useServers(): UseServersResult {
   const [servers, setServers] = useState<ServerEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const { formatTime } = useTimeFormat();
 
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
       const raw = await api.get<ApiServer[]>("/servers");
-      setServers(raw.map(toServerEntry));
+      setServers(raw.map((s) => toServerEntry(s, formatTime)));
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [formatTime]);
 
   useEffect(() => { void load(); }, [load]);
 

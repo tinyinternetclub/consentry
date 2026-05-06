@@ -4,12 +4,15 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  Inbox,
+  ChevronUp,
+  Sailboat,
   Search,
 } from "lucide-react";
 import { cn, formatLabel, formatServerName, isServerId } from "../../lib/utils";
+import { useTimeFormat } from "../../context/TimeFormatContext";
 import RiskBadge, { RiskLevel } from "./RiskBadge";
-import DropdownMenu, { type DropdownOption } from "./DropdownMenu";
+import Badge from "./Badge";
+import DropdownMenu from "./DropdownMenu";
 import EmptyState from "./EmptyState";
 import { Typography } from "./Typography";
 
@@ -23,8 +26,8 @@ export interface EventRow {
   risk: RiskLevel;
   category?: string;
   summary?: string;
-  status?: string; // decision: allowed | blocked | allowed_once | allowed_session
-  resolution?: string; // allow_once | allow_session | deny | pending
+  status?: string;
+  resolution?: string;
 }
 
 interface FilterOptions {
@@ -37,8 +40,6 @@ interface FilterOptions {
 
 interface EventTableProps {
   rows: EventRow[];
-  showResolution?: boolean;
-  showStatusColumns?: boolean;
   showFilterBar?: boolean;
   filterOptions?: FilterOptions;
   showFooter?: boolean;
@@ -47,93 +48,97 @@ interface EventTableProps {
   paginate?: boolean;
 }
 
-function SortChevron() {
-  return (
-    <ChevronDown
-      className="inline w-3 h-3 ml-0.5 opacity-50"
-      strokeWidth={1.5}
-    />
-  );
+type SortCol = "timestamp" | "server" | "tool" | "risk" | "status" | "resolution";
+type SortDir = "asc" | "desc";
+
+const RISK_ORDER: Record<string, number> = { low: 1, medium: 2, high: 3, critical: 4 };
+
+function SortChevron({ active, dir }: { active: boolean; dir: SortDir }) {
+  const cls = `inline w-3 h-3 ml-0.5 transition-opacity ${active ? "opacity-80" : "opacity-30"}`;
+  return dir === "asc" && active
+    ? <ChevronUp className={cls} strokeWidth={1.5} />
+    : <ChevronDown className={cls} strokeWidth={1.5} />;
 }
 
-const RESOLUTION_OPTIONS: DropdownOption[] = [
-  { label: "Approve once", value: "approve_once" },
-  { label: "Approve always", value: "approve_always" },
-  { label: "Deny once", value: "deny_once" },
-  { label: "Deny always", value: "deny_always" },
-];
 const PER_PAGE_OPTIONS = [10, 20, 50] as const;
 
-const thBase = "pb-3 pr-4 text-left whitespace-nowrap tracking-wide";
+const thBase = "pb-3 pr-4 text-left whitespace-nowrap tracking-wide select-none";
 
-function formatTimestampParts(timestamp: string, timestampValue?: string) {
+function formatTimestamp(timestamp: string, timestampValue: string | undefined, formatTime: (date: Date) => string) {
   const parsed = new Date(timestampValue ?? timestamp);
-  if (Number.isNaN(parsed.getTime())) {
-    const [primary, secondary] = timestamp.split(",");
-    return {
-      primary: primary?.trim() ?? timestamp,
-      secondary: secondary?.trim() ?? "",
-    };
-  }
+  if (Number.isNaN(parsed.getTime())) return timestamp;
+  return `${parsed.toLocaleDateString("en-US", { month: "short", day: "numeric" })}, ${formatTime(parsed)}`;
+}
 
-  return {
-    primary: parsed.toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-    }),
-    secondary: parsed.toLocaleTimeString("en-US", {
-      hour: "numeric",
-      minute: "2-digit",
-    }),
-  };
+const STATUS_MAP: Record<string, { label: string; className: string }> = {
+  // Policy auto-allow (no consent required)
+  allow: {
+    label: "Allowed",
+    className: "text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/30",
+  },
+  allowed: {
+    label: "Allowed",
+    className: "text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/30",
+  },
+  // Consent was required (resolved or still open)
+  require_consent: {
+    label: "Approval needed",
+    className: "text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/30",
+  },
+  requires_consent: {
+    label: "Approval needed",
+    className: "text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/30",
+  },
+  allowed_once: {
+    label: "Approval needed",
+    className: "text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/30",
+  },
+  allowed_session: {
+    label: "Approval needed",
+    className: "text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/30",
+  },
+  // Still being evaluated or awaiting consent
+  pending: {
+    label: "Waiting",
+    className: "text-neutral-600 dark:text-neutral-400 bg-neutral-100 dark:bg-neutral-800",
+  },
+  // Policy hard-block
+  blocked: {
+    label: "Blocked",
+    className: "text-red-700 dark:text-red-400 bg-red-50 dark:bg-red-900/30",
+  },
+};
+
+function formatStatus(status: string): string {
+  return STATUS_MAP[status]?.label ?? formatLabel(status);
 }
 
 function StatusBadge({ status }: { status: string }) {
-  const map: Record<string, { label: string; className: string }> = {
-    allowed: {
-      label: "Allowed",
-      className:
-        "text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/30",
-    },
-    allowed_once: {
-      label: "Consented",
-      className:
-        "text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/30",
-    },
-    allowed_session: {
-      label: "Consented",
-      className:
-        "text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/30",
-    },
-    blocked: {
-      label: "Blocked",
-      className: "text-red-700 dark:text-red-400 bg-red-50 dark:bg-red-900/30",
-    },
-  };
-  const entry = map[status] ?? {
-    label: status,
-    className: "text-neutral-500 bg-neutral-100 dark:bg-neutral-800",
-  };
+  const entry = STATUS_MAP[status] ?? { label: formatLabel(status) };
   return (
-    <span
-      className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium ${entry.className}`}
-    >
+    <Badge variant="status" status={status} className="-translate-y-[1px] rounded-full">
       {entry.label}
-    </span>
+    </Badge>
   );
 }
 
+const RESOLUTION_MAP: Record<string, string> = {
+  allow_once: "Allowed once",
+  allow_session: "Allowed this session",
+  deny: "Denied",
+  pending: "Waiting",
+  expired: "Expired",
+};
+
+function formatResolution(resolution: string): string {
+  return RESOLUTION_MAP[resolution] ?? formatLabel(resolution);
+}
+
 function ResolutionLabel({ resolution }: { resolution: string }) {
-  const map: Record<string, string> = {
-    allow_once: "Allow once",
-    allow_session: "Allow session",
-    deny: "Denied",
-    pending: "Pending",
-  };
   return (
-    <span className="text-xs text-neutral-500 dark:text-neutral-400">
-      {map[resolution] ?? resolution}
-    </span>
+    <Badge variant="status" status={resolution} className="-translate-y-[1px] rounded-full">
+      {formatResolution(resolution)}
+    </Badge>
   );
 }
 
@@ -156,8 +161,6 @@ function formatDateRangeLabel(dateFrom: string, dateTo: string) {
 
 export default function EventTable({
   rows,
-  showResolution = false,
-  showStatusColumns = false,
   showFilterBar = false,
   filterOptions = {},
   showFooter = false,
@@ -165,14 +168,11 @@ export default function EventTable({
   footerRight,
   paginate = false,
 }: EventTableProps) {
-  const [checked, setChecked] = useState<Record<number, boolean>>({});
-  const [resolution, setResolution] = useState<Record<number, string>>(() =>
-    Object.fromEntries(
-      RESOLUTION_OPTIONS.map((_, i) => [i, RESOLUTION_OPTIONS[0].value]),
-    ),
-  );
+  const { formatTime } = useTimeFormat();
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [headerElevated, setHeaderElevated] = useState(false);
 
-  // Controlled filters
+  // Filters
   const [search, setSearch] = useState("");
   const [filterLevel, setFilterLevel] = useState<string | null>(null);
   const [filterAgent, setFilterAgent] = useState<string | null>(null);
@@ -184,6 +184,10 @@ export default function EventTable({
   const [datePickerOpen, setDatePickerOpen] = useState(false);
   const deferredSearch = useDeferredValue(search);
   const datePickerRef = useRef<HTMLDivElement>(null);
+
+  // Sort
+  const [sortCol, setSortCol] = useState<SortCol>("timestamp");
+  const [sortDir, setSortDir] = useState<SortDir>("desc");
 
   useEffect(() => {
     if (!datePickerOpen) return;
@@ -198,6 +202,19 @@ export default function EventTable({
     document.addEventListener("mousedown", onMouseDown);
     return () => document.removeEventListener("mousedown", onMouseDown);
   }, [datePickerOpen]);
+
+  useEffect(() => {
+    const node = scrollRef.current;
+    if (!node) return;
+
+    const handleScroll = () => {
+      setHeaderElevated(node.scrollTop > 0);
+    };
+
+    handleScroll();
+    node.addEventListener("scroll", handleScroll);
+    return () => node.removeEventListener("scroll", handleScroll);
+  }, []);
 
   const hasActiveFilter =
     search.trim() !== "" ||
@@ -220,15 +237,26 @@ export default function EventTable({
     setFilterDateTo("");
   }
 
+  function handleSortClick(col: SortCol) {
+    if (sortCol === col) {
+      setSortDir((d) => (d === "asc" ? "desc" : "asc"));
+    } else {
+      setSortCol(col);
+      setSortDir(col === "timestamp" ? "desc" : "asc");
+    }
+    setPage(1);
+  }
+
   // Pagination
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState<10 | 20 | 50>(10);
 
   const RESOLUTION_DISPLAY: Record<string, string> = {
-    allow_once: "Allow once",
-    allow_session: "Allow session",
+    allow_once: "Allowed once",
+    allow_session: "Allowed this session",
     deny: "Denied",
-    pending: "Pending",
+    pending: "Waiting",
+    expired: "Expired",
   };
 
   // Apply filters
@@ -275,13 +303,42 @@ export default function EventTable({
     return true;
   });
 
+  // Apply sort
+  const sorted = [...filtered].sort((a, b) => {
+    let cmp = 0;
+    switch (sortCol) {
+      case "timestamp": {
+        const ta = new Date(a.timestampValue ?? a.timestamp).getTime();
+        const tb = new Date(b.timestampValue ?? b.timestamp).getTime();
+        cmp = ta - tb;
+        break;
+      }
+      case "server":
+        cmp = (a.server ?? "").localeCompare(b.server ?? "", undefined, { sensitivity: "base" });
+        break;
+      case "tool":
+        cmp = a.tool.localeCompare(b.tool, undefined, { sensitivity: "base" });
+        break;
+      case "risk":
+        cmp = (RISK_ORDER[a.risk] ?? 0) - (RISK_ORDER[b.risk] ?? 0);
+        break;
+      case "status":
+        cmp = formatStatus(a.status ?? "").localeCompare(formatStatus(b.status ?? ""), undefined, { sensitivity: "base" });
+        break;
+      case "resolution":
+        cmp = formatResolution(a.resolution ?? "").localeCompare(formatResolution(b.resolution ?? ""), undefined, { sensitivity: "base" });
+        break;
+    }
+    return sortDir === "asc" ? cmp : -cmp;
+  });
+
   // Apply pagination
-  const totalRows = filtered.length;
+  const totalRows = sorted.length;
   const totalPages = paginate ? Math.max(1, Math.ceil(totalRows / perPage)) : 1;
   const clampedPage = Math.min(page, totalPages);
   const displayRows = paginate
-    ? filtered.slice((clampedPage - 1) * perPage, clampedPage * perPage)
-    : filtered;
+    ? sorted.slice((clampedPage - 1) * perPage, clampedPage * perPage)
+    : sorted;
 
   const startIdx = paginate ? (clampedPage - 1) * perPage + 1 : 1;
   const endIdx = paginate
@@ -301,6 +358,13 @@ export default function EventTable({
     activeFilterCount > 0
       ? `${activeFilterCount} active filter${activeFilterCount === 1 ? "" : "s"}`
       : null;
+
+  function thProps(col: SortCol) {
+    return {
+      onClick: () => handleSortClick(col),
+      className: `${thBase} pt-3 cursor-pointer hover:text-neutral-700 dark:hover:text-neutral-300`,
+    };
+  }
 
   return (
     <div>
@@ -501,104 +565,97 @@ export default function EventTable({
         </div>
       )}
 
-      <div className="rounded-2xl border border-neutral-200/80 bg-white dark:border-neutral-800 dark:bg-neutral-950">
-      <div className="max-h-[720px] overflow-auto">
-        <table className="w-full border-collapse">
-          <thead>
-            <tr className="sticky top-0 z-10 border-b border-neutral-200 bg-neutral-50/95 dark:border-neutral-800 dark:bg-neutral-900/95">
+      <div>
+        <div ref={scrollRef} className="max-h-[720px] overflow-auto">
+          <table className="min-w-full border-collapse table-auto">
+            <thead>
+              <tr
+                className={cn(
+                  "sticky top-0 z-10 shadow-[inset_0_-1px_0_0_rgb(229_229_229)] dark:shadow-[inset_0_-1px_0_0_rgb(38_38_38)]",
+                  headerElevated
+                    ? "bg-white dark:bg-neutral-950"
+                    : "bg-transparent",
+                )}
+              >
                 <Typography
                   variant="small"
                   uppercase
                   as="th"
-                  className={`${thBase} px-4 pt-3 min-w-[120px]`}
+                  {...thProps("timestamp")}
+                  className={`${thBase} w-px px-4 pt-3 cursor-pointer hover:text-neutral-700 dark:hover:text-neutral-300`}
                 >
                   Timestamp
-                  <SortChevron />
+                  <SortChevron active={sortCol === "timestamp"} dir={sortDir} />
                 </Typography>
                 <Typography
                   variant="small"
                   uppercase
                   as="th"
-                  className={`${thBase} pt-3`}
+                  {...thProps("resolution")}
+                  className={`${thBase} w-px pt-3 cursor-pointer hover:text-neutral-700 dark:hover:text-neutral-300`}
                 >
-                  Server <SortChevron />
+                  Approval
+                  <SortChevron active={sortCol === "resolution"} dir={sortDir} />
                 </Typography>
                 <Typography
                   variant="small"
                   uppercase
                   as="th"
-                  className={`${thBase} pt-3`}
+                  {...thProps("server")}
+                  className={`${thBase} w-px pt-3 cursor-pointer hover:text-neutral-700 dark:hover:text-neutral-300`}
                 >
-                  Tool <SortChevron />
+                  Server
+                  <SortChevron active={sortCol === "server"} dir={sortDir} />
                 </Typography>
-                {!showResolution && (
-                  <Typography
-                    variant="small"
-                    uppercase
-                    as="th"
-                    className={`${thBase} pt-3`}
-                  >
-                    Agent <SortChevron />
-                  </Typography>
-                )}
                 <Typography
                   variant="small"
                   uppercase
                   as="th"
-                  className={`${thBase} pt-3`}
+                  {...thProps("tool")}
                 >
-                  Risk <SortChevron />
+                  Tool
+                  <SortChevron active={sortCol === "tool"} dir={sortDir} />
                 </Typography>
-                {showStatusColumns && (
-                  <>
-                    <Typography
-                      variant="small"
-                      uppercase
-                      as="th"
-                      className={`${thBase} pt-3`}
-                    >
-                      Status
-                    </Typography>
-                    <Typography
-                      variant="small"
-                      uppercase
-                      as="th"
-                      className={`${thBase} pt-3`}
-                    >
-                      Resolution
-                    </Typography>
-                  </>
-                )}
-                {showResolution && (
-                  <>
-                    <Typography
-                      variant="small"
-                      uppercase
-                      as="th"
-                      className={`${thBase} pt-3`}
-                    >
-                      Resolution
-                    </Typography>
-                    <th className="pb-2.5" />
-                  </>
-                )}
+                <Typography
+                  variant="small"
+                  uppercase
+                  as="th"
+                  {...thProps("risk")}
+                  className={`${thBase} w-px px-4 pt-3 cursor-pointer hover:text-neutral-700 dark:hover:text-neutral-300`}
+                >
+                  Risk
+                  <SortChevron active={sortCol === "risk"} dir={sortDir} />
+                </Typography>
+                <Typography
+                  variant="small"
+                  uppercase
+                  as="th"
+                  {...thProps("status")}
+                  className={`${thBase} w-px px-4 pt-3 text-right cursor-pointer hover:text-neutral-700 dark:hover:text-neutral-300`}
+                >
+                  Decision
+                  <SortChevron active={sortCol === "status"} dir={sortDir} />
+                </Typography>
               </tr>
             </thead>
             <tbody>
               {displayRows.length === 0 && (
                 <tr>
-                  <td colSpan={10}>
-                    <EmptyState
-                      icon={Inbox}
-                      title={
-                        hasActiveFilter ? "No matching events" : "No events yet"
-                      }
-                      description={
-                        hasActiveFilter
-                          ? "Try clearing your filters to see all events."
-                          : "Events will appear here once your agents start making tool calls."
-                      }
-                    />
+                  <td colSpan={6} className="py-0">
+                    <div className="flex min-h-[280px] items-center justify-center">
+                      <EmptyState
+                        icon={Sailboat}
+                        size="lg"
+                        title={
+                          hasActiveFilter ? "No matching events" : "No events yet"
+                        }
+                        description={
+                          hasActiveFilter
+                            ? "Try clearing your filters to see all events."
+                            : "Events will appear here once your agents start making tool calls."
+                        }
+                      />
+                    </div>
                   </td>
                 </tr>
               )}
@@ -611,125 +668,57 @@ export default function EventTable({
                       "border-b border-neutral-100 dark:border-neutral-800/60",
                   )}
                 >
-                  <td className="px-4 py-3 pr-4 whitespace-nowrap">
-                    {(() => {
-                      const parts = formatTimestampParts(
-                        row.timestamp,
-                        row.timestampValue,
-                      );
-                      return (
-                        <div>
-                          <div className="text-sm text-neutral-900 dark:text-neutral-100">
-                            {parts.primary}
-                          </div>
-                          <div className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
-                            {parts.secondary}
-                          </div>
-                        </div>
-                      );
-                    })()}
+                  <td className="px-4 py-3 pr-4 align-middle whitespace-nowrap">
+                    <div className="flex min-h-[40px] items-center text-sm leading-tight text-neutral-900 dark:text-neutral-100">
+                      {formatTimestamp(row.timestamp, row.timestampValue, formatTime)}
+                    </div>
                   </td>
-                  <td className="py-3 pr-4 whitespace-nowrap">
+                  <td className="py-3 pr-4 align-middle whitespace-nowrap">
+                    {row.resolution ? (
+                      <ResolutionLabel resolution={row.resolution} />
+                    ) : (
+                      <span className="text-xs text-neutral-400">—</span>
+                    )}
+                  </td>
+                  <td className="py-3 pr-4 align-middle whitespace-nowrap">
                     {row.server ? (
                       isServerId(row.server) ? (
-                        <div>
-                          <div className="text-sm text-neutral-500 dark:text-neutral-400">
+                        <div className="flex min-h-[40px] flex-col justify-center">
+                          <div className="text-sm leading-tight text-neutral-500 dark:text-neutral-400">
                             Unknown server
                           </div>
-                          <div className="mt-0.5 font-mono text-[11px] text-neutral-400 dark:text-neutral-500">
+                          <div className="mt-0.5 font-mono text-[11px] leading-tight text-neutral-400 dark:text-neutral-500">
                             {row.server}
                           </div>
                         </div>
                       ) : (
-                        <span className="text-sm text-neutral-600 dark:text-neutral-300">
-                          {formatServerName(row.server)}
-                        </span>
+                        <div className="flex min-h-[40px] items-center">
+                          <span className="text-sm leading-tight text-neutral-600 dark:text-neutral-300">
+                            {formatServerName(row.server)}
+                          </span>
+                        </div>
                       )
                     ) : (
                       <span className="text-xs text-neutral-400">—</span>
                     )}
                   </td>
-                  <td className="py-3 pr-4">
-                    <div className="min-w-[220px] py-1">
-                      <div className="font-mono text-[13px] text-neutral-900 dark:text-neutral-100">
+                  <td className="py-3 pr-4 align-middle">
+                    <div className="flex min-h-[40px] min-w-0 items-center py-1">
+                      <div className="translate-y-[1px] font-mono text-[13px] leading-tight text-neutral-900 dark:text-neutral-100">
                         {row.tool}
                       </div>
-                      {row.summary && (
-                        <div className="mt-1 line-clamp-2 text-xs text-neutral-500 dark:text-neutral-400">
-                          {row.summary}
-                        </div>
-                      )}
                     </div>
                   </td>
-                  {!showResolution && (
-                    <td className="py-3 pr-4 whitespace-nowrap">
-                      <div>
-                        <div className="text-sm text-neutral-900 dark:text-neutral-100">
-                          {row.agent}
-                        </div>
-                        {row.agentContext && (
-                          <div className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
-                            {row.agentContext}
-                          </div>
-                        )}
-                      </div>
-                    </td>
-                  )}
-                  <td className="py-3 pr-4">
-                    <div className="flex min-w-[110px] flex-col gap-1">
-                      <RiskBadge risk={row.risk} />
-                      {row.category && (
-                        <span className="text-[11px] text-neutral-500 dark:text-neutral-400">
-                          {formatLabel(row.category)}
-                        </span>
-                      )}
-                    </div>
+                  <td className="px-4 py-3 align-middle">
+                    <RiskBadge risk={row.risk} />
                   </td>
-                  {showStatusColumns && (
-                    <>
-                      <td className="py-3 pr-4 whitespace-nowrap">
-                        {row.status ? (
-                          <StatusBadge status={row.status} />
-                        ) : (
-                          <span className="text-xs text-neutral-400">—</span>
-                        )}
-                      </td>
-                      <td className="py-3 pr-4 whitespace-nowrap">
-                        {row.resolution ? (
-                          <ResolutionLabel resolution={row.resolution} />
-                        ) : (
-                          <span className="text-xs text-neutral-400">—</span>
-                        )}
-                      </td>
-                    </>
-                  )}
-                  {showResolution && (
-                    <>
-                      <td className="py-3 pr-4">
-                        <DropdownMenu
-                          value={resolution[i] ?? RESOLUTION_OPTIONS[0].value}
-                          options={RESOLUTION_OPTIONS}
-                          onChange={(val) => {
-                            if (!val) return;
-                            setResolution((prev) => ({ ...prev, [i]: val }));
-                          }}
-                        />
-                      </td>
-                      <td className="py-3">
-                        <input
-                          type="checkbox"
-                          checked={checked[i] ?? false}
-                          onChange={(e) =>
-                            setChecked((prev) => ({
-                              ...prev,
-                              [i]: e.target.checked,
-                            }))
-                          }
-                          className="w-4 h-4 rounded border-neutral-300 dark:border-neutral-600 accent-neutral-900 dark:accent-neutral-100 cursor-pointer"
-                        />
-                      </td>
-                    </>
-                  )}
+                  <td className="px-4 py-3 align-middle whitespace-nowrap text-right">
+                    {row.status ? (
+                      <StatusBadge status={row.status} />
+                    ) : (
+                      <span className="text-xs text-neutral-400">—</span>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>

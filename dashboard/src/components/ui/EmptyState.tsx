@@ -6,16 +6,17 @@ interface EmptyStateProps {
   description: string;
   action?: ReactNode;
   size?: 'default' | 'lg';
+  className?: string;
 }
 
 function isComponent(icon: ElementType | ReactNode): icon is ElementType {
   return typeof icon === 'function' || (typeof icon === 'object' && icon !== null && '$$typeof' in icon && 'render' in icon);
 }
 
-export default function EmptyState({ icon, title, description, action, size = 'default' }: EmptyStateProps) {
+export default function EmptyState({ icon, title, description, action, size = 'default', className = '' }: EmptyStateProps) {
   if (size === 'lg') {
     return (
-      <div className="-mt-4 pt-6 pb-7 flex flex-col items-center gap-2">
+      <div className={`-mt-4 pt-6 pb-7 flex flex-col items-center gap-2 ${className}`}>
         {isComponent(icon)
           ? (() => { const Icon = icon as ElementType; return <Icon className="h-[72px] w-[72px] text-neutral-300 dark:text-neutral-700" strokeWidth={0.4} aria-hidden="true" />; })()
           : icon}
@@ -37,7 +38,7 @@ export default function EmptyState({ icon, title, description, action, size = 'd
     : icon;
 
   return (
-    <div className="flex flex-col items-center justify-center py-16 px-4">
+    <div className={`flex flex-col items-center justify-center py-16 px-4 ${className}`}>
       <div className="w-12 h-12 rounded-xl bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center mb-4">
         {renderedIcon}
       </div>

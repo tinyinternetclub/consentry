@@ -1,5 +1,5 @@
 import { ShieldAlert, Clock } from 'lucide-react';
-import { useConsentRequests } from '../../hooks/useSupabase';
+import { useConsentRequests } from '../../hooks/useDashboardApi';
 import Badge from '../../components/ui/Badge';
 import EmptyState from '../../components/ui/EmptyState';
 

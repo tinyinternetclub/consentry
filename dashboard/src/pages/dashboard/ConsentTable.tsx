@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { ChevronDown, Umbrella } from "lucide-react";
+import { useTimeFormat } from "../../context/TimeFormatContext";
 import { formatServerName } from "../../lib/utils";
 import Divider from "../../components/ui/Divider";
 import RiskBadge, { RiskLevel } from "../../components/ui/RiskBadge";
@@ -16,6 +17,7 @@ export interface PolicyRule {
 
 export interface ConsentRow {
   timestamp: string;
+  timestampValue?: string;
   server?: string;
   tool: string;
   risk: RiskLevel;
@@ -51,7 +53,13 @@ function SortChevron() {
   );
 }
 
-const thBase = "pb-2.5 pr-4 text-left whitespace-nowrap";
+const thBase = "px-4 pb-3 pt-3 text-left whitespace-nowrap tracking-wide select-none";
+
+function formatTimestamp(timestamp: string, timestampValue: string | undefined, formatTime: (date: Date) => string) {
+  const parsed = new Date(timestampValue ?? timestamp);
+  if (Number.isNaN(parsed.getTime())) return timestamp;
+  return `${parsed.toLocaleDateString("en-US", { month: "short", day: "numeric" })}, ${formatTime(parsed)}`;
+}
 
 interface ConsentTableProps {
   rows: ConsentRow[];
@@ -59,11 +67,13 @@ interface ConsentTableProps {
 }
 
 export default function ConsentTable({ rows, onRowClick }: ConsentTableProps) {
+  const { formatTime } = useTimeFormat();
   const [checked, setChecked] = useState<Set<number>>(
     () => new Set(rows.map((_, i) => i)),
   );
   const [resolution, setResolution] = useState(RESOLUTION_OPTIONS[0].value);
   const selectAllRef = useRef<HTMLInputElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
 
   const allChecked = checked.size === rows.length;
   const someChecked = checked.size > 0 && checked.size < rows.length;
@@ -113,29 +123,30 @@ export default function ConsentTable({ rows, onRowClick }: ConsentTableProps) {
 
   return (
     <div>
-      <div className="overflow-x-auto">
-        <table className="w-full border-collapse">
+      <div>
+        <div ref={scrollRef} className="overflow-x-auto">
+        <table className="min-w-full border-collapse table-auto">
           <thead>
             <tr className="border-b border-neutral-200 dark:border-neutral-800">
-              <th className="pb-2.5 pr-4 w-8">
+              <th className="w-12 px-4 pb-3 pt-3 text-left align-middle">
                 <input
                   ref={selectAllRef}
                   type="checkbox"
                   checked={allChecked}
                   onChange={toggleAll}
-                  className="w-4 h-4 rounded border-neutral-300 dark:border-neutral-600 accent-neutral-900 dark:accent-neutral-100 cursor-pointer"
+                  className="h-3.5 w-3.5 rounded-sm border-neutral-300 dark:border-neutral-600 accent-neutral-900 dark:accent-neutral-100 cursor-pointer"
                 />
               </th>
-              <Typography variant="small" uppercase as="th" className={`${thBase} min-w-[120px]`}>
+              <Typography variant="small" uppercase as="th" className={`${thBase} w-px`}>
                 Timestamp <SortChevron />
               </Typography>
-              <Typography variant="small" uppercase as="th" className={thBase}>
+              <Typography variant="small" uppercase as="th" className={`${thBase} w-px`}>
                 Server <SortChevron />
               </Typography>
               <Typography variant="small" uppercase as="th" className={thBase}>
                 Tool <SortChevron />
               </Typography>
-              <Typography variant="small" uppercase as="th" className={thBase}>
+              <Typography variant="small" uppercase as="th" className={`${thBase} w-px text-right`}>
                 Risk <SortChevron />
               </Typography>
             </tr>
@@ -147,31 +158,40 @@ export default function ConsentTable({ rows, onRowClick }: ConsentTableProps) {
                 onClick={() => onRowClick?.(row)}
                 className={`hover:bg-neutral-50 dark:hover:bg-neutral-900/40 transition-colors cursor-pointer${i < rows.length - 1 ? " border-b border-neutral-100 dark:border-neutral-800/60" : ""}`}
               >
-                <td className="py-3 pr-4">
+                <td className="px-4 py-3 align-middle">
                   <input
                     type="checkbox"
                     checked={checked.has(i)}
                     onChange={() => toggleRow(i)}
                     onClick={(e) => e.stopPropagation()}
-                    className="w-4 h-4 rounded border-neutral-300 dark:border-neutral-600 accent-neutral-900 dark:accent-neutral-100 cursor-pointer"
+                    className="h-3.5 w-3.5 rounded-sm border-neutral-300 dark:border-neutral-600 accent-neutral-900 dark:accent-neutral-100 cursor-pointer"
                   />
                 </td>
-                <td className="py-3 pr-4 text-sm text-neutral-600 dark:text-neutral-400 whitespace-nowrap">
-                  {row.timestamp}
+                <td className="px-4 py-3 align-middle text-sm text-neutral-900 dark:text-neutral-100 whitespace-nowrap">
+                  <div className="flex min-h-[40px] items-center">
+                    {formatTimestamp(row.timestamp, row.timestampValue, formatTime)}
+                  </div>
                 </td>
-                <td className="py-3 pr-4 text-sm text-neutral-600 dark:text-neutral-400 whitespace-nowrap">
-                  {row.server ? formatServerName(row.server) : '—'}
+                <td className="px-4 py-3 align-middle text-sm text-neutral-600 dark:text-neutral-400 whitespace-nowrap">
+                  <div className="flex min-h-[40px] items-center">
+                    {row.server ? formatServerName(row.server) : '—'}
+                  </div>
                 </td>
-                <td className="py-3 pr-4 text-sm text-neutral-900 dark:text-neutral-100 whitespace-nowrap">
-                  {row.tool}
+                <td className="px-4 py-3 align-middle font-mono text-[13px] text-neutral-900 dark:text-neutral-100">
+                  <div className="flex min-h-[40px] min-w-0 items-center">
+                    <span className="block whitespace-nowrap">
+                      {row.tool}
+                    </span>
+                  </div>
                 </td>
-                <td className="py-3 pr-4 whitespace-nowrap">
+                <td className="px-4 py-3 align-middle whitespace-nowrap">
                   <RiskBadge risk={row.risk} />
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
+        </div>
       </div>
 
       <Divider />
@@ -184,7 +204,9 @@ export default function ConsentTable({ rows, onRowClick }: ConsentTableProps) {
           <DropdownMenu
             value={resolution}
             options={RESOLUTION_OPTIONS}
-            onChange={setResolution}
+            onChange={(value) => {
+              if (value) setResolution(value);
+            }}
           />
           <Button variant="primary" size="sm" disabled={checked.size === 0} onClick={() => {}}>
             Save{checked.size > 0 ? ` ${checked.size}` : ""}

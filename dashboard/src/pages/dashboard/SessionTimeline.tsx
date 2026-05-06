@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Clock, ChevronDown, ChevronRight } from 'lucide-react';
-import { useSessions, useEvents } from '../../hooks/useSupabase';
+import { useSessions, useEvents } from '../../hooks/useDashboardApi';
 import Badge from '../../components/ui/Badge';
 import StatusDot from '../../components/ui/StatusDot';
 import EmptyState from '../../components/ui/EmptyState';
 import EventDetailModal from './EventDetailModal';
+import { useTimeFormat } from '../../context/TimeFormatContext';
 import type { Event } from '../../types';
 
 export default function SessionTimeline() {
@@ -33,10 +34,8 @@ export default function SessionTimeline() {
 
   const getSessionEvents = (sessionId: string) => events.filter((e) => e.session_id === sessionId);
 
-  const formatTime = (ts: string) => {
-    const d = new Date(ts);
-    return d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
-  };
+  const { formatTime: formatTimeCtx } = useTimeFormat();
+  const formatTime = (ts: string) => formatTimeCtx(new Date(ts));
 
   const formatDate = (ts: string) => {
     const d = new Date(ts);

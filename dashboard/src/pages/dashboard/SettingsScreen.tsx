@@ -6,6 +6,7 @@ import Toggle from '../../components/ui/Toggle';
 import Panel from '../../components/ui/Panel';
 import Button from '../../components/ui/Button';
 import { THEMES, usePalette } from '../../context/PaletteContext';
+import { useTimeFormat } from '../../context/TimeFormatContext';
 import InfoTooltip from '../../components/ui/InfoTooltip';
 import { api } from '../../lib/api';
 
@@ -65,6 +66,18 @@ function SettingsInput({ value, onChange, placeholder, type = 'text', error }: {
       />
       {error && <span className="text-[11px] text-red-500 dark:text-red-400">{error}</span>}
     </div>
+  );
+}
+
+function DisplaySection() {
+  const { use24Hour, setUse24Hour, formatTime } = useTimeFormat();
+  const preview = formatTime(new Date());
+  return (
+    <Section title="Display">
+      <Row label="24-hour clock" tooltip={`Time will appear as ${preview}`}>
+        <Toggle enabled={use24Hour} onChange={setUse24Hour} />
+      </Row>
+    </Section>
   );
 }
 
@@ -504,6 +517,9 @@ export default function SettingsScreen({ open, onClose: _onClose }: Props) {
                 </a>
               </Row>
             </Section>
+
+            {/* ── Display ────────────────────────────────────────────────── */}
+            <DisplaySection />
 
             {/* ── Theme ─────────────────────────────────────────────────── */}
             <section className="space-y-3">

@@ -1,4 +1,4 @@
-import { useState, useRef, useLayoutEffect, useCallback, useMemo, useEffect } from "react";
+import { useState, useRef, useLayoutEffect, useCallback, useMemo } from "react";
 import { Activity, Binoculars, ClipboardList, Palmtree, Server } from "lucide-react";
 import StatsCard from "../../components/ui/StatsCard";
 import Button from "../../components/ui/Button";
@@ -23,21 +23,15 @@ import ActivityChart from "./ActivityChart";
 import SettingsScreen from "./SettingsScreen";
 import PolicyTab from "./PolicyTab";
 import { useAllEvents, type ApiEvent } from "../../hooks/useEvents";
-import { useConsentRequests } from "../../hooks/useSupabase";
+import { useConsentRequests } from "../../hooks/useDashboardApi";
 import { useServers } from "../../hooks/useServers";
 import type { ConsentRequest } from "../../types";
 import { formatLabel, formatServerName } from "../../lib/utils";
-const TABS = ["Home", "Activity", "Servers", "Policy"];
-
-function formatEventTimestamp(iso: string): string {
-  const d = new Date(iso);
-  return d.toLocaleDateString("en-US", { month: "short", day: "numeric" }) +
-    ", " + d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
-}
+const TABS = ["Overview", "Activity", "Servers", "Policy"];
 
 function apiEventToRow(e: ApiEvent): EventRow {
   return {
-    timestamp: formatEventTimestamp(e.timestamp),
+    timestamp: e.timestamp,
     timestampValue: e.timestamp,
     agent: e.agent_name || "Unknown",
     agentContext: e.trigger_source ? formatLabel(e.trigger_source) : undefined,
@@ -53,13 +47,18 @@ function apiEventToRow(e: ApiEvent): EventRow {
 
 function consentRequestToRow(req: ConsentRequest): ConsentRow {
   const details = req.details as Record<string, unknown>;
+  const event = (req as unknown as { event?: { tool_name?: string } }).event;
   return {
     id: req.id,
-    timestamp: formatEventTimestamp(req.created_at),
+    timestamp: req.created_at,
+    timestampValue: req.created_at,
     server: typeof details.server_name === "string" && details.server_name
       ? formatServerName(details.server_name)
       : undefined,
-    tool: (details.tool_name as string) || req.reason || "unknown.tool",
+    tool:
+      (details.tool_name as string) ||
+      event?.tool_name ||
+      "unknown.tool",
     risk: ((req.risk_context?.severity || "medium").toLowerCase() as ConsentRow["risk"]),
     status: req.status,
     reason: req.reason,
@@ -122,12 +121,10 @@ export default function Dashboard() {
   const { events: recentEvents } = useAllEvents({ dateFrom: fortyEightHoursAgo });
   const { requests: pendingRequests, loading: pendingLoading } = useConsentRequests("pending");
   const { servers } = useServers();
-  const [activeSessions, setActiveSessions] = useState(0);
-  useEffect(() => {
-    api.get<Array<{ end_time: string | null }>>("/sessions")
-      .then((sessions) => setActiveSessions(sessions.filter((s) => s.end_time === null).length))
-      .catch(() => setActiveSessions(0));
-  }, []);
+  const blockedToday = useMemo(
+    () => recentEvents.filter((e) => e.decision === "blocked").length,
+    [recentEvents],
+  );
 
   const allRows = useMemo(() => allEvents.map(apiEventToRow), [allEvents]);
   const recentRows = useMemo(() => recentEvents.map(apiEventToRow), [recentEvents]);
@@ -146,7 +143,7 @@ export default function Dashboard() {
     Server: [...new Set(allRows.map((r) => r.server).filter(Boolean) as string[])].sort(),
     Categories: [...new Set(allRows.map((r) => r.category).filter(Boolean) as string[])].sort(),
     Level: ["Critical", "High", "Medium", "Low"],
-    Resolution: ["Allow once", "Allow session", "Denied", "Pending"],
+    Resolution: ["Allowed once", "Allowed this session", "Denied", "Waiting"],
   }), [allRows]);
   const [detailRow, setDetailRow] = useState<ConsentRow | null>(null);
   const [selectedServer, setSelectedServer] = useState<ServerEntry | null>(
@@ -201,7 +198,7 @@ export default function Dashboard() {
               content: (
                 <StatsCard
                   icon={ClipboardList}
-                  label="Pending Consents"
+                  label="Pending approvals"
                   value={pendingRows.length}
                   valueColor="amber"
                 />
@@ -209,12 +206,12 @@ export default function Dashboard() {
             },
             {
               content: (
-                <StatsCard icon={Activity} label="Active Sessions" value={activeSessions} />
+                <StatsCard icon={Activity} label="Blocked (48h)" value={blockedToday} />
               ),
             },
             {
               content: (
-                <StatsCard icon={Server} label="Active Servers" value={servers.length} />
+                <StatsCard icon={Server} label="Active servers" value={servers.length} />
               ),
             },
           ]}
@@ -223,14 +220,14 @@ export default function Dashboard() {
       <section className="font-normal">
         <Divider className="mb-8" />
         <SectionHeader
-          title="Pending Consents"
-          description="Events flagged as high risk in the past 48 hours based on your policy at the time"
+          title="Pending approvals"
+          description="Requests that are still waiting for your approval."
           ruled={false}
         />
         {pendingLoading ? (
           <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 flex items-center justify-center py-10">
             <span className="text-[13px] text-neutral-500 dark:text-neutral-400">
-              Loading pending consents…
+              Loading pending approvals…
             </span>
           </div>
         ) : pendingRows.length === 0 ? (
@@ -248,7 +245,7 @@ export default function Dashboard() {
         <Divider className="mb-8" />
         <SectionHeader
           title="Recent calls"
-          description="Recent calls in the past 48 hours based on your policy at the time"
+          description="Recent tool activity from the past 48 hours."
           ruled={false}
         />
         {recentRows.length === 0 ? (
@@ -276,7 +273,7 @@ export default function Dashboard() {
       <section>
         <SectionHeader
           title="Overview"
-          description="A summary of policy enforcement activity over the selected time window."
+          description="An overview of what Consentry has reviewed over the selected time window."
           ruled={false}
         />
         <ActivityChart />
@@ -284,8 +281,8 @@ export default function Dashboard() {
       <section>
         <Divider className="mb-10" />
         <SectionHeader
-          title="Elevated Risk"
-          description="Tool calls classified as high or critical risk in the past 48 hours."
+          title="Elevated risk"
+          description="Tool calls from the past 48 hours that Consentry marked as high or critical risk."
           ruled={false}
         />
         {elevatedRows.length === 0 ? (
@@ -293,7 +290,7 @@ export default function Dashboard() {
             size="lg"
             icon={Binoculars}
             title="No elevated risk events"
-            description="Nothing high-risk has surfaced in the past 48 hours."
+            description="Nothing higher-risk has shown up in the past 48 hours."
           />
         ) : (
           <EventTable
@@ -306,13 +303,12 @@ export default function Dashboard() {
       <section>
         <Divider className="mb-10" />
         <SectionHeader
-          title="All"
-          description="All tool call events processed by Consentry."
+          title="All activity"
+          description="All tool activity recorded by Consentry."
           ruled={false}
         />
         <EventTable
           rows={allRows}
-          showStatusColumns
           showFilterBar
           filterOptions={filterOptions}
           showFooter
