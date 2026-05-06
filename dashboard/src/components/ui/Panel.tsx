@@ -13,7 +13,7 @@ export default function Panel({ title, hint, children, className }: PanelProps) 
       {(title || hint) && (
         <div className="mb-4 space-y-1.5 border-b border-neutral-200/80 dark:border-neutral-800/80 pb-4">
           {title && (
-            <Typography variant="small" uppercase className="text-neutral-500 dark:text-neutral-500">
+            <Typography variant="small" uppercase className="tracking-wider text-neutral-500 dark:text-neutral-500">
               {title}
             </Typography>
           )}

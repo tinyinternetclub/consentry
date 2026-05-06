@@ -95,7 +95,7 @@ function riskSummary(server: ServerEntry): string {
     const n = counts[level];
     if (n) parts.push(`${n} ${level} risk`);
   }
-  return `${formatServerName(server.name)} exposes ${server.tools.length} tool${server.tools.length === 1 ? "" : "s"}${server.tools.length ? " - " + parts.join(", ") : ""}.`;
+  return `${formatServerName(server.name)} has ${server.tools.length} tool${server.tools.length === 1 ? "" : "s"}${server.tools.length ? " - " + parts.join(", ") : ""}.`;
 }
 
 const SOURCE_LABELS: Record<Source, string> = {
@@ -109,17 +109,17 @@ const CLASSIFIED_CONFIG: Record<
   { label: string; icon: ElementType; iconClass: string }
 > = {
   catalog: {
-    label: "Verified",
+    label: "Verified by catalog",
     icon: BadgeCheck,
     iconClass: "text-emerald-500 dark:text-emerald-500",
   },
   ai: {
-    label: "AI-assessed",
+    label: "Labeled by AI",
     icon: Sparkles,
     iconClass: "text-violet-400 dark:text-violet-500",
   },
   heuristic: {
-    label: "Auto-detected",
+    label: "Labeled automatically",
     icon: Wand2,
     iconClass: "text-neutral-400 dark:text-neutral-500",
   },
@@ -165,26 +165,42 @@ function serverIcon(name: string): ElementType {
 
 function ProtectionBadge({ isProtected }: { isProtected: boolean }) {
   return isProtected ? (
-    <span className="inline-flex items-center gap-1.5">
+    <span className="relative group inline-flex items-center gap-1.5">
       <ShieldCheck className="w-4 h-4 text-sage-500" strokeWidth={1.5} />
       <Typography
         variant="muted"
         as="span"
         className="text-[13px] text-sage-600 dark:text-sage-400"
       >
-        Protected
+        Policy on
       </Typography>
+      <span
+        className="pointer-events-none absolute bottom-full left-1/2 z-50 mb-2 w-56 -translate-x-1/2 rounded-lg
+          bg-neutral-900 px-2.5 py-2 text-[11px] leading-relaxed text-white shadow-lg opacity-0
+          transition-opacity duration-150 group-hover:opacity-100 dark:bg-neutral-100 dark:text-neutral-900"
+      >
+        This server's tool calls follow your current Consentry policy.
+        <span className="absolute left-1/2 top-full -translate-x-1/2 border-4 border-transparent border-t-neutral-900 dark:border-t-neutral-100" />
+      </span>
     </span>
   ) : (
-    <span className="inline-flex items-center gap-1.5">
+    <span className="relative group inline-flex items-center gap-1.5">
       <ShieldOff className="w-4 h-4 text-amber-500" strokeWidth={1.5} />
       <Typography
         variant="muted"
         as="span"
         className="text-[13px] text-amber-600 dark:text-amber-400"
       >
-        Unprotected
+        Policy off
       </Typography>
+      <span
+        className="pointer-events-none absolute bottom-full left-1/2 z-50 mb-2 w-56 -translate-x-1/2 rounded-lg
+          bg-neutral-900 px-2.5 py-2 text-[11px] leading-relaxed text-white shadow-lg opacity-0
+          transition-opacity duration-150 group-hover:opacity-100 dark:bg-neutral-100 dark:text-neutral-900"
+      >
+        This server's tool calls are not being checked against your Consentry policy.
+        <span className="absolute left-1/2 top-full -translate-x-1/2 border-4 border-transparent border-t-neutral-900 dark:border-t-neutral-100" />
+      </span>
     </span>
   );
 }
@@ -248,7 +264,7 @@ function ServerDetailPanel({
               variant="muted"
               className="text-[12px] text-neutral-400 dark:text-neutral-600 whitespace-nowrap"
             >
-              Last scanned
+              Last checked
             </Typography>
             <Typography
               variant="muted"
@@ -261,7 +277,7 @@ function ServerDetailPanel({
               variant="muted"
               className="text-[12px] text-neutral-400 dark:text-neutral-600 whitespace-nowrap"
             >
-              Tool calls
+              Times used
             </Typography>
             <Typography
               variant="muted"
@@ -274,7 +290,7 @@ function ServerDetailPanel({
               variant="muted"
               className="text-[12px] text-neutral-400 dark:text-neutral-600 whitespace-nowrap"
             >
-              Source
+              Added from
             </Typography>
             {server.source === "registry" && server.registryUrl ? (
               <a
@@ -334,7 +350,7 @@ function ServerDetailPanel({
             <EmptyState
               icon={Package}
               title="No tools found"
-              description="This server hasn't reported any tools yet."
+              description="This server has not reported any tools yet."
             />
           ) : (
             <div>
@@ -459,20 +475,20 @@ function ConnectorDetailPanel({
               variant="muted"
               className="text-[12px] text-neutral-400 dark:text-neutral-600 whitespace-nowrap"
             >
-              Intercepted via
+              Protected through
             </Typography>
             <Typography
               variant="muted"
               className="text-[12px] text-neutral-600 dark:text-neutral-400"
             >
-              Consentry hook (Claude Code)
+              Consentry in Claude Code
             </Typography>
 
             <Typography
               variant="muted"
               className="text-[12px] text-neutral-400 dark:text-neutral-600 whitespace-nowrap"
             >
-              Catalog tools
+              Available tools
             </Typography>
             <Typography
               variant="muted"
@@ -772,7 +788,7 @@ const ServersTab = forwardRef(function ServersTab(
               content: (
                 <StatsCard
                   icon={Server}
-                  label="Connected Servers"
+                  label="Local servers"
                   value={servers.length}
                 />
               ),
@@ -781,7 +797,7 @@ const ServersTab = forwardRef(function ServersTab(
               content: (
                 <StatsCard
                   icon={ShieldOff}
-                  label="Unprotected"
+                  label="Protection off"
                   value={unprotected}
                   valueColor={unprotected > 0 ? "amber" : "neutral"}
                 />
@@ -791,7 +807,7 @@ const ServersTab = forwardRef(function ServersTab(
               content: (
                 <StatsCard
                   icon={Package}
-                  label="Tools Classified"
+                  label="Available tools"
                   value={totalTools}
                 />
               ),
@@ -804,8 +820,8 @@ const ServersTab = forwardRef(function ServersTab(
       <section>
         <Divider className="mb-8" />
         <SectionHeader
-          title="Local Servers"
-          description="MCP servers running locally and proxied by Consentry. Protected servers are subject to your active policy."
+          title="Local servers"
+          description="These servers run on your machine. With protection on, Consentry reviews their tool calls using your current policy."
           ruled={false}
         />
         <div className="grid grid-cols-2 gap-3">
@@ -825,8 +841,8 @@ const ServersTab = forwardRef(function ServersTab(
         <section>
           <Divider className="mb-8" />
           <SectionHeader
-            title="Remote Connectors"
-            description="Web-based MCP connectors intercepted by the Consentry hook before every tool call."
+            title="Remote connectors"
+            description="These connectors reach web services through Claude Code. Consentry can review each tool call before it runs."
             ruled={false}
           />
           <div className="grid grid-cols-2 gap-3">

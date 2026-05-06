@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-export type Resolution = "allow_once" | "allow_session" | "deny" | "pending";
+export type Resolution = "allow_once" | "allow_session" | "deny" | "pending" | "expired";
 
 export interface ApiEvent {
   id: string;

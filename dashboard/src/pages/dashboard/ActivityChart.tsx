@@ -39,7 +39,7 @@ export default function ActivityChart() {
 
   const chartConfig = {
     allowed:   { label: "Allowed",   color: theme.chart.allowed },
-    consented: { label: "Consented", color: theme.chart.consented },
+    consented: { label: "Approval needed", color: theme.chart.consented },
     blocked:   { label: "Blocked",   color: theme.chart.blocked },
   } satisfies ChartConfig;
 

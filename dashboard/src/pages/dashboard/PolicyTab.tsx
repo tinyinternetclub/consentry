@@ -132,28 +132,37 @@ const PRESET_CARDS: {
   key: PresetKey;
   icon: React.ElementType;
   label: string;
-  description: string;
+  bullets: string[];
 }[] = [
   {
     key: "strict",
     icon: ShieldAlert,
     label: "Strict",
-    description:
-      "Shell and network off. Every unrecognized call is blocked unless you approve it.",
+    bullets: [
+      "No shell access",
+      "No internet access",
+      "Approval required outside safe defaults",
+    ],
   },
   {
     key: "balanced",
     icon: Shield,
     label: "Balanced",
-    description:
-      "Shell on with common destructive commands blocked. Unknown calls flagged for review.",
+    bullets: [
+      "Project-focused access",
+      "Risky commands blocked",
+      "Unusual actions reviewed",
+    ],
   },
   {
     key: "yolo",
     icon: Zap,
     label: "YOLO",
-    description:
-      "Minimal enforcement. Passes almost everything through. Best for local, trusted environments.",
+    bullets: [
+      "Very few safeguards",
+      "Broad access by default",
+      "Best for local, trusted setups",
+    ],
   },
 ];
 
@@ -552,36 +561,36 @@ export default function PolicyTab() {
       .join(" · ") || "All allowed";
   const unknownSummary = {
     block: "Block",
-    flag: "Flag for review",
+    flag: "Ask first",
     allow: "Allow",
   }[policy.unknown_arguments.behavior];
   const failSummary =
     policy.failure_behavior === "fail_closed"
-      ? "Block on error"
-      : "Allow on error";
+      ? "Block if checks fail"
+      : "Allow if checks fail";
 
   return (
     <div className="space-y-12">
       {/* ── Page framing ────────────────────────────────────────────────── */}
       <SectionHeader
         title="Policy"
-        description="Choose how much freedom agents should have, then adjust the details only if you need to."
+        description="Set how much access agents get. Start with a preset, then change details only if you need to."
         ruled={false}
       />
 
       {/* ── Protection level ─────────────────────────────────────────────── */}
       <section className="space-y-5">
         <div>
-          <Typography variant="small" uppercase className="mb-1">
+          <Typography variant="small" uppercase className="mb-1 tracking-wider">
             Protection level
           </Typography>
-          <Typography variant="muted">
-            Pick the closest fit. Most people can stop here.
+          <Typography variant="muted" size="sm">
+            This sets the default guardrails for files, internet access, and shell commands.
           </Typography>
         </div>
 
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          {PRESET_CARDS.map(({ key, icon: Icon, label, description }) => {
+          {PRESET_CARDS.map(({ key, icon: Icon, label, bullets }) => {
             const active = presetSelection === key;
             const modified = hasCustomChanges && sourcePreset === key;
 
@@ -617,9 +626,14 @@ export default function PolicyTab() {
                 >
                   {label}
                 </p>
-                <p className="text-[11px] text-neutral-500 dark:text-neutral-600 leading-relaxed">
-                  {description}
-                </p>
+                <ul className="space-y-1 text-[11px] text-neutral-500 dark:text-neutral-600 leading-relaxed">
+                  {bullets.map((bullet) => (
+                    <li key={bullet} className="flex items-start gap-1.5">
+                      <span className="mt-[0.45rem] h-1 w-1 shrink-0 rounded-full bg-current opacity-70" />
+                      <span>{bullet}</span>
+                    </li>
+                  ))}
+                </ul>
               </button>
             );
           })}
@@ -667,7 +681,7 @@ export default function PolicyTab() {
         <Divider />
         <SectionHeader
           title="Scope"
-          description="Adjust the basics here. Expand advanced settings only if you need more control."
+          description="Choose what agents can access. Open advanced settings only if something needs special handling."
           ruled={false}
         />
 
@@ -678,14 +692,14 @@ export default function PolicyTab() {
         >
           <ScopeGroup
             title="Common settings"
-            description="The main controls most people care about."
+            description="The controls most people actually need."
             defaultOpen
           >
             <div className="px-5 divide-y divide-neutral-100 dark:divide-neutral-800">
               <ScopeSection
                 title="Files & directories"
                 summary={fsSummary}
-                description="Controls which files and folders agents can access."
+                description="Choose which files agents can work with."
                 icon={Folder}
               >
                 <div className="space-y-3">
@@ -696,7 +710,7 @@ export default function PolicyTab() {
                     <div className="space-y-1">
                       <ScopeRowSplit
                         label="Access mode"
-                        hint="Project only limits agents to the current working directory tree."
+                        hint="Project only keeps agents inside the current project."
                       >
                         <SegmentedControl
                           options={["project_only", "unrestricted"] as const}
@@ -714,8 +728,8 @@ export default function PolicyTab() {
                         />
                       </ScopeRowSplit>
                       <ScopeRow
-                        label="Block hidden files"
-                        hint="Prevents access to dotfiles and hidden directories."
+                        label="Hide dotfiles"
+                        hint="Blocks hidden files and folders like .env and .git."
                       >
                         <Toggle
                           enabled={policy.filesystem.block_hidden}
@@ -732,14 +746,14 @@ export default function PolicyTab() {
 
                   <Panel
                     title="Always blocked paths"
-                    hint="These locations stay off-limits no matter which access mode you choose."
+                    hint="Agents cannot access these paths, even if you allow wider file access."
                   >
                     <div className="space-y-1.5 pb-1">
                       <p className="text-[13px] text-neutral-700 dark:text-neutral-300">
                         Restricted paths
                       </p>
                       <p className="text-[11px] text-neutral-500 dark:text-neutral-600">
-                        One path per line — ~ is expanded.
+                        Enter one path per line. Paths that start with ~ use your home folder.
                       </p>
                       <ListEditor
                         value={policy.filesystem.restricted_paths}
@@ -759,16 +773,16 @@ export default function PolicyTab() {
               <ScopeSection
                 title="Network access"
                 summary={netSummary}
-                description="Controls whether agents can use the internet."
+                description="Choose whether agents can reach the internet."
                 icon={Globe}
               >
                 <Panel
                   title="Connection rules"
-                  hint="Turn this on only if agents need to reach outside services."
+                  hint="Turn this on only if agents need to reach websites or APIs outside this project."
                 >
                   <ScopeRow
-                    label="Allow network requests"
-                    hint="When off, all outbound network calls from tool use are blocked."
+                    label="Allow internet access"
+                    hint="When off, agents cannot make outside requests."
                   >
                     <Toggle
                       enabled={policy.network.enabled}
@@ -782,16 +796,18 @@ export default function PolicyTab() {
                   <div className="pt-3">
                     <Panel
                       title="Allowed destinations"
-                      hint="Leave this empty to allow any domain, or list the ones agents can reach."
+                      hint="Leave this empty to allow any site, or list the domains agents can reach."
                     >
                       <div className="space-y-1.5 pb-1">
-                        <p className="text-[13px] text-neutral-700 dark:text-neutral-300">
-                          Allowed domains
-                        </p>
-                        <p className="text-[11px] text-neutral-500 dark:text-neutral-600">
-                          One domain per line — wildcards like *.anthropic.com
-                          are supported.
-                        </p>
+                      <p className="text-[13px] text-neutral-700 dark:text-neutral-300">
+                        Allowed domains
+                      </p>
+                      <p className="text-[11px] text-neutral-500 dark:text-neutral-600">
+                        Leave blank to allow any domain.
+                      </p>
+                      <p className="text-[11px] text-neutral-400 dark:text-neutral-600">
+                        Examples: api.github.com, *.anthropic.com
+                      </p>
                         <ListEditor
                           value={policy.network.allowed_domains}
                           onChange={(v) =>
@@ -800,7 +816,7 @@ export default function PolicyTab() {
                               allowed_domains: v,
                             })
                           }
-                          placeholder={"api.github.com\n*.anthropic.com"}
+                          placeholder={"Type one domain per line"}
                         />
                       </div>
                     </Panel>
@@ -811,16 +827,16 @@ export default function PolicyTab() {
               <ScopeSection
                 title="Shell commands"
                 summary={shellSummary}
-                description="Controls whether agents can run terminal commands."
+                description="Choose whether agents can run terminal commands."
                 icon={Terminal}
               >
                 <Panel
                   title="Command access"
-                  hint="Terminal access is powerful, so keep it narrow unless you trust the environment."
+                  hint="Turn this on only if agents need to run commands in your terminal."
                 >
                   <ScopeRow
                     label="Allow shell commands"
-                    hint="Disabling this prevents agents from running any terminal commands."
+                    hint="Turn this off to block terminal access entirely."
                   >
                     <Toggle
                       enabled={policy.shell.enabled}
@@ -834,15 +850,15 @@ export default function PolicyTab() {
                   <div className="pt-3">
                     <Panel
                       title="Blocked commands"
-                      hint="These command prefixes are always denied even when shell access is on."
+                      hint="These commands are always blocked, even when shell access is on."
                     >
                       <div className="space-y-1.5 pb-1">
-                        <p className="text-[13px] text-neutral-700 dark:text-neutral-300">
-                          Blocked commands
-                        </p>
-                        <p className="text-[11px] text-neutral-500 dark:text-neutral-600">
-                          One prefix per line.
-                        </p>
+                      <p className="text-[13px] text-neutral-700 dark:text-neutral-300">
+                        Blocked commands
+                      </p>
+                      <p className="text-[11px] text-neutral-500 dark:text-neutral-600">
+                        One command per line.
+                      </p>
                         <ListEditor
                           value={policy.shell.blocked_commands}
                           onChange={(v) =>
@@ -863,18 +879,18 @@ export default function PolicyTab() {
 
           <ScopeGroup
             title="Advanced settings"
-            description="Extra safeguards for edge cases and higher-risk behavior."
+            description="Extra safeguards for higher-risk actions."
           >
             <div className="px-5 divide-y divide-neutral-100 dark:divide-neutral-800">
               <ScopeSection
                 title="High-risk operations"
                 summary={riskySummary}
-                description="Blocks actions with bigger consequences, like publish or cloud changes."
+                description="Block actions with bigger consequences."
                 icon={AlertTriangle}
               >
                 <ScopeRow
-                  label="Block publish operations"
-                  hint="Prevents agents from publishing or deploying content to external services."
+                  label="Block publish actions"
+                  hint="Stops agents from deploying or publishing to external services."
                 >
                   <Toggle
                     enabled={policy.dangerous_operations.block_publish}
@@ -887,8 +903,8 @@ export default function PolicyTab() {
                   />
                 </ScopeRow>
                 <ScopeRow
-                  label="Block cloud CLI commands"
-                  hint="Blocks AWS, GCP, Azure, and similar CLI tools that modify infrastructure."
+                  label="Block cloud commands"
+                  hint="Stops AWS, GCP, Azure, and similar CLI tools."
                 >
                   <Toggle
                     enabled={policy.dangerous_operations.block_cloud_cli}
@@ -901,8 +917,8 @@ export default function PolicyTab() {
                   />
                 </ScopeRow>
                 <ScopeRow
-                  label="Block cron jobs"
-                  hint="Prevents agents from scheduling persistent background tasks."
+                  label="Block scheduled tasks"
+                  hint="Stops agents from setting up recurring background jobs."
                 >
                   <Toggle
                     enabled={policy.persistence.block_cron}
@@ -916,7 +932,7 @@ export default function PolicyTab() {
                 </ScopeRow>
                 <ScopeRow
                   label="Block launch agents"
-                  hint="Prevents agents from installing macOS LaunchAgents that run at login."
+                  hint="Stops agents from installing login-time background processes on macOS."
                 >
                   <Toggle
                     enabled={policy.persistence.block_launch_agents}
@@ -931,11 +947,14 @@ export default function PolicyTab() {
               </ScopeSection>
 
               <ScopeSection
-                title="Unrecognized tools"
+                title="Unknown tools"
                 summary={unknownSummary}
-                description="Choose what happens when Consentry sees something it cannot classify."
+                description="Choose what happens when Consentry cannot tell what kind of action a request is trying to take."
               >
-                <ScopeRow label="When an argument type is unrecognized">
+                <ScopeRow
+                  label="If Consentry is not sure what kind of action this is"
+                  hint="Block stops it. Flag pauses it and asks for approval. Allow lets it run."
+                >
                   <SegmentedControl
                     options={["block", "flag", "allow"] as const}
                     value={policy.unknown_arguments.behavior}
@@ -949,9 +968,12 @@ export default function PolicyTab() {
               <ScopeSection
                 title="On error"
                 summary={failSummary}
-                description="Choose what happens if Consentry cannot confidently evaluate a request."
+                description="Choose what happens when Consentry cannot decide whether a request is safe."
               >
-                <ScopeRow label="If policy evaluation fails">
+                <ScopeRow
+                  label="If Consentry cannot decide"
+                  hint="Block is safer. Allow keeps the agent moving."
+                >
                   <SegmentedControl
                     options={["fail_closed", "fail_open"] as const}
                     value={policy.failure_behavior}

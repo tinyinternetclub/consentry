@@ -45,10 +45,13 @@ export const SingleRow: Story = {
   },
 };
 
-export const WithResolution: Story = {
+export const WithStatus: Story = {
   args: {
-    rows: sampleRows,
-    showResolution: true,
+    rows: sampleRows.map((r, i) => ({
+      ...r,
+      status: ["allowed", "requires_consent", "blocked", "allowed_once", "allowed_session"][i % 5],
+      resolution: ["allow_once", "allow_session", "deny", "pending", "expired"][i % 5],
+    })),
   },
 };
 
@@ -77,7 +80,6 @@ export const WithFooter: Story = {
 export const FullFeatured: Story = {
   args: {
     rows: sampleRows,
-    showResolution: true,
     showFilterBar: true,
     filterOptions: {
       Agent: ["claude-desktop", "claude-code"],

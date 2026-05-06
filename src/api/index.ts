@@ -518,22 +518,42 @@ export function startApi(): void {
            de.server_id, sv.name AS server_name, tm.connector_name, de.tool_name,
            de.risk_category, de.risk_level,
            de.policy_rule_triggered, de.consent_id,
-           de.decision, de.timestamp, de.human_summary
+           de.decision, de.timestamp, de.human_summary,
+           cr.status AS consent_status, cr.scope AS consent_scope
          FROM decision_events de
          LEFT JOIN sessions s ON de.session_id = s.id
          LEFT JOIN servers sv ON de.server_id = sv.id
          LEFT JOIN tool_metadata tm ON tm.tool_name = de.tool_name AND tm.connector_id = de.server_id
+         LEFT JOIN (
+           SELECT session_id, tool_name, status, scope
+           FROM consent_records
+           GROUP BY session_id, tool_name
+           HAVING created_at = MAX(created_at)
+         ) cr ON cr.session_id = de.session_id AND cr.tool_name = de.tool_name
          ${where}
          ORDER BY de.timestamp DESC
          LIMIT 100`,
       )
       .all(...params) as Record<string, unknown>[];
 
-    const toResolution = (d: string | null) => {
-      if (!d) return "pending";
-      if (d === "allowed" || d === "allowed_once") return "allow_once";
+    // Map the raw decision + consent outcome to a canonical resolution string.
+    // decision values observed in the DB: "allow", "allowed", "allowed_once",
+    // "allowed_session", "require_consent", "blocked", "pending", null.
+    const toResolution = (d: string | null, consentStatus: string | null, consentScope: string | null) => {
+      if (d === "allow" || d === "allowed" || d === "allowed_once") return "allow_once";
       if (d === "allowed_session") return "allow_session";
       if (d === "blocked") return "deny";
+      if (d === "require_consent" || d === "pending" || !d) {
+        // Resolve via the associated consent record
+        if (!consentStatus) return "pending";
+        if (consentStatus === "pending") return "pending";
+        if (consentStatus === "approved") {
+          return consentScope === "session" ? "allow_session" : "allow_once";
+        }
+        if (consentStatus === "denied") return "deny";
+        if (consentStatus === "expired") return "expired";
+        return "pending";
+      }
       return null;
     };
 
@@ -543,7 +563,7 @@ export function startApi(): void {
     const mapped = rows.map((e) => ({
       ...e,
       server_name: resolveServerDisplayName(e),
-      resolution: toResolution(e.decision as string | null),
+      resolution: toResolution(e.decision as string | null, e.consent_status as string | null, e.consent_scope as string | null),
       agent_name: (e.agent_name as string) || (e.agent_id as string) || "Unknown",
       trigger_source: toTrigger(e.trigger_source as string | null),
     }));
