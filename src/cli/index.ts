@@ -466,6 +466,9 @@ if (subcommand === 'wrap') {
                '    even when you are not actively using the application.';
       }
 
+      if (!category || category === 'unknown') {
+        return 'The risk profile of this action could not be determined.';
+      }
       return `This action involves ${category.replace(/_/g, ' ')}.`;
     }
 

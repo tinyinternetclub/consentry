@@ -89,7 +89,7 @@ function resolveActor(actor?: string): string {
  *
  *   allowed  → "was allowed to"       (policy approved, call forwarded)
  *   blocked  → "was not permitted to"  (denied by policy)
- *   pending  → "is requesting to"     (awaiting human approval)
+ *   pending  → "has requested to"     (awaiting human approval)
  *   expired  → "requested to"         (request timed out or was superseded)
  *   unknown  → "attempted to"
  */
@@ -97,7 +97,7 @@ function verbPhrase(status: PolicyStatus = "unknown"): string {
   switch (status) {
     case "allowed":  return "was allowed to";
     case "blocked":  return "was not permitted to";
-    case "pending":  return "is requesting to";
+    case "pending":  return "has requested to";
     case "expired":  return "requested to";
     default:         return "attempted to";
   }

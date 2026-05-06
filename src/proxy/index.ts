@@ -165,8 +165,10 @@ function createConsentRecord(
   const id = crypto.randomUUID();
   const { sentence } = summarizeToolEvent({ name: toolName, arguments: toolArgs, policyStatus: "pending" });
 
+  const db = getDb();
+
   // Look up subtype from annotations (classified when tools/list was processed)
-  const subtypeRow = getDb()
+  const subtypeRow = db
     .prepare(
       `SELECT risk_subtype, subtype_confidence FROM tool_annotations
        WHERE server_id = ? AND tool_name = ? AND risk_subtype IS NOT NULL
@@ -174,7 +176,35 @@ function createConsentRecord(
     )
     .get(serverId, toolName) as { risk_subtype: string | null; subtype_confidence: string | null } | undefined;
 
-  getDb()
+  // When policy evaluation hits an unknown argument type, enrich the category and subtype
+  // by looking at other annotations on the tool and its tool_metadata classification.
+  let riskCategory = result.riskCategory;
+  let riskSubtype = subtypeRow?.risk_subtype ?? null;
+  let subtypeConfidence = subtypeRow?.subtype_confidence ?? null;
+
+  if (riskCategory === 'unknown') {
+    const bestAnnotation = db
+      .prepare(
+        `SELECT risk_type FROM tool_annotations
+         WHERE server_id = ? AND tool_name = ? AND risk_type != 'unknown'
+         ORDER BY CASE confidence WHEN 'high' THEN 1 WHEN 'medium' THEN 2 ELSE 3 END
+         LIMIT 1`,
+      )
+      .get(serverId, toolName) as { risk_type: string } | undefined;
+    if (bestAnnotation) riskCategory = bestAnnotation.risk_type;
+
+    if (!riskSubtype) {
+      const meta = db
+        .prepare(`SELECT risk_subtype, risk_confidence FROM tool_metadata WHERE tool_name = ? LIMIT 1`)
+        .get(toolName) as { risk_subtype: string | null; risk_confidence: string | null } | undefined;
+      if (meta?.risk_subtype) {
+        riskSubtype = meta.risk_subtype;
+        subtypeConfidence = meta.risk_confidence;
+      }
+    }
+  }
+
+  db
     .prepare(
       `INSERT INTO consent_records
         (id, session_id, server_id, tool_name, tool_args_hash, execution_summary, human_summary,
@@ -191,10 +221,10 @@ function createConsentRecord(
       toolArgsHash,
       JSON.stringify(toolArgs),
       sentence,
-      result.riskCategory,
+      riskCategory,
       result.riskLevel,
-      subtypeRow?.risk_subtype ?? null,
-      subtypeRow?.subtype_confidence ?? null,
+      riskSubtype,
+      subtypeConfidence,
       agentName,
       intent.taskId,
       intent.intentTypes ? JSON.stringify(intent.intentTypes) : null,

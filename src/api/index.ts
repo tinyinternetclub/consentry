@@ -86,7 +86,8 @@ export function startApi(): void {
   // Returns all consent requests waiting for a human decision
   app.get("/api/consent/pending", (_req, res) => {
     refreshDb();
-    const records = getDb()
+    const db = getDb();
+    const records = db
       .prepare(
         `SELECT cr.*, s.name AS server_name, tm.connector_name
          FROM consent_records cr
@@ -96,10 +97,44 @@ export function startApi(): void {
          ORDER BY created_at ASC`,
       )
       .all() as Record<string, unknown>[];
-    res.json(records.map((record) => ({
-      ...record,
-      server_name: resolveServerDisplayName(record),
-    })));
+
+    // Attach policy rules for each consent record via the associated decision event
+    const rules = db
+      .prepare(
+        `SELECT der.decision_event_id, der.rule_triggered, der.risk_category, der.risk_level, der.reason,
+                de.consent_id
+         FROM decision_event_rules der
+         JOIN decision_events de ON de.id = der.decision_event_id
+         WHERE de.consent_id IN (${records.map(() => '?').join(',') || 'NULL'})`,
+      )
+      .all(...records.map((r) => r.id)) as {
+        consent_id: string;
+        rule_triggered: string;
+        risk_category: string;
+        risk_level: string;
+        reason: string;
+      }[];
+
+    const rulesByConsent = new Map<string, typeof rules>();
+    for (const rule of rules) {
+      const list = rulesByConsent.get(rule.consent_id) ?? [];
+      list.push(rule);
+      rulesByConsent.set(rule.consent_id, list);
+    }
+
+    res.json(records.map((record) => {
+      const consentRules = rulesByConsent.get(record.id as string) ?? [];
+      return {
+        ...record,
+        server_name: resolveServerDisplayName(record),
+        policy_rules: consentRules.map((r) => ({
+          rule: r.rule_triggered,
+          riskLevel: r.risk_level,
+          reason: r.reason,
+        })),
+        policy_rules_count: consentRules.length,
+      };
+    }));
   });
 
   // Approve a pending consent request; scope controls how long approval lasts
@@ -519,6 +554,8 @@ export function startApi(): void {
            de.risk_category, de.risk_level,
            de.policy_rule_triggered, de.consent_id,
            de.decision, de.timestamp, de.human_summary,
+           de.declared_intent, de.intent_match, de.intent_match_reason,
+           de.intent_analysis_tier,
            cr.status AS consent_status, cr.scope AS consent_scope
          FROM decision_events de
          LEFT JOIN sessions s ON de.session_id = s.id

@@ -54,7 +54,7 @@ test("GitHub create_issue — pending", {
   name: "github.create_issue",
   arguments: { owner: "acme", repo: "mobile-app", title: "Crash on launch" },
   policyStatus: "pending",
-}, /is requesting to create a GitHub issue/);
+}, /has requested to create a GitHub issue/);
 
 test("GitHub get_file_contents", {
   name: "github.get_file_contents",
