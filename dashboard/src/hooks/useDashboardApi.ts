@@ -2,6 +2,32 @@ import { useEffect, useState, useCallback } from 'react';
 import { api } from '../lib/api';
 import type { Agent, Server, Policy, Session, Event, ConsentRequest } from '../types';
 
+const LIVE_REFRESH_INTERVAL_MS = 2000;
+
+function useLiveRefresh(refresh: () => void, enabled = true) {
+  useEffect(() => {
+    if (!enabled) return;
+
+    const tick = () => {
+      if (document.visibilityState === 'visible') refresh();
+    };
+
+    const intervalId = window.setInterval(tick, LIVE_REFRESH_INTERVAL_MS);
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') refresh();
+    };
+
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener('focus', refresh);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [enabled, refresh]);
+}
+
 export function useAgents() {
   const [agents, setAgents] = useState<Agent[]>([]);
   const [loading, setLoading] = useState(true);
@@ -102,15 +128,18 @@ export function useConsentRequests(status?: string) {
   const [requests, setRequests] = useState<ConsentRequest[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
+  const fetchRequests = useCallback(async (showLoading = false) => {
     if (status !== 'pending') {
+      setRequests([]);
       setLoading(false);
       return;
     }
 
     type RawRecord = Record<string, unknown>;
 
-    api.get<RawRecord[]>('/consent/pending')
+    if (showLoading) setLoading(true);
+
+    await api.get<RawRecord[]>('/consent/pending')
       .then((data) => {
         const mapped = data.map((r): ConsentRequest => ({
           id: r.id as string,
@@ -122,6 +151,19 @@ export function useConsentRequests(status?: string) {
           details: {
             server_name: (r.server_name as string) || undefined,
             tool_name: (r.tool_name as string) || undefined,
+            agent_name: (r.agent_name as string) || undefined,
+            risk_category: (r.risk_category as string) || undefined,
+            risk_categories: Array.isArray(r.risk_categories)
+              ? r.risk_categories.filter((value): value is string => typeof value === 'string')
+              : undefined,
+            risk_subtype: (r.risk_subtype as string) || undefined,
+            subtype_confidence: (r.subtype_confidence as string) || undefined,
+            declared_intent: (r.declared_intent as string) || undefined,
+            intent_match: (r.intent_match as string) || undefined,
+            intent_match_reason: (r.intent_match_reason as string) || undefined,
+            intent_analysis_tier: (r.intent_analysis_tier as string) || undefined,
+            policy_rules: Array.isArray(r.policy_rules) ? r.policy_rules : [],
+            policy_rules_count: (r.policy_rules_count as number) || 0,
           },
           risk_context: {
             scope: (r.risk_category as string) || '',
@@ -137,9 +179,17 @@ export function useConsentRequests(status?: string) {
         }));
         setRequests(mapped);
       })
-      .catch(() => {})
+      .catch(() => setRequests([]))
       .finally(() => setLoading(false));
   }, [status]);
+
+  useEffect(() => {
+    void fetchRequests(true);
+  }, [fetchRequests]);
+
+  useLiveRefresh(() => {
+    void fetchRequests(false);
+  }, status === 'pending');
 
   return { requests, loading };
 }
