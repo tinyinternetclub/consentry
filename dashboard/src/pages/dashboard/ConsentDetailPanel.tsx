@@ -87,9 +87,9 @@ function baseRiskDescription(
 }
 
 function riskLevelSentence(level?: string): string {
-  if (level === 'high')   return 'Consentry considers this high risk — it has been automatically blocked by your policy.';
-  if (level === 'medium') return 'Consentry considers this medium risk, which is why it requires your approval before proceeding.';
-  if (level === 'low')    return 'Consentry considers this low risk and allowed it automatically.';
+  if (level === 'high')   return 'It is blocked by your policy.';
+  if (level === 'medium') return 'It requires your approval to proceed.';
+  if (level === 'low')    return 'It was allowed automatically.';
   return '';
 }
 
@@ -169,6 +169,7 @@ function DetailGrid({ fields }: { fields: [string, string][] }) {
 
 export default function ConsentDetailPanel({ row, onClose }: Props) {
   const [detailsOpen, setDetailsOpen] = useState(false);
+  const [intentOpen, setIntentOpen] = useState(false);
 
   if (!row) return null;
 
@@ -250,53 +251,88 @@ export default function ConsentDetailPanel({ row, onClose }: Props) {
               {riskLevelSentence(row.risk) ? ` ${riskLevelSentence(row.risk)}` : ''}
             </p>
 
-            {/* Agent's stated reason */}
-            {row.declaredIntent && (
-              <div className="border-l-2 border-neutral-200 dark:border-neutral-700 pl-4">
-                <div className="flex items-center gap-1.5 mb-1.5">
-                  <span className="text-[11px] font-medium uppercase tracking-wider text-neutral-400 dark:text-neutral-500">
-                    Agent&apos;s stated reason
+            {/* Intent review group */}
+            {(row.declaredIntent || (matchDescription && row.intentMatch !== 'unknown')) && (
+              <div className="space-y-2.5 rounded-lg border border-neutral-200/80 bg-neutral-50/45 p-3 dark:border-neutral-700/70 dark:bg-neutral-900/15">
+                <button
+                  type="button"
+                  onClick={() => setIntentOpen((open) => !open)}
+                  className="flex w-full items-center gap-2 text-left"
+                >
+                  <span className="text-[15px] font-medium text-neutral-700 dark:text-neutral-200">
+                    Intent review
                   </span>
                   <span
-                    title="This is what the agent told Consentry it was trying to do. It may not reflect what it will actually do."
-                    className="cursor-help"
+                    title="The agent's self-reported reason for this action, and whether Consentry found it consistent with what it's actually asking to do."
+                    className="inline-flex cursor-help items-center"
+                    onClick={(event) => event.stopPropagation()}
                   >
-                    <Info className="w-3 h-3 text-neutral-400" strokeWidth={1.5} />
+                    <Info className="h-3.5 w-3.5 text-neutral-400" strokeWidth={1.5} />
                   </span>
-                </div>
-                <p className="text-[14px] leading-relaxed text-neutral-500 dark:text-neutral-400 italic">
-                  &ldquo;{row.declaredIntent}&rdquo;
-                </p>
-              </div>
-            )}
+                  <span className="ml-auto text-neutral-400">
+                    {intentOpen
+                      ? <ChevronUp className="h-4 w-4" strokeWidth={1.5} />
+                      : <ChevronDown className="h-4 w-4" strokeWidth={1.5} />}
+                  </span>
+                </button>
 
-            {/* Intent verdict */}
-            {matchDescription && row.intentMatch !== 'unknown' && (
-              <div>
-                <div className="flex items-center gap-2 mb-1">
-                  {row.intentMatch === 'match' && <CheckCircle2 className="w-4 h-4 flex-shrink-0 text-emerald-500" strokeWidth={1.5} />}
-                  {row.intentMatch === 'mismatch' && <XCircle className="w-4 h-4 flex-shrink-0 text-red-500" strokeWidth={1.5} />}
-                  {row.intentMatch !== 'match' && row.intentMatch !== 'mismatch' && <AlertTriangle className="w-4 h-4 flex-shrink-0 text-amber-500" strokeWidth={1.5} />}
-                  <span className="text-[14px] text-neutral-500 dark:text-neutral-400">
-                    {row.intentMatch === 'match'    ? 'Reason aligns with this action' :
-                     row.intentMatch === 'mismatch' ? 'Reason does not align with this action' :
-                     'Reason partially aligns with this action'}
-                  </span>
-                </div>
-                {row.intentMatchReason && (
-                  <p className="text-[13px] leading-relaxed text-neutral-400 dark:text-neutral-500 pl-[1.125rem]">
-                    {row.intentMatchReason}
-                  </p>
+                {intentOpen && (
+                  <div className="space-y-3.5 pt-0.5">
+                    {row.declaredIntent && (
+                      <div className="space-y-1.5">
+                        <span className="block text-[12px] font-medium text-neutral-500 dark:text-neutral-400">
+                          Agent&apos;s stated reason
+                        </span>
+                        <div className="grid grid-cols-[16px_1fr] items-start gap-x-3">
+                          <div className="flex justify-center self-stretch">
+                            <div className="w-px self-stretch bg-neutral-200 dark:bg-neutral-700" />
+                          </div>
+                          <p className="text-[14px] leading-relaxed text-neutral-500 dark:text-neutral-400 italic">
+                            &ldquo;{row.declaredIntent}&rdquo;
+                          </p>
+                        </div>
+                      </div>
+                    )}
+
+                    {matchDescription && row.intentMatch !== 'unknown' && (
+                      <div className="space-y-1.5">
+                        <span className="block text-[12px] font-medium text-neutral-500 dark:text-neutral-400">
+                          Alignment check
+                        </span>
+                        <div className="grid grid-cols-[16px_1fr] items-start gap-x-3 gap-y-1">
+                          <div className="pt-0.5">
+                            {row.intentMatch === 'match' && <CheckCircle2 className="w-4 h-4 text-emerald-500" strokeWidth={1.5} />}
+                            {row.intentMatch === 'mismatch' && <XCircle className="w-4 h-4 text-red-500" strokeWidth={1.5} />}
+                            {row.intentMatch !== 'match' && row.intentMatch !== 'mismatch' && <AlertTriangle className="w-4 h-4 text-amber-500" strokeWidth={1.5} />}
+                          </div>
+                          <div className="space-y-1">
+                            <p className="text-[14px] leading-relaxed text-neutral-500 dark:text-neutral-400">
+                              {row.intentMatch === 'match'
+                                ? 'Reason aligns with this action.'
+                                : row.intentMatch === 'mismatch'
+                                  ? 'Reason does not align with this action.'
+                                  : 'Reason partially aligns with this action.'}
+                            </p>
+                            {row.intentMatchReason && (
+                              <p className="text-[13px] leading-relaxed text-neutral-400 dark:text-neutral-500">
+                                {/[.!?]$/.test(row.intentMatchReason) ? row.intentMatchReason : `${row.intentMatchReason}.`}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 )}
               </div>
             )}
 
-            {/* Category — separated by divider */}
+            {/* Risk details — separated by divider */}
             {row.riskCategory && (
               <>
                 <div className="h-px bg-neutral-200 dark:bg-neutral-700/60" />
                 <div>
-                  <span className="text-[11px] font-medium uppercase tracking-wider text-neutral-400 dark:text-neutral-500 block mb-1">
+                  <span className="block text-[12px] font-medium text-neutral-500 dark:text-neutral-400 mb-1">
                     Category
                   </span>
                   <p className="text-[14px] text-neutral-500 dark:text-neutral-400">
