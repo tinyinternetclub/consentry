@@ -18,6 +18,8 @@ import SectionHeader from "../../components/ui/SectionHeader";
 import Toggle from "../../components/ui/Toggle";
 import { Typography } from "../../components/ui/Typography";
 
+const POLICY_DRAFT_STORAGE_KEY = "consentry-policy-draft";
+
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 interface PolicyState {
@@ -442,7 +444,18 @@ export default function PolicyTab() {
     api
       .get<PolicyState>("/policy")
       .then((p) => {
-        setPolicy(p);
+        const rawDraft = window.sessionStorage.getItem(POLICY_DRAFT_STORAGE_KEY);
+        let draft: PolicyState | null = null;
+
+        if (rawDraft) {
+          try {
+            draft = JSON.parse(rawDraft) as PolicyState;
+          } catch {
+            window.sessionStorage.removeItem(POLICY_DRAFT_STORAGE_KEY);
+          }
+        }
+
+        setPolicy(draft ?? p);
         setSavedPolicy(p);
         setLoadError(null);
         setLoading(false);
@@ -467,6 +480,35 @@ export default function PolicyTab() {
     savedPolicy !== null &&
     JSON.stringify(policy) !== JSON.stringify(savedPolicy);
 
+  useEffect(() => {
+    if (!policy || !savedPolicy) return;
+
+    if (JSON.stringify(policy) === JSON.stringify(savedPolicy)) {
+      window.sessionStorage.removeItem(POLICY_DRAFT_STORAGE_KEY);
+      return;
+    }
+
+    window.sessionStorage.setItem(
+      POLICY_DRAFT_STORAGE_KEY,
+      JSON.stringify(policy),
+    );
+  }, [policy, savedPolicy]);
+
+  useEffect(() => {
+    if (!isDirty) return;
+
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+
+    window.addEventListener("beforeunload", handleBeforeUnload);
+
+    return () => {
+      window.removeEventListener("beforeunload", handleBeforeUnload);
+    };
+  }, [isDirty]);
+
   const handleSave = useCallback(async () => {
     if (!policy) return;
     setSaving(true);
@@ -474,6 +516,7 @@ export default function PolicyTab() {
     try {
       await api.put("/policy", policy);
       setSavedPolicy(policy);
+      window.sessionStorage.removeItem(POLICY_DRAFT_STORAGE_KEY);
     } catch (err) {
       setSaveError(err instanceof Error ? err.message : "Save failed");
     } finally {
@@ -489,6 +532,7 @@ export default function PolicyTab() {
       setScopeKey((k) => k + 1);
       setPolicy(reset);
       setSavedPolicy(reset);
+      window.sessionStorage.removeItem(POLICY_DRAFT_STORAGE_KEY);
     } catch (err) {
       setSaveError(err instanceof Error ? err.message : "Reset failed");
     } finally {
@@ -530,11 +574,18 @@ export default function PolicyTab() {
 
   const activePreset = detectPreset(policy);
   const sourcePreset = inferSourcePreset(policy);
+  const savedActivePreset = savedPolicy ? detectPreset(savedPolicy) : null;
   const presetSelection =
     activePreset === "custom" ? sourcePreset : activePreset;
   const hasCustomChanges = activePreset === "custom";
   const classificationLabel =
     activePreset === "custom" ? "Custom" : PRESET_LABELS[activePreset];
+  const savedClassificationLabel =
+    savedActivePreset === null
+      ? null
+      : savedActivePreset === "custom"
+        ? "Custom"
+        : PRESET_LABELS[savedActivePreset];
   const sourceLabel = sourcePreset ? PRESET_LABELS[sourcePreset] : null;
   const showPresetStatus =
     sourcePreset !== null && (hasCustomChanges || activePreset !== sourcePreset);
@@ -598,7 +649,7 @@ export default function PolicyTab() {
               <button
                 key={key}
                 onClick={() => applyPreset(key)}
-                className={`relative text-left rounded-xl border p-4 transition-all duration-200 bg-white dark:bg-neutral-900 ${
+                className={`relative flex flex-col text-left rounded-xl border p-4 transition-all duration-200 bg-white dark:bg-neutral-900 ${
                   active
                     ? "border-neutral-400 dark:border-neutral-500 shadow-sm"
                     : "border-neutral-200 dark:border-neutral-800 hover:border-neutral-300 dark:hover:border-neutral-700 hover:shadow-sm"
@@ -639,31 +690,56 @@ export default function PolicyTab() {
           })}
         </div>
 
+        {hasCustomChanges && !isDirty && (
+          <p className="text-[12px] text-neutral-400 dark:text-neutral-500">
+            Saved as a custom policy
+          </p>
+        )}
+
         {showPresetStatus && (
           <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50/80 dark:bg-neutral-900/60 px-4 py-3">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
               <div className="space-y-1.5">
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-neutral-500 dark:text-neutral-500">
                   <span>
-                    Current state:{" "}
+                    Draft:{" "}
                     <span className="text-neutral-800 dark:text-neutral-200">
                       {classificationLabel}
                     </span>
                   </span>
-                  <span>
-                    Started from:{" "}
-                    <span className="text-neutral-800 dark:text-neutral-200">
-                      {sourceLabel}
+                  {sourceLabel && (
+                    <span>
+                      Started from:{" "}
+                      <span className="text-neutral-800 dark:text-neutral-200">
+                        {sourceLabel}
+                      </span>
                     </span>
-                  </span>
+                  )}
+                  {savedClassificationLabel && (
+                    <span>
+                      Saved policy:{" "}
+                      <span className="text-neutral-800 dark:text-neutral-200">
+                        {savedClassificationLabel}
+                      </span>
+                    </span>
+                  )}
                 </div>
                 <p className="text-[12px] text-neutral-500 dark:text-neutral-500">
-                  {hasCustomChanges
-                    ? `This policy started from ${sourceLabel} and now includes custom changes.`
-                    : `The current rules now match ${classificationLabel}, even though this policy originally started from ${sourceLabel}.`}
+                  {isDirty
+                    ? hasCustomChanges
+                      ? `You are editing a custom draft based on ${sourceLabel}. Your protection does not change until you save.`
+                      : `Your current edits now match ${classificationLabel}, but your saved protection stays the same until you save.`
+                    : hasCustomChanges
+                      ? `Your saved protection is a custom policy based on ${sourceLabel}.`
+                      : `The current rules now match ${classificationLabel}, even though this policy originally started from ${sourceLabel}.`}
                 </p>
+                {isDirty && (
+                  <p className="text-[12px] text-neutral-400 dark:text-neutral-500">
+                    Unsaved changes are only a draft.
+                  </p>
+                )}
               </div>
-              {hasCustomChanges && (
+              {hasCustomChanges && sourcePreset && (
                 <button
                   onClick={() => applyPreset(sourcePreset)}
                   className="text-left text-[12px] text-neutral-700 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-neutral-100 transition-colors"
@@ -988,30 +1064,48 @@ export default function PolicyTab() {
       </section>
 
       {/* ── Action bar ───────────────────────────────────────────────────── */}
-      <div
-        className={`flex items-center justify-between gap-4 transition-opacity duration-200 ${isDirty ? "opacity-100" : "opacity-0 pointer-events-none"}`}
-      >
-        <div className="flex items-center gap-3">
-          <button
-            onClick={handleReset}
-            disabled={saving}
-            className="flex items-center gap-1.5 text-[13px] text-neutral-500 hover:text-neutral-600 dark:hover:text-neutral-500 disabled:opacity-40 transition-colors"
-          >
-            <RotateCcw className="w-3 h-3" strokeWidth={1.5} />
-            Reset to default
-          </button>
-          {saveError && (
-            <span className="text-[12px] text-red-500">{saveError}</span>
-          )}
-        </div>
-        <button
-          onClick={handleSave}
-          disabled={saving}
-          className="px-4 py-2 rounded-lg bg-neutral-900 dark:bg-neutral-100 text-[13px] text-white dark:text-neutral-900 hover:bg-neutral-700 dark:hover:bg-neutral-300 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-        >
-          {saving ? "Saving…" : "Save changes"}
-        </button>
-      </div>
+      {isDirty && (
+        <>
+          <div className="h-28" aria-hidden="true" />
+
+          <div className="fixed inset-x-0 bottom-0 z-30">
+            <div className="mx-auto w-full max-w-[1120px] px-6 pb-6">
+              <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white/95 dark:bg-neutral-950/95 backdrop-blur shadow-[0_-8px_30px_rgba(0,0,0,0.08)]">
+                <div className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+                  <div className="space-y-1">
+                    <p className="text-[13px] font-medium text-neutral-900 dark:text-neutral-100">
+                      Unsaved policy draft
+                    </p>
+                    <p className="text-[12px] text-neutral-500 dark:text-neutral-500">
+                      Your edits are cached locally for now. Your current protection stays in place until you save and apply this draft.
+                    </p>
+                    {saveError && (
+                      <p className="text-[12px] text-red-500">{saveError}</p>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2 sm:shrink-0">
+                    <button
+                      onClick={handleReset}
+                      disabled={saving}
+                      className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-[13px] text-neutral-500 hover:text-neutral-700 dark:hover:text-neutral-300 disabled:opacity-40 transition-colors"
+                    >
+                      <RotateCcw className="w-3 h-3" strokeWidth={1.5} />
+                      Reset to default
+                    </button>
+                    <button
+                      onClick={handleSave}
+                      disabled={saving}
+                      className="px-4 py-2 rounded-lg bg-neutral-900 dark:bg-neutral-100 text-[13px] text-white dark:text-neutral-900 hover:bg-neutral-700 dark:hover:bg-neutral-300 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                    >
+                      {saving ? "Saving…" : "Save and apply policy"}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </>
+      )}
 
       <style>{`
         @keyframes policyFadeIn {

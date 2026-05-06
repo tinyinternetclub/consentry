@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, type ElementType, type ReactNode } from 'react';
+import { useState, useRef, useEffect, useLayoutEffect, type CSSProperties, type ElementType, type ReactNode } from 'react';
 import { ChevronDown } from 'lucide-react';
 
 export interface DropdownOption {
@@ -48,6 +48,8 @@ export default function DropdownMenu({
 }: DropdownMenuProps) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const [menuStyle, setMenuStyle] = useState<CSSProperties>({});
 
   useEffect(() => {
     if (!open) return;
@@ -56,6 +58,41 @@ export default function DropdownMenu({
     };
     document.addEventListener('mousedown', handler);
     return () => document.removeEventListener('mousedown', handler);
+  }, [open]);
+
+  useLayoutEffect(() => {
+    if (!open || !ref.current || !menuRef.current) {
+      if (!open) setMenuStyle({});
+      return;
+    }
+
+    const viewportPadding = 12;
+
+    const updatePosition = () => {
+      if (!ref.current || !menuRef.current) return;
+
+      const triggerRect = ref.current.getBoundingClientRect();
+      const menuRect = menuRef.current.getBoundingClientRect();
+      const desiredWidth = Math.max(triggerRect.width, 280);
+      const maxLeft = window.innerWidth - viewportPadding - menuRect.width;
+      const preferredLeft = triggerRect.right - menuRect.width;
+      const clampedLeft = Math.min(
+        Math.max(viewportPadding, preferredLeft),
+        Math.max(viewportPadding, maxLeft),
+      );
+
+      setMenuStyle({
+        left: `${clampedLeft - triggerRect.left}px`,
+        minWidth: `${desiredWidth}px`,
+      });
+    };
+
+    updatePosition();
+    window.addEventListener('resize', updatePosition);
+
+    return () => {
+      window.removeEventListener('resize', updatePosition);
+    };
   }, [open]);
 
   const selectedLabel = value !== null
@@ -80,7 +117,11 @@ export default function DropdownMenu({
       </button>
 
       {open && (
-        <div className="absolute top-full right-0 mt-1.5 z-50 min-w-[140px] rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 shadow-xl overflow-hidden">
+        <div
+          ref={menuRef}
+          style={menuStyle}
+          className="absolute top-full mt-1.5 z-50 min-w-[220px] max-w-[calc(100vw-24px)] rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 shadow-xl overflow-hidden"
+        >
           {nullable && value !== null && (
             <button
               onClick={() => { onChange(null); setOpen(false); }}

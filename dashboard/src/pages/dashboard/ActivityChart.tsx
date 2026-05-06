@@ -78,13 +78,13 @@ export default function ActivityChart() {
           padding={{ left: 8, right: 8 }}
           minTickGap={20}
           tick={{ fontSize: 11, fill: "currentColor" }}
-          className="text-neutral-400 dark:text-neutral-600"
+          className="text-neutral-600 dark:text-neutral-400"
         />
         <YAxis
           tickLine={false}
           axisLine={false}
           tick={{ fontSize: 11, fill: "currentColor" }}
-          className="text-neutral-400 dark:text-neutral-600"
+          className="text-neutral-600 dark:text-neutral-400"
           width={24}
           allowDecimals={false}
         />
@@ -94,9 +94,9 @@ export default function ActivityChart() {
         />
         <ChartLegend content={<ChartLegendContent />} />
         {/* Render largest first so smaller series are drawn on top */}
-        <Area dataKey="allowed"   type="monotone" stroke="var(--color-allowed)"   fill="url(#grad-allowed)"   strokeWidth={1.5} dot={false} activeDot={{ r: 3, strokeWidth: 0 }} />
-        <Area dataKey="consented" type="monotone" stroke="var(--color-consented)" fill="url(#grad-consented)" strokeWidth={1.5} dot={false} activeDot={{ r: 3, strokeWidth: 0 }} />
-        <Area dataKey="blocked"   type="monotone" stroke="var(--color-blocked)"   fill="url(#grad-blocked)"   strokeWidth={1.5} dot={false} activeDot={{ r: 3, strokeWidth: 0 }} />
+        <Area dataKey="allowed"   type="monotone" stroke="var(--color-allowed)"   fill="url(#grad-allowed)"   strokeWidth={1} dot={false} activeDot={{ r: 3, strokeWidth: 0 }} />
+        <Area dataKey="consented" type="monotone" stroke="var(--color-consented)" fill="url(#grad-consented)" strokeWidth={1} dot={false} activeDot={{ r: 3, strokeWidth: 0 }} />
+        <Area dataKey="blocked"   type="monotone" stroke="var(--color-blocked)"   fill="url(#grad-blocked)"   strokeWidth={1} dot={false} activeDot={{ r: 3, strokeWidth: 0 }} />
       </AreaChart>
     </ChartContainer>
   );

@@ -47,7 +47,7 @@ export default function Button({
         'inline-flex items-center justify-center gap-2 rounded-lg text-[14px] font-normal transition-colors',
         size === 'default' && 'px-4 py-2',
         size === 'sm' && 'px-3 py-1.5 text-[13px]',
-        fullWidth && 'w-full py-3.5',
+        fullWidth && 'w-full',
         variantStyles[variant],
         className,
       )}

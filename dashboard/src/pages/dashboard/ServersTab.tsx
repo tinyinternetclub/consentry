@@ -109,7 +109,7 @@ const CLASSIFIED_CONFIG: Record<
   { label: string; icon: ElementType; iconClass: string }
 > = {
   catalog: {
-    label: "Verified by catalog",
+    label: "Matched to a known tool",
     icon: BadgeCheck,
     iconClass: "text-emerald-500 dark:text-emerald-500",
   },

@@ -24,9 +24,9 @@ export default function SidePanel({ open, onClose, title, hideClose, children }:
         onClick={onClose}
       />
       <div
-        className={`fixed inset-y-0 right-0 z-[100] w-[480px] max-w-[90vw] flex flex-col bg-neutral-50 dark:bg-neutral-950 shadow-2xl transition-transform duration-300 ease-out ${open ? 'translate-x-0' : 'translate-x-full'}`}
+        className={`fixed inset-y-0 right-0 z-[100] w-[480px] max-w-[90vw] flex flex-col border-l border-neutral-200 bg-neutral-50 shadow-2xl transition-transform duration-300 ease-out dark:border-neutral-800 dark:bg-[#161616] dark:shadow-[0_0_0_1px_rgba(255,255,255,0.03),-24px_0_64px_rgba(0,0,0,0.55)] ${open ? 'translate-x-0' : 'translate-x-full'}`}
       >
-        <div className="flex items-start justify-between px-6 py-6 flex-shrink-0">
+        <div className="flex items-start justify-between px-10 py-6 flex-shrink-0">
           {typeof title === 'string' ? (
             <span className="font-mono text-xl text-neutral-900 dark:text-neutral-100 leading-snug break-all pr-4">
               {title}
@@ -42,8 +42,8 @@ export default function SidePanel({ open, onClose, title, hideClose, children }:
             </button>
           )}
         </div>
-        <div className="h-px bg-neutral-200 dark:bg-neutral-800 flex-shrink-0" />
-        <div className="flex-1 overflow-y-auto px-6 py-6">
+        <div className="h-px bg-neutral-200 dark:bg-neutral-700/80 flex-shrink-0" />
+        <div className="flex-1 overflow-y-auto px-10 py-6">
           {children}
         </div>
       </div>

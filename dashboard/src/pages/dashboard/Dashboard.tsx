@@ -9,6 +9,7 @@ import SectionHeader from "../../components/ui/SectionHeader";
 import EventTable, { EventRow } from "../../components/ui/EventTable";
 import ConsentTable, { ConsentRow } from "./ConsentTable";
 import ConsentDetailPanel from "./ConsentDetailPanel";
+import EventDetailPanel from "./EventDetailPanel";
 import ThreeColumnBar from "../../components/ui/ThreeColumnBar";
 import PageShell from "../../components/layout/PageShell";
 import ServersTab, {
@@ -31,6 +32,7 @@ const TABS = ["Overview", "Activity", "Servers", "Policy"];
 
 function apiEventToRow(e: ApiEvent): EventRow {
   return {
+    id: e.id,
     timestamp: e.timestamp,
     timestampValue: e.timestamp,
     agent: e.agent_name || "Unknown",
@@ -42,12 +44,34 @@ function apiEventToRow(e: ApiEvent): EventRow {
     summary: e.human_summary || undefined,
     status: e.decision ?? undefined,
     resolution: e.resolution ?? undefined,
+    declaredIntent: e.declared_intent ?? undefined,
+    intentMatch: e.intent_match ?? undefined,
+    intentMatchReason: e.intent_match_reason ?? undefined,
+    intentAnalysisTier: e.intent_analysis_tier ?? undefined,
   };
+}
+
+function normalizeRiskCategories(details: Record<string, unknown>, fallback?: string): string[] | undefined {
+  const fromArray = details.risk_categories;
+  const categories = Array.isArray(fromArray)
+    ? fromArray.filter((value): value is string => typeof value === "string" && value.trim().length > 0)
+    : [];
+
+  const single =
+    (typeof details.risk_category === "string" && details.risk_category.trim()) ||
+    (fallback && fallback.trim()) ||
+    "";
+
+  if (single) categories.push(single);
+
+  const deduped = [...new Set(categories)];
+  return deduped.length > 0 ? deduped : undefined;
 }
 
 function consentRequestToRow(req: ConsentRequest): ConsentRow {
   const details = req.details as Record<string, unknown>;
   const event = (req as unknown as { event?: { tool_name?: string } }).event;
+  const riskCategories = normalizeRiskCategories(details, req.risk_context?.scope);
   return {
     id: req.id,
     timestamp: req.created_at,
@@ -64,6 +88,7 @@ function consentRequestToRow(req: ConsentRequest): ConsentRow {
     reason: req.reason,
     summary: req.risk_context?.description || req.reason,
     riskCategory: req.risk_context?.scope,
+    riskCategories,
     riskSubtype: (details.risk_subtype as string) || undefined,
     subtypeConfidence: (details.subtype_confidence as string) || undefined,
     agent: (details.agent_name as string) || undefined,
@@ -71,6 +96,10 @@ function consentRequestToRow(req: ConsentRequest): ConsentRow {
     intentMatch: (details.intent_match as string) || undefined,
     intentMatchReason: (details.intent_match_reason as string) || undefined,
     intentAnalysisTier: (details.intent_analysis_tier as string) || undefined,
+    policyRules: Array.isArray(details.policy_rules)
+      ? (details.policy_rules as { rule: string; riskLevel: string; reason: string }[])
+      : [],
+    policyRulesCount: (details.policy_rules_count as number) || 0,
   };
 }
 function ParasolIllustration() {
@@ -146,6 +175,7 @@ export default function Dashboard() {
     Resolution: ["Allowed once", "Allowed this session", "Denied", "Waiting"],
   }), [allRows]);
   const [detailRow, setDetailRow] = useState<ConsentRow | null>(null);
+  const [selectedEventRow, setSelectedEventRow] = useState<EventRow | null>(null);
   const [selectedServer, setSelectedServer] = useState<ServerEntry | null>(
     null,
   );
@@ -206,7 +236,7 @@ export default function Dashboard() {
             },
             {
               content: (
-                <StatsCard icon={Activity} label="Blocked (48h)" value={blockedToday} />
+                <StatsCard icon={Activity} label="Blocked requests (48h)" value={blockedToday} />
               ),
             },
             {
@@ -258,6 +288,7 @@ export default function Dashboard() {
         ) : (
           <EventTable
             rows={recentRows}
+            onRowClick={setSelectedEventRow}
             showFooter
             footerRight={
               <Button variant="ghost" size="sm" onClick={() => handleTabChange(1)}>
@@ -295,6 +326,7 @@ export default function Dashboard() {
         ) : (
           <EventTable
             rows={elevatedRows}
+            onRowClick={setSelectedEventRow}
             showFooter
             footerRight={`Viewing 1–${elevatedRows.length} of ${elevatedRows.length} Events`}
           />
@@ -309,6 +341,7 @@ export default function Dashboard() {
         />
         <EventTable
           rows={allRows}
+          onRowClick={setSelectedEventRow}
           showFilterBar
           filterOptions={filterOptions}
           showFooter
@@ -397,6 +430,7 @@ export default function Dashboard() {
         onClose={() => setSettingsOpen(false)}
       />
       <ConsentDetailPanel row={detailRow} onClose={() => setDetailRow(null)} />
+      <EventDetailPanel row={selectedEventRow} onClose={() => setSelectedEventRow(null)} />
       <ServerDetailPanel
         server={selectedServer}
         onClose={() => setSelectedServer(null)}

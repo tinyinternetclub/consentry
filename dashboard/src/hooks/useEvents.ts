@@ -1,4 +1,28 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+
+const LIVE_REFRESH_INTERVAL_MS = 2000;
+
+function useLiveRefresh(refresh: () => void) {
+  useEffect(() => {
+    const tick = () => {
+      if (document.visibilityState === "visible") refresh();
+    };
+
+    const intervalId = window.setInterval(tick, LIVE_REFRESH_INTERVAL_MS);
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") refresh();
+    };
+
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
+  }, [refresh]);
+}
 
 export type Resolution = "allow_once" | "allow_session" | "deny" | "pending" | "expired";
 
@@ -18,6 +42,10 @@ export interface ApiEvent {
   decision: string;
   timestamp: string;
   human_summary: string | null;
+  declared_intent?: string | null;
+  intent_match?: string | null;
+  intent_match_reason?: string | null;
+  intent_analysis_tier?: string | null;
   resolution: Resolution;
 }
 
@@ -73,15 +101,16 @@ export function useAllEvents(params?: { dateFrom?: string; dateTo?: string }): U
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  const fetchEvents = useCallback((showLoading = false) => {
     const url = new URL("/api/events", window.location.origin);
     if (params?.dateFrom) url.searchParams.set("date_from", params.dateFrom);
     if (params?.dateTo) url.searchParams.set("date_to", params.dateTo);
+    const currentUrl = url.toString();
 
-    setLoading(true);
+    if (showLoading) setLoading(true);
     setError(null);
 
-    fetch(url.toString())
+    fetch(currentUrl)
       .then((r) => {
         if (!r.ok) throw new Error(`${r.status} ${r.statusText}`);
         return r.json() as Promise<ApiEvent[]>;
@@ -96,6 +125,12 @@ export function useAllEvents(params?: { dateFrom?: string; dateTo?: string }): U
       });
   }, [params?.dateFrom, params?.dateTo]);
 
+  useEffect(() => {
+    fetchEvents(true);
+  }, [fetchEvents]);
+
+  useLiveRefresh(() => fetchEvents(false));
+
   return { events, loading, error };
 }
 
@@ -104,12 +139,12 @@ export function useEvents(params?: { dateFrom?: string; dateTo?: string }): UseE
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  const fetchEventBuckets = useCallback((showLoading = false) => {
     const url = new URL("/api/events", window.location.origin);
     if (params?.dateFrom) url.searchParams.set("date_from", params.dateFrom);
     if (params?.dateTo) url.searchParams.set("date_to", params.dateTo);
 
-    setLoading(true);
+    if (showLoading) setLoading(true);
     setError(null);
 
     fetch(url.toString())
@@ -126,6 +161,12 @@ export function useEvents(params?: { dateFrom?: string; dateTo?: string }): UseE
         setLoading(false);
       });
   }, [params?.dateFrom, params?.dateTo]);
+
+  useEffect(() => {
+    fetchEventBuckets(true);
+  }, [fetchEventBuckets]);
+
+  useLiveRefresh(() => fetchEventBuckets(false));
 
   return { data, loading, error };
 }

@@ -17,6 +17,7 @@ import EmptyState from "./EmptyState";
 import { Typography } from "./Typography";
 
 export interface EventRow {
+  id?: string;
   timestamp: string;
   timestampValue?: string;
   agent: string;
@@ -28,6 +29,10 @@ export interface EventRow {
   summary?: string;
   status?: string;
   resolution?: string;
+  declaredIntent?: string;
+  intentMatch?: string;
+  intentMatchReason?: string;
+  intentAnalysisTier?: string;
 }
 
 interface FilterOptions {
@@ -40,6 +45,7 @@ interface FilterOptions {
 
 interface EventTableProps {
   rows: EventRow[];
+  onRowClick?: (row: EventRow) => void;
   showFilterBar?: boolean;
   filterOptions?: FilterOptions;
   showFooter?: boolean;
@@ -161,6 +167,7 @@ function formatDateRangeLabel(dateFrom: string, dateTo: string) {
 
 export default function EventTable({
   rows,
+  onRowClick,
   showFilterBar = false,
   filterOptions = {},
   showFooter = false,
@@ -171,6 +178,7 @@ export default function EventTable({
   const { formatTime } = useTimeFormat();
   const scrollRef = useRef<HTMLDivElement>(null);
   const [headerElevated, setHeaderElevated] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
 
   // Filters
   const [search, setSearch] = useState("");
@@ -209,11 +217,17 @@ export default function EventTable({
 
     const handleScroll = () => {
       setHeaderElevated(node.scrollTop > 0);
+      setCanScrollRight(node.scrollLeft + node.clientWidth < node.scrollWidth - 1);
     };
 
     handleScroll();
+    const ro = new ResizeObserver(handleScroll);
+    ro.observe(node);
     node.addEventListener("scroll", handleScroll);
-    return () => node.removeEventListener("scroll", handleScroll);
+    return () => {
+      node.removeEventListener("scroll", handleScroll);
+      ro.disconnect();
+    };
   }, []);
 
   const hasActiveFilter =
@@ -565,7 +579,10 @@ export default function EventTable({
         </div>
       )}
 
-      <div>
+      <div className="relative">
+        {canScrollRight && (
+          <div className="pointer-events-none absolute inset-y-0 right-0 z-20 w-16 bg-gradient-to-r from-transparent to-neutral-50 dark:to-neutral-950" />
+        )}
         <div ref={scrollRef} className="max-h-[720px] overflow-auto">
           <table className="min-w-full border-collapse table-auto">
             <thead>
@@ -591,10 +608,18 @@ export default function EventTable({
                   variant="small"
                   uppercase
                   as="th"
-                  {...thProps("resolution")}
-                  className={`${thBase} w-px pt-3 cursor-pointer hover:text-neutral-700 dark:hover:text-neutral-300`}
+                  className={`${thBase} w-px pr-4 pt-3`}
                 >
-                  Approval
+                  Agent
+                </Typography>
+                <Typography
+                  variant="small"
+                  uppercase
+                  as="th"
+                  {...thProps("resolution")}
+                  className={`${thBase} w-px pr-4 pt-3 cursor-pointer hover:text-neutral-700 dark:hover:text-neutral-300`}
+                >
+                  Resolution
                   <SortChevron active={sortCol === "resolution"} dir={sortDir} />
                 </Typography>
                 <Typography
@@ -620,6 +645,14 @@ export default function EventTable({
                   variant="small"
                   uppercase
                   as="th"
+                  className={`${thBase} w-px pr-4 pt-3`}
+                >
+                  Category
+                </Typography>
+                <Typography
+                  variant="small"
+                  uppercase
+                  as="th"
                   {...thProps("risk")}
                   className={`${thBase} w-px px-4 pt-3 cursor-pointer hover:text-neutral-700 dark:hover:text-neutral-300`}
                 >
@@ -633,7 +666,7 @@ export default function EventTable({
                   {...thProps("status")}
                   className={`${thBase} w-px px-4 pt-3 text-right cursor-pointer hover:text-neutral-700 dark:hover:text-neutral-300`}
                 >
-                  Decision
+                  Approval
                   <SortChevron active={sortCol === "status"} dir={sortDir} />
                 </Typography>
               </tr>
@@ -641,7 +674,7 @@ export default function EventTable({
             <tbody>
               {displayRows.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="py-0">
+                  <td colSpan={8} className="py-0">
                     <div className="flex min-h-[280px] items-center justify-center">
                       <EmptyState
                         icon={Sailboat}
@@ -662,8 +695,10 @@ export default function EventTable({
               {displayRows.map((row, i) => (
                 <tr
                   key={i}
+                  onClick={() => onRowClick?.(row)}
                   className={cn(
                     "transition-colors hover:bg-neutral-50 dark:hover:bg-neutral-900/40",
+                    onRowClick && "cursor-pointer",
                     i < displayRows.length - 1 &&
                       "border-b border-neutral-100 dark:border-neutral-800/60",
                   )}
@@ -671,6 +706,13 @@ export default function EventTable({
                   <td className="px-4 py-3 pr-4 align-middle whitespace-nowrap">
                     <div className="flex min-h-[40px] items-center text-sm leading-tight text-neutral-900 dark:text-neutral-100">
                       {formatTimestamp(row.timestamp, row.timestampValue, formatTime)}
+                    </div>
+                  </td>
+                  <td className="py-3 pr-4 align-middle whitespace-nowrap">
+                    <div className="flex min-h-[40px] items-center">
+                      <div className="text-sm leading-tight text-neutral-900 dark:text-neutral-100">
+                        {row.agent}
+                      </div>
                     </div>
                   </td>
                   <td className="py-3 pr-4 align-middle whitespace-nowrap">
@@ -709,6 +751,15 @@ export default function EventTable({
                       </div>
                     </div>
                   </td>
+                  <td className="py-3 pr-4 align-middle whitespace-nowrap">
+                    {row.category ? (
+                      <Badge variant="neutral" className="rounded-full px-2.5 py-1">
+                        {formatLabel(row.category)}
+                      </Badge>
+                    ) : (
+                      <span className="text-xs text-neutral-400">—</span>
+                    )}
+                  </td>
                   <td className="px-4 py-3 align-middle">
                     <RiskBadge risk={row.risk} />
                   </td>
@@ -729,7 +780,7 @@ export default function EventTable({
       <div className="h-px bg-neutral-200 dark:bg-neutral-800 mt-0" />
 
       {showFooter && (
-        <div className="mt-3 flex items-center justify-between gap-4 flex-wrap">
+        <div className="mt-3 flex items-center justify-between gap-4 flex-wrap px-4">
           <div className="flex items-center gap-2">
             {footerLeft && !showFilterBar && (
               <div className="flex items-center gap-2 text-xs text-neutral-600 dark:text-neutral-400">

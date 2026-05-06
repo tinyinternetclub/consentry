@@ -22,7 +22,7 @@ export function TimeFormatProvider({ children }: { children: React.ReactNode }) 
 
   const formatTime = (date: Date): string =>
     date.toLocaleTimeString(use24Hour ? 'en-GB' : 'en-US', {
-      hour: '2-digit',
+      hour: use24Hour ? '2-digit' : 'numeric',
       minute: '2-digit',
       hour12: !use24Hour,
     });

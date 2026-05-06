@@ -21,7 +21,9 @@ export default function StatsCard({
           className="w-5 h-5 text-neutral-500 dark:text-neutral-400"
           strokeWidth={1.5}
         />
-        <Typography variant="muted" as="span">{label}</Typography>
+        <Typography variant="muted" as="span" className="whitespace-nowrap">
+          {label}
+        </Typography>
       </div>
       <Typography
         variant="stat"

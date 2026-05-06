@@ -26,6 +26,7 @@ export interface ConsentRow {
   scope?: string;
   resolvedAt?: string;
   riskCategory?: string;
+  riskCategories?: string[];
   riskSubtype?: string;
   policyRulesCount?: number;
   policyRules?: PolicyRule[];
@@ -196,7 +197,7 @@ export default function ConsentTable({ rows, onRowClick }: ConsentTableProps) {
 
       <Divider />
 
-      <div className="mt-3 flex items-center justify-between gap-3">
+      <div className="mt-3 flex items-center justify-between gap-3 px-4">
         <Typography variant="muted" size="sm">
           {checked.size} of {rows.length} selected
         </Typography>
