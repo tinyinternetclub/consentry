@@ -21,11 +21,12 @@ interface BadgeProps {
   level?: RiskLevel;
   status?: string;
   className?: string;
+  title?: string;
 }
 
-export default function Badge({ children, variant = 'neutral', level, status, className = '' }: BadgeProps) {
+export default function Badge({ children, variant = 'neutral', level, status, className = '', title }: BadgeProps) {
   const { theme } = usePalette();
-  const neutral = 'bg-neutral-100 text-neutral-500 ring-neutral-400/20';
+  const neutral = theme.neutral;
 
   let colorClasses = neutral;
 
@@ -39,6 +40,7 @@ export default function Badge({ children, variant = 'neutral', level, status, cl
   return (
     <span
       className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium ring-1 ring-inset ${colorClasses} ${className}`}
+      title={title}
     >
       {children}
     </span>

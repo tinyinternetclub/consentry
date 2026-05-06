@@ -1,5 +1,5 @@
+import { ChevronDown, ChevronUp, Clock, ShieldAlert, ListChecks, Bot, Check, CheckCheck, X, Info, CheckCircle2, AlertTriangle, XCircle } from 'lucide-react';
 import { useState } from 'react';
-import { ChevronDown, ChevronUp, Clock, ShieldAlert, ListChecks, Bot, Check, X } from 'lucide-react';
 import SidePanel from '../../components/ui/SidePanel';
 import Badge from '../../components/ui/Badge';
 import Button from '../../components/ui/Button';
@@ -12,8 +12,6 @@ interface Props {
   row: ConsentRow | null;
   onClose: () => void;
 }
-
-// ── Helpers ──────────────────────────────────────────────────────────────────
 
 function cap(s: string) {
   return s.charAt(0).toUpperCase() + s.slice(1);
@@ -29,17 +27,18 @@ function formatScope(scope?: string) {
   return scope ?? '—';
 }
 
+// formatScope is still used in StatusDescription
 const MATCH_DESCRIPTIONS: Record<string, string> = {
-  match: 'The requested action aligns with the agent\'s stated reason.',
+  match:    'The requested action aligns with the agent\'s stated reason.',
   mismatch: 'The requested action does not appear to align with the agent\'s stated reason.',
-  partial: 'The requested action partially aligns with the agent\'s stated reason.',
-  unknown: 'Consentry could not determine whether the action matches the stated reason.',
+  partial:  'The requested action partially aligns with the agent\'s stated reason.',
+  unknown:  'Consentry could not determine whether the action matches the stated reason.',
 };
 
 const STATUS_MAP: Record<string, string> = {
-  pending: 'pending',
+  pending:  'pending',
   approved: 'allow_once',
-  denied: 'deny',
+  denied:   'deny',
 };
 
 const categoryPhrases: Record<string, string> = {
@@ -52,53 +51,46 @@ const categoryPhrases: Record<string, string> = {
   database:     'database',
 };
 
-function riskDescription(
+function baseRiskDescription(
   riskCategory?: string,
   riskSubtype?: string,
   subtypeConfidence?: string,
-): React.ReactNode {
-  if (riskCategory === 'filesystem') {
-    if (riskSubtype === 'write' && subtypeConfidence === 'high') {
+): string {
+  if (riskCategory === 'filesystem_path') {
+    if (riskSubtype === 'write' && subtypeConfidence === 'high')
       return 'This action will modify files on your computer. This could create new files or change existing ones.';
-    }
-    if (riskSubtype === 'write' && subtypeConfidence === 'medium') {
+    if (riskSubtype === 'write' && subtypeConfidence === 'medium')
       return 'This action may modify files on your computer. This could create new files or change existing ones.';
-    }
-    if (riskSubtype === 'delete' && subtypeConfidence === 'high') {
+    if (riskSubtype === 'delete' && subtypeConfidence === 'high')
       return 'This action will delete a file from your computer. This cannot be undone.';
-    }
-    if (riskSubtype === 'delete' && subtypeConfidence === 'medium') {
+    if (riskSubtype === 'delete' && subtypeConfidence === 'medium')
       return 'This action may delete files from your computer. Deleted files may not be recoverable.';
-    }
     return 'This action will access files on your computer. It may expose file names and folder structure within that path.';
   }
-
-  if (riskCategory === 'shell') {
+  if (riskCategory === 'shell_command')
     return 'This action will run a command on your computer. Shell commands can read, modify, or delete files.';
-  }
-
-  if (riskCategory === 'network') {
-    if (riskSubtype === 'network_send' && subtypeConfidence === 'high') {
+  if (riskCategory === 'network_target') {
+    if (riskSubtype === 'network_send' && subtypeConfidence === 'high')
       return 'This action will send data to an external server or website.';
-    }
-    if (riskSubtype === 'network_send' && subtypeConfidence === 'medium') {
+    if (riskSubtype === 'network_send' && subtypeConfidence === 'medium')
       return 'This action may send data to an external server or website.';
-    }
-    if (riskSubtype === 'read' && (subtypeConfidence === 'high' || subtypeConfidence === 'medium')) {
+    if (riskSubtype === 'read' && (subtypeConfidence === 'high' || subtypeConfidence === 'medium'))
       return 'This action will fetch data from an external server or website. It is not expected to send your data externally.';
-    }
     return 'This action will connect to an external server or website. It may send or receive data over the network.';
   }
-
-  if (riskCategory === 'persistence_schedule') {
+  if (riskCategory === 'persistence_schedule')
     return 'This action will create a scheduled task that runs automatically, even when you are not actively using the application.';
-  }
-
-  const phrase = riskCategory
-    ? (categoryPhrases[riskCategory] ?? riskCategory.replace(/_/g, ' '))
-    : null;
-  if (!phrase) return 'The risk level reflects the potential impact of this type of tool call.';
+  if (!riskCategory || riskCategory === 'unknown')
+    return 'The risk profile of this action could not be determined.';
+  const phrase = categoryPhrases[riskCategory] ?? riskCategory.replace(/_/g, ' ');
   return `This action involves ${phrase}.`;
+}
+
+function riskLevelSentence(level?: string): string {
+  if (level === 'high')   return 'Consentry considers this high risk — it has been automatically blocked by your policy.';
+  if (level === 'medium') return 'Consentry considers this medium risk, which is why it requires your approval before proceeding.';
+  if (level === 'low')    return 'Consentry considers this low risk and allowed it automatically.';
+  return '';
 }
 
 function StatusDescription({ status, scope, timestamp, resolvedAt }: {
@@ -119,32 +111,25 @@ function StatusDescription({ status, scope, timestamp, resolvedAt }: {
   }
 }
 
-// ── InfoCard (collapsible) ────────────────────────────────────────────────────
-
-function InfoCard({ icon: Icon, label, value, defaultOpen = false, children }: {
+function InfoCard({ icon: Icon, label, value, children }: {
   icon: React.ElementType;
   label: string;
   value: React.ReactNode;
   defaultOpen?: boolean;
   children?: React.ReactNode;
 }) {
-  const [open, setOpen] = useState(defaultOpen);
   const hasContent = !!children;
 
   return (
-    <div className="bg-white dark:bg-neutral-900 rounded-md shadow-sm overflow-hidden">
-      <button
-        className="w-full flex items-center gap-3 px-4 py-3 text-left"
-        onClick={() => hasContent && setOpen((o) => !o)}
-        style={{ cursor: hasContent ? 'pointer' : 'default' }}
-      >
+    <div className="overflow-hidden rounded-md border border-neutral-200/80 bg-white shadow-sm dark:border-neutral-700/70 dark:bg-[#222222] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.02)]">
+      <div className={`w-full flex items-center gap-3 px-6 text-left ${hasContent ? 'pb-2 pt-5' : 'py-5'}`}>
         <Icon className="w-4 h-4 text-neutral-400 flex-shrink-0" strokeWidth={1.5} />
         <span className="flex-1 text-sm font-medium text-neutral-800 dark:text-neutral-200">{label}</span>
         <span className="text-sm text-neutral-600 dark:text-neutral-400">{value}</span>
-      </button>
+      </div>
 
-      {hasContent && open && (
-        <div className="px-4 pb-4 pt-1">
+      {hasContent && (
+        <div className="pl-[3.25rem] pr-6 pb-5 pt-0">
           {children}
         </div>
       )}
@@ -152,29 +137,22 @@ function InfoCard({ icon: Icon, label, value, defaultOpen = false, children }: {
   );
 }
 
-// ── Rule list for Policy Rules expanded ──────────────────────────────────────
-
 function RuleList({ rules }: { rules: PolicyRule[] }) {
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-4">
       {rules.map((r, i) => (
-        <div key={i}>
-          <div className="flex items-center justify-between gap-2 mb-0.5">
-            <span className="text-[13px] font-medium text-neutral-700 dark:text-neutral-300">
-              {formatLabel(r.rule)}
-            </span>
-            <Badge variant="risk" level={r.riskLevel as RiskLevel}>{cap(r.riskLevel)}</Badge>
-          </div>
-          <Typography variant="muted" size="sm" className="leading-relaxed">
+        <div key={i} className="flex items-start justify-between gap-4">
+          <Typography variant="muted" size="sm" className="leading-relaxed flex-1">
             {r.reason}
           </Typography>
+          <Badge variant="risk" level={r.riskLevel as RiskLevel} className="flex-shrink-0 mt-0.5">
+            {cap(r.riskLevel)}
+          </Badge>
         </div>
       ))}
     </div>
   );
 }
-
-// ── Detail row for Full request details ──────────────────────────────────────
 
 function DetailGrid({ fields }: { fields: [string, string][] }) {
   return (
@@ -189,8 +167,6 @@ function DetailGrid({ fields }: { fields: [string, string][] }) {
   );
 }
 
-// ── Main component ────────────────────────────────────────────────────────────
-
 export default function ConsentDetailPanel({ row, onClose }: Props) {
   const [detailsOpen, setDetailsOpen] = useState(false);
 
@@ -199,45 +175,45 @@ export default function ConsentDetailPanel({ row, onClose }: Props) {
   const status = row.status ?? 'pending';
   const isPending = status.toLowerCase() === 'pending';
   const matchDescription = row.intentMatch ? MATCH_DESCRIPTIONS[row.intentMatch] ?? row.intentMatch : null;
+  const riskCategories = row.riskCategories?.length
+    ? row.riskCategories
+    : row.riskCategory
+      ? [row.riskCategory]
+      : [];
 
   const detailFields: [string, string][] = [
-    ['Id', row.id],
+    ['Id',       row.id],
     ['Category', row.riskCategory ? formatLabel(row.riskCategory) : undefined],
     ['Severity', row.risk ? cap(row.risk) : undefined],
-    ['Scope', formatScope(row.scope)],
-    ['Reason', row.reason],
+    ['Reason',   row.reason],
   ].filter((f): f is [string, string] => !!f[1]);
 
   return (
     <SidePanel open={!!row} onClose={onClose} title={row.tool}>
       {/* Summary */}
       {row.summary && (
-        <div className="mb-6">
-          <Typography variant="small" uppercase className="mb-2">
-            Summary
-          </Typography>
-          <Typography variant="muted" className="leading-relaxed">
-            {row.summary}
-          </Typography>
+        <div className="mt-2 mb-6">
+          <Typography variant="small" uppercase className="mb-2">Summary</Typography>
+          <Typography variant="muted" className="leading-relaxed">{row.summary}</Typography>
         </div>
       )}
 
       <div className="flex flex-col gap-2">
-        {/* Status */}
+        {/* Status / actions — always first */}
         <InfoCard
           icon={Clock}
           label="Status"
           value={<Badge variant="status" status={STATUS_MAP[status.toLowerCase()] ?? status}>{cap(status)}</Badge>}
-          defaultOpen={isPending}
+          defaultOpen
         >
           {isPending ? (
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-4">
               <Typography variant="muted" className="leading-relaxed">
                 This tool call was automatically triggered at {row.timestamp}.
               </Typography>
-              <div className="flex flex-col gap-1.5">
+              <div className="flex flex-col gap-4">
                 <Button variant="outline" fullWidth icon={Check} iconPosition="left">Allow once</Button>
-                <Button variant="outline" fullWidth icon={Check} iconPosition="left">Allow for session</Button>
+                <Button variant="outline" fullWidth icon={CheckCheck} iconPosition="left">Allow for session</Button>
                 <Button variant="danger" fullWidth icon={X} iconPosition="left">Deny</Button>
               </div>
             </div>
@@ -252,78 +228,120 @@ export default function ConsentDetailPanel({ row, onClose }: Props) {
         <InfoCard
           icon={ShieldAlert}
           label="Risk"
-          value={<Badge variant="risk" level={row.risk as RiskLevel}>{cap(row.risk)}</Badge>}
+          value={
+            <Badge
+              variant="risk"
+              level={row.risk as RiskLevel}
+              title={
+                row.risk === 'high'   ? 'High — this action violates your policy and is automatically blocked.' :
+                row.risk === 'medium' ? 'Medium — this action requires your approval before it can proceed.' :
+                row.risk === 'low'    ? 'Low — this action is permitted by your policy.' :
+                undefined
+              }
+            >
+              {cap(row.risk)}
+            </Badge>
+          }
         >
           <div className="space-y-4">
-            <div>
-              <Typography variant="small" uppercase className="mb-2">
-                What this means
-              </Typography>
-              <Typography variant="muted" className="leading-relaxed">
-                {riskDescription(row.riskCategory, row.riskSubtype, row.subtypeConfidence)}
-              </Typography>
-            </div>
+            {/* Description + risk level — one paragraph */}
+            <p className="text-[14px] leading-relaxed text-neutral-500 dark:text-neutral-400">
+              {baseRiskDescription(row.riskCategory, row.riskSubtype, row.subtypeConfidence)}
+              {riskLevelSentence(row.risk) ? ` ${riskLevelSentence(row.risk)}` : ''}
+            </p>
 
+            {/* Agent's stated reason */}
             {row.declaredIntent && (
-              <div>
-                <Typography variant="small" uppercase className="mb-2">
-                  The agent&apos;s stated reason
-                </Typography>
-                <Typography variant="muted" className="leading-relaxed">
-                  &quot;{row.declaredIntent}&quot;
-                </Typography>
+              <div className="border-l-2 border-neutral-200 dark:border-neutral-700 pl-4">
+                <div className="flex items-center gap-1.5 mb-1.5">
+                  <span className="text-[11px] font-medium uppercase tracking-wider text-neutral-400 dark:text-neutral-500">
+                    Agent&apos;s stated reason
+                  </span>
+                  <span
+                    title="This is what the agent told Consentry it was trying to do. It may not reflect what it will actually do."
+                    className="cursor-help"
+                  >
+                    <Info className="w-3 h-3 text-neutral-400" strokeWidth={1.5} />
+                  </span>
+                </div>
+                <p className="text-[14px] leading-relaxed text-neutral-500 dark:text-neutral-400 italic">
+                  &ldquo;{row.declaredIntent}&rdquo;
+                </p>
               </div>
             )}
 
+            {/* Intent verdict */}
             {matchDescription && row.intentMatch !== 'unknown' && (
               <div>
-                <Typography variant="small" uppercase className="mb-2">
-                  Intent check
-                </Typography>
-                <Typography variant="muted" className="leading-relaxed">
-                  {row.intentMatchReason || matchDescription}
-                </Typography>
+                <div className="flex items-center gap-2 mb-1">
+                  {row.intentMatch === 'match' && <CheckCircle2 className="w-4 h-4 flex-shrink-0 text-emerald-500" strokeWidth={1.5} />}
+                  {row.intentMatch === 'mismatch' && <XCircle className="w-4 h-4 flex-shrink-0 text-red-500" strokeWidth={1.5} />}
+                  {row.intentMatch !== 'match' && row.intentMatch !== 'mismatch' && <AlertTriangle className="w-4 h-4 flex-shrink-0 text-amber-500" strokeWidth={1.5} />}
+                  <span className="text-[14px] text-neutral-500 dark:text-neutral-400">
+                    {row.intentMatch === 'match'    ? 'Reason aligns with this action' :
+                     row.intentMatch === 'mismatch' ? 'Reason does not align with this action' :
+                     'Reason partially aligns with this action'}
+                  </span>
+                </div>
+                {row.intentMatchReason && (
+                  <p className="text-[13px] leading-relaxed text-neutral-400 dark:text-neutral-500 pl-[1.125rem]">
+                    {row.intentMatchReason}
+                  </p>
+                )}
               </div>
+            )}
+
+            {/* Category — separated by divider */}
+            {row.riskCategory && (
+              <>
+                <div className="h-px bg-neutral-200 dark:bg-neutral-700/60" />
+                <div>
+                  <span className="text-[11px] font-medium uppercase tracking-wider text-neutral-400 dark:text-neutral-500 block mb-1">
+                    Category
+                  </span>
+                  <p className="text-[14px] text-neutral-500 dark:text-neutral-400">
+                    {formatLabel(row.riskCategory)}
+                  </p>
+                </div>
+              </>
             )}
           </div>
         </InfoCard>
 
         {/* Agent */}
-        <InfoCard
-          icon={Bot}
-          label="Agent"
-          value={row.agent ?? '—'}
-        />
+        <InfoCard icon={Bot} label="Agent" value={row.agent ?? '—'} />
 
-        <InfoCard
-          icon={ListChecks}
-          label="Server"
-          value={row.server ? formatServerName(row.server) : '—'}
-        />
+        {/* Server */}
+        <InfoCard icon={ListChecks} label="Server" value={row.server ? formatServerName(row.server) : '—'} />
 
-        {/* Policy Rules */}
-        <InfoCard
-          icon={ListChecks}
-          label="Policy Rules"
-          value={row.policyRulesCount ?? 0}
-        >
-          {(row.policyRulesCount ?? 0) > 0
-            ? <RuleList rules={row.policyRules ?? []} />
-            : undefined}
-        </InfoCard>
+        {/* Why this needs review */}
+        {(row.policyRulesCount ?? 0) > 0 && (() => {
+          const rules = row.policyRules ?? [];
+          const LEVELS = ['high', 'medium', 'low'];
+          const topLevel = LEVELS.find((l) => rules.some((r) => r.riskLevel === l)) as RiskLevel | undefined;
+          return (
+            <InfoCard
+              icon={ListChecks}
+              label="Why this needs review"
+              value={topLevel ? <Badge variant="risk" level={topLevel}>{cap(topLevel)}</Badge> : null}
+            >
+              <RuleList rules={rules} />
+            </InfoCard>
+          );
+        })()}
       </div>
 
       {/* Full request details */}
       {detailFields.length > 0 && (
-        <div className="mt-6">
+        <div className="mt-12">
           <button
             onClick={() => setDetailsOpen((o) => !o)}
-            className="flex items-center gap-2 w-full text-sm text-neutral-500 dark:text-neutral-400 hover:text-neutral-800 dark:hover:text-neutral-200 transition-colors mb-3"
+            className="flex items-center gap-2 w-full transition-colors mb-3"
           >
-            <span className="flex-1 text-left">Full request details</span>
+            <Typography variant="small" uppercase className="flex-1 text-left">Full request details</Typography>
             {detailsOpen
-              ? <ChevronUp className="w-4 h-4" strokeWidth={1.5} />
-              : <ChevronDown className="w-4 h-4" strokeWidth={1.5} />}
+              ? <ChevronUp className="w-3.5 h-3.5 text-neutral-400" strokeWidth={1.5} />
+              : <ChevronDown className="w-3.5 h-3.5 text-neutral-400" strokeWidth={1.5} />}
           </button>
           {detailsOpen && <DetailGrid fields={detailFields} />}
         </div>
