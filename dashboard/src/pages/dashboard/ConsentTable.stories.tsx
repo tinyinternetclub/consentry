@@ -70,6 +70,21 @@ const meta: Meta<typeof ConsentTable> = {
 export default meta;
 type Story = StoryObj<typeof ConsentTable>;
 
+function ConsentTableRowClickStory() {
+  const [selected, setSelected] = useState<ConsentRow | null>(null);
+  return (
+    <div className="space-y-4">
+      <ConsentTable rows={SAMPLE_ROWS} onRowClick={setSelected} />
+      {selected && (
+        <div className="rounded-lg border border-neutral-200 dark:border-neutral-700 p-4 text-sm text-neutral-600 dark:text-neutral-400">
+          Selected: <span className="font-medium text-neutral-900 dark:text-neutral-100">{selected.tool}</span>
+          {" — "}{selected.summary}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export const Default: Story = {
   name: "With rows",
   args: {
@@ -87,18 +102,5 @@ export const Empty: Story = {
 export const WithRowClick: Story = {
   name: "Row click (interactive)",
   parameters: { controls: { hideNoControlsWarning: true } },
-  render: () => {
-    const [selected, setSelected] = useState<ConsentRow | null>(null);
-    return (
-      <div className="space-y-4">
-        <ConsentTable rows={SAMPLE_ROWS} onRowClick={setSelected} />
-        {selected && (
-          <div className="rounded-lg border border-neutral-200 dark:border-neutral-700 p-4 text-sm text-neutral-600 dark:text-neutral-400">
-            Selected: <span className="font-medium text-neutral-900 dark:text-neutral-100">{selected.tool}</span>
-            {" — "}{selected.summary}
-          </div>
-        )}
-      </div>
-    );
-  },
+  render: () => <ConsentTableRowClickStory />,
 };

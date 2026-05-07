@@ -97,7 +97,12 @@ function consentRequestToRow(req: ConsentRequest): ConsentRow {
     intentMatchReason: (details.intent_match_reason as string) || undefined,
     intentAnalysisTier: (details.intent_analysis_tier as string) || undefined,
     policyRules: Array.isArray(details.policy_rules)
-      ? (details.policy_rules as { rule: string; riskLevel: string; reason: string }[])
+      ? (details.policy_rules as {
+          rule: string;
+          riskCategory: string;
+          riskLevel: string;
+          reason: string;
+        }[])
       : [],
     policyRulesCount: (details.policy_rules_count as number) || 0,
   };

@@ -90,7 +90,14 @@ export default function ActivityChart() {
         />
         <ChartTooltip
           cursor={{ stroke: "currentColor", strokeWidth: 1, className: "text-neutral-200 dark:text-neutral-700" }}
-          content={<ChartTooltipContent indicator="dot" />}
+          content={(props) => (
+            <ChartTooltipContent
+              active={props.active}
+              payload={props.payload}
+              label={props.label}
+              indicator="dot"
+            />
+          )}
         />
         <ChartLegend content={<ChartLegendContent />} />
         {/* Render largest first so smaller series are drawn on top */}

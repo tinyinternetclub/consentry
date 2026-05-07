@@ -124,7 +124,7 @@ const stateStyles: Record<TypographyState, string> = {
 };
 
 const uppercaseStyles: Partial<Record<TypographyVariant, string>> = {
-  small: "uppercase tracking-wider leading-[1.15]",
+  small: "uppercase tracking-wide leading-[1.15]",
 };
 
 interface TypographyProps extends React.HTMLAttributes<HTMLElement> {

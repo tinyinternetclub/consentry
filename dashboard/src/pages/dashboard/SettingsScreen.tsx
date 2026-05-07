@@ -140,7 +140,7 @@ const PROVIDER_DEFAULTS: Record<ProviderOption, { baseUrl: string; model: string
 
 // ─── Main component ───────────────────────────────────────────────────────────
 
-export default function SettingsScreen({ open, onClose: _onClose }: Props) {
+export default function SettingsScreen({ open }: Props) {
   // ── Daemon state ──────────────────────────────────────────────────────────
   const [daemonActive, setDaemonActive] = useState<boolean | null>(null);
   const [autoWrap, setAutoWrap] = useState(true);

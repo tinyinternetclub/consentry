@@ -11,6 +11,7 @@ import type { Event } from '../../types';
 export default function SessionTimeline() {
   const { sessions, loading } = useSessions();
   const { events } = useEvents();
+  const { formatTime: formatTimeCtx } = useTimeFormat();
   const [expandedSession, setExpandedSession] = useState<string | null>(null);
   const [selectedEvent, setSelectedEvent] = useState<Event | null>(null);
 
@@ -34,7 +35,6 @@ export default function SessionTimeline() {
 
   const getSessionEvents = (sessionId: string) => events.filter((e) => e.session_id === sessionId);
 
-  const { formatTime: formatTimeCtx } = useTimeFormat();
   const formatTime = (ts: string) => formatTimeCtx(new Date(ts));
 
   const formatDate = (ts: string) => {

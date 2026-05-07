@@ -35,36 +35,36 @@ const meta: Meta<typeof DropdownMenu> = {
 export default meta;
 type Story = StoryObj<typeof DropdownMenu>;
 
+function TimeRangePickerStory() {
+  const [value, setValue] = useState<string | null>("7d");
+  return <DropdownMenu value={value} options={TIME_OPTIONS} onChange={setValue} />;
+}
+
+function RiskFilterStory() {
+  const [value, setValue] = useState<string | null>("all");
+  return <DropdownMenu value={value} options={RISK_OPTIONS} onChange={setValue} />;
+}
+
+function ManyOptionsStory() {
+  const options = Array.from({ length: 12 }, (_, i) => ({
+    label: `Option ${i + 1}`,
+    value: `opt_${i + 1}`,
+  }));
+  const [value, setValue] = useState<string | null>("opt_1");
+  return <DropdownMenu value={value} options={options} onChange={setValue} />;
+}
+
 export const Default: Story = {
   name: "Time range picker",
-  render: () => {
-    const [value, setValue] = useState("7d");
-    return (
-      <DropdownMenu value={value} options={TIME_OPTIONS} onChange={setValue} />
-    );
-  },
+  render: () => <TimeRangePickerStory />,
 };
 
 export const RiskFilter: Story = {
   name: "Risk filter",
-  render: () => {
-    const [value, setValue] = useState("all");
-    return (
-      <DropdownMenu value={value} options={RISK_OPTIONS} onChange={setValue} />
-    );
-  },
+  render: () => <RiskFilterStory />,
 };
 
 export const ManyOptions: Story = {
   name: "Many options",
-  render: () => {
-    const options = Array.from({ length: 12 }, (_, i) => ({
-      label: `Option ${i + 1}`,
-      value: `opt_${i + 1}`,
-    }));
-    const [value, setValue] = useState("opt_1");
-    return (
-      <DropdownMenu value={value} options={options} onChange={setValue} />
-    );
-  },
+  render: () => <ManyOptionsStory />,
 };

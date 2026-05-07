@@ -21,13 +21,6 @@ function formatLabel(s: string) {
   return s.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
-function formatScope(scope?: string) {
-  if (scope === 'once') return 'Single use';
-  if (scope === 'session') return 'Current session';
-  return scope ?? '—';
-}
-
-// formatScope is still used in StatusDescription
 const MATCH_DESCRIPTIONS: Record<string, string> = {
   match:    'The requested action aligns with the agent\'s stated reason.',
   mismatch: 'The requested action does not appear to align with the agent\'s stated reason.',
@@ -176,12 +169,6 @@ export default function ConsentDetailPanel({ row, onClose }: Props) {
   const status = row.status ?? 'pending';
   const isPending = status.toLowerCase() === 'pending';
   const matchDescription = row.intentMatch ? MATCH_DESCRIPTIONS[row.intentMatch] ?? row.intentMatch : null;
-  const riskCategories = row.riskCategories?.length
-    ? row.riskCategories
-    : row.riskCategory
-      ? [row.riskCategory]
-      : [];
-
   const detailFields: [string, string][] = [
     ['Id',       row.id],
     ['Category', row.riskCategory ? formatLabel(row.riskCategory) : undefined],

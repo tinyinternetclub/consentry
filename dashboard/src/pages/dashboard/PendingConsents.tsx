@@ -39,7 +39,9 @@ export default function PendingConsents() {
   return (
     <div className="divide-y divide-neutral-100 dark:divide-neutral-800">
       {requests.map((req) => {
-        const event = (req as unknown as Record<string, unknown>).event as Record<string, string> | undefined;
+        const details = req.details as Record<string, unknown>;
+        const event = (req as unknown as { event?: { tool_name?: string } }).event;
+        const serverName = typeof details.server_name === "string" ? details.server_name : null;
         return (
           <div key={req.id} className="px-5 py-4 hover:bg-neutral-50 dark:hover:bg-neutral-900/40 transition-colors">
             <div className="flex items-start gap-3">
@@ -50,8 +52,8 @@ export default function PendingConsents() {
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-sm font-medium text-neutral-900 dark:text-neutral-100 truncate">
                     {event?.tool_name || 'Unknown tool'}
-                    {req.details?.server_name && (
-                      <span className="font-normal text-neutral-400 dark:text-neutral-500"> · {req.details.server_name}</span>
+                    {serverName && (
+                      <span className="font-normal text-neutral-400 dark:text-neutral-500"> · {serverName}</span>
                     )}
                   </p>
                   <div className="flex items-center gap-1 text-xs text-neutral-400 dark:text-neutral-500 flex-shrink-0">
