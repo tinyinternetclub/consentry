@@ -17,3 +17,5 @@ dist/
 
 # Local working notes
 /docs/ui-copy-guidelines.md
+dashboard/storybook-static/
+dashboard/node_modules/
