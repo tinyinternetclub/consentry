@@ -38,6 +38,7 @@ import Card from "../../components/ui/Card";
 import Divider from "../../components/ui/Divider";
 import DropdownMenu from "../../components/ui/DropdownMenu";
 import EmptyState from "../../components/ui/EmptyState";
+import ErrorState from "../../components/ui/ErrorState";
 import Button from "../../components/ui/Button";
 import { formatLabel, formatServerName } from "../../lib/utils";
 import { api } from "../../lib/api";
@@ -754,11 +755,15 @@ const ServersTab = forwardRef(function ServersTab(
 
   if (error) {
     return (
-      <div className="flex items-center justify-center py-20">
-        <Typography variant="muted" size="sm">
-          Could not load servers — {error}
-        </Typography>
-      </div>
+      <ErrorState
+        size="lg"
+        error={error}
+        action={
+          <Button variant="outline" size="sm" onClick={() => window.location.reload()}>
+            Retry
+          </Button>
+        }
+      />
     );
   }
 
