@@ -38,13 +38,16 @@ function apiEventToRow(e: ApiEvent): EventRow {
     agent: e.agent_name || "Unknown",
     agentContext: e.trigger_source ? formatLabel(e.trigger_source) : undefined,
     server: e.server_name ? formatServerName(e.server_name) : (e.server_id || undefined),
+    connector: e.connector_name ? formatServerName(e.connector_name) : (e.server_name ? formatServerName(e.server_name) : undefined),
     tool: e.tool_name,
     risk: (e.risk_level ?? "low") as EventRow["risk"],
     category: e.risk_category || undefined,
     summary: e.human_summary || undefined,
+    executionSummary: e.tool_args_json ?? undefined,
     status: e.decision ?? undefined,
     resolution: e.resolution ?? undefined,
     declaredIntent: e.declared_intent ?? undefined,
+    declaredIntentTypes: parseDeclaredIntentTypes(e.declared_intent_types),
     intentMatch: e.intent_match ?? undefined,
     intentMatchReason: e.intent_match_reason ?? undefined,
     intentAnalysisTier: e.intent_analysis_tier ?? undefined,
@@ -68,6 +71,18 @@ function normalizeRiskCategories(details: Record<string, unknown>, fallback?: st
   return deduped.length > 0 ? deduped : undefined;
 }
 
+function parseDeclaredIntentTypes(raw: unknown): string[] | undefined {
+  if (typeof raw !== 'string' || !raw.trim()) return undefined;
+  try {
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return undefined;
+    const values = parsed.filter((value): value is string => typeof value === 'string' && value.trim().length > 0);
+    return values.length > 0 ? values : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 function consentRequestToRow(req: ConsentRequest): ConsentRow {
   const details = req.details as Record<string, unknown>;
   const event = (req as unknown as { event?: { tool_name?: string } }).event;
@@ -79,6 +94,10 @@ function consentRequestToRow(req: ConsentRequest): ConsentRow {
     server: typeof details.server_name === "string" && details.server_name
       ? formatServerName(details.server_name)
       : undefined,
+    connector: typeof details.connector_name === "string" && details.connector_name
+      ? details.connector_name
+      : (typeof details.server_name === "string" ? formatServerName(details.server_name) : undefined),
+    serverSource: (details.server_source as string) || undefined,
     tool:
       (details.tool_name as string) ||
       event?.tool_name ||
@@ -93,9 +112,11 @@ function consentRequestToRow(req: ConsentRequest): ConsentRow {
     subtypeConfidence: (details.subtype_confidence as string) || undefined,
     agent: (details.agent_name as string) || undefined,
     declaredIntent: (details.declared_intent as string) || undefined,
+    declaredIntentTypes: parseDeclaredIntentTypes(details.declared_intent_types),
     intentMatch: (details.intent_match as string) || undefined,
     intentMatchReason: (details.intent_match_reason as string) || undefined,
     intentAnalysisTier: (details.intent_analysis_tier as string) || undefined,
+    executionSummary: (details.execution_summary as string) || undefined,
     policyRules: Array.isArray(details.policy_rules)
       ? (details.policy_rules as {
           rule: string;
@@ -241,7 +262,7 @@ export default function Dashboard() {
             },
             {
               content: (
-                <StatsCard icon={Activity} label="Blocked requests (48h)" value={blockedToday} />
+                <StatsCard icon={Activity} label="Blocked (48h)" value={blockedToday} />
               ),
             },
             {

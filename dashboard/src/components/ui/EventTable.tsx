@@ -8,7 +8,7 @@ import {
   Sailboat,
   Search,
 } from "lucide-react";
-import { cn, formatLabel, formatServerName, isServerId } from "../../lib/utils";
+import { cn, formatLabel, formatServerName, isServerId, parseDashboardTimestamp } from "../../lib/utils";
 import { useTimeFormat } from "../../context/TimeFormatContext";
 import RiskBadge, { RiskLevel } from "./RiskBadge";
 import Badge from "./Badge";
@@ -23,13 +23,16 @@ export interface EventRow {
   agent: string;
   agentContext?: string;
   server?: string;
+  connector?: string;
   tool: string;
   risk: RiskLevel;
   category?: string;
   summary?: string;
+  executionSummary?: string;
   status?: string;
   resolution?: string;
   declaredIntent?: string;
+  declaredIntentTypes?: string[];
   intentMatch?: string;
   intentMatchReason?: string;
   intentAnalysisTier?: string;
@@ -71,7 +74,7 @@ const PER_PAGE_OPTIONS = [10, 20, 50] as const;
 const thBase = "pb-3 pr-4 text-left whitespace-nowrap tracking-wide select-none";
 
 function formatTimestamp(timestamp: string, timestampValue: string | undefined, formatTime: (date: Date) => string) {
-  const parsed = new Date(timestampValue ?? timestamp);
+  const parsed = parseDashboardTimestamp(timestampValue ?? timestamp);
   if (Number.isNaN(parsed.getTime())) return timestamp;
   return `${parsed.toLocaleDateString("en-US", { month: "short", day: "numeric" })}, ${formatTime(parsed)}`;
 }
@@ -820,8 +823,11 @@ export default function EventTable({
                 {footerRight}
               </div>
             )}
-            {paginate && !showFilterBar && (
-              <div className="flex items-center gap-1">
+            {paginate && (
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-neutral-400 dark:text-neutral-600">
+                  Page {clampedPage} of {totalPages}
+                </span>
                 <button
                   disabled={clampedPage <= 1}
                   onClick={() => setPage((p) => p - 1)}

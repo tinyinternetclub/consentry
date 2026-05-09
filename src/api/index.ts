@@ -89,7 +89,7 @@ export function startApi(): void {
     const db = getDb();
     const records = db
       .prepare(
-        `SELECT cr.*, s.name AS server_name, tm.connector_name
+        `SELECT cr.*, s.name AS server_name, s.source AS server_source, tm.connector_name
          FROM consent_records cr
          LEFT JOIN servers s ON cr.server_id = s.id
          LEFT JOIN tool_metadata tm ON tm.tool_name = cr.tool_name AND tm.connector_id = cr.server_id
@@ -553,8 +553,8 @@ export function startApi(): void {
            de.server_id, sv.name AS server_name, tm.connector_name, de.tool_name,
            de.risk_category, de.risk_level,
            de.policy_rule_triggered, de.consent_id,
-           de.decision, de.timestamp, de.human_summary,
-           de.declared_intent, de.intent_match, de.intent_match_reason,
+           de.decision, de.timestamp, de.human_summary, de.tool_args_json,
+           de.declared_intent, de.declared_intent_types, de.intent_match, de.intent_match_reason,
            de.intent_analysis_tier,
            cr.status AS consent_status, cr.scope AS consent_scope
          FROM decision_events de
