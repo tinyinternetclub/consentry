@@ -9,6 +9,7 @@ import { THEMES, usePalette } from '../../context/PaletteContext';
 import { useTimeFormat } from '../../context/TimeFormatContext';
 import InfoTooltip from '../../components/ui/InfoTooltip';
 import { api } from '../../lib/api';
+import { useApiHealth } from '../../hooks/useApiHealth';
 
 interface Props {
   open: boolean;
@@ -141,6 +142,9 @@ const PROVIDER_DEFAULTS: Record<ProviderOption, { baseUrl: string; model: string
 // ─── Main component ───────────────────────────────────────────────────────────
 
 export default function SettingsScreen({ open }: Props) {
+  // ── API health polling ────────────────────────────────────────────────────
+  const apiHealth = useApiHealth(open);
+
   // ── Daemon state ──────────────────────────────────────────────────────────
   const [daemonActive, setDaemonActive] = useState<boolean | null>(null);
   const [autoWrap, setAutoWrap] = useState(true);
@@ -335,6 +339,28 @@ export default function SettingsScreen({ open }: Props) {
 
           {/* Content */}
           <div className="w-full mx-auto max-w-[624px] px-6 pt-10 pb-16 space-y-10">
+
+            {/* ── System ─────────────────────────────────────────────────── */}
+            <Section title="System">
+              <Row label="API status" tooltip="Whether the Consentry API backend is reachable from this dashboard.">
+                {apiHealth === 'checking' ? (
+                  <span className="inline-flex items-center gap-1.5 text-[13px] text-neutral-400 dark:text-neutral-600">
+                    <span className="w-1.5 h-1.5 rounded-full bg-neutral-400 dark:bg-neutral-600 animate-pulse" />
+                    Checking…
+                  </span>
+                ) : apiHealth === 'online' ? (
+                  <span className="inline-flex items-center gap-1.5 text-[13px] text-neutral-500 dark:text-neutral-400">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                    Connected
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 text-[13px] text-red-500 dark:text-red-400">
+                    <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
+                    Unavailable
+                  </span>
+                )}
+              </Row>
+            </Section>
 
             {/* ── Daemon ─────────────────────────────────────────────────── */}
             <Section title="Daemon">
