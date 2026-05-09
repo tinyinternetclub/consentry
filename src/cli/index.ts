@@ -3,18 +3,15 @@ import { startProxy } from '../proxy/index.js';
 import { startApi } from '../api/index.js';
 import {
   wrapAllClaudeDesktop,
-  removeClaudeDesktopServer,
   listClaudeDesktopServers,
   isWrapped,
   unwrappedCommand,
   unwrappedArgs,
-  deleteServerRecords,
   promptClientRestart,
   startDaemon,
   reconcileConfiguredServerRows,
 } from '../config/index.js';
 
-import readline from 'readline';
 import { initDatabase } from '../db/index.js';
 import type { ReconcileServerRowsResult } from '../config/index.js';
 
@@ -33,13 +30,6 @@ async function apiFetch(url: string, init?: RequestInit): Promise<Response | nul
 }
 
 // Simple interactive prompt helper
-function ask(question: string): Promise<string> {
-  const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
-  return new Promise((resolve) => {
-    rl.question(question, (ans) => { rl.close(); resolve(ans); });
-  });
-}
-
 function reconcileServerRowsOnStartup(): ReconcileServerRowsResult {
   const result = reconcileConfiguredServerRows();
   if (result.migratedReferences === 0 && result.backfilledConsents === 0) return result;
@@ -136,44 +126,6 @@ if (subcommand === 'wrap') {
     }
     console.log('');
   }
-
-// ─── consentry remove <name> ──────────────────────────────────────────────────
-
-} else if (subcommand === 'remove') {
-  await initDatabase();
-  const name = argv[1];
-  if (!name) {
-    console.error('Usage: consentry remove <name>');
-    process.exit(1);
-  }
-
-  const servers = listClaudeDesktopServers();
-  const entry = servers[name];
-  if (!entry) {
-    console.error(`Server "${name}" not found in Claude Desktop config.`);
-    process.exit(1);
-  }
-
-  const confirm = await ask(`Remove "${name}"? This will delete all associated DB records. (y/n) `);
-  if (confirm.trim().toLowerCase() !== 'y') {
-    console.log('Cancelled.');
-    process.exit(0);
-  }
-
-  // Get the underlying command before removing (for DB cleanup)
-  const underlyingCmd = isWrapped(entry) ? unwrappedCommand(entry) : entry.command;
-  const underlyingArgs = isWrapped(entry) ? unwrappedArgs(entry) : (entry.args ?? []);
-
-  const removed = removeClaudeDesktopServer(name);
-  if (!removed) {
-    console.error(`Failed to remove "${name}".`);
-    process.exit(1);
-  }
-
-  if (underlyingCmd) deleteServerRecords(underlyingCmd, underlyingArgs);
-
-  console.log(`\nRemoved "${name}" and cleaned up associated DB records.`);
-  await promptClientRestart();
 
 // ─── consentry pending ────────────────────────────────────────────────────────
 
@@ -1061,7 +1013,6 @@ if (subcommand === 'wrap') {
   console.error('Usage:');
   console.error('  consentry init                              Wrap all existing MCP servers');
   console.error('  consentry list                              List configured servers');
-  console.error('  consentry remove <name>                     Remove a server');
   console.error('  consentry serve                             Start the dashboard API on :9100 (no proxy)');
   console.error('  consentry repair                            Reconcile configured server IDs in the DB');
   console.error('  consentry daemon                            Watch config, auto-wrap new servers');
