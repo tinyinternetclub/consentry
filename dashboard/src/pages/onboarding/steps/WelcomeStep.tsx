@@ -7,7 +7,6 @@ import {
 } from "react";
 import {
   Activity,
-  ArrowRight,
   Bot,
   CheckCircle2,
   FileText,
@@ -25,14 +24,9 @@ import {
 import Divider from "../../../components/ui/Divider";
 import ShieldCheckIcon from "../../../components/ui/ShieldCheck";
 import StepContainer from "../../../components/ui/StepContainer";
-import Button from "../../../components/ui/Button";
 import { CircularBadge } from "../../../components/ui/CircularBadge";
 import { Typography } from "../../../components/ui/Typography";
 import { usePalette } from "../../../context/PaletteContext";
-
-interface Props {
-  onNext: () => void;
-}
 
 interface Topic {
   icon: LucideIcon;
@@ -212,7 +206,7 @@ function ApprovalPreview() {
   return (
     <div className="space-y-4">
       <div className="flex justify-center pb-6">
-        <div className="inline-flex rounded-full border border-white/65 bg-white/70 p-1 shadow-sm backdrop-blur dark:border-neutral-700 dark:bg-neutral-900/70">
+        <div className="inline-flex rounded-md border border-white/65 bg-white/70 p-1 shadow-sm backdrop-blur dark:border-neutral-700 dark:bg-neutral-900/70">
           {[
             { key: "local", label: "Local server", icon: Server },
             { key: "remote", label: "Remote connector", icon: Mail },
@@ -223,7 +217,7 @@ function ApprovalPreview() {
                 key={key}
                 type="button"
                 onClick={() => setMode(key as "local" | "remote")}
-                className={`inline-flex items-center gap-2 rounded-full px-3 py-2 text-[12px] font-medium transition-colors ${
+                className={`inline-flex items-center gap-2 rounded-md px-3 py-2 text-[12px] font-medium transition-colors ${
                   active
                     ? "bg-white text-neutral-950 shadow-sm dark:bg-neutral-50 dark:text-neutral-950"
                     : "text-neutral-500 hover:text-neutral-800 dark:text-neutral-300 dark:hover:text-neutral-100"
@@ -252,7 +246,7 @@ function ApprovalPreview() {
 
         <TranslationConnector />
 
-        <div className="rounded-2xl bg-white p-5 shadow-sm dark:bg-neutral-950">
+        <div className="rounded-2xl bg-white p-5 shadow-sm dark:bg-neutral-950 space-y-5">
           {[
             {
               icon: FileText,
@@ -284,8 +278,8 @@ function ApprovalPreview() {
                   : "border-t border-neutral-100 pt-5 dark:border-neutral-800"
               }
             >
-              <div className="flex items-center gap-2 text-[10px] font-medium uppercase tracking-[0.14em] text-slate-500 dark:text-neutral-400">
-                <Icon className="h-3.5 w-3.5" strokeWidth={1.7} />
+              <div className="flex items-center gap-2 text-[10px] font-medium uppercase tracking-[0.14em] text-slate-500 dark:text-neutral-400 ">
+                <Icon className="h-3.5 w-3.5" strokeWidth={1} />
                 {label}
               </div>
               <p
@@ -298,7 +292,7 @@ function ApprovalPreview() {
                 {body}
               </p>
               {aside ? (
-                <p className="mt-3 font-mono text-[11px] leading-[1.45] text-slate-400 dark:text-neutral-500">
+                <p className="mt-3 font-mono text-[11px] leading-[1.45] text-slate-400 dark:text-neutral-500 ">
                   {aside}
                 </p>
               ) : null}
@@ -486,7 +480,7 @@ const PALETTE_SURFACES: Record<string, { accent: string; flow: string }> = {
   },
 };
 
-export default function WelcomeStep({ onNext }: Props) {
+export default function WelcomeStep() {
   const { theme } = usePalette();
   const [activeTopic, setActiveTopic] = useState(0);
   const [detailTopic, setDetailTopic] = useState(0);
@@ -965,11 +959,6 @@ export default function WelcomeStep({ onNext }: Props) {
         </div>
       </div>
 
-      <div className="pt-0 pb-10">
-        <Button variant="primary" fullWidth icon={ArrowRight} onClick={onNext}>
-          Next
-        </Button>
-      </div>
     </StepContainer>
   );
 }
