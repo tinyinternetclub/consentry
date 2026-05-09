@@ -2,23 +2,18 @@
 import { startProxy } from '../proxy/index.js';
 import { startApi } from '../api/index.js';
 import {
-  CLAUDE_DESKTOP_CONFIG_PATH,
   wrapAllClaudeDesktop,
-  addClaudeDesktopServer,
   removeClaudeDesktopServer,
   listClaudeDesktopServers,
   isWrapped,
   unwrappedCommand,
   unwrappedArgs,
-  wrapEntry,
-  upsertServerRow,
   deleteServerRecords,
-  deriveServerName,
   promptClientRestart,
   startDaemon,
   reconcileConfiguredServerRows,
 } from '../config/index.js';
-import { search, syncRegistryCache, cacheInfo, getRunCommand } from '../registry/index.js';
+
 import readline from 'readline';
 import { initDatabase } from '../db/index.js';
 import type { ReconcileServerRowsResult } from '../config/index.js';
@@ -142,130 +137,6 @@ if (subcommand === 'wrap') {
     console.log('');
   }
 
-// ─── consentry search <query> ─────────────────────────────────────────────────
-
-} else if (subcommand === 'search') {
-  const query = argv.slice(1).join(' ');
-  if (!query) {
-    console.error('Usage: consentry search <query>');
-    process.exit(1);
-  }
-
-  process.stdout.write(`Searching registry for "${query}"...`);
-  const { servers, fromCache } = await search(query);
-  process.stdout.write(fromCache ? ' (from cache)\n\n' : ' (live)\n\n');
-
-  if (servers.length === 0) {
-    console.log('No results found.');
-    const info = cacheInfo();
-    if (!info) {
-      console.log('Tip: run "consentry registry sync" to build a local cache.');
-    }
-  } else {
-    for (const [i, s] of servers.entries()) {
-      const run = getRunCommand(s);
-      console.log(`  [${i + 1}] ${s.title ?? s.name}`);
-      if (s.description) console.log(`      ${s.description}`);
-      if (run) console.log(`      Run: ${run.command} ${run.args.join(' ')}`);
-      console.log('');
-    }
-  }
-
-// ─── consentry add ────────────────────────────────────────────────────────────
-
-} else if (subcommand === 'add') {
-  await initDatabase();
-  const commandFlagIndex = argv.indexOf('--command');
-
-  if (commandFlagIndex !== -1) {
-    // ── consentry add --command "<cmd>" ──────────────────────────────────────
-    const rawCmd = argv[commandFlagIndex + 1];
-    if (!rawCmd) {
-      console.error('Usage: consentry add --command "<command and args>"');
-      process.exit(1);
-    }
-
-    const tokens = rawCmd.trim().split(/\s+/);
-    const [cmd, ...cmdArgs] = tokens;
-    const suggestedName = deriveServerName(rawCmd);
-
-    const name = (await ask(`Server name [${suggestedName}]: `)).trim() || suggestedName;
-
-    const wrappedEntry = wrapEntry({ command: cmd, args: cmdArgs });
-    addClaudeDesktopServer(name, wrappedEntry);
-    upsertServerRow({ name, command: cmd, args: cmdArgs, source: 'manual' });
-
-    console.log(`\nAdded "${name}" to Claude Desktop config.`);
-    await promptClientRestart();
-
-  } else {
-    // ── consentry add <name> ─────────────────────────────────────────────────
-    const query = argv.slice(1).join(' ');
-    if (!query) {
-      console.error('Usage: consentry add <name>');
-      console.error('       consentry add --command "<command and args>"');
-      process.exit(1);
-    }
-
-    process.stdout.write(`Searching registry for "${query}"...`);
-    const { servers, fromCache } = await search(query);
-    process.stdout.write(fromCache ? ' (from cache)\n\n' : ' (live)\n\n');
-
-    if (servers.length === 0) {
-      console.error(`No registry results for "${query}".`);
-      console.error('Try a different search term, or use: consentry add --command "<cmd>"');
-      process.exit(1);
-    }
-
-    // Display matches
-    for (const [i, s] of servers.entries()) {
-      const run = getRunCommand(s);
-      console.log(`  [${i + 1}] ${s.title ?? s.name}`);
-      if (s.description) console.log(`      ${s.description}`);
-      if (run) console.log(`      Run: ${run.command} ${run.args.join(' ')}`);
-      console.log('');
-    }
-
-    // Single match — confirm automatically
-    let selected = servers[0];
-    if (servers.length > 1) {
-      const input = await ask(`Select [1-${servers.length}] or 0 to cancel: `);
-      const idx = parseInt(input, 10);
-      if (idx === 0) { console.log('Cancelled.'); process.exit(0); }
-      if (isNaN(idx) || idx < 1 || idx > servers.length) {
-        console.error('Invalid selection.');
-        process.exit(1);
-      }
-      selected = servers[idx - 1];
-    } else {
-      const confirm = await ask(`Add "${selected.title ?? selected.name}"? (y/n) `);
-      if (confirm.trim().toLowerCase() !== 'y') {
-        console.log('Cancelled.');
-        process.exit(0);
-      }
-    }
-
-    const run = getRunCommand(selected);
-    if (!run) {
-      console.error('Could not determine run command for this server. Use --command instead.');
-      process.exit(1);
-    }
-
-    const name = selected.name;
-    const wrappedEntry = wrapEntry({ command: run.command, args: run.args });
-    addClaudeDesktopServer(name, wrappedEntry);
-    upsertServerRow({
-      name,
-      command: run.command,
-      args: run.args,
-      registryIdentifier: run.identifier,
-      source: 'registry',
-    });
-
-    console.log(`\nAdded "${name}" to Claude Desktop config.`);
-    await promptClientRestart();
-  }
-
 // ─── consentry remove <name> ──────────────────────────────────────────────────
 
 } else if (subcommand === 'remove') {
@@ -303,13 +174,6 @@ if (subcommand === 'wrap') {
 
   console.log(`\nRemoved "${name}" and cleaned up associated DB records.`);
   await promptClientRestart();
-
-// ─── consentry registry sync ──────────────────────────────────────────────────
-
-} else if (subcommand === 'registry' && argv[1] === 'sync') {
-  process.stdout.write('Syncing MCP Registry...');
-  const count = await syncRegistryCache();
-  console.log(` done. ${count} servers cached.`);
 
 // ─── consentry pending ────────────────────────────────────────────────────────
 
@@ -1197,11 +1061,7 @@ if (subcommand === 'wrap') {
   console.error('Usage:');
   console.error('  consentry init                              Wrap all existing MCP servers');
   console.error('  consentry list                              List configured servers');
-  console.error('  consentry search <query>                    Search the MCP Registry');
-  console.error('  consentry add <name>                        Add server from registry');
-  console.error('  consentry add --command "<cmd>"             Add server with custom command');
   console.error('  consentry remove <name>                     Remove a server');
-  console.error('  consentry registry sync                     Refresh local registry cache');
   console.error('  consentry serve                             Start the dashboard API on :9100 (no proxy)');
   console.error('  consentry repair                            Reconcile configured server IDs in the DB');
   console.error('  consentry daemon                            Watch config, auto-wrap new servers');
