@@ -3,9 +3,7 @@ import { startProxy } from '../proxy/index.js';
 import { startApi } from '../api/index.js';
 import {
   CLAUDE_DESKTOP_CONFIG_PATH,
-  detectOpenClawConfigPath,
   wrapAllClaudeDesktop,
-  wrapAllOpenClaw,
   addClaudeDesktopServer,
   removeClaudeDesktopServer,
   listClaudeDesktopServers,
@@ -105,25 +103,7 @@ if (subcommand === 'wrap') {
     console.log(`\nClaude Desktop — skipped: ${msg}`);
   }
 
-  // OpenClaw
-  const openClawPath = detectOpenClawConfigPath();
-  if (openClawPath) {
-    try {
-      const result = wrapAllOpenClaw(openClawPath);
-      if (result.wrapped.length > 0) {
-        console.log(`\nOpenClaw (${openClawPath}) — wrapped ${result.wrapped.length} server(s):`);
-        for (const name of result.wrapped) console.log(`  ✓ ${name}`);
-        didWrapAnything = true;
-      } else if (result.alreadyWrapped.length > 0) {
-        console.log(`\nOpenClaw — all ${result.alreadyWrapped.length} server(s) already wrapped.`);
-      } else {
-        console.log('\nOpenClaw — no servers configured.');
-      }
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      console.log(`\nOpenClaw — error: ${msg}`);
-    }
-  }
+
 
   if (didWrapAnything) {
     await promptClientRestart();
