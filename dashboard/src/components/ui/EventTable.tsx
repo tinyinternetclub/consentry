@@ -431,7 +431,7 @@ export default function EventTable({
                       <div className="absolute right-0 top-full z-20 mt-2 w-[240px] max-w-full rounded-xl border border-neutral-200 bg-white p-3 shadow-lg dark:border-neutral-800 dark:bg-neutral-950">
                         <div className="space-y-3">
                           <div>
-                            <label className="mb-1 block text-[11px] uppercase tracking-[0.18em] text-neutral-400 dark:text-neutral-500">
+                            <label className="mb-1 block text-[11px] uppercase tracking-wider text-neutral-400 dark:text-neutral-500">
                               From
                             </label>
                             <input
@@ -445,7 +445,7 @@ export default function EventTable({
                             />
                           </div>
                           <div>
-                            <label className="mb-1 block text-[11px] uppercase tracking-[0.18em] text-neutral-400 dark:text-neutral-500">
+                            <label className="mb-1 block text-[11px] uppercase tracking-wider text-neutral-400 dark:text-neutral-500">
                               To
                             </label>
                             <input

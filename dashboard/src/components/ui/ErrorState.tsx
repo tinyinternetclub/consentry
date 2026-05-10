@@ -1,5 +1,5 @@
-import type { ElementType, ReactNode } from 'react';
-import { AlertCircle, WifiOff, Loader2 } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { AlertCircle, WifiOff } from 'lucide-react';
 
 interface ErrorStateProps {
   title?: string;
@@ -65,10 +65,6 @@ export function getErrorMessage(error: string | Error | null | undefined, contex
   }
   
   return errorStr;
-}
-
-function isComponent(icon: ElementType | ReactNode): icon is ElementType {
-  return typeof icon === 'function' || (typeof icon === 'object' && icon !== null && '$$typeof' in icon && 'render' in icon);
 }
 
 export default function ErrorState({ 

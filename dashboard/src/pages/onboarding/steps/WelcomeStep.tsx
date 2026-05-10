@@ -235,7 +235,7 @@ function ApprovalPreview() {
         <div className="rounded-2xl border border-neutral-900/10 bg-[#11182d] p-5 text-white shadow-sm dark:border-white/10">
           <div className="flex items-center gap-2 border-b border-white/10 pb-3">
             <Terminal className="h-4 w-4 text-white/70" strokeWidth={1.7} />
-            <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-white/70">
+            <span className="text-[11px] font-medium uppercase tracking-wider text-white/70">
               Raw tool call
             </span>
           </div>
@@ -269,7 +269,7 @@ function ApprovalPreview() {
               aside: null,
               italic: false,
             },
-          ].map(({ icon: Icon, label, body, aside, italic }, index) => (
+          ].map(({ icon: Icon, label, body, italic }, index) => (
             <div
               key={label}
               className={
@@ -278,24 +278,19 @@ function ApprovalPreview() {
                   : "border-t border-neutral-100 pt-5 dark:border-neutral-800"
               }
             >
-              <div className="flex items-center gap-2 text-[10px] font-medium uppercase tracking-[0.14em] text-slate-500 dark:text-neutral-400 ">
+              <div className="flex items-center gap-2 text-[10px] font-medium uppercase tracking-wider text-slate-500 dark:text-neutral-400 ">
                 <Icon className="h-3.5 w-3.5" strokeWidth={1} />
                 {label}
               </div>
               <p
-                className={`mt-3 text-[14px] leading-[1.55] ${
+                className={`mt-3 text-[14px] leading-[1.55] pl-[22px] ${
                   italic
-                    ? "italic text-neutral-600 dark:text-neutral-300"
-                    : "text-neutral-900 dark:text-neutral-100"
+                    ? "italic text-neutral-800 dark:text-neutral-300"
+                    : "text-neutral-800 dark:text-neutral-300"
                 }`}
               >
                 {body}
               </p>
-              {aside ? (
-                <p className="mt-3 font-mono text-[11px] leading-[1.45] text-slate-400 dark:text-neutral-500 ">
-                  {aside}
-                </p>
-              ) : null}
             </div>
           ))}
         </div>
@@ -326,7 +321,7 @@ function ActivityPreview() {
             <p className="mt-3 text-[13px] font-medium text-neutral-100 dark:text-neutral-100">
               Policy engine
             </p>
-            <p className="mt-1 text-[10px] uppercase tracking-[0.14em] text-neutral-400 dark:text-neutral-600">
+            <p className="mt-1 text-[10px] uppercase tracking-wider text-neutral-400 dark:text-neutral-600">
               evaluates in real time
             </p>
           </div>
@@ -738,7 +733,7 @@ export default function WelcomeStep() {
                         <button
                           type="button"
                           onClick={handleTogglePause}
-                          className="inline-flex min-h-7 min-w-[120px] items-center justify-center gap-1 rounded-full bg-neutral-100 px-2 py-1 text-[10px] font-medium uppercase tracking-[0.12em] text-neutral-500 transition-colors hover:bg-neutral-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800"
+                          className="inline-flex min-h-7 min-w-[120px] items-center justify-center gap-1 rounded-full bg-neutral-100 px-2 py-1 text-[10px] font-medium uppercase tracking-wider text-neutral-500 transition-colors hover:bg-neutral-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800"
                           aria-pressed={isPaused}
                           aria-label={
                             isPaused ? "Resume carousel" : "Pause carousel"
@@ -756,7 +751,7 @@ export default function WelcomeStep() {
                         <Typography
                           variant="small"
                           uppercase
-                          className="text-[10px] tracking-[0.14em] text-neutral-400 dark:text-neutral-500"
+                          className="text-[10px] tracking-wider text-neutral-400 dark:text-neutral-500"
                         >
                           {visibleDetailTopic.eyebrow}
                         </Typography>
@@ -790,7 +785,7 @@ export default function WelcomeStep() {
                         <Typography
                           variant="small"
                           uppercase
-                          className="text-[10px] tracking-[0.14em]"
+                          className="text-[10px] tracking-wider"
                         >
                           {currentTopic.eyebrow}
                         </Typography>

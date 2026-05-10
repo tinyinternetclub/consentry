@@ -51,7 +51,7 @@ function PolicyPresetPreview({ scenario }: { scenario: PolicyScenario }) {
   return (
     <div className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-[0_12px_30px_-24px_rgba(0,0,0,0.3)]">
       <div className="space-y-2">
-        <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-neutral-500">
+        <p className="text-[11px] font-medium uppercase tracking-wider text-neutral-500">
           {scenario.title}
         </p>
         <div className="rounded-xl border border-neutral-200 bg-neutral-50 px-4 py-3 text-[12px] text-neutral-600">

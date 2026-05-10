@@ -321,7 +321,7 @@ function AnalysisRow({
       <div className="min-w-0 flex-1 pt-1">
         <div className="mb-2 flex items-start justify-between gap-4">
           <div className="flex items-center gap-1.5">
-            <h3 className="pt-2.5 text-[16px] font-medium leading-tight tracking-[0.3px] text-neutral-800 dark:text-neutral-100">
+            <h3 className="pt-2.5 text-[16px] font-medium leading-tight tracking-wider text-neutral-800 dark:text-neutral-100">
               {title}
             </h3>
             {titleIcon}
@@ -544,7 +544,7 @@ export default function ConsentDetailPanel({
 
             <div className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 border-t border-dashed border-neutral-300 pt-4 dark:border-neutral-800">
               <div>
-                <p className="text-[11px] uppercase tracking-[0.3px] text-neutral-400">
+                <p className="text-[11px] uppercase tracking-wider text-neutral-400">
                   Agent name
                 </p>
                 <p className="mt-1 text-[14px] text-neutral-800 dark:text-neutral-100">
@@ -552,7 +552,7 @@ export default function ConsentDetailPanel({
                 </p>
               </div>
               <div>
-                <p className="text-[11px] uppercase tracking-[0.3px] text-neutral-400">
+                <p className="text-[11px] uppercase tracking-wider text-neutral-400">
                   Category
                 </p>
                 <p className="mt-1 text-[14px] text-neutral-800 dark:text-neutral-100">
@@ -560,7 +560,7 @@ export default function ConsentDetailPanel({
                 </p>
               </div>
               <div>
-                <p className="text-[11px] uppercase tracking-[0.3px] text-neutral-400">
+                <p className="text-[11px] uppercase tracking-wider text-neutral-400">
                   Connector
                 </p>
                 <p className="mt-1 text-[14px] text-neutral-800 dark:text-neutral-100">
@@ -568,7 +568,7 @@ export default function ConsentDetailPanel({
                 </p>
               </div>
               <div>
-                <p className="text-[11px] uppercase tracking-[0.3px] text-neutral-400">
+                <p className="text-[11px] uppercase tracking-wider text-neutral-400">
                   Remote or local source
                 </p>
                 <p className="mt-1 text-[14px] text-neutral-800 dark:text-neutral-100">
@@ -576,7 +576,7 @@ export default function ConsentDetailPanel({
                 </p>
               </div>
               <div className="col-span-2">
-                <p className="text-[11px] uppercase tracking-[0.3px] text-neutral-400">
+                <p className="text-[11px] uppercase tracking-wider text-neutral-400">
                   Target
                 </p>
                 <p className="mt-1 break-words text-[14px] text-neutral-800 dark:text-neutral-100">
@@ -627,7 +627,7 @@ export default function ConsentDetailPanel({
                 : ""}
               {(row.policyRulesCount ?? 0) > 0 ? (
                 <div className="mt-4 rounded-lg border border-neutral-200/80 bg-neutral-50/70 p-3 dark:border-neutral-800 dark:bg-neutral-900/40">
-                  <p className="mb-3 text-[12px] font-medium uppercase tracking-[0.3px] text-neutral-500">
+                  <p className="mb-3 text-[12px] font-medium uppercase tracking-wider text-neutral-500">
                     Why this needs review
                   </p>
                   <RuleList rules={row.policyRules ?? []} />
