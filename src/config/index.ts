@@ -171,6 +171,37 @@ export function listClaudeDesktopServers(): Record<string, McpServerEntry> {
   return config.mcpServers ?? {};
 }
 
+// ─── Server description resolution ────────────────────────────────────────────
+
+// Derive human-readable description from command/args pattern.
+// Matches npm packages like @modelcontextprotocol/server-* to known descriptions.
+// Custom paths return undefined (generic fallback will be used).
+function deriveDescription(command: string, args: string[]): string | undefined {
+  // Reconstruct the full command string
+  const fullCommand = args.length ? `${command} ${args.join(" ")}` : command;
+
+  // Match @modelcontextprotocol/server-* packages
+  const mcpMatch = fullCommand.match(/@modelcontextprotocol\/server-(\w+)/);
+  if (mcpMatch) {
+    const serverType = mcpMatch[1];
+    const descriptions: Record<string, string> = {
+      github: "Access GitHub repositories, issues, pull requests, and code search.",
+      filesystem: "Read, write, and manage files on the local filesystem.",
+      notion: "Search, read, create, and update pages and databases in Notion.",
+      postgres: "Query and manage PostgreSQL databases.",
+      sqlite: "Query and manage SQLite databases.",
+      fetch: "Fetch web content and APIs with configurable request options.",
+      puppeteer: "Control headless Chrome for web scraping and automation.",
+     Brave: "Control Brave browser for web automation.",
+    };
+    return descriptions[serverType];
+  }
+
+  // Could add more patterns here for other registries
+  // For now, custom paths return undefined (no auto-description)
+  return undefined;
+}
+
 // ─── DB: upsert server row ─────────────────────────────────────────────────────
 
 interface ServerRowParams {
@@ -179,22 +210,28 @@ interface ServerRowParams {
   args: string[];
   registryIdentifier?: string;
   source: "registry" | "manual" | "auto-detected";
+  description?: string; // Optional: user-provided description (manual) or auto-derived
 }
 
 export function upsertServerRow(params: ServerRowParams): void {
   const id = computeServerId(params.command, params.args);
+
+  // Derive description if not provided (for auto-detected servers from npm packages)
+  const derivedDescription = params.description ?? deriveDescription(params.command, params.args);
+
   try {
     getDb()
       .prepare(
         `
-      INSERT INTO servers (id, name, command, args, registry_identifier, source)
-      VALUES (?, ?, ?, ?, ?, ?)
+      INSERT INTO servers (id, name, command, args, registry_identifier, source, description)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(id) DO UPDATE SET
         name = excluded.name,
         command = excluded.command,
         args = excluded.args,
         registry_identifier = COALESCE(excluded.registry_identifier, registry_identifier),
-        source = excluded.source
+        source = excluded.source,
+        description = COALESCE(excluded.description, description)
     `,
       )
       .run(
@@ -204,6 +241,7 @@ export function upsertServerRow(params: ServerRowParams): void {
         JSON.stringify(params.args),
         params.registryIdentifier ?? null,
         params.source,
+        derivedDescription ?? null,
       );
   } catch (err) {
     process.stderr.write(`[consentry] failed to upsert server row: ${err}\n`);
@@ -224,6 +262,7 @@ interface ServerRecordRow {
   allow_full_context?: number | null;
   registry_identifier?: string | null;
   source?: string | null;
+  description?: string | null;
 }
 
 export interface ReconcileServerRowsResult {
@@ -343,13 +382,16 @@ export function reconcileConfiguredServerRows(): ReconcileServerRowsResult {
       const seed =
         sameNameRows.find((row) => row.id === newId) ?? sameNameRows[0];
 
+      // Derive description if not already set (COALESCE pattern: prefer existing)
+      const derivedDesc = deriveDescription(server.command, server.args) ?? null;
+
       db.prepare(
         `
         INSERT INTO servers (
           id, name, command, args, tls_enabled, fingerprint, tool_list_hash,
-          last_scanned, allow_full_context, registry_identifier, source
+          last_scanned, allow_full_context, registry_identifier, source, description
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(id) DO UPDATE SET
           name = excluded.name,
           command = excluded.command,
@@ -360,7 +402,8 @@ export function reconcileConfiguredServerRows(): ReconcileServerRowsResult {
           last_scanned = COALESCE(excluded.last_scanned, last_scanned),
           allow_full_context = COALESCE(excluded.allow_full_context, allow_full_context),
           registry_identifier = COALESCE(excluded.registry_identifier, registry_identifier),
-          source = excluded.source
+          source = excluded.source,
+          description = COALESCE(excluded.description, description)
       `,
       ).run(
         newId,
@@ -374,6 +417,7 @@ export function reconcileConfiguredServerRows(): ReconcileServerRowsResult {
         seed?.allow_full_context ?? null,
         server.registryIdentifier ?? seed?.registry_identifier ?? null,
         server.source,
+        server.description ?? seed?.description ?? derivedDesc,
       );
 
       for (const legacyId of legacyIds) {

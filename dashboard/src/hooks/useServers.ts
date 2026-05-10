@@ -15,16 +15,8 @@ interface ApiServer {
   protected: boolean;
   last_scanned: string | null;
   call_count: number;
+  description: string | null;
 }
-
-// Descriptions for known servers (fallback if no description available)
-const SERVER_DESCRIPTIONS: Record<string, string> = {
-  github:     "Access GitHub repositories, issues, pull requests, and code search.",
-  notion:     "Search, read, create, and update pages and databases in Notion.",
-  filesystem: "Read, write, and manage files on the local filesystem.",
-  obsidian:   "Read, write, and search notes in an Obsidian vault.",
-  "obsidian-vault": "Read, write, and search notes in an Obsidian vault.",
-};
 
 // Registry URLs derived from registry_identifier (npm packages → npmjs.com)
 function registryUrl(identifier: string | null): string | undefined {
@@ -44,10 +36,13 @@ function formatLastScanned(iso: string | null, formatTime: (d: Date) => string):
 function toServerEntry(s: ApiServer, formatTime: (d: Date) => string): ServerEntry {
   const name = s.name ?? "";
   const normalizedName = formatServerName(name);
+  // Description from API, fallback to generic if not available
+  const description = s.description ?? `MCP server: ${normalizedName}`;
+  // Tools are fetched on-demand via useServerTools hook
   return {
     id: s.id,
     name,
-    description: SERVER_DESCRIPTIONS[name] ?? SERVER_DESCRIPTIONS[name.toLowerCase()] ?? `MCP server: ${normalizedName}`,
+    description,
     command: s.command ?? "",
     args: s.args ?? [],
     source: s.source ?? "manual",

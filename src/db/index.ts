@@ -41,7 +41,8 @@ const SCHEMA = `
     last_scanned        DATETIME,
     allow_full_context  BOOLEAN,
     registry_identifier TEXT,     -- identifier in the MCP server registry (Step 10)
-    source              TEXT      -- how the server was added: manual | registry | auto-detected
+    source              TEXT,     -- how the server was added: manual | registry | auto-detected
+    description         TEXT      -- human-readable description, set once or via COALESCE pattern
   );
 
   CREATE TABLE IF NOT EXISTS tool_annotations (
@@ -195,6 +196,9 @@ const MIGRATIONS = [
    FROM tool_metadata
    WHERE connector_id IS NOT NULL
      AND NOT EXISTS (SELECT 1 FROM server_tools WHERE server_id = tool_metadata.connector_id AND tool_name = tool_metadata.tool_name)`,
+
+  // Migration: Add description column to servers table for persistent server metadata
+  `ALTER TABLE servers ADD COLUMN description TEXT`,
 ];
 
 // ---------------------------------------------------------------------------

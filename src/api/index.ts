@@ -308,7 +308,7 @@ export function startApi(): void {
         `SELECT
            s.id, s.name, s.command, s.args,
            s.source, s.registry_identifier,
-           s.last_scanned,
+           s.last_scanned, s.description,
            COUNT(de.id) AS call_count
          FROM servers s
          LEFT JOIN decision_events de ON de.server_id = s.id
@@ -353,6 +353,7 @@ export function startApi(): void {
           protected: isProtected,
           last_scanned: s.last_scanned ?? null,
           call_count: Number(s.call_count ?? 0),
+          description: s.description ?? null,
         };
       });
     res.json(mapped);
