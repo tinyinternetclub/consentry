@@ -394,6 +394,46 @@ export function startApi(): void {
     res.json({ protected: false, restartRequired: true });
   });
 
+  // Get tools for a specific server by ID
+  app.get("/api/servers/:id/tools", (req, res) => {
+    refreshDb();
+    const { id } = req.params;
+    
+    const tools = getDb()
+      .prepare(
+        `SELECT 
+           tool_name,
+           description,
+           risk_subtype,
+           risk_confidence,
+           classified_by
+         FROM server_tools
+         WHERE server_id = ?
+         ORDER BY tool_name`
+      )
+      .all(id) as Array<{
+        tool_name: string;
+        description: string | null;
+        risk_subtype: string | null;
+        risk_confidence: string | null;
+        classified_by: string | null;
+      }>;
+
+    const mapped = tools.map((t) => ({
+      name: t.tool_name,
+      description: t.description ?? "",
+      riskLevel: t.risk_subtype === "write" || t.risk_subtype === "delete" || t.risk_subtype === "execute" 
+        ? "high" 
+        : t.risk_subtype === "network_send" 
+          ? "medium" 
+          : "low",
+      riskSubtype: t.risk_subtype ?? "unknown",
+      classifiedBy: t.classified_by ?? "heuristic",
+    }));
+
+    res.json(mapped);
+  });
+
   // Remote connectors from the hardcoded catalog, enriched with hook status
   app.get("/api/connectors", (_req, res) => {
     const hookActive = isHookRegistered();
