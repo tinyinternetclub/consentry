@@ -268,6 +268,13 @@ export function handleToolsList(
   storeAnnotations(rows);
   storeToolMetadata(serverId, null, tools);
   storeServerTools(serverId, tools);
+
+  // Update last_scanned timestamp for this server
+  const db = getDb();
+  db.prepare(
+    `UPDATE servers SET last_scanned = datetime('now') WHERE id = ?`
+  ).run(serverId);
+
   process.stderr.write(
     `[consentry] annotated ${tools.length} tools (${rows.length} arguments) for server ${serverId}\n`,
   );
