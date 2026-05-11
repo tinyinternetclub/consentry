@@ -1,6 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
-import { DotBackground } from '../../components/ui/DotBackground';
 import { Typography } from '../../components/ui/Typography';
 import Toggle from '../../components/ui/Toggle';
 import Panel from '../../components/ui/Panel';
@@ -13,7 +12,6 @@ import { useApiHealth } from '../../hooks/useApiHealth';
 import { useLaunchAgent } from '../../hooks/useLaunchAgent';
 
 interface Props {
-  open: boolean;
   onClose: () => void;
 }
 
@@ -21,12 +19,12 @@ interface Props {
 
 function Row({ label, tooltip, children }: { label: string; tooltip?: string; children: React.ReactNode }) {
   return (
-    <div className="flex items-center justify-between py-3.5 gap-4">
+    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between py-3.5 gap-2 sm:gap-4">
       <span className="flex items-center gap-1.5 text-[14px] text-neutral-700 dark:text-neutral-300 shrink-0">
         {label}
         {tooltip && <InfoTooltip text={tooltip} />}
       </span>
-      <div className="flex items-center gap-2">{children}</div>
+      <div className="flex items-center gap-2 w-full sm:w-auto">{children}</div>
     </div>
   );
 }
@@ -54,13 +52,13 @@ function SettingsInput({ value, onChange, placeholder, type = 'text', error }: {
   error?: string;
 }) {
   return (
-    <div className="flex flex-col items-end gap-1">
+    <div className="flex flex-col items-stretch sm:items-end gap-1 w-full sm:w-auto">
       <input
         type={type}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className={`w-44 px-2.5 py-1.5 rounded-md border bg-white dark:bg-neutral-900 text-[13px] text-neutral-800 dark:text-neutral-200 placeholder:text-neutral-400 dark:placeholder:text-neutral-600 focus:outline-none focus:ring-1 transition-colors ${
+        className={`w-full sm:w-44 px-2.5 py-1.5 rounded-md border bg-white dark:bg-neutral-900 text-[13px] text-left sm:text-right text-neutral-800 dark:text-neutral-200 placeholder:text-neutral-400 dark:placeholder:text-neutral-600 focus:outline-none focus:ring-1 transition-colors ${
           error
             ? 'border-red-400 dark:border-red-600 focus:ring-red-400'
             : 'border-neutral-200 dark:border-neutral-700 focus:ring-neutral-400 dark:focus:ring-neutral-500'
@@ -142,9 +140,9 @@ const PROVIDER_DEFAULTS: Record<ProviderOption, { baseUrl: string; model: string
 
 // ─── Main component ───────────────────────────────────────────────────────────
 
-export default function SettingsScreen({ open }: Props) {
+export default function SettingsScreen({ onClose }: Props) {
   // ── API health polling ────────────────────────────────────────────────────
-  const apiHealth = useApiHealth(open);
+  const apiHealth = useApiHealth(true);
 
   // ── Platform detection ────────────────────────────────────────────────────
   const [platform, setPlatform] = useState<string | null>(null);
@@ -156,7 +154,7 @@ export default function SettingsScreen({ open }: Props) {
     loading: launchAgentLoading,
     enable: enableLaunchAgent,
     disable: disableLaunchAgent,
-  } = useLaunchAgent(open);
+  } = useLaunchAgent(true);
 
   // ── Daemon state ──────────────────────────────────────────────────────────
   const [daemonActive, setDaemonActive] = useState<boolean | null>(null);
@@ -178,10 +176,8 @@ export default function SettingsScreen({ open }: Props) {
   const [testError, setTestError] = useState<string | null>(null);
   const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
 
-  // ── Load config on open ───────────────────────────────────────────────────
+  // ── Load config on mount ──────────────────────────────────────────────────
   useEffect(() => {
-    if (!open) return;
-
     api.get<{ daemonActive: boolean; platform?: string }>('/status')
       .then((s) => {
         setDaemonActive(s.daemonActive);
@@ -226,7 +222,7 @@ export default function SettingsScreen({ open }: Props) {
       }
     }).catch(() => {});
 
-  }, [open]);
+  }, []);
 
   // ── Persist helpers ───────────────────────────────────────────────────────
   const saveAutoWrap = useCallback(async (val: boolean) => {
@@ -321,26 +317,7 @@ export default function SettingsScreen({ open }: Props) {
   );
 
   return (
-    <div
-      className={`fixed inset-0 z-[100] overflow-y-auto transition-all duration-200 ${
-        open ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
-      }`}
-    >
-      <DotBackground>
-        <div
-          className={`relative min-h-screen flex flex-col transition-transform duration-200 ease-out pt-14 ${
-            open ? 'translate-y-0' : 'translate-y-4'
-          }`}
-        >
-          {/* Heading */}
-          <div className="mt-10 w-full mx-auto max-w-[624px] px-6">
-            <Typography variant="h1" className="inline-block pb-2.5">
-              Settings
-            </Typography>
-          </div>
-
-          {/* Content */}
-          <div className="w-full mx-auto max-w-[624px] px-6 pt-10 pb-16 space-y-10">
+    <div className="space-y-10">
 
             {/* ── System ─────────────────────────────────────────────────── */}
             <Section title="System">
@@ -565,11 +542,11 @@ export default function SettingsScreen({ open }: Props) {
                           label="Provider"
                           tooltip="The AI provider to use for risk classification."
                         >
-                          <div className="relative">
+                          <div className="relative w-full sm:w-auto">
                             <select
                               value={provider}
                               onChange={(e) => handleProviderChange(e.target.value as ProviderOption)}
-                              className="appearance-none pl-2.5 pr-7 py-1.5 rounded-md border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-[13px] text-neutral-700 dark:text-neutral-300 focus:outline-none focus:ring-1 focus:ring-neutral-400 cursor-pointer"
+                              className="appearance-none w-full sm:w-auto pl-2.5 pr-7 py-1.5 rounded-md border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-[13px] text-left sm:text-right text-neutral-700 dark:text-neutral-300 focus:outline-none focus:ring-1 focus:ring-neutral-400 cursor-pointer"
                             >
                               <option value="anthropic">Anthropic</option>
                               <option value="openai-compatible">OpenAI-compatible</option>
@@ -684,8 +661,5 @@ export default function SettingsScreen({ open }: Props) {
             </section>
 
           </div>
-        </div>
-      </DotBackground>
-    </div>
   );
 }
