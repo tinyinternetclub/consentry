@@ -1,5 +1,6 @@
 import { Settings, X, Server } from "lucide-react";
 import ThemeToggle from "../ui/ThemeToggle";
+import InfoTooltip from "../ui/InfoTooltip";
 import { useApiHealth } from "../../hooks/useApiHealth";
 
 interface AppHeaderProps {
@@ -40,21 +41,23 @@ export default function AppHeader({
         <div className="flex items-center gap-1">
           {/* API Status Indicator - Server icon with status dot */}
           {apiHealth !== 'online' && (
-            <div
-              className="flex items-center gap-1.5 py-1 rounded-md mr-1"
-              title={apiHealth === 'checking' ? 'Checking API status...' : 'API offline - some features may not work'}
-            >
-              <div className="relative">
-                <Server className="w-[16px] h-[16px] text-neutral-400" strokeWidth={1.5} />
-                {/* Status dot positioned on top-right of server icon */}
-                <span
-                  className={`absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-white dark:border-neutral-950 ${
-                    apiHealth === 'checking'
-                      ? 'bg-amber-400 animate-pulse'
-                      : 'bg-red-500 animate-pulse'
-                  }`}
-                />
-              </div>
+            <div className="flex items-center gap-1.5 py-1 rounded-md mr-1">
+              <InfoTooltip
+                text={apiHealth === 'checking' ? 'Checking API status...' : 'API offline. Go to Settings → Auto-start to enable auto-start and fix this permanently.'}
+                preferredPosition="bottom"
+              >
+                <div className="relative cursor-help">
+                  <Server className="w-[16px] h-[16px] text-neutral-400" strokeWidth={1.5} />
+                  {/* Status dot positioned on top-right of server icon */}
+                  <span
+                    className={`absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-white dark:border-neutral-950 ${
+                      apiHealth === 'checking'
+                        ? 'bg-amber-400 animate-pulse'
+                        : 'bg-red-500 animate-pulse'
+                    }`}
+                  />
+                </div>
+              </InfoTooltip>
               <span
                 className={`text-[12px] font-medium ${
                   apiHealth === 'checking'
