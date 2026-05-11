@@ -13,27 +13,17 @@ interface ShieldCheckProps {
 
 
 export default function ShieldCheck({
-  bgClass = "bg-[#C1D8C3] dark:bg-[#162118]",
   className = "",
 }: ShieldCheckProps) {
   return (
     <div
-      className={`relative overflow-hidden rounded-2xl aspect-[4/3] w-full ${bgClass} ${className}`}
+      className={`relative overflow-hidden rounded-2xl aspect-[4/3] w-full ${className}`}
     >
-      {/* Dot pattern overlay */}
-      <div
-        className="absolute inset-0"
-        style={{
-          backgroundImage: `radial-gradient(circle, rgba(255,255,255,0.9) 2px, transparent 2px)`,
-          backgroundSize: "20px 20px",
-        }}
-      />
-      <div
-        className="absolute inset-0 hidden dark:block"
-        style={{
-          backgroundImage: `radial-gradient(circle, rgba(139, 163, 141, 0.4) 2px, transparent 2px)`,
-          backgroundSize: "20px 20px",
-        }}
+      {/* Background image with dot pattern */}
+      <img
+        src="/bk-dots.png"
+        alt=""
+        className="absolute inset-0 w-full h-full object-cover"
       />
 
       {/* Centered shield icon */}
