@@ -103,7 +103,7 @@ function CurvedArrow({ id }: { id: string }) {
         <path
           d="M 0,30 Q 40,5 80,30"
           stroke="currentColor"
-          strokeWidth="1.5"
+          strokeWidth="1"
           strokeDasharray="4 5"
           fill="none"
           markerEnd={`url(#${id})`}
@@ -141,7 +141,7 @@ function PolicyPreview() {
             {index > 0 ? <CurvedArrow id={`policy-arrow-${index}`} /> : null}
             <div className="flex flex-col items-center text-center">
               <div
-                className={`flex h-20 w-20 items-center justify-center rounded-2xl shadow-sm ${
+                className={`flex h-20 w-20 items-center justify-center rounded-[4px] shadow-sm ${
                   dark
                     ? "border-neutral-900 bg-neutral-950 text-white dark:border-neutral-700 dark:bg-white dark:text-neutral-950"
                     : "border-neutral-200 bg-neutral-50 text-neutral-700 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-200"
@@ -232,9 +232,9 @@ function ApprovalPreview() {
       </div>
 
       <div className="mx-auto max-w-2xl space-y-0">
-        <div className="rounded-2xl border border-neutral-900/10 bg-[#11182d] p-5 text-white shadow-sm dark:border-white/10">
+        <div className="rounded-[4px] border border-neutral-900/10 bg-[#11182d] p-5 text-white shadow-sm dark:border-white/10">
           <div className="flex items-center gap-2 border-b border-white/10 pb-3">
-            <Terminal className="h-4 w-4 text-white/70" strokeWidth={1.7} />
+            <Terminal className="h-4 w-4 text-white/70" strokeWidth={1} />
             <span className="text-[11px] font-medium uppercase tracking-wider text-white/70">
               Raw tool call
             </span>
@@ -246,7 +246,7 @@ function ApprovalPreview() {
 
         <TranslationConnector />
 
-        <div className="rounded-2xl bg-white p-5 shadow-sm dark:bg-neutral-950 space-y-5">
+        <div className="rounded-[4px] bg-white p-5 shadow-sm dark:bg-neutral-950 space-y-5">
           {[
             {
               icon: FileText,
@@ -301,42 +301,40 @@ function ApprovalPreview() {
 
 function ActivityPreview() {
   return (
-    <div className="space-y-4">
-      <div className="">
-        <div className="grid gap-3 md:grid-cols-3 md:items-stretch">
-          <div className="rounded-sm bg-emerald-50/70 p-4 text-center dark:bg-emerald-950/30">
-            <CheckCircle2
-              className="mx-auto h-5 w-5 text-emerald-600 dark:text-emerald-400"
-              strokeWidth={1.8}
-            />
-            <p className="mt-3 text-[13px] font-medium text-neutral-900 dark:text-neutral-100">
-              Safe requests
-            </p>
-            <p className="mt-1 text-[11px] leading-[1.45] text-neutral-500 dark:text-neutral-400">
-              Actions that match your policy continue immediately.
-            </p>
-          </div>
-          <div className="rounded-sm bg-neutral-800 p-4 text-center text-white dark:bg-neutral-700">
-            <Activity className="mx-auto h-5 w-5" strokeWidth={1.8} />
-            <p className="mt-3 text-[13px] font-medium text-neutral-100 dark:text-neutral-100">
-              Policy engine
-            </p>
-            <p className="mt-1 text-[10px] uppercase tracking-wider text-neutral-400 dark:text-neutral-600">
-              evaluates in real time
-            </p>
-          </div>
-          <div className="rounded-sm  border-amber-200 bg-amber-50/70 p-4 text-center dark:border-amber-900/60 dark:bg-amber-950/30">
-            <Pause
-              className="mx-auto h-5 w-5 text-amber-600 dark:text-amber-400"
-              strokeWidth={1.8}
-            />
-            <p className="mt-3 text-[13px] font-medium text-neutral-900 dark:text-neutral-100">
-              Exceptions
-            </p>
-            <p className="mt-1 text-[11px] leading-[1.45] text-neutral-500 dark:text-neutral-400">
-              Requests outside policy pause for approval or get blocked.
-            </p>
-          </div>
+    <div className="space-y-4 bg">
+      <div className="grid gap-3 md:grid-cols-3 md:items-stretch">
+        <div className="rounded-[4px] bg-emerald-50/70 p-4 text-center dark:bg-emerald-950/30">
+          <CheckCircle2
+            className="mx-auto h-5 w-5 text-sage-300 dark:text-sage-300"
+            strokeWidth={1.8}
+          />
+          <p className="mt-3 text-[13px] font-medium text-neutral-900 dark:text-neutral-100">
+            Safe requests
+          </p>
+          <p className="mt-1 text-[11px] leading-[1.45] text-neutral-500 dark:text-neutral-400">
+            Actions that match your policy continue immediately.
+          </p>
+        </div>
+        <div className="rounded-[4px] bg-neutral-800 p-4 text-center text-white dark:bg-neutral-700">
+          <Activity className="mx-auto h-5 w-5" strokeWidth={1.8} />
+          <p className="mt-3 text-[13px] font-medium text-neutral-100 dark:text-neutral-100">
+            Policy engine
+          </p>
+          <p className="mt-1 text-[11px] tracking-wider text-neutral-400 dark:text-neutral-600">
+            Evaluates in real time
+          </p>
+        </div>
+        <div className="rounded-[4px]  border-amber-200 bg-amber-50/70 p-4 text-center dark:border-amber-900/60 dark:bg-amber-950/30">
+          <Pause
+            className="mx-auto h-5 w-5 text-amber-600 dark:text-amber-400"
+            strokeWidth={1.8}
+          />
+          <p className="mt-3 text-[13px] font-medium text-neutral-900 dark:text-neutral-100">
+            Exceptions
+          </p>
+          <p className="mt-1 text-[11px] leading-[1.45] text-neutral-500 dark:text-neutral-400">
+            Requests outside policy pause for approval or get blocked.
+          </p>
         </div>
       </div>
 
@@ -953,7 +951,6 @@ export default function WelcomeStep() {
           </Typography>
         </div>
       </div>
-
     </StepContainer>
   );
 }

@@ -262,12 +262,12 @@ export default function Dashboard() {
             },
             {
               content: (
-                <StatsCard icon={Activity} label="Blocked (48h)" value={blockedToday} />
+                <StatsCard icon={Activity} label="Tool calls today" value={blockedToday} />
               ),
             },
             {
               content: (
-                <StatsCard icon={Server} label="Active servers" value={servers.length} />
+                <StatsCard icon={Server} label="Blocked today" value={servers.length} />
               ),
             },
           ]}
