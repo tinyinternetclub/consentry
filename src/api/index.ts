@@ -1,3 +1,9 @@
+import {
+  isMacOS,
+  isLaunchAgentInstalled,
+  installLaunchAgent,
+  uninstallLaunchAgent,
+} from "../launchagent/index.js";
 import fs from "fs";
 import os from "os";
 import path from "path";
@@ -725,6 +731,7 @@ export function startApi(): void {
       daemonActive: isDaemonActive(),
       version: "0.1.0",
       apiPort: API_PORT,
+      platform: process.platform,
     });
   });
 
@@ -748,58 +755,31 @@ export function startApi(): void {
 
   // ─── LaunchAgent (macOS only) ──────────────────────────────────────────────
 
-  const LAUNCH_AGENT_PATH = path.join(
-    os.homedir(),
-    "Library",
-    "LaunchAgents",
-    "com.consentry.daemon.plist",
-  );
-
-  function launchAgentPlist(): string {
-    const bin = execSync("which consentry", { encoding: "utf8" }).trim();
-    return `<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-  <key>Label</key>
-  <string>com.consentry.daemon</string>
-  <key>ProgramArguments</key>
-  <array>
-    <string>${bin}</string>
-    <string>daemon</string>
-  </array>
-  <key>RunAtLoad</key>
-  <true/>
-  <key>KeepAlive</key>
-  <false/>
-  <key>StandardOutPath</key>
-  <string>${path.join(os.homedir(), ".consentry", "daemon.log")}</string>
-  <key>StandardErrorPath</key>
-  <string>${path.join(os.homedir(), ".consentry", "daemon.err")}</string>
-</dict>
-</plist>
-`;
-  }
-
   app.get("/api/daemon/launch-agent", (_req, res) => {
-    res.json({ installed: fs.existsSync(LAUNCH_AGENT_PATH) });
+    res.json({ installed: isLaunchAgentInstalled() });
   });
 
   app.post("/api/daemon/launch-agent", (_req, res) => {
+    if (!isMacOS()) {
+      res.status(400).json({ error: "Auto-start via LaunchAgent is only supported on macOS." });
+      return;
+    }
     try {
-      const dir = path.dirname(LAUNCH_AGENT_PATH);
-      if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-      fs.writeFileSync(LAUNCH_AGENT_PATH, launchAgentPlist(), "utf8");
-      res.json({ installed: true });
+      const result = installLaunchAgent();
+      res.json({ installed: true, wasAlreadyInstalled: result.wasAlreadyInstalled });
     } catch (err) {
       res.status(500).json({ error: String(err) });
     }
   });
 
   app.delete("/api/daemon/launch-agent", (_req, res) => {
+    if (!isMacOS()) {
+      res.status(400).json({ error: "Auto-start via LaunchAgent is only supported on macOS." });
+      return;
+    }
     try {
-      if (fs.existsSync(LAUNCH_AGENT_PATH)) fs.unlinkSync(LAUNCH_AGENT_PATH);
-      res.json({ installed: false });
+      const result = uninstallLaunchAgent();
+      res.json({ installed: false, wasAlreadyInstalled: result.wasAlreadyInstalled });
     } catch (err) {
       res.status(500).json({ error: String(err) });
     }

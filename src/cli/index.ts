@@ -11,6 +11,12 @@ import {
   startDaemon,
   reconcileConfiguredServerRows,
 } from '../config/index.js';
+import {
+  isMacOS,
+  installLaunchAgent,
+  uninstallLaunchAgent,
+  printLaunchAgentLoadInstructions,
+} from '../launchagent/index.js';
 
 import { initDatabase } from '../db/index.js';
 import type { ReconcileServerRowsResult } from '../config/index.js';
@@ -683,6 +689,7 @@ if (subcommand === 'wrap') {
   await initDatabase();
   reconcileServerRowsOnStartup();
   startApi();
+  startDaemon();   // Start config-watching daemon alongside the API
   // app.listen() keeps the event loop alive — process stays up until Ctrl+C
   process.stderr.write('[consentry] Dashboard API running on http://localhost:9100\n');
 
@@ -709,6 +716,40 @@ if (subcommand === 'wrap') {
   await initDatabase();
   reconcileServerRowsOnStartup();
   startDaemon();
+
+// ─── consentry install ───────────────────────────────────────────────────────
+// Install the LaunchAgent plist so Consentry starts automatically at login.
+
+} else if (subcommand === 'install') {
+  if (!isMacOS()) {
+    console.error('Auto-start via LaunchAgent is only supported on macOS.');
+    process.exit(1);
+  }
+  const result = installLaunchAgent();
+  if (result.wasAlreadyInstalled) {
+    console.log('Consentry auto-start is already enabled.');
+  } else {
+    console.log('Consentry auto-start enabled.');
+    console.log('');
+    console.log('The LaunchAgent will start Consentry automatically on your next login.');
+    printLaunchAgentLoadInstructions();
+  }
+
+// ─── consentry uninstall ─────────────────────────────────────────────────────
+// Remove the LaunchAgent plist so Consentry no longer starts automatically.
+
+} else if (subcommand === 'uninstall') {
+  if (!isMacOS()) {
+    console.error('Auto-start via LaunchAgent is only supported on macOS.');
+    process.exit(1);
+  }
+  const result = uninstallLaunchAgent();
+  if (!result.wasAlreadyInstalled) {
+    console.log('Consentry auto-start was not enabled.');
+  } else {
+    console.log('Consentry auto-start disabled.');
+    console.log('Changes will take effect on next login.');
+  }
 
 // ─── consentry hook ──────────────────────────────────────────────────────────
 // Claude Code PreToolUse hook handler.
@@ -1016,6 +1057,8 @@ if (subcommand === 'wrap') {
   console.error('  consentry serve                             Start the dashboard API on :9100 (no proxy)');
   console.error('  consentry repair                            Reconcile configured server IDs in the DB');
   console.error('  consentry daemon                            Watch config, auto-wrap new servers');
+  console.error('  consentry install                           Enable auto-start at login (macOS)');
+  console.error('  consentry uninstall                         Disable auto-start at login (macOS)');
   console.error('  consentry wrap -- <command> [args...]       Start proxy for one server');
   console.error('  consentry hook                              Claude Code PreToolUse hook handler');
   console.error('  consentry pending                           List pending consent requests');
