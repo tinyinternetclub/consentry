@@ -7,6 +7,7 @@ import {
 } from "react";
 import {
   Activity,
+  ArrowRight,
   Bot,
   CheckCircle2,
   FileText,
@@ -24,9 +25,14 @@ import {
 import Divider from "../../../components/ui/Divider";
 import ShieldCheckIcon from "../../../components/ui/ShieldCheck";
 import StepContainer from "../../../components/ui/StepContainer";
+import Button from "../../../components/ui/Button";
 import { CircularBadge } from "../../../components/ui/CircularBadge";
 import { Typography } from "../../../components/ui/Typography";
 import { usePalette } from "../../../context/PaletteContext";
+
+interface Props {
+  onNext: () => void;
+}
 
 interface Topic {
   icon: LucideIcon;
@@ -103,7 +109,7 @@ function CurvedArrow({ id }: { id: string }) {
         <path
           d="M 0,30 Q 40,5 80,30"
           stroke="currentColor"
-          strokeWidth="1"
+          strokeWidth="1.5"
           strokeDasharray="4 5"
           fill="none"
           markerEnd={`url(#${id})`}
@@ -141,7 +147,7 @@ function PolicyPreview() {
             {index > 0 ? <CurvedArrow id={`policy-arrow-${index}`} /> : null}
             <div className="flex flex-col items-center text-center">
               <div
-                className={`flex h-20 w-20 items-center justify-center rounded-[4px] shadow-sm ${
+                className={`flex h-20 w-20 items-center justify-center rounded-2xl shadow-sm ${
                   dark
                     ? "border-neutral-900 bg-neutral-950 text-white dark:border-neutral-700 dark:bg-white dark:text-neutral-950"
                     : "border-neutral-200 bg-neutral-50 text-neutral-700 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-200"
@@ -206,7 +212,7 @@ function ApprovalPreview() {
   return (
     <div className="space-y-4">
       <div className="flex justify-center pb-6">
-        <div className="inline-flex rounded-md border border-white/65 bg-white/70 p-1 shadow-sm backdrop-blur dark:border-neutral-700 dark:bg-neutral-900/70">
+        <div className="inline-flex rounded-full border border-white/65 bg-white/70 p-1 shadow-sm backdrop-blur dark:border-neutral-700 dark:bg-neutral-900/70">
           {[
             { key: "local", label: "Local server", icon: Server },
             { key: "remote", label: "Remote connector", icon: Mail },
@@ -217,7 +223,7 @@ function ApprovalPreview() {
                 key={key}
                 type="button"
                 onClick={() => setMode(key as "local" | "remote")}
-                className={`inline-flex items-center gap-2 rounded-md px-3 py-2 text-[12px] font-medium transition-colors ${
+                className={`inline-flex items-center gap-2 rounded-full px-3 py-2 text-[12px] font-medium transition-colors ${
                   active
                     ? "bg-white text-neutral-950 shadow-sm dark:bg-neutral-50 dark:text-neutral-950"
                     : "text-neutral-500 hover:text-neutral-800 dark:text-neutral-300 dark:hover:text-neutral-100"
@@ -232,10 +238,10 @@ function ApprovalPreview() {
       </div>
 
       <div className="mx-auto max-w-2xl space-y-0">
-        <div className="rounded-[4px] border border-neutral-900/10 bg-[#11182d] p-5 text-white shadow-sm dark:border-white/10">
+        <div className="rounded-2xl border border-neutral-900/10 bg-[#11182d] p-5 text-white shadow-sm dark:border-white/10">
           <div className="flex items-center gap-2 border-b border-white/10 pb-3">
-            <Terminal className="h-4 w-4 text-white/70" strokeWidth={1} />
-            <span className="text-[11px] font-medium uppercase tracking-wider text-white/70">
+            <Terminal className="h-4 w-4 text-white/70" strokeWidth={1.7} />
+            <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-white/70">
               Raw tool call
             </span>
           </div>
@@ -246,7 +252,7 @@ function ApprovalPreview() {
 
         <TranslationConnector />
 
-        <div className="rounded-[4px] bg-white p-5 shadow-sm dark:bg-neutral-950 space-y-5">
+        <div className="rounded-2xl bg-white p-5 shadow-sm dark:bg-neutral-950">
           {[
             {
               icon: FileText,
@@ -269,7 +275,7 @@ function ApprovalPreview() {
               aside: null,
               italic: false,
             },
-          ].map(({ icon: Icon, label, body, italic }, index) => (
+          ].map(({ icon: Icon, label, body, aside, italic }, index) => (
             <div
               key={label}
               className={
@@ -278,19 +284,24 @@ function ApprovalPreview() {
                   : "border-t border-neutral-100 pt-5 dark:border-neutral-800"
               }
             >
-              <div className="flex items-center gap-2 text-[10px] font-medium uppercase tracking-wider text-slate-500 dark:text-neutral-400 ">
-                <Icon className="h-3.5 w-3.5" strokeWidth={1} />
+              <div className="flex items-center gap-2 text-[10px] font-medium uppercase tracking-[0.14em] text-slate-500 dark:text-neutral-400">
+                <Icon className="h-3.5 w-3.5" strokeWidth={1.7} />
                 {label}
               </div>
               <p
-                className={`mt-3 text-[14px] leading-[1.55] pl-[22px] ${
+                className={`mt-3 text-[14px] leading-[1.55] ${
                   italic
-                    ? "italic text-neutral-800 dark:text-neutral-300"
-                    : "text-neutral-800 dark:text-neutral-300"
+                    ? "italic text-neutral-600 dark:text-neutral-300"
+                    : "text-neutral-900 dark:text-neutral-100"
                 }`}
               >
                 {body}
               </p>
+              {aside ? (
+                <p className="mt-3 font-mono text-[11px] leading-[1.45] text-slate-400 dark:text-neutral-500">
+                  {aside}
+                </p>
+              ) : null}
             </div>
           ))}
         </div>
@@ -301,40 +312,42 @@ function ApprovalPreview() {
 
 function ActivityPreview() {
   return (
-    <div className="space-y-4 bg">
-      <div className="grid gap-3 md:grid-cols-3 md:items-stretch">
-        <div className="rounded-[4px] bg-emerald-50/70 p-4 text-center dark:bg-emerald-950/30">
-          <CheckCircle2
-            className="mx-auto h-5 w-5 text-sage-300 dark:text-sage-300"
-            strokeWidth={1.8}
-          />
-          <p className="mt-3 text-[13px] font-medium text-neutral-900 dark:text-neutral-100">
-            Safe requests
-          </p>
-          <p className="mt-1 text-[11px] leading-[1.45] text-neutral-500 dark:text-neutral-400">
-            Actions that match your policy continue immediately.
-          </p>
-        </div>
-        <div className="rounded-[4px] bg-neutral-800 p-4 text-center text-white dark:bg-neutral-700">
-          <Activity className="mx-auto h-5 w-5" strokeWidth={1.8} />
-          <p className="mt-3 text-[13px] font-medium text-neutral-100 dark:text-neutral-100">
-            Policy engine
-          </p>
-          <p className="mt-1 text-[11px] tracking-wider text-neutral-400 dark:text-neutral-600">
-            Evaluates in real time
-          </p>
-        </div>
-        <div className="rounded-[4px]  border-amber-200 bg-amber-50/70 p-4 text-center dark:border-amber-900/60 dark:bg-amber-950/30">
-          <Pause
-            className="mx-auto h-5 w-5 text-amber-600 dark:text-amber-400"
-            strokeWidth={1.8}
-          />
-          <p className="mt-3 text-[13px] font-medium text-neutral-900 dark:text-neutral-100">
-            Exceptions
-          </p>
-          <p className="mt-1 text-[11px] leading-[1.45] text-neutral-500 dark:text-neutral-400">
-            Requests outside policy pause for approval or get blocked.
-          </p>
+    <div className="space-y-4">
+      <div className="">
+        <div className="grid gap-3 md:grid-cols-3 md:items-stretch">
+          <div className="rounded-sm bg-emerald-50/70 p-4 text-center dark:bg-emerald-950/30">
+            <CheckCircle2
+              className="mx-auto h-5 w-5 text-emerald-600 dark:text-emerald-400"
+              strokeWidth={1.8}
+            />
+            <p className="mt-3 text-[13px] font-medium text-neutral-900 dark:text-neutral-100">
+              Safe requests
+            </p>
+            <p className="mt-1 text-[11px] leading-[1.45] text-neutral-500 dark:text-neutral-400">
+              Actions that match your policy continue immediately.
+            </p>
+          </div>
+          <div className="rounded-sm bg-neutral-800 p-4 text-center text-white dark:bg-neutral-700">
+            <Activity className="mx-auto h-5 w-5" strokeWidth={1.8} />
+            <p className="mt-3 text-[13px] font-medium text-neutral-100 dark:text-neutral-100">
+              Policy engine
+            </p>
+            <p className="mt-1 text-[10px] uppercase tracking-[0.14em] text-neutral-400 dark:text-neutral-600">
+              evaluates in real time
+            </p>
+          </div>
+          <div className="rounded-sm  border-amber-200 bg-amber-50/70 p-4 text-center dark:border-amber-900/60 dark:bg-amber-950/30">
+            <Pause
+              className="mx-auto h-5 w-5 text-amber-600 dark:text-amber-400"
+              strokeWidth={1.8}
+            />
+            <p className="mt-3 text-[13px] font-medium text-neutral-900 dark:text-neutral-100">
+              Exceptions
+            </p>
+            <p className="mt-1 text-[11px] leading-[1.45] text-neutral-500 dark:text-neutral-400">
+              Requests outside policy pause for approval or get blocked.
+            </p>
+          </div>
         </div>
       </div>
 
@@ -473,7 +486,7 @@ const PALETTE_SURFACES: Record<string, { accent: string; flow: string }> = {
   },
 };
 
-export default function WelcomeStep() {
+export default function WelcomeStep({ onNext }: Props) {
   const { theme } = usePalette();
   const [activeTopic, setActiveTopic] = useState(0);
   const [detailTopic, setDetailTopic] = useState(0);
@@ -731,7 +744,7 @@ export default function WelcomeStep() {
                         <button
                           type="button"
                           onClick={handleTogglePause}
-                          className="inline-flex min-h-7 min-w-[120px] items-center justify-center gap-1 rounded-full bg-neutral-100 px-2 py-1 text-[10px] font-medium uppercase tracking-wider text-neutral-500 transition-colors hover:bg-neutral-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800"
+                          className="inline-flex min-h-7 min-w-[120px] items-center justify-center gap-1 rounded-full bg-neutral-100 px-2 py-1 text-[10px] font-medium uppercase tracking-[0.12em] text-neutral-500 transition-colors hover:bg-neutral-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800"
                           aria-pressed={isPaused}
                           aria-label={
                             isPaused ? "Resume carousel" : "Pause carousel"
@@ -749,7 +762,7 @@ export default function WelcomeStep() {
                         <Typography
                           variant="small"
                           uppercase
-                          className="text-[10px] tracking-wider text-neutral-400 dark:text-neutral-500"
+                          className="text-[10px] tracking-[0.14em] text-neutral-400 dark:text-neutral-500"
                         >
                           {visibleDetailTopic.eyebrow}
                         </Typography>
@@ -783,7 +796,7 @@ export default function WelcomeStep() {
                         <Typography
                           variant="small"
                           uppercase
-                          className="text-[10px] tracking-wider"
+                          className="text-[10px] tracking-[0.14em]"
                         >
                           {currentTopic.eyebrow}
                         </Typography>
@@ -950,6 +963,12 @@ export default function WelcomeStep() {
             on monitoring so you can begin with visibility.
           </Typography>
         </div>
+      </div>
+
+      <div className="pt-0 pb-10">
+        <Button variant="primary" fullWidth icon={ArrowRight} onClick={onNext}>
+          Next
+        </Button>
       </div>
     </StepContainer>
   );

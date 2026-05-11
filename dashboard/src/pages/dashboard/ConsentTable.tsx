@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { ChevronDown, Umbrella } from "lucide-react";
 import { useTimeFormat } from "../../context/TimeFormatContext";
-import { formatServerName, parseDashboardTimestamp } from "../../lib/utils";
+import { formatServerName } from "../../lib/utils";
 import Divider from "../../components/ui/Divider";
 import RiskBadge, { RiskLevel } from "../../components/ui/RiskBadge";
 import { Typography } from "../../components/ui/Typography";
@@ -19,13 +19,10 @@ export interface ConsentRow {
   timestamp: string;
   timestampValue?: string;
   server?: string;
-  connector?: string;
-  serverSource?: string;
   tool: string;
   risk: RiskLevel;
   summary?: string;
   status?: string;
-  resolution?: string;
   scope?: string;
   resolvedAt?: string;
   riskCategory?: string;
@@ -37,14 +34,12 @@ export interface ConsentRow {
   agentId?: string;
   triggerSource?: string;
   declaredIntent?: string;
-  declaredIntentTypes?: string[];
   intentMatch?: string;
   intentMatchReason?: string;
   intentAnalysisTier?: string;
   subtypeConfidence?: string;
   id?: string;
   reason?: string;
-  executionSummary?: string;
 }
 
 const RESOLUTION_OPTIONS = [
@@ -62,7 +57,7 @@ function SortChevron() {
 const thBase = "px-4 pb-3 pt-3 text-left whitespace-nowrap tracking-wide select-none";
 
 function formatTimestamp(timestamp: string, timestampValue: string | undefined, formatTime: (date: Date) => string) {
-  const parsed = parseDashboardTimestamp(timestampValue ?? timestamp);
+  const parsed = new Date(timestampValue ?? timestamp);
   if (Number.isNaN(parsed.getTime())) return timestamp;
   return `${parsed.toLocaleDateString("en-US", { month: "short", day: "numeric" })}, ${formatTime(parsed)}`;
 }

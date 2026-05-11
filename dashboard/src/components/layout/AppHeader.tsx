@@ -1,7 +1,5 @@
-import { Settings, X, Server } from "lucide-react";
+import { Settings, X } from "lucide-react";
 import ThemeToggle from "../ui/ThemeToggle";
-import InfoTooltip from "../ui/InfoTooltip";
-import { useApiHealth } from "../../hooks/useApiHealth";
 
 interface AppHeaderProps {
   mode: "dashboard" | "settings" | "onboarding";
@@ -14,8 +12,6 @@ export default function AppHeader({
   onSettingsOpen,
   onSettingsClose,
 }: AppHeaderProps) {
-  const apiHealth = useApiHealth(true);
-
   return (
     <header className={`fixed top-0 left-0 right-0 ${mode === "settings" ? "z-[110]" : "z-[100]"} h-20 flex-shrink-0 pointer-events-none`}>
       {/* solid readable top area */}
@@ -39,36 +35,6 @@ export default function AppHeader({
         </span>
 
         <div className="flex items-center gap-1">
-          {/* API Status Indicator - Server icon with status dot */}
-          {apiHealth !== 'online' && (
-            <div className="flex items-center gap-1.5 py-1 rounded-md mr-1">
-              <InfoTooltip
-                text={apiHealth === 'checking' ? 'Checking API status...' : 'API offline. Go to Settings → Auto-start to enable auto-start and fix this permanently.'}
-                preferredPosition="bottom"
-              >
-                <div className="relative cursor-help">
-                  <Server className="w-[16px] h-[16px] text-neutral-400" strokeWidth={1.5} />
-                  {/* Status dot positioned on top-right of server icon */}
-                  <span
-                    className={`absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-white dark:border-neutral-950 ${
-                      apiHealth === 'checking'
-                        ? 'bg-amber-400 animate-pulse'
-                        : 'bg-red-500 animate-pulse'
-                    }`}
-                  />
-                </div>
-              </InfoTooltip>
-              <span
-                className={`text-[12px] font-medium ${
-                  apiHealth === 'checking'
-                    ? 'text-amber-600 dark:text-amber-400'
-                    : 'text-red-600 dark:text-red-400'
-                }`}
-              >
-                {/* {apiHealth === 'checking' ? 'Checking…' : 'Offline'} */}
-              </span>
-            </div>
-          )}
           <ThemeToggle />
 
           {mode === "dashboard" ? (

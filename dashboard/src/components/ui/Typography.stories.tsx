@@ -357,7 +357,7 @@ export const OnboardingComposition: Story = {
       <div className="space-y-3">
         <div className="h-px bg-neutral-200 dark:bg-neutral-800" />
         <Typography variant="body">
-          This wizard will import your Claude Desktop config, set your policy preset,
+          This wizard will import your OpenClaw config, set your policy preset,
           configure server trust, and choose your verbosity preference. Takes
           about{" "}
           <Typography variant="body" weight="semibold" as="span">

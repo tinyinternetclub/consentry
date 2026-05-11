@@ -54,11 +54,3 @@ export function formatServerName(value: string): string {
     .replace(/[-_.]+/g, ' ')
     .replace(/\b\w/g, (c) => c.toUpperCase());
 }
-
-export function parseDashboardTimestamp(value: string): Date {
-  const sqliteUtcPattern = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/;
-  const normalized = sqliteUtcPattern.test(value)
-    ? value.replace(' ', 'T') + 'Z'
-    : value;
-  return new Date(normalized);
-}

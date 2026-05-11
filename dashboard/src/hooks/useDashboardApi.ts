@@ -150,8 +150,6 @@ export function useConsentRequests(status?: string) {
           reason: (r.human_summary as string) || (r.tool_name as string) || 'Consent required',
           details: {
             server_name: (r.server_name as string) || undefined,
-            connector_name: (r.connector_name as string) || undefined,
-            server_source: (r.server_source as string) || undefined,
             tool_name: (r.tool_name as string) || undefined,
             agent_name: (r.agent_name as string) || undefined,
             risk_category: (r.risk_category as string) || undefined,
@@ -161,13 +159,11 @@ export function useConsentRequests(status?: string) {
             risk_subtype: (r.risk_subtype as string) || undefined,
             subtype_confidence: (r.subtype_confidence as string) || undefined,
             declared_intent: (r.declared_intent as string) || undefined,
-            declared_intent_types: typeof r.declared_intent_types === 'string' ? (r.declared_intent_types as string) : undefined,
             intent_match: (r.intent_match as string) || undefined,
             intent_match_reason: (r.intent_match_reason as string) || undefined,
             intent_analysis_tier: (r.intent_analysis_tier as string) || undefined,
             policy_rules: Array.isArray(r.policy_rules) ? r.policy_rules : [],
             policy_rules_count: (r.policy_rules_count as number) || 0,
-            execution_summary: (r.execution_summary as string) || undefined,
           },
           risk_context: {
             scope: (r.risk_category as string) || '',

@@ -1,13 +1,15 @@
-import { CheckCircle2, Monitor, Terminal, ShieldCheck } from "lucide-react";
+import { CheckCircle2, Monitor, Terminal, ShieldCheck, ArrowRight } from "lucide-react";
 import type { OnboardingState } from "../OnboardingWizard";
 import StepContainer from "../../../components/ui/StepContainer";
 import { Typography } from "../../../components/ui/Typography";
+import Button from "../../../components/ui/Button";
 
 interface Props {
   state: OnboardingState;
+  onComplete: () => void;
 }
 
-export default function ReadyStep({ state }: Props) {
+export default function ReadyStep({ state, onComplete }: Props) {
   return (
     <StepContainer>
       <div className="text-center space-y-3 min-w-full">
@@ -63,7 +65,18 @@ export default function ReadyStep({ state }: Props) {
         </div>
       </div>
 
-      <Typography variant="muted" size="sm" className="text-center">
+      <div className="pt-6 pb-2">
+        <Button
+          variant="primary"
+          fullWidth
+          icon={ArrowRight}
+          onClick={onComplete}
+        >
+          Open Dashboard
+        </Button>
+      </div>
+
+      <Typography variant="muted" size="sm" className="text-center pb-6">
         Everything here can be changed from the dashboard.
       </Typography>
     </StepContainer>

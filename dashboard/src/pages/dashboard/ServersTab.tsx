@@ -38,20 +38,27 @@ import Card from "../../components/ui/Card";
 import Divider from "../../components/ui/Divider";
 import DropdownMenu from "../../components/ui/DropdownMenu";
 import EmptyState from "../../components/ui/EmptyState";
-import ErrorState from "../../components/ui/ErrorState";
 import Button from "../../components/ui/Button";
 import { formatLabel, formatServerName } from "../../lib/utils";
 import { api } from "../../lib/api";
 import { useServers } from "../../hooks/useServers";
 import { useConnectors, type ConnectorEntry } from "../../hooks/useConnectors";
-import { useServerTools, type ServerTool } from "../../hooks/useServerTools";
 
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
 
 type Source = "registry" | "manual" | "auto-detected";
+type ClassifiedBy = "catalog" | "ai" | "heuristic";
 type SortMode = "risk" | "alpha";
+
+interface ServerTool {
+  name: string;
+  description: string;
+  riskLevel: RiskLevel;
+  riskSubtype: string;
+  classifiedBy: ClassifiedBy;
+}
 
 interface ServerEntry {
   id: string;
@@ -65,7 +72,7 @@ interface ServerEntry {
   protected: boolean;
   lastScanned: string;
   callCount: number;
-  // tools are now fetched on-demand via useServerTools
+  tools: ServerTool[];
 }
 
 // ---------------------------------------------------------------------------
@@ -80,6 +87,17 @@ function riskCounts(tools: ServerTool[]) {
   return counts;
 }
 
+/** Plain-English risk summary for side panel header */
+function riskSummary(server: ServerEntry): string {
+  const counts = riskCounts(server.tools);
+  const parts: string[] = [];
+  for (const level of RISK_ORDER) {
+    const n = counts[level];
+    if (n) parts.push(`${n} ${level} risk`);
+  }
+  return `${formatServerName(server.name)} has ${server.tools.length} tool${server.tools.length === 1 ? "" : "s"}${server.tools.length ? " - " + parts.join(", ") : ""}.`;
+}
+
 const SOURCE_LABELS: Record<Source, string> = {
   registry: "MCP Registry",
   manual: "Manually configured",
@@ -87,7 +105,7 @@ const SOURCE_LABELS: Record<Source, string> = {
 };
 
 const CLASSIFIED_CONFIG: Record<
-  string,
+  ClassifiedBy,
   { label: string; icon: ElementType; iconClass: string }
 > = {
   catalog: {
@@ -104,11 +122,6 @@ const CLASSIFIED_CONFIG: Record<
     label: "Labeled automatically",
     icon: Wand2,
     iconClass: "text-neutral-400 dark:text-neutral-500",
-  },
-  manual: {
-    label: "Labeled manually",
-    icon: BadgeCheck,
-    iconClass: "text-blue-500 dark:text-blue-500",
   },
 };
 
@@ -207,7 +220,6 @@ function ServerDetailPanel({
 }) {
   const [sort, setSort] = useState<SortMode>("risk");
   const [wrapping, setWrapping] = useState(false);
-  const { tools, loading: toolsLoading, error: toolsError } = useServerTools(server?.id ?? null);
 
   const handleProtect = useCallback(async () => {
     if (!server || !onWrap) return;
@@ -222,7 +234,7 @@ function ServerDetailPanel({
 
   if (!server) return null;
 
-  const sortedTools = [...tools].sort((a, b) => {
+  const sortedTools = [...server.tools].sort((a, b) => {
     if (sort === "alpha") return a.name.localeCompare(b.name);
     return RISK_ORDER.indexOf(a.riskLevel) - RISK_ORDER.indexOf(b.riskLevel);
   });
@@ -236,17 +248,6 @@ function ServerDetailPanel({
     </div>
   );
 
-  // Build risk summary from real tools data
-  const counts = riskCounts(tools);
-  const parts: string[] = [];
-  for (const level of RISK_ORDER) {
-    const n = counts[level];
-    if (n) parts.push(`${n} ${level} risk`);
-  }
-  const summary = tools.length 
-    ? `${formatServerName(server.name)} has ${tools.length} tool${tools.length === 1 ? "" : "s"}${parts.length ? " - " + parts.join(", ") : ""}.`
-    : `${formatServerName(server.name)} has no tools discovered yet.`;
-
   return (
     <SidePanel open={!!server} onClose={onClose} title={panelTitle} hideClose>
       <div className="space-y-6">
@@ -256,7 +257,7 @@ function ServerDetailPanel({
             variant="muted"
             className="leading-relaxed text-neutral-600 dark:text-neutral-400"
           >
-            {summary}
+            {riskSummary(server)}
           </Typography>
           <div className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5">
             <Typography
@@ -337,7 +338,7 @@ function ServerDetailPanel({
             <Typography variant="small" uppercase>
               Tools
             </Typography>
-            {sortedTools.length > 0 && !toolsLoading && !toolsError && (
+            {sortedTools.length > 0 && (
               <DropdownMenu
                 value={sort}
                 options={SORT_OPTIONS}
@@ -345,19 +346,11 @@ function ServerDetailPanel({
               />
             )}
           </div>
-          {toolsLoading ? (
-            <Typography variant="muted" size="sm" className="py-4">
-              Loading tools…
-            </Typography>
-          ) : toolsError ? (
-            <Typography variant="muted" size="sm" className="py-4 text-amber-600">
-              Failed to load tools
-            </Typography>
-          ) : sortedTools.length === 0 ? (
+          {sortedTools.length === 0 ? (
             <EmptyState
               icon={Package}
-              title="No tools discovered yet"
-              description="This server has not reported any tools yet. Tools will appear here after the server is used."
+              title="No tools found"
+              description="This server has not reported any tools yet."
             />
           ) : (
             <div>
@@ -388,7 +381,7 @@ function ServerDetailPanel({
                     <RiskBadge risk={tool.riskLevel} />
                   </div>
                   {(() => {
-                    const cfg = CLASSIFIED_CONFIG[tool.classifiedBy] ?? CLASSIFIED_CONFIG.heuristic;
+                    const cfg = CLASSIFIED_CONFIG[tool.classifiedBy];
                     const CfgIcon = cfg.icon;
                     return (
                       <div className="flex items-center gap-1 mt-1.5">
@@ -684,7 +677,7 @@ function ServerCard({
         <div className="flex items-center justify-between">
           <ProtectionBadge isProtected={server.protected} />
           <Typography variant="muted" size="sm" className="text-xs">
-            View details →
+            {server.tools.length} tools
           </Typography>
         </div>
         {!server.protected && onWrap && (
@@ -727,8 +720,12 @@ const ServersTab = forwardRef(function ServersTab(
 
   useImperativeHandle(ref, () => ({ reload }), [reload]);
 
-  // Tools are now fetched on-demand per server, so we can't show total count
-  // without making individual requests. We'll show just local + remote servers.
+  const totalTools = useMemo(
+    () =>
+      servers.reduce((n, s) => n + s.tools.length, 0) +
+      connectors.reduce((n, c) => n + c.tools.length, 0),
+    [servers, connectors],
+  );
   const unprotected = useMemo(
     () => servers.filter((s) => !s.protected).length,
     [servers],
@@ -757,15 +754,11 @@ const ServersTab = forwardRef(function ServersTab(
 
   if (error) {
     return (
-      <ErrorState
-        size="lg"
-        error={error}
-        action={
-          <Button variant="outline" size="sm" onClick={() => window.location.reload()}>
-            Retry
-          </Button>
-        }
-      />
+      <div className="flex items-center justify-center py-20">
+        <Typography variant="muted" size="sm">
+          Could not load servers — {error}
+        </Typography>
+      </div>
     );
   }
 
@@ -814,8 +807,8 @@ const ServersTab = forwardRef(function ServersTab(
               content: (
                 <StatsCard
                   icon={Package}
-                  label="Connectors"
-                  value={connectors.length}
+                  label="Available tools"
+                  value={totalTools}
                 />
               ),
             },
