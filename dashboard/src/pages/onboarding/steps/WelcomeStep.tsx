@@ -448,28 +448,28 @@ const PREVIEW_FADE_IN_MS = 230;
 const PALETTE_SURFACES: Record<string, { accent: string; flow: string }> = {
   grove: {
     accent:
-      "bg-[linear-gradient(135deg,rgba(198,217,194,0.92),rgba(163,188,156,0.72))] dark:bg-[linear-gradient(135deg,rgba(42,58,45,0.88),rgba(59,80,55,0.74))]",
-    flow: "bg-[linear-gradient(135deg,rgba(198,217,194,0.56),rgba(163,188,156,0.34))] dark:bg-[linear-gradient(135deg,rgba(48,66,51,0.80),rgba(64,86,60,0.64))]",
+      "bg-[linear-gradient(135deg,#D4EDE8F0,#B8DCD3D0)] dark:bg-[linear-gradient(135deg,#20433BE0,#356056BD)]",
+    flow: "bg-[linear-gradient(135deg,#D4EDE890,#B8DCD360)] dark:bg-[linear-gradient(135deg,#20433BCC,#4A7D71A3)]",
   },
   tidal: {
     accent:
-      "bg-[linear-gradient(135deg,rgba(198,215,236,0.92),rgba(140,172,212,0.70))] dark:bg-[linear-gradient(135deg,rgba(38,50,70,0.88),rgba(50,74,106,0.74))]",
-    flow: "bg-[linear-gradient(135deg,rgba(198,215,236,0.58),rgba(140,172,212,0.34))] dark:bg-[linear-gradient(135deg,rgba(44,58,78,0.80),rgba(58,82,116,0.64))]",
+      "bg-[linear-gradient(135deg,#C6D7ECB3,#8CACD4B3)] dark:bg-[linear-gradient(135deg,#263246E0,#324A6ABD)]",
+    flow: "bg-[linear-gradient(135deg,#C6D7EC94,#8CACD457)] dark:bg-[linear-gradient(135deg,#2C3A4ECC,#3A5274A3)]",
   },
   dune: {
     accent:
-      "bg-[linear-gradient(135deg,rgba(198,221,242,0.92),rgba(113,174,224,0.70))] dark:bg-[linear-gradient(135deg,rgba(30,57,79,0.88),rgba(25,89,133,0.74))]",
-    flow: "bg-[linear-gradient(135deg,rgba(198,221,242,0.58),rgba(113,174,224,0.34))] dark:bg-[linear-gradient(135deg,rgba(36,66,92,0.80),rgba(30,100,148,0.64))]",
+      "bg-[linear-gradient(135deg,#C6DDF2B3,#71AEE0B3)] dark:bg-[linear-gradient(135deg,#1E394FE0,#195985BD)]",
+    flow: "bg-[linear-gradient(135deg,#C6DDF294,#71AEE057)] dark:bg-[linear-gradient(135deg,#24425CE0,#1E6494A3)]",
   },
   slate: {
     accent:
-      "bg-[linear-gradient(135deg,rgba(224,236,253,0.94),rgba(177,209,247,0.72))] dark:bg-[linear-gradient(135deg,rgba(33,48,75,0.88),rgba(53,89,137,0.74))]",
-    flow: "bg-[linear-gradient(135deg,rgba(224,236,253,0.60),rgba(177,209,247,0.36))] dark:bg-[linear-gradient(135deg,rgba(40,58,84,0.80),rgba(59,97,147,0.64))]",
+      "bg-[linear-gradient(135deg,#E0ECFDF0,#B1D1F7B8)] dark:bg-[linear-gradient(135deg,#21304BE0,#355989BD)]",
+    flow: "bg-[linear-gradient(135deg,#E0ECFD99,#B1D1F75C)] dark:bg-[linear-gradient(135deg,#283A54CC,#3B6193A3)]",
   },
   terra: {
     accent:
-      "bg-[linear-gradient(135deg,rgba(183,221,214,0.92),rgba(108,166,151,0.72))] dark:bg-[linear-gradient(135deg,rgba(28,69,63,0.88),rgba(40,102,92,0.74))]",
-    flow: "bg-[linear-gradient(135deg,rgba(183,221,214,0.58),rgba(108,166,151,0.34))] dark:bg-[linear-gradient(135deg,rgba(34,78,71,0.80),rgba(46,112,101,0.64))]",
+      "bg-[linear-gradient(135deg,#B7DDD6EB,#6CA697B8)] dark:bg-[linear-gradient(135deg,#1C453FE0,#28665CBD)]",
+    flow: "bg-[linear-gradient(135deg,#B7DDD694,#6CA69757)] dark:bg-[linear-gradient(135deg,#224E47CC,#2E7065A3)]",
   },
 };
 

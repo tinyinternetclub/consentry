@@ -29,7 +29,7 @@ export default function ShieldCheck({
       {/* Centered shield icon */}
       <div className="absolute inset-0 flex items-center justify-center">
         <LucideShieldCheck
-          className="w-1/3 h-auto text-neutral-800 dark:text-neutral-200"
+          className="w-1/3 h-auto text-white dark:text-neutral-200"
           strokeWidth={.5}
         />
       </div>

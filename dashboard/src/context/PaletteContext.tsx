@@ -39,8 +39,8 @@ export const THEMES: ColorTheme[] = [
   {
     id: 'grove',
     label: 'Grove',
-    swatches: ['#B8CEB4', '#728C6E', '#D8B8A8'],
-    accent: '#728C6E',
+    swatches: ['#B8DCD3', '#5F9A8C', '#D8B8A8'],
+    accent: '#5F9A8C',
     available: true,
     risk: {
       low:      'bg-neutral-100 text-neutral-500 ring-1 ring-inset ring-neutral-300/40 dark:bg-neutral-700/80 dark:text-neutral-100 dark:ring-neutral-500/35',
@@ -65,9 +65,9 @@ export const THEMES: ColorTheme[] = [
       completed:    'bg-neutral-300',
     },
     chart: {
-      allowed:   'hsl(120 20% 58%)',
-      consented: 'hsl(128 15% 48%)',
-      blocked:   'hsl(20 30% 58%)',
+      allowed:   '#7FB6A8',
+      consented: '#5F9A8C',
+      blocked:   '#B07A5A',
     },
   },
   {

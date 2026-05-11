@@ -83,19 +83,19 @@ export default {
           900: '#140C10',
           950: '#0A060A',
         },
-        // Grove theme — muted sage greens
+        // Grove theme — minty sage greens (updated)
         sage: {
-          50:  '#EDF2EB',
-          100: '#D8E4D4',
-          200: '#B8CEB4',
-          300: '#94B090',
-          400: '#728C6E',
-          500: '#556A52',
-          600: '#3E5040',
-          700: '#2C3A2C',
-          800: '#1C2420',
-          900: '#0E1410',
-          950: '#070A08',
+          50:  '#E8F5F2',
+          100: '#D4EDE8',
+          200: '#B8DCD3',  // Primary color
+          300: '#9CC9BE',
+          400: '#7FB6A8',
+          500: '#5F9A8C',
+          600: '#4A7D71',
+          700: '#356056',
+          800: '#20433B',
+          900: '#0F2622',
+          950: '#081412',
         },
         // 28ROW-inspired palette — warm clay / peach
         clay: {
