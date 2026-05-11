@@ -80,6 +80,7 @@ export default function ConsentTable({ rows, onRowClick }: ConsentTableProps) {
   const [resolution, setResolution] = useState(RESOLUTION_OPTIONS[0].value);
   const selectAllRef = useRef<HTMLInputElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const [canScrollRight, setCanScrollRight] = useState(false);
 
   const allChecked = checked.size === rows.length;
   const someChecked = checked.size > 0 && checked.size < rows.length;
@@ -89,6 +90,25 @@ export default function ConsentTable({ rows, onRowClick }: ConsentTableProps) {
       selectAllRef.current.indeterminate = someChecked;
     }
   }, [someChecked]);
+
+  useEffect(() => {
+    const node = scrollRef.current;
+    if (!node) return;
+
+    const handleScroll = () => {
+      setCanScrollRight(node.scrollLeft + node.clientWidth < node.scrollWidth - 1);
+    };
+
+    handleScroll();
+    const ro = new ResizeObserver(handleScroll);
+    ro.observe(node);
+    node.addEventListener("scroll", handleScroll);
+
+    return () => {
+      ro.disconnect();
+      node.removeEventListener("scroll", handleScroll);
+    };
+  }, []);
 
   if (rows.length === 0) {
     return (
@@ -129,7 +149,10 @@ export default function ConsentTable({ rows, onRowClick }: ConsentTableProps) {
 
   return (
     <div>
-      <div>
+      <div className="relative">
+        {canScrollRight && (
+          <div className="pointer-events-none absolute inset-y-0 right-0 z-20 w-16 bg-gradient-to-r from-transparent to-neutral-50 dark:to-neutral-950" />
+        )}
         <div ref={scrollRef} className="overflow-x-auto">
         <table className="min-w-full border-collapse table-auto">
           <thead>

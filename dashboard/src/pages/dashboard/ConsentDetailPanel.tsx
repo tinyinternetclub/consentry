@@ -483,7 +483,7 @@ export default function ConsentDetailPanel({
   };
 
   const footer = isPending ? (
-    <div className="flex items-center gap-[15px] px-6 py-5">
+    <div className="flex flex-col gap-[15px] px-6 py-5">
       <Button
         variant="danger"
         icon={Ban}
