@@ -168,17 +168,27 @@ export default function Dashboard() {
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   // Live activity data
+  const todayMidnight = useMemo(() => {
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    return d.toISOString();
+  }, []);
   const fortyEightHoursAgo = useMemo(() => {
     const d = new Date(Date.now() - 48 * 60 * 60 * 1000);
     return d.toISOString();
   }, []);
   const { events: allEvents } = useAllEvents();
+  const { events: todaysEvents } = useAllEvents({ dateFrom: todayMidnight });
   const { events: recentEvents } = useAllEvents({ dateFrom: fortyEightHoursAgo });
   const { requests: pendingRequests, loading: pendingLoading } = useConsentRequests("pending");
   const { servers } = useServers();
+  const toolCallsToday = useMemo(
+    () => todaysEvents.length,
+    [todaysEvents],
+  );
   const blockedToday = useMemo(
-    () => recentEvents.filter((e) => e.decision === "blocked").length,
-    [recentEvents],
+    () => todaysEvents.filter((e) => e.decision === "blocked").length,
+    [todaysEvents],
   );
 
   const allRows = useMemo(() => allEvents.map(apiEventToRow), [allEvents]);
@@ -262,12 +272,12 @@ export default function Dashboard() {
             },
             {
               content: (
-                <StatsCard icon={Activity} label="Tool calls today" value={blockedToday} />
+                <StatsCard icon={Activity} label="Tool calls today" value={toolCallsToday} />
               ),
             },
             {
               content: (
-                <StatsCard icon={Server} label="Blocked today" value={servers.length} />
+                <StatsCard icon={Server} label="Blocked today" value={blockedToday} />
               ),
             },
           ]}
@@ -420,6 +430,23 @@ export default function Dashboard() {
     </div>
   );
 
+  // Settings "tab bar" - single tab version matching the multi-tab style
+  const settingsTabBar = (
+    <div className="z-10 overflow-x-auto scrollbar-thin pr-2">
+      <nav
+        className="relative flex items-end gap-7"
+        style={{ minWidth: "max-content" }}
+      >
+        <Divider className="absolute bottom-0 left-0 right-0" />
+        <span
+          className="relative pb-2.5 font-normal leading-tight tracking-tight text-[22px] min-[400px]:text-[25px] sm:text-[28px] text-neutral-900 dark:text-neutral-100 cursor-default select-none"
+        >
+          Settings
+        </span>
+      </nav>
+    </div>
+  );
+
   return (
     <>
       <AppHeader
@@ -427,19 +454,23 @@ export default function Dashboard() {
         onSettingsOpen={() => setSettingsOpen(true)}
         onSettingsClose={() => setSettingsOpen(false)}
       />
-      <PageShell tabBar={tabBar}>
-        <div className="overflow-visible">
-          <div
-            key={activeTab}
-            style={{
-              animation: animating
-                ? `slideIn${direction > 0 ? "Right" : "Left"} 200ms ease-out`
-                : undefined,
-            }}
-          >
-            {tabContent[activeTab]}
+      <PageShell tabBar={settingsOpen ? settingsTabBar : tabBar}>
+        {settingsOpen ? (
+          <SettingsScreen onClose={() => setSettingsOpen(false)} />
+        ) : (
+          <div className="overflow-visible">
+            <div
+              key={activeTab}
+              style={{
+                animation: animating
+                  ? `slideIn${direction > 0 ? "Right" : "Left"} 200ms ease-out`
+                  : undefined,
+              }}
+            >
+              {tabContent[activeTab]}
+            </div>
           </div>
-        </div>
+        )}
         <style>{`
           @keyframes slideInRight {
             from { opacity: 0; transform: translateX(24px); }
@@ -451,10 +482,6 @@ export default function Dashboard() {
           }
         `}</style>
       </PageShell>
-      <SettingsScreen
-        open={settingsOpen}
-        onClose={() => setSettingsOpen(false)}
-      />
       <ConsentDetailPanel row={detailRow} onClose={() => setDetailRow(null)} />
       <EventDetailPanel row={selectedEventRow} onClose={() => setSelectedEventRow(null)} />
       <ServerDetailPanel
