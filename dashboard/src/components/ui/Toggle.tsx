@@ -21,14 +21,14 @@ export default function Toggle({ enabled, onChange, label, description, disabled
         aria-checked={enabled}
         disabled={disabled}
         onClick={() => onChange(!enabled)}
-        className={`relative inline-flex h-5 w-9 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-offset-2 ${
+        className={`relative inline-flex h-5 w-9 flex-shrink-0 cursor-pointer rounded-[4px] border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-offset-2 ${
           disabled ? 'opacity-50 cursor-not-allowed' : ''
         } ${enabled ? 'bg-[var(--palette-accent)]' : 'bg-neutral-200 dark:bg-neutral-700'}`}
         style={enabled ? { focusRingColor: 'var(--palette-accent)' } as React.CSSProperties : undefined}
       >
         <span
-          className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-            enabled ? 'translate-x-4' : 'translate-x-0'
+          className={`pointer-events-none inline-block mt-[1px] h-[14.5px] w-[14.5px] transform rounded-[4px] bg-white shadow ring-0 transition duration-200 ease-in-out ${
+            enabled ? 'translate-x-[17px]' : 'translate-x-[2px]'
           }`}
         />
       </button>

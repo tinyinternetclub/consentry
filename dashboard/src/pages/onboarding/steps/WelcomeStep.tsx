@@ -644,7 +644,7 @@ export default function WelcomeStep() {
             <Typography
               variant="hero"
               size="large"
-              className="max-w-[20ch] break-normal leading-tight"
+              className="max-w-none sm:max-w-[20ch] break-normal leading-tight"
             >
               Put policy between AI agents and the actions they try to take.
             </Typography>
@@ -745,7 +745,7 @@ export default function WelcomeStep() {
                           {isPaused ? "Resume" : "Pause"}
                         </button>
                       </div>
-                      <div className="flex items-center gap-4">
+                      <div className="-ml-9 sm:ml-0 flex items-center gap-4">
                         <Typography
                           variant="small"
                           uppercase
@@ -754,13 +754,13 @@ export default function WelcomeStep() {
                           {visibleDetailTopic.eyebrow}
                         </Typography>
                       </div>
-                      <p className="mt-2 text-[17px] font-normal leading-snug text-neutral-950 dark:text-neutral-100">
+                      <p className="-ml-9 sm:ml-0 mt-2 text-[17px] font-normal leading-snug text-neutral-950 dark:text-neutral-100">
                         {visibleDetailTopic.title}
                       </p>
-                      <p className="mt-3 max-w-[54ch] text-[13px] leading-[1.55] text-neutral-600 dark:text-neutral-300">
+                      <p className="-ml-9 sm:ml-0 mt-3 max-w-[54ch] text-[13px] leading-[1.55] text-neutral-600 dark:text-neutral-300">
                         {visibleDetailTopic.summary}
                       </p>
-                      <p className="mt-5 max-w-[56ch] border-t border-dotted border-neutral-200 pb-2 pt-5 text-[12px] leading-[1.6] text-neutral-500 dark:border-neutral-800 dark:text-neutral-400">
+                      <p className="-ml-9 sm:ml-0 mt-5 max-w-[56ch] border-t border-dotted border-neutral-200 pb-2 pt-5 text-[12px] leading-[1.6] text-neutral-500 dark:border-neutral-800 dark:text-neutral-400">
                         {visibleDetailTopic.proof}
                       </p>
                     </div>
@@ -849,7 +849,7 @@ export default function WelcomeStep() {
                     <div className="h-5 w-24 rounded-full bg-[radial-gradient(circle_at_1px_1px,rgba(23,23,23,0.18)_1px,transparent_0)] [background-size:8px_8px] dark:bg-[radial-gradient(circle_at_1px_1px,rgba(209,213,219,0.24)_1px,transparent_0)]" />
                   </div>
                 </div>
-                <div className="pl-9">
+                <div className="sm:pl-9">
                   <div
                     className="relative overflow-hidden transition-[height] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
                     style={
@@ -882,7 +882,7 @@ export default function WelcomeStep() {
                   </div>
                 </div>
               </div>
-              <div className="mt-4 flex items-start gap-2 pl-9 pt-4 ">
+              <div className="mt-4 flex items-start gap-2 sm:pl-9 pt-4 justify-center">
                 <ShieldCheck
                   className="mt-0.5 h-4 w-4 flex-shrink-0 text-neutral-800 dark:text-neutral-100"
                   strokeWidth={1.6}

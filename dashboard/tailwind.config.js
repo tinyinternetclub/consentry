@@ -111,6 +111,7 @@ export default {
           900: '#140C08',
           950: '#0A0604',
         },
+
       },
       fontSize: {
         'page-title': ['28px', { lineHeight: '1.2', fontWeight: '700' }],
