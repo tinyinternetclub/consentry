@@ -21,7 +21,7 @@ export default function ShieldCheck({
     >
       {/* Background image with dot pattern */}
       <img
-        src="/bk-dots.png"
+        src="/bg-dots.png"
         alt=""
         className="absolute inset-0 w-full h-full object-cover"
       />
