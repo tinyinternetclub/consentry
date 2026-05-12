@@ -11,9 +11,12 @@ const LABEL_OVERRIDES: Record<string, string> = {
   mcp_call:    'MCP Call',
   mcp:         'MCP',
   api:         'API',
-  filesystem:  'Filesystem',
-  smart_home:  'Smart Home',
-  data_access: 'Data Access',
+  filesystem_path:  'File System',
+  network_target:   'Network',
+  shell_command:    'Shell',
+  persistence_schedule: 'Persistence',
+  unknown: 'Unknown',
+  none: 'None',
 };
 
 const SERVER_NAME_OVERRIDES: Record<string, string> = {

@@ -36,13 +36,12 @@ const STATUS_MAP: Record<string, string> = {
 };
 
 const categoryPhrases: Record<string, string> = {
-  filesystem: "file system",
-  network: "network",
-  shell: "shell execution",
-  smart_home: "smart home device",
-  data_access: "data",
-  code: "code execution",
-  database: "database",
+  filesystem_path: "file system access",
+  network_target: "network communication",
+  shell_command: "command execution",
+  persistence_schedule: "scheduled task creation",
+  unknown: "unclassified activity",
+  none: "no risk",
 };
 
 function cap(s: string) {
