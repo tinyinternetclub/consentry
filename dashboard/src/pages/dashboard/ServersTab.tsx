@@ -111,7 +111,7 @@ const CLASSIFIED_CONFIG: Record<
   catalog: {
     label: "Matched to a known tool",
     icon: BadgeCheck,
-    iconClass: "text-emerald-500 dark:text-emerald-500",
+    iconClass: "text-sage-500 dark:text-sage-500",
   },
   ai: {
     label: "Labeled by AI",
@@ -142,13 +142,13 @@ const SERVER_ICONS: Record<string, ElementType> = {
 
 // Remote connector → icon mapping
 const CONNECTOR_ICONS: Record<string, ElementType> = {
-  gmail:      Mail,
-  gcal:       Calendar,
-  notion:     FileText,
-  figma:      Layers,
+  gmail: Mail,
+  gcal: Calendar,
+  notion: FileText,
+  figma: Layers,
   filesystem: FolderOpen,
-  slack:      MessageSquare,
-  canva:      Palette,
+  slack: MessageSquare,
+  canva: Palette,
 };
 
 function connectorIcon(id: string): ElementType {
@@ -198,7 +198,8 @@ function ProtectionBadge({ isProtected }: { isProtected: boolean }) {
           bg-neutral-900 px-2.5 py-2 text-[11px] leading-relaxed text-white shadow-lg opacity-0
           transition-opacity duration-150 group-hover:opacity-100 dark:bg-neutral-100 dark:text-neutral-900"
       >
-        This server's tool calls are not being checked against your Consentry policy.
+        This server's tool calls are not being checked against your Consentry
+        policy.
         <span className="absolute left-1/2 top-full -translate-x-1/2 border-4 border-transparent border-t-neutral-900 dark:border-t-neutral-100" />
       </span>
     </span>
@@ -412,7 +413,10 @@ function ServerDetailPanel({
 // Risk level helper for catalog tools (riskType + riskSubtype → RiskLevel)
 // ---------------------------------------------------------------------------
 
-function riskLevelFromCatalog(riskType: string, riskSubtype: string): RiskLevel {
+function riskLevelFromCatalog(
+  riskType: string,
+  riskSubtype: string,
+): RiskLevel {
   if (riskType === "none") return "low";
   if (riskType === "shell_command") return "critical";
   if (riskType === "filesystem_path") {
@@ -422,7 +426,8 @@ function riskLevelFromCatalog(riskType: string, riskSubtype: string): RiskLevel 
   }
   if (riskType === "network_target") {
     if (riskSubtype === "delete") return "high";
-    if (riskSubtype === "write" || riskSubtype === "network_send") return "medium";
+    if (riskSubtype === "write" || riskSubtype === "network_send")
+      return "medium";
     return "low";
   }
   return "medium";
@@ -460,7 +465,12 @@ function ConnectorDetailPanel({
   );
 
   return (
-    <SidePanel open={!!connector} onClose={onClose} title={panelTitle} hideClose>
+    <SidePanel
+      open={!!connector}
+      onClose={onClose}
+      title={panelTitle}
+      hideClose
+    >
       <div className="space-y-6">
         {/* Description + meta */}
         <div className="space-y-3">
@@ -518,7 +528,10 @@ function ConnectorDetailPanel({
           </div>
           <div>
             {sortedTools.map((tool, i) => {
-              const level = riskLevelFromCatalog(tool.riskType, tool.riskSubtype);
+              const level = riskLevelFromCatalog(
+                tool.riskType,
+                tool.riskSubtype,
+              );
               const cfg = CLASSIFIED_CONFIG["catalog"];
               const CfgIcon = cfg.icon;
               return (
@@ -573,7 +586,13 @@ function ConnectorDetailPanel({
 // Connector card (remote connectors — no wrap action)
 // ---------------------------------------------------------------------------
 
-function ConnectorCard({ connector, onClick }: { connector: ConnectorEntry; onClick: () => void }) {
+function ConnectorCard({
+  connector,
+  onClick,
+}: {
+  connector: ConnectorEntry;
+  onClick: () => void;
+}) {
   const Icon = connectorIcon(connector.id);
   return (
     <Card

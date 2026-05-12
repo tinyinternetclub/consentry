@@ -41,6 +41,7 @@ export default function ActivityChart() {
     allowed:   { label: "Allowed",   color: theme.chart.allowed },
     consented: { label: "Approval needed", color: theme.chart.consented },
     blocked:   { label: "Blocked",   color: theme.chart.blocked },
+    expired:   { label: "Expired",   color: theme.chart.expired },
   } satisfies ChartConfig;
 
   if (loading) return <ChartSkeleton />;
@@ -52,20 +53,6 @@ export default function ActivityChart() {
         data={data}
         margin={{ top: 16, right: 8, left: 0, bottom: 8 }}
       >
-        <defs>
-          <linearGradient id="grad-allowed" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="5%"  stopColor="var(--color-allowed)"   stopOpacity={0.3} />
-            <stop offset="95%" stopColor="var(--color-allowed)"   stopOpacity={0.03} />
-          </linearGradient>
-          <linearGradient id="grad-consented" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="5%"  stopColor="var(--color-consented)" stopOpacity={0.4} />
-            <stop offset="95%" stopColor="var(--color-consented)" stopOpacity={0.05} />
-          </linearGradient>
-          <linearGradient id="grad-blocked" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="5%"  stopColor="var(--color-blocked)"   stopOpacity={0.4} />
-            <stop offset="95%" stopColor="var(--color-blocked)"   stopOpacity={0.05} />
-          </linearGradient>
-        </defs>
         <CartesianGrid
           vertical={false}
           stroke="currentColor"
@@ -100,10 +87,10 @@ export default function ActivityChart() {
           )}
         />
         <ChartLegend content={<ChartLegendContent />} />
-        {/* Render largest first so smaller series are drawn on top */}
-        <Area dataKey="allowed"   type="monotone" stroke="var(--color-allowed)"   fill="url(#grad-allowed)"   strokeWidth={1} dot={false} activeDot={{ r: 3, strokeWidth: 0 }} />
-        <Area dataKey="consented" type="monotone" stroke="var(--color-consented)" fill="url(#grad-consented)" strokeWidth={1} dot={false} activeDot={{ r: 3, strokeWidth: 0 }} />
-        <Area dataKey="blocked"   type="monotone" stroke="var(--color-blocked)"   fill="url(#grad-blocked)"   strokeWidth={1} dot={false} activeDot={{ r: 3, strokeWidth: 0 }} />
+        <Area dataKey="allowed"   stackId="activity" type="monotone" stroke="none" fill="var(--color-allowed)"   dot={false} activeDot={{ r: 3, strokeWidth: 0 }} />
+        <Area dataKey="consented" stackId="activity" type="monotone" stroke="none" fill="var(--color-consented)" dot={false} activeDot={{ r: 3, strokeWidth: 0 }} />
+        <Area dataKey="blocked"   stackId="activity" type="monotone" stroke="none" fill="var(--color-blocked)"   dot={false} activeDot={{ r: 3, strokeWidth: 0 }} />
+        <Area dataKey="expired"   stackId="activity" type="monotone" stroke="none" fill="var(--color-expired)"   dot={false} activeDot={{ r: 3, strokeWidth: 0 }} />
       </AreaChart>
     </ChartContainer>
   );

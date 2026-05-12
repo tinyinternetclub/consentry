@@ -1,7 +1,7 @@
 import type { RiskLevel } from '../../types';
 import { usePalette } from '../../context/PaletteContext';
 
-const STATUS_KEY_MAP: Record<string, 'allow' | 'allowSession' | 'deny' | 'pending' | 'completed' | 'limited'> = {
+const STATUS_KEY_MAP: Record<string, 'allow' | 'allowSession' | 'deny' | 'pending' | 'completed' | 'expired' | 'limited'> = {
   allow_once:    'allow',
   allow_session: 'allowSession',
   active:        'allow',
@@ -12,6 +12,7 @@ const STATUS_KEY_MAP: Record<string, 'allow' | 'allowSession' | 'deny' | 'pendin
   untrusted:     'deny',
   pending:       'pending',
   completed:     'completed',
+  expired:       'expired',
   limited:       'limited',
 };
 
