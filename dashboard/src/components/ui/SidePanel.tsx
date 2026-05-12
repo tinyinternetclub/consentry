@@ -7,9 +7,10 @@ interface SidePanelProps {
   title: React.ReactNode;
   hideClose?: boolean;
   children: React.ReactNode;
+  footer?: React.ReactNode;
 }
 
-export default function SidePanel({ open, onClose, title, hideClose, children }: SidePanelProps) {
+export default function SidePanel({ open, onClose, title, hideClose, children, footer }: SidePanelProps) {
   useEffect(() => {
     if (!open) return;
     const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
@@ -46,6 +47,14 @@ export default function SidePanel({ open, onClose, title, hideClose, children }:
         <div className="flex-1 overflow-y-auto px-8 py-5">
           {children}
         </div>
+        {footer && (
+          <>
+            <div className="h-px bg-neutral-200 dark:bg-neutral-700/80 flex-shrink-0" />
+            <div className="flex-shrink-0">
+              {footer}
+            </div>
+          </>
+        )}
       </div>
     </>
   );
