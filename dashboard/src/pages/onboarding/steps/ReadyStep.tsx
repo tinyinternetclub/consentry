@@ -11,8 +11,15 @@ export default function ReadyStep({ state }: Props) {
   return (
     <StepContainer>
       <div className="text-center space-y-3 min-w-full">
-        <div className="w-16 h-16 rounded-2xl bg-sage-300 dark:bg-sage-600 flex items-center justify-center mx-auto  shadow-sage-300/30 ">
-          <CheckCircle2 className="w-8 h-8 text-white dark:text-sage-50" strokeWidth={1} />
+        <div
+          className="w-16 h-16 rounded-2xl flex items-center justify-center mx-auto"
+          style={{
+            backgroundImage: 'url(/bg-gray.png)',
+            backgroundSize: '255px auto',
+            backgroundPosition: 'center center',
+          }}
+        >
+          <CheckCircle2 className="w-8 h-8 text-neutral-600" strokeWidth={1} />
         </div>
         <Typography variant="hero" size="large">Ready to Go</Typography>
         <Typography variant="muted">

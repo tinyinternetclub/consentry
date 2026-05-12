@@ -329,7 +329,7 @@ export default function SettingsScreen({ onClose }: Props) {
                   </span>
                 ) : apiHealth === 'online' ? (
                   <span className="inline-flex items-center gap-1.5 text-[13px] text-neutral-500 dark:text-neutral-400">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
                     Connected
                   </span>
                 ) : (
@@ -413,7 +413,7 @@ export default function SettingsScreen({ onClose }: Props) {
                   <span className="text-[13px] text-neutral-400 dark:text-neutral-600">Checking…</span>
                 ) : daemonActive ? (
                   <span className="inline-flex items-center gap-1.5 text-[13px] text-neutral-500 dark:text-neutral-400">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
                     Running
                   </span>
                 ) : (
@@ -440,7 +440,7 @@ export default function SettingsScreen({ onClose }: Props) {
                 >
                   {launchAgentInstalled ? (
                     <span className="inline-flex items-center gap-1.5 text-[13px] text-emerald-600 dark:text-emerald-400">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
                       Enabled
                     </span>
                   ) : (
@@ -489,7 +489,7 @@ export default function SettingsScreen({ onClose }: Props) {
                   <span className="text-[13px] text-neutral-400 dark:text-neutral-600">Checking…</span>
                 ) : daemonActive ? (
                   <span className="inline-flex items-center gap-1.5 text-[13px] text-neutral-500 dark:text-neutral-400">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
                     Running
                   </span>
                 ) : (
