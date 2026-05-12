@@ -1,4 +1,5 @@
 import {
+  Fragment,
   useCallback,
   useEffect,
   useRef,
@@ -26,7 +27,6 @@ import ShieldCheckIcon from "../../../components/ui/ShieldCheck";
 import StepContainer from "../../../components/ui/StepContainer";
 import { CircularBadge } from "../../../components/ui/CircularBadge";
 import { Typography } from "../../../components/ui/Typography";
-import { usePalette } from "../../../context/PaletteContext";
 
 interface Topic {
   icon: LucideIcon;
@@ -47,7 +47,7 @@ function TranslationConnector() {
       aria-hidden="true"
     >
       <svg
-        className="absolute inset-0 h-full w-full overflow-visible text-neutral-700 dark:text-neutral-500"
+        className="absolute inset-0 h-full w-full overflow-visible text-neutral-500/80 dark:text-neutral-500/80"
         viewBox="0 0 360 100"
         preserveAspectRatio="none"
         fill="none"
@@ -55,13 +55,13 @@ function TranslationConnector() {
         <defs>
           <marker
             id="translation-arrowhead"
-            markerWidth="10"
-            markerHeight="8"
-            refX="8"
-            refY="4"
+            markerWidth="6"
+            markerHeight="5"
+            refX="3.5"
+            refY="2.5"
             orient="auto"
           >
-            <path d="M 0,0 L 10,4 L 0,8 Z" fill="currentColor" />
+            <path d="M 0,0 L 6,2.5 L 0,5 Z" fill="currentColor" />
           </marker>
         </defs>
         <path
@@ -69,6 +69,7 @@ function TranslationConnector() {
              Q 42 44 86 44
              L 274 44
              Q 318 44 318 99"
+          className="animate-dash-flow"
           stroke="currentColor"
           strokeWidth="1.5"
           strokeDasharray="4 5"
@@ -81,155 +82,118 @@ function TranslationConnector() {
   );
 }
 
-function FlowArrow({ id }: { id: string }) {
-  return (
-    <>
-      <div
-        className="hidden h-16 items-center justify-center text-neutral-700 dark:text-neutral-700 md:hidden"
-        aria-hidden="true"
-      >
-        <svg width="24" height="64" viewBox="0 0 24 64" fill="none">
-          <defs>
-            <marker
-              id={`${id}-mobile`}
-              markerWidth="6"
-              markerHeight="5"
-              refX="3.5"
-              refY="2.5"
-              orient="auto"
-            >
-              <path d="M 0,0 L 6,2.5 L 0,5 Z" fill="currentColor" />
-            </marker>
-          </defs>
-          <path
-            d="M 12 4 L 12 56"
-            className="animate-dash-flow"
-            stroke="currentColor"
-            strokeWidth="1"
-            strokeDasharray="4 5"
-            strokeLinecap="round"
-            markerEnd={`url(#${id}-mobile)`}
-          />
-        </svg>
-      </div>
-      <div
-        className="hidden h-20 min-w-[48px] flex-1 items-center justify-center text-neutral-700 dark:text-neutral-700 md:flex"
-        aria-hidden="true"
-      >
-        <svg
-          className="h-6 w-full max-w-[120px]"
-          viewBox="0 0 80 24"
-          preserveAspectRatio="none"
-          fill="none"
-        >
-        <defs>
-          <marker
-            id={id}
-            markerWidth="6"
-            markerHeight="5"
-            refX="3.5"
-            refY="2.5"
-            orient="auto"
-          >
-            <path d="M 0,0 L 6,2.5 L 0,5 Z" fill="currentColor" />
-          </marker>
-        </defs>
-        <path
-          d="M 8 12 L 72 12"
-          className="animate-dash-flow"
-          stroke="currentColor"
-          strokeWidth="1"
-          strokeDasharray="4 5"
-          strokeLinecap="round"
-          markerEnd={`url(#${id})`}
-        />
-      </svg>
-      </div>
-    </>
-  );
-}
-
 function PolicyPreview() {
+  const items = [
+    {
+      icon: Bot,
+      title: "AI Agent",
+      detail: "Claude, Codex, and more",
+      dark: false,
+    },
+    {
+      icon: ShieldCheck,
+      title: "Consentry",
+      detail: "Policy proxy",
+      dark: true,
+    },
+    {
+      icon: Server,
+      title: "Tools",
+      detail: "Local and remote",
+      dark: false,
+    },
+  ];
+
   return (
-    <div className="">
-      <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(40px,72px)_minmax(0,1fr)_minmax(40px,72px)_minmax(0,1fr)] md:items-start md:gap-3">
-        {[
-          {
-            icon: Bot,
-            title: "AI Agent",
-            detail: "Claude, Codex, and more",
-            dark: false,
-          },
-          {
-            icon: ShieldCheck,
-            title: "Consentry",
-            detail: "Policy proxy",
-            dark: true,
-          },
-          {
-            icon: Server,
-            title: "Tools",
-            detail: "Local and remote",
-            dark: false,
-          },
-        ].map(({ icon: Icon, title, detail, dark }, index) => (
-          <div
-            key={title}
-            className="flex flex-col items-center text-center md:contents"
-          >
-            {index > 0 ? (
-              <div className="flex h-16 items-center justify-center text-neutral-700 dark:text-neutral-700 md:hidden">
-                <svg width="24" height="64" viewBox="0 0 24 64" fill="none">
-                  <defs>
-                    <marker
-                      id={`policy-arrow-mobile-${index}`}
-                      markerWidth="6"
-                      markerHeight="5"
-                      refX="3.5"
-                      refY="2.5"
-                      orient="auto"
-                    >
-                      <path d="M 0,0 L 6,2.5 L 0,5 Z" fill="currentColor" />
-                    </marker>
-                  </defs>
+    <div className="w-full pt-2 pb-6 px-2">
+      <div className="mx-auto flex max-w-3xl flex-col items-center md:flex-row md:items-stretch md:justify-between">
+        {items.map((item, index) => (
+          <Fragment key={item.title}>
+            {/* Unified Card Node */}
+            <div className="relative z-10 flex w-full max-w-[240px] md:max-w-[200px] flex-col items-center">
+              <div className="relative flex w-full flex-col items-center px-4 pb-6 pt-2">
+                {/* Floating Icon Box */}
+                <div
+                  className={`flex h-[72px] w-[72px] items-center justify-center rounded-[14px] shadow-sm ring-1 transition-transform duration-300 ${
+                    item.dark
+                      ? "bg-neutral-900 text-white ring-neutral-950 dark:bg-white dark:text-neutral-950 dark:ring-white/20"
+                      : " text-neutral-900 ring-neutral-900 dark:bg-neutral-900 dark:text-neutral-200 dark:ring-white/10"
+                  }`}
+                >
+                  <item.icon className="h-8 w-8" strokeWidth={1.5} />
+                </div>
+
+                {/* Text Content */}
+                <div className="mt-5 flex flex-col items-center text-center">
+                  <p className="text-[15px] font-semibold tracking-tight text-neutral-900 dark:text-neutral-100">
+                    {item.title}
+                  </p>
+                  <p
+                    className="mt-1.5 text-[13px] leading-relaxed text-neutral-800 dark:text-neutral-400"
+                    style={{ textWrap: "balance" }}
+                  >
+                    {item.detail}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Connectors */}
+            {index < items.length - 1 && (
+              <div className="relative z-0 flex items-center justify-center text-neutral-400/80 dark:text-neutral-500/80 h-10 w-full md:h-auto md:flex-1 md:-mx-2 md:mt-[44px]">
+                {/* Mobile: Vertical Arrow */}
+                <svg
+                  className="h-10 w-6 md:hidden"
+                  viewBox="0 0 24 40"
+                  fill="none"
+                >
                   <path
-                    d="M 12 4 L 12 56"
+                    d="M 12 0 L 12 34"
                     className="animate-dash-flow"
                     stroke="currentColor"
-                    strokeWidth="1"
-                    strokeDasharray="4 5"
+                    strokeWidth="1.5"
+                    strokeDasharray="4 6"
                     strokeLinecap="round"
-                    markerEnd={`url(#policy-arrow-mobile-${index})`}
+                    markerEnd="url(#policy-arrow-shared)"
+                  />
+                </svg>
+                {/* Desktop: Horizontal Arrow */}
+                <svg
+                  className="hidden h-6 w-16 lg:w-20 md:block"
+                  viewBox="0 0 80 24"
+                  fill="none"
+                >
+                  <path
+                    d="M 0 12 L 74 12"
+                    className="animate-dash-flow"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeDasharray="4 6"
+                    strokeLinecap="round"
+                    markerEnd="url(#policy-arrow-shared)"
                   />
                 </svg>
               </div>
-            ) : null}
-            {index > 0 ? <FlowArrow id={`policy-arrow-${index}`} /> : null}
-            <div className="flex w-full max-w-[176px] flex-col items-center text-center justify-self-center">
-              <div
-                className={`flex h-20 w-20 items-center justify-center rounded-[4px] shadow-sm ${
-                  dark
-                    ? "border-neutral-900 bg-neutral-950 text-white dark:border-neutral-700 dark:bg-white dark:text-neutral-950"
-                    : "border-neutral-200 bg-neutral-50 text-neutral-700 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-200"
-                }`}
-              >
-                <Icon className="h-8 w-8" strokeWidth={1} />
-              </div>
-              <div className="mt-4 flex min-h-[76px] w-full flex-col items-center justify-start rounded-[4px] bg-white/35 px-3 py-2 backdrop-blur-[2px] dark:bg-neutral-950/25">
-                <p className="text-[14px] font-medium text-neutral-900 dark:text-neutral-100">
-                  {title}
-                </p>
-                <p
-                  className="mt-1 max-w-[14ch] text-[12px] leading-[1.45] text-neutral-700 dark:text-neutral-400"
-                  style={{ textWrap: "balance" }}
-                >
-                  {detail}
-                </p>
-              </div>
-            </div>
-          </div>
+            )}
+          </Fragment>
         ))}
       </div>
+
+      {/* Shared Arrow Marker Definition */}
+      <svg className="absolute h-0 w-0" aria-hidden="true">
+        <defs>
+          <marker
+            id="policy-arrow-shared"
+            markerWidth="8"
+            markerHeight="8"
+            refX="5"
+            refY="4"
+            orient="auto-start-reverse"
+          >
+            <path d="M 0,1.5 L 5,4 L 0,6.5 Z" fill="currentColor" />
+          </marker>
+        </defs>
+      </svg>
     </div>
   );
 }
@@ -516,36 +480,7 @@ const DETAIL_FADE_IN_MS = 230;
 const PREVIEW_FADE_OUT_MS = 170;
 const PREVIEW_FADE_IN_MS = 230;
 
-const PALETTE_SURFACES: Record<string, { accent: string; flow: string }> = {
-  grove: {
-    accent:
-      "bg-[linear-gradient(135deg,rgba(198,217,194,0.92),rgba(163,188,156,0.72))] dark:bg-[linear-gradient(135deg,rgba(42,58,45,0.88),rgba(59,80,55,0.74))]",
-    flow: "bg-[linear-gradient(135deg,rgba(198,217,194,0.56),rgba(163,188,156,0.34))] dark:bg-[linear-gradient(135deg,rgba(48,66,51,0.80),rgba(64,86,60,0.64))]",
-  },
-  tidal: {
-    accent:
-      "bg-[linear-gradient(135deg,rgba(198,215,236,0.92),rgba(140,172,212,0.70))] dark:bg-[linear-gradient(135deg,rgba(38,50,70,0.88),rgba(50,74,106,0.74))]",
-    flow: "bg-[linear-gradient(135deg,rgba(198,215,236,0.58),rgba(140,172,212,0.34))] dark:bg-[linear-gradient(135deg,rgba(44,58,78,0.80),rgba(58,82,116,0.64))]",
-  },
-  dune: {
-    accent:
-      "bg-[linear-gradient(135deg,rgba(198,221,242,0.92),rgba(113,174,224,0.70))] dark:bg-[linear-gradient(135deg,rgba(30,57,79,0.88),rgba(25,89,133,0.74))]",
-    flow: "bg-[linear-gradient(135deg,rgba(198,221,242,0.58),rgba(113,174,224,0.34))] dark:bg-[linear-gradient(135deg,rgba(36,66,92,0.80),rgba(30,100,148,0.64))]",
-  },
-  slate: {
-    accent:
-      "bg-[linear-gradient(135deg,rgba(224,236,253,0.94),rgba(177,209,247,0.72))] dark:bg-[linear-gradient(135deg,rgba(33,48,75,0.88),rgba(53,89,137,0.74))]",
-    flow: "bg-[linear-gradient(135deg,rgba(224,236,253,0.60),rgba(177,209,247,0.36))] dark:bg-[linear-gradient(135deg,rgba(40,58,84,0.80),rgba(59,97,147,0.64))]",
-  },
-  terra: {
-    accent:
-      "bg-[linear-gradient(135deg,rgba(183,221,214,0.92),rgba(108,166,151,0.72))] dark:bg-[linear-gradient(135deg,rgba(28,69,63,0.88),rgba(40,102,92,0.74))]",
-    flow: "bg-[linear-gradient(135deg,rgba(183,221,214,0.58),rgba(108,166,151,0.34))] dark:bg-[linear-gradient(135deg,rgba(34,78,71,0.80),rgba(46,112,101,0.64))]",
-  },
-};
-
 export default function WelcomeStep() {
-  const { theme } = usePalette();
   const [activeTopic, setActiveTopic] = useState(0);
   const [detailTopic, setDetailTopic] = useState(0);
   const [detailPhase, setDetailPhase] = useState<"idle" | "out" | "in">("idle");
@@ -564,8 +499,6 @@ export default function WelcomeStep() {
   const visibleDetailTopic = topics[detailTopic];
   const detailIsTransitioning = detailPhase !== "idle";
   const previewIsTransitioning = previewPhase !== "idle";
-  const paletteSurface = PALETTE_SURFACES[theme.id] ?? PALETTE_SURFACES.grove;
-
   useEffect(() => {
     const measure = () => {
       if (detailMeasureRef.current) {
@@ -775,7 +708,7 @@ export default function WelcomeStep() {
 
         <div className="space-y-4">
           <div className="space-y-4">
-            <div className="rounded-lg bg-neutral-50/95 p-5 dark:bg-neutral-950/95">
+            <div className="rounded-lg bg-[url('/bg-red.png')] bg-cover bg-center bg-no-repeat p-5 dark:bg-neutral-950/95">
               <div
                 className="relative overflow-hidden transition-[height] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
                 style={
@@ -909,7 +842,7 @@ export default function WelcomeStep() {
               </div>
             </div>
 
-            <div className={`rounded-lg p-5 pb-10 ${paletteSurface.accent}`}>
+            <div className="rounded-lg bg-neutral-50/95 p-5 pb-10 dark:bg-neutral-950/95">
               <div>
                 <div className="mb-5">
                   <div className="flex items-start gap-4">
@@ -920,7 +853,7 @@ export default function WelcomeStep() {
                     <div className="h-5 w-24 rounded-full bg-[radial-gradient(circle_at_1px_1px,rgba(23,23,23,0.18)_1px,transparent_0)] [background-size:8px_8px] dark:bg-[radial-gradient(circle_at_1px_1px,rgba(209,213,219,0.24)_1px,transparent_0)]" />
                   </div>
                 </div>
-                <div className="pl-9">
+                <div className="">
                   <div
                     className="relative overflow-hidden transition-[height] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
                     style={
@@ -955,10 +888,10 @@ export default function WelcomeStep() {
               </div>
               <div className="mt-4 flex items-start gap-2 pl-9 pt-4 ">
                 <ShieldCheck
-                  className="mt-0.5 h-4 w-4 flex-shrink-0 text-neutral-800 dark:text-neutral-100"
+                  className="mt-0.5 h-4 w-4 flex-shrink-0 text-neutral-900 dark:text-neutral-100"
                   strokeWidth={1.6}
                 />
-                <p className="text-[12px] leading-[1.45] text-neutral-800 dark:text-neutral-100 pt-[2px]">
+                <p className="text-[12px] leading-[1.45] text-neutral-900 dark:text-neutral-100 pt-[2px]">
                   {currentTopic.outcome}
                 </p>
               </div>
@@ -972,7 +905,7 @@ export default function WelcomeStep() {
                 label="Agent action"
                 detail="Tool or connector call"
                 active={activeTopic === 0}
-                activeClass={paletteSurface.flow}
+                activeClass="bg-[linear-gradient(135deg,#c6d9c48f,#a3bc9c57)] dark:bg-[linear-gradient(135deg,#304233cc,#40563ca3)]"
               />
               <FlowLine />
               <FlowNode
@@ -980,7 +913,7 @@ export default function WelcomeStep() {
                 label="Consentry"
                 detail="Policy is evaluated"
                 active
-                activeClass={paletteSurface.flow}
+                activeClass="bg-[linear-gradient(135deg,#c6d9c48f,#a3bc9c57)] dark:bg-[linear-gradient(135deg,#304233cc,#40563ca3)]"
               />
               <FlowLine />
               <FlowNode
@@ -994,7 +927,7 @@ export default function WelcomeStep() {
                 label={currentTopic.flowEnd}
                 detail={currentTopic.flowDetail}
                 active={activeTopic > 0}
-                activeClass={paletteSurface.flow}
+                activeClass="bg-[linear-gradient(135deg,#c6d9c48f,#a3bc9c57)] dark:bg-[linear-gradient(135deg,#304233cc,#40563ca3)]"
               />
             </div>
           </div> */}

@@ -90,7 +90,7 @@ export default function ImportConfigStep({ state, setState }: Props) {
           description={
             <>
               Consentry will read your{" "}
-              <Typography variant="code">claude_desktop_config.json</Typography>{" "}
+              <Typography variant="code" className="bg-white">claude_desktop_config.json</Typography>{" "}
               and wrap each MCP server automatically. No manual edits needed.
             </>
           }
