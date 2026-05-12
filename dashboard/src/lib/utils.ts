@@ -54,3 +54,11 @@ export function formatServerName(value: string): string {
     .replace(/[-_.]+/g, ' ')
     .replace(/\b\w/g, (c) => c.toUpperCase());
 }
+
+// Parses timestamp strings from the dashboard API into Date objects.
+// Handles ISO 8601 strings with or without timezone info.
+export function parseDashboardTimestamp(value: string): Date {
+  // If the string has no timezone suffix, treat as UTC to avoid local-time drift.
+  const normalized = /[Z+\-]\d*$/.test(value.trim()) ? value : value + 'Z';
+  return new Date(normalized);
+}

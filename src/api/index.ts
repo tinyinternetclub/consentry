@@ -554,8 +554,8 @@ export function startApi(): void {
            de.risk_category, de.risk_level,
            de.policy_rule_triggered, de.consent_id,
            de.decision, de.timestamp, de.human_summary,
-           de.declared_intent, de.intent_match, de.intent_match_reason,
-           de.intent_analysis_tier,
+           de.declared_intent, de.declared_intent_types, de.intent_match, de.intent_match_reason,
+           de.intent_analysis_tier, de.tool_args_json,
            cr.status AS consent_status, cr.scope AS consent_scope
          FROM decision_events de
          LEFT JOIN sessions s ON de.session_id = s.id
