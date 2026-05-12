@@ -12,7 +12,7 @@ import { cn, formatLabel, formatServerName, isServerId, parseDashboardTimestamp 
 import { useTimeFormat } from "../../context/TimeFormatContext";
 import RiskBadge, { RiskLevel } from "./RiskBadge";
 import Badge from "./Badge";
-import DropdownMenu from "./DropdownMenu";
+import ActivityFilterDropdown from "./ActivityFilterDropdown";
 import EmptyState from "./EmptyState";
 import { Typography } from "./Typography";
 
@@ -61,6 +61,8 @@ type SortCol = "timestamp" | "server" | "tool" | "risk" | "status" | "resolution
 type SortDir = "asc" | "desc";
 
 const RISK_ORDER: Record<string, number> = { low: 1, medium: 2, high: 3, critical: 4 };
+const CATEGORY_NONE_VALUE = "__none__";
+const CATEGORY_UNKNOWN_VALUES = new Set(["unknown"]);
 
 function SortChevron({ active, dir }: { active: boolean; dir: SortDir }) {
   const cls = `inline w-3 h-3 ml-0.5 transition-opacity ${active ? "opacity-80" : "opacity-30"}`;
@@ -275,6 +277,31 @@ export default function EventTable({
     pending: "Waiting",
     expired: "Expired",
   };
+  const hasRowsWithoutCategory = rows.some((row) => !row.category);
+  const categoryOptions = (filterOptions.Categories ?? []).map((option) => ({
+    label: formatLabel(option),
+    value: option,
+  }));
+  const knownCategoryOptions = categoryOptions.filter(
+    (option) => !CATEGORY_UNKNOWN_VALUES.has(option.value.toLowerCase()),
+  );
+  const unknownCategoryOptions = categoryOptions.filter((option) =>
+    CATEGORY_UNKNOWN_VALUES.has(option.value.toLowerCase()),
+  );
+  const categoryGroups = [
+    knownCategoryOptions.length > 0
+      ? { label: "Defined Categories", options: knownCategoryOptions }
+      : null,
+    hasRowsWithoutCategory
+      ? {
+          label: "None",
+          options: [{ label: "None", value: CATEGORY_NONE_VALUE }],
+        }
+      : null,
+    unknownCategoryOptions.length > 0
+      ? { label: "Unknown", options: unknownCategoryOptions }
+      : null,
+  ].filter((group): group is { label: string; options: { label: string; value: string }[] } => group !== null);
 
   // Apply filters
   const filtered = rows.filter((row) => {
@@ -301,7 +328,13 @@ export default function EventTable({
       return false;
     if (filterAgent && row.agent !== filterAgent) return false;
     if (filterServer && row.server !== filterServer) return false;
-    if (filterCategory && row.category !== filterCategory) return false;
+    if (filterCategory) {
+      if (filterCategory === CATEGORY_NONE_VALUE) {
+        if (row.category) return false;
+      } else if (row.category !== filterCategory) {
+        return false;
+      }
+    }
     if (filterResolution && row.resolution) {
       const display = RESOLUTION_DISPLAY[row.resolution] ?? row.resolution;
       if (display !== filterResolution) return false;
@@ -482,8 +515,7 @@ export default function EventTable({
             <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
               <div className="flex flex-wrap items-center gap-2">
                 {filterOptions.Agent && (
-                  <DropdownMenu
-                    size="sm"
+                  <ActivityFilterDropdown
                     nullable
                     placeholder="Agent"
                     options={filterOptions.Agent.map((o) => ({
@@ -498,8 +530,7 @@ export default function EventTable({
                   />
                 )}
                 {filterOptions.Server && (
-                  <DropdownMenu
-                    size="sm"
+                  <ActivityFilterDropdown
                     nullable
                     placeholder="Server"
                     options={filterOptions.Server.map((o) => ({
@@ -514,14 +545,11 @@ export default function EventTable({
                   />
                 )}
                 {filterOptions.Categories && (
-                  <DropdownMenu
-                    size="sm"
+                  <ActivityFilterDropdown
                     nullable
                     placeholder="Category"
-                    options={filterOptions.Categories.map((o) => ({
-                      label: formatLabel(o),
-                      value: o,
-                    }))}
+                    options={categoryOptions}
+                    groups={categoryGroups}
                     value={filterCategory}
                     onChange={(value) => {
                       setFilterCategory(value);
@@ -530,8 +558,7 @@ export default function EventTable({
                   />
                 )}
                 {filterOptions.Level && (
-                  <DropdownMenu
-                    size="sm"
+                  <ActivityFilterDropdown
                     nullable
                     placeholder="Level"
                     options={filterOptions.Level.map((o) => ({
@@ -546,8 +573,7 @@ export default function EventTable({
                   />
                 )}
                 {filterOptions.Resolution && (
-                  <DropdownMenu
-                    size="sm"
+                  <ActivityFilterDropdown
                     nullable
                     placeholder="Resolution"
                     options={filterOptions.Resolution.map((o) => ({

@@ -25,7 +25,6 @@ import SettingsScreen from "./SettingsScreen";
 import PolicyTab from "./PolicyTab";
 import { useAllEvents, type ApiEvent } from "../../hooks/useEvents";
 import { useConsentRequests } from "../../hooks/useDashboardApi";
-import { useServers } from "../../hooks/useServers";
 import type { ConsentRequest } from "../../types";
 import { formatLabel, formatServerName } from "../../lib/utils";
 const TABS = ["Overview", "Activity", "Servers", "Policy"];
@@ -181,7 +180,6 @@ export default function Dashboard() {
   const { events: todaysEvents } = useAllEvents({ dateFrom: todayMidnight });
   const { events: recentEvents } = useAllEvents({ dateFrom: fortyEightHoursAgo });
   const { requests: pendingRequests, loading: pendingLoading } = useConsentRequests("pending");
-  const { servers } = useServers();
   const toolCallsToday = useMemo(
     () => todaysEvents.length,
     [todaysEvents],
@@ -456,7 +454,7 @@ export default function Dashboard() {
       />
       <PageShell tabBar={settingsOpen ? settingsTabBar : tabBar}>
         {settingsOpen ? (
-          <SettingsScreen onClose={() => setSettingsOpen(false)} />
+          <SettingsScreen />
         ) : (
           <div className="overflow-visible">
             <div

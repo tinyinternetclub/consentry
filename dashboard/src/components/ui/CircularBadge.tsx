@@ -8,7 +8,7 @@ export function CircularBadge() {
   const anglePerChar = 360 / totalChars;
   return (
     <div
-      className="relative flex items-center justify-center w-[140px] h-[140px] md:w-[80px] md:h-[80px]"
+      className="relative flex h-[80px] w-[80px] items-center justify-center"
     >
       <div className="absolute inset-0 animate-spin-slow">
         {characters.map((char, i) => (
@@ -19,8 +19,7 @@ export function CircularBadge() {
                       text-[#B8B4AF]
                       -translate-x-1/2
                       rotate-[var(--char-rotate)]
-                      origin-[50%_70px]
-                      md:origin-[50%_40px]`}
+                      origin-[50%_40px]`}
             style={
               {
                 "--char-rotate": `${i * anglePerChar}deg`,

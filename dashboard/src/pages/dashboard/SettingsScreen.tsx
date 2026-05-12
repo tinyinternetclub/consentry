@@ -11,10 +11,6 @@ import { api } from '../../lib/api';
 import { useApiHealth } from '../../hooks/useApiHealth';
 import { useLaunchAgent } from '../../hooks/useLaunchAgent';
 
-interface Props {
-  onClose: () => void;
-}
-
 // ─── Local sub-components ─────────────────────────────────────────────────────
 
 function Row({ label, tooltip, children }: { label: string; tooltip?: string; children: React.ReactNode }) {
@@ -140,7 +136,7 @@ const PROVIDER_DEFAULTS: Record<ProviderOption, { baseUrl: string; model: string
 
 // ─── Main component ───────────────────────────────────────────────────────────
 
-export default function SettingsScreen({ onClose }: Props) {
+export default function SettingsScreen() {
   // ── API health polling ────────────────────────────────────────────────────
   const apiHealth = useApiHealth(true);
 

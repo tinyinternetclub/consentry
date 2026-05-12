@@ -81,42 +81,78 @@ function TranslationConnector() {
   );
 }
 
-function CurvedArrow({ id }: { id: string }) {
+function FlowArrow({ id }: { id: string }) {
   return (
-    <div
-      className="hidden h-20 w-20 items-start justify-center pt-[10px] text-neutral-700 dark:text-neutral-700 md:flex"
-      aria-hidden="true"
-    >
-      <svg width="80" height="60" viewBox="0 0 80 60" fill="none">
+    <>
+      <div
+        className="hidden h-16 items-center justify-center text-neutral-700 dark:text-neutral-700 md:hidden"
+        aria-hidden="true"
+      >
+        <svg width="24" height="64" viewBox="0 0 24 64" fill="none">
+          <defs>
+            <marker
+              id={`${id}-mobile`}
+              markerWidth="6"
+              markerHeight="5"
+              refX="3.5"
+              refY="2.5"
+              orient="auto"
+            >
+              <path d="M 0,0 L 6,2.5 L 0,5 Z" fill="currentColor" />
+            </marker>
+          </defs>
+          <path
+            d="M 12 4 L 12 56"
+            className="animate-dash-flow"
+            stroke="currentColor"
+            strokeWidth="1"
+            strokeDasharray="4 5"
+            strokeLinecap="round"
+            markerEnd={`url(#${id}-mobile)`}
+          />
+        </svg>
+      </div>
+      <div
+        className="hidden h-20 min-w-[48px] flex-1 items-center justify-center text-neutral-700 dark:text-neutral-700 md:flex"
+        aria-hidden="true"
+      >
+        <svg
+          className="h-6 w-full max-w-[120px]"
+          viewBox="0 0 80 24"
+          preserveAspectRatio="none"
+          fill="none"
+        >
         <defs>
           <marker
             id={id}
-            markerWidth="8"
-            markerHeight="6"
-            refX="7"
-            refY="3"
+            markerWidth="6"
+            markerHeight="5"
+            refX="3.5"
+            refY="2.5"
             orient="auto"
           >
-            <path d="M 0,0 L 8,3 L 0,6 Z" fill="currentColor" />
+            <path d="M 0,0 L 6,2.5 L 0,5 Z" fill="currentColor" />
           </marker>
         </defs>
         <path
-          d="M 0,30 Q 40,5 80,30"
+          d="M 8 12 L 72 12"
+          className="animate-dash-flow"
           stroke="currentColor"
           strokeWidth="1"
           strokeDasharray="4 5"
-          fill="none"
+          strokeLinecap="round"
           markerEnd={`url(#${id})`}
         />
       </svg>
-    </div>
+      </div>
+    </>
   );
 }
 
 function PolicyPreview() {
   return (
     <div className="">
-      <div className="grid gap-6 md:grid-cols-[1fr_auto_1fr_auto_1fr] md:items-start">
+      <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(40px,72px)_minmax(0,1fr)_minmax(40px,72px)_minmax(0,1fr)] md:items-start md:gap-3">
         {[
           {
             icon: Bot,
@@ -137,9 +173,39 @@ function PolicyPreview() {
             dark: false,
           },
         ].map(({ icon: Icon, title, detail, dark }, index) => (
-          <div key={title} className="contents">
-            {index > 0 ? <CurvedArrow id={`policy-arrow-${index}`} /> : null}
-            <div className="flex flex-col items-center text-center">
+          <div
+            key={title}
+            className="flex flex-col items-center text-center md:contents"
+          >
+            {index > 0 ? (
+              <div className="flex h-16 items-center justify-center text-neutral-700 dark:text-neutral-700 md:hidden">
+                <svg width="24" height="64" viewBox="0 0 24 64" fill="none">
+                  <defs>
+                    <marker
+                      id={`policy-arrow-mobile-${index}`}
+                      markerWidth="6"
+                      markerHeight="5"
+                      refX="3.5"
+                      refY="2.5"
+                      orient="auto"
+                    >
+                      <path d="M 0,0 L 6,2.5 L 0,5 Z" fill="currentColor" />
+                    </marker>
+                  </defs>
+                  <path
+                    d="M 12 4 L 12 56"
+                    className="animate-dash-flow"
+                    stroke="currentColor"
+                    strokeWidth="1"
+                    strokeDasharray="4 5"
+                    strokeLinecap="round"
+                    markerEnd={`url(#policy-arrow-mobile-${index})`}
+                  />
+                </svg>
+              </div>
+            ) : null}
+            {index > 0 ? <FlowArrow id={`policy-arrow-${index}`} /> : null}
+            <div className="flex w-full max-w-[176px] flex-col items-center text-center justify-self-center">
               <div
                 className={`flex h-20 w-20 items-center justify-center rounded-[4px] shadow-sm ${
                   dark
@@ -149,12 +215,17 @@ function PolicyPreview() {
               >
                 <Icon className="h-8 w-8" strokeWidth={1} />
               </div>
-              <p className="mt-4 text-[14px] font-medium text-neutral-900 dark:text-neutral-100">
-                {title}
-              </p>
-              <p className="mt-1 text-[12px] text-neutral-700 dark:text-neutral-400">
-                {detail}
-              </p>
+              <div className="mt-4 flex min-h-[76px] w-full flex-col items-center justify-start rounded-[4px] bg-white/35 px-3 py-2 backdrop-blur-[2px] dark:bg-neutral-950/25">
+                <p className="text-[14px] font-medium text-neutral-900 dark:text-neutral-100">
+                  {title}
+                </p>
+                <p
+                  className="mt-1 max-w-[14ch] text-[12px] leading-[1.45] text-neutral-700 dark:text-neutral-400"
+                  style={{ textWrap: "balance" }}
+                >
+                  {detail}
+                </p>
+              </div>
             </div>
           </div>
         ))}

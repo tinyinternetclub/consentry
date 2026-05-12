@@ -56,18 +56,18 @@ export function useLaunchAgent(enabled = true): UseLaunchAgentResult {
     setState((s) => ({ ...s, loading: true, error: null }));
 
     // Optimistic update
-    setState((s) => ({ ...s, installed: true }));
+    setState({ installed: true, loading: true, error: null });
 
     try {
       await api.post('/daemon/launch-agent');
       setState((s) => ({ ...s, loading: false, error: null }));
     } catch (err) {
       // Revert on error
-      setState((s) => ({
+      setState({
         installed: false,
         loading: false,
         error: err instanceof Error ? err.message : 'Failed to enable auto-start',
-      }));
+      });
     }
   }, []);
 
@@ -75,18 +75,18 @@ export function useLaunchAgent(enabled = true): UseLaunchAgentResult {
     setState((s) => ({ ...s, loading: true, error: null }));
 
     // Optimistic update
-    setState((s) => ({ ...s, installed: false }));
+    setState({ installed: false, loading: true, error: null });
 
     try {
       await api.del('/daemon/launch-agent');
       setState((s) => ({ ...s, loading: false, error: null }));
     } catch (err) {
       // Revert on error
-      setState((s) => ({
+      setState({
         installed: true,
         loading: false,
         error: err instanceof Error ? err.message : 'Failed to disable auto-start',
-      }));
+      });
     }
   }, []);
 
