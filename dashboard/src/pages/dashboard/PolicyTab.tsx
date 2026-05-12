@@ -17,7 +17,6 @@ import Panel from "../../components/ui/Panel";
 import SectionHeader from "../../components/ui/SectionHeader";
 import Toggle from "../../components/ui/Toggle";
 import { Typography } from "../../components/ui/Typography";
-import ErrorState from "../../components/ui/ErrorState";
 
 const POLICY_DRAFT_STORAGE_KEY = "consentry-policy-draft";
 
@@ -564,11 +563,12 @@ export default function PolicyTab() {
 
   if (!policy) {
     return (
-      <ErrorState
-        size="lg"
-        error={loadError}
-        title="Failed to load policy"
-      />
+      <div className="space-y-2">
+        <p className="text-sm text-neutral-500">Failed to load policy.</p>
+        {loadError && (
+          <p className="text-xs text-neutral-400">Error: {loadError}</p>
+        )}
+      </div>
     );
   }
 

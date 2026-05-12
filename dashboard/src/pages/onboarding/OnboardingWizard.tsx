@@ -5,7 +5,7 @@ import ImportConfigStep from "./steps/ImportConfigStep";
 import PresetStep from "./steps/PresetStep";
 import ReadyStep from "./steps/ReadyStep";
 import Tabs from "../../components/ui/Tabs";
-import StickyOnboardingFooter from "../../components/ui/StickyOnboardingFooter";
+import StepFooter from "../../components/ui/StepFooter";
 import type { PolicyPreset } from "../../types";
 import AppHeader from "../../components/layout/AppHeader";
 import PageShell from "../../components/layout/PageShell";
@@ -54,19 +54,7 @@ export default function OnboardingWizard() {
     navigate("/dashboard");
   };
 
-  const getFooterVariant = () => {
-    if (currentStep === 0 || currentStep === steps.length - 1) {
-      return "full-width";
-    }
-    return "split";
-  };
-
-  const getNextLabel = () => {
-    if (currentStep === steps.length - 1) {
-      return "Open dashboard";
-    }
-    return "Next";
-  };
+  const showFooterNav = currentStep > 0 && currentStep < steps.length - 1;
 
   const isReachable = (i: number) =>
     i <= currentStep || (i === currentStep + 1 && canAdvance());
@@ -86,25 +74,6 @@ export default function OnboardingWizard() {
     />
   );
 
-  const handleNext = () => {
-    if (currentStep === steps.length - 1) {
-      handleComplete();
-    } else {
-      goNext();
-    }
-  };
-
-  const footer = (
-    <StickyOnboardingFooter
-      variant={getFooterVariant()}
-      onBack={currentStep > 0 ? goBack : undefined}
-      onNext={handleNext}
-      nextDisabled={!canAdvance()}
-      nextLabel={getNextLabel()}
-      showBack={currentStep > 0}
-    />
-  );
-
   return (
     <>
       <AppHeader
@@ -112,25 +81,35 @@ export default function OnboardingWizard() {
         onSettingsOpen={() => setSettingsOpen(true)}
         onSettingsClose={() => setSettingsOpen(false)}
       />
-      <PageShell tabBar={tabBar} footer={footer}>
-        <div
-          key={currentStep}
-          style={{
-            animation: animating
-              ? `slideIn${direction > 0 ? "Right" : "Left"} 200ms ease-out`
-              : undefined,
-          }}
-        >
-          {currentStep === 0 && <WelcomeStep />}
-          {currentStep === 1 && (
-            <ImportConfigStep state={state} setState={setState} />
-          )}
-          {currentStep === 2 && (
-            <PresetStep state={state} setState={setState} />
-          )}
-          {currentStep === 3 && (
-            <ReadyStep state={state} />
-          )}
+      <PageShell tabBar={tabBar}>
+        <div className="overflow-hidden">
+          <div
+            key={currentStep}
+            style={{
+              animation: animating
+                ? `slideIn${direction > 0 ? "Right" : "Left"} 200ms ease-out`
+                : undefined,
+            }}
+          >
+            {currentStep === 0 && <WelcomeStep onNext={goNext} />}
+            {currentStep === 1 && (
+              <ImportConfigStep state={state} setState={setState} />
+            )}
+            {currentStep === 2 && (
+              <PresetStep state={state} setState={setState} />
+            )}
+            {currentStep === 3 && (
+              <ReadyStep state={state} onComplete={handleComplete} />
+            )}
+
+            {showFooterNav && (
+              <StepFooter
+                onBack={goBack}
+                onNext={goNext}
+                nextDisabled={!canAdvance()}
+              />
+            )}
+          </div>
         </div>
         <style>{`
           @keyframes slideInRight {

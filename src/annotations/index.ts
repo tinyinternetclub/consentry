@@ -267,14 +267,6 @@ export function handleToolsList(
 
   storeAnnotations(rows);
   storeToolMetadata(serverId, null, tools);
-  storeServerTools(serverId, tools);
-
-  // Update last_scanned timestamp for this server
-  const db = getDb();
-  db.prepare(
-    `UPDATE servers SET last_scanned = datetime('now') WHERE id = ?`
-  ).run(serverId);
-
   process.stderr.write(
     `[consentry] annotated ${tools.length} tools (${rows.length} arguments) for server ${serverId}\n`,
   );
@@ -338,45 +330,6 @@ export function storeToolMetadata(
         subtype !== 'unknown' ? confidence : null,
       );
     }
-  }
-}
-
-/**
- * Persist tool metadata to the server-scoped server_tools table.
- * Unlike tool_metadata, this table uses (server_id, tool_name) as primary key,
- * allowing the same tool name to exist across different servers.
- *
- * Called from handleToolsList whenever tools/list is intercepted.
- */
-export function storeServerTools(
-  serverId: string,
-  tools: Tool[],
-): void {
-  const db = getDb();
-
-  for (const tool of tools) {
-    const { subtype, confidence } = classifyToolSubtype(tool.name, tool.description);
-
-    db.prepare(`
-      INSERT INTO server_tools
-        (server_id, tool_name, description, parameters_json,
-         risk_subtype, risk_confidence, classified_by, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, 'heuristic', datetime('now'), datetime('now'))
-      ON CONFLICT(server_id, tool_name) DO UPDATE SET
-        description = excluded.description,
-        parameters_json = excluded.parameters_json,
-        risk_subtype = COALESCE(server_tools.risk_subtype, excluded.risk_subtype),
-        risk_confidence = COALESCE(server_tools.risk_confidence, excluded.risk_confidence),
-        classified_by = COALESCE(server_tools.classified_by, excluded.classified_by),
-        updated_at = datetime('now')
-    `).run(
-      serverId,
-      tool.name,
-      tool.description ?? null,
-      tool.inputSchema ? JSON.stringify(tool.inputSchema) : null,
-      subtype !== 'unknown' ? subtype : null,
-      subtype !== 'unknown' ? confidence : null,
-    );
   }
 }
 

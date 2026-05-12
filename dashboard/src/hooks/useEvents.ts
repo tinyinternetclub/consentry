@@ -34,7 +34,6 @@ export interface ApiEvent {
   trigger_source: string;
   server_id: string;
   server_name?: string | null;
-  connector_name?: string | null;
   tool_name: string;
   risk_category: string;
   risk_level: "low" | "medium" | "high" | "critical";
@@ -43,9 +42,7 @@ export interface ApiEvent {
   decision: string;
   timestamp: string;
   human_summary: string | null;
-  tool_args_json?: string | null;
   declared_intent?: string | null;
-  declared_intent_types?: string | null;
   intent_match?: string | null;
   intent_match_reason?: string | null;
   intent_analysis_tier?: string | null;

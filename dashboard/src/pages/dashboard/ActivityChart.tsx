@@ -15,7 +15,6 @@ import {
 } from "../../components/ui/chart";
 import { useEvents } from "../../hooks/useEvents";
 import { Typography } from "../../components/ui/Typography";
-import ErrorState from "../../components/ui/ErrorState";
 import { usePalette } from "../../context/PaletteContext";
 
 function ChartSkeleton() {
@@ -28,12 +27,8 @@ function ChartSkeleton() {
 
 function ChartError({ message }: { message: string }) {
   return (
-    <div className="w-full" style={{ height: 220 }}>
-      <ErrorState
-        size="lg"
-        error={message}
-        title="Could not load chart data"
-      />
+    <div className="w-full rounded-lg border border-neutral-200 dark:border-neutral-800 flex items-center justify-center" style={{ height: 220 }}>
+      <Typography variant="muted" size="sm">Could not load data — {message}</Typography>
     </div>
   );
 }

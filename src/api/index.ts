@@ -1,9 +1,3 @@
-import {
-  isMacOS,
-  isLaunchAgentInstalled,
-  installLaunchAgent,
-  uninstallLaunchAgent,
-} from "../launchagent/index.js";
 import fs from "fs";
 import os from "os";
 import path from "path";
@@ -95,7 +89,7 @@ export function startApi(): void {
     const db = getDb();
     const records = db
       .prepare(
-        `SELECT cr.*, s.name AS server_name, s.source AS server_source, tm.connector_name
+        `SELECT cr.*, s.name AS server_name, tm.connector_name
          FROM consent_records cr
          LEFT JOIN servers s ON cr.server_id = s.id
          LEFT JOIN tool_metadata tm ON tm.tool_name = cr.tool_name AND tm.connector_id = cr.server_id
@@ -314,7 +308,7 @@ export function startApi(): void {
         `SELECT
            s.id, s.name, s.command, s.args,
            s.source, s.registry_identifier,
-           s.last_scanned, s.description,
+           s.last_scanned,
            COUNT(de.id) AS call_count
          FROM servers s
          LEFT JOIN decision_events de ON de.server_id = s.id
@@ -359,7 +353,6 @@ export function startApi(): void {
           protected: isProtected,
           last_scanned: s.last_scanned ?? null,
           call_count: Number(s.call_count ?? 0),
-          description: s.description ?? null,
         };
       });
     res.json(mapped);
@@ -399,46 +392,6 @@ export function startApi(): void {
     };
     addClaudeDesktopServer(name, bare);
     res.json({ protected: false, restartRequired: true });
-  });
-
-  // Get tools for a specific server by ID
-  app.get("/api/servers/:id/tools", (req, res) => {
-    refreshDb();
-    const { id } = req.params;
-    
-    const tools = getDb()
-      .prepare(
-        `SELECT 
-           tool_name,
-           description,
-           risk_subtype,
-           risk_confidence,
-           classified_by
-         FROM server_tools
-         WHERE server_id = ?
-         ORDER BY tool_name`
-      )
-      .all(id) as Array<{
-        tool_name: string;
-        description: string | null;
-        risk_subtype: string | null;
-        risk_confidence: string | null;
-        classified_by: string | null;
-      }>;
-
-    const mapped = tools.map((t) => ({
-      name: t.tool_name,
-      description: t.description ?? "",
-      riskLevel: t.risk_subtype === "write" || t.risk_subtype === "delete" || t.risk_subtype === "execute" 
-        ? "high" 
-        : t.risk_subtype === "network_send" 
-          ? "medium" 
-          : "low",
-      riskSubtype: t.risk_subtype ?? "unknown",
-      classifiedBy: t.classified_by ?? "heuristic",
-    }));
-
-    res.json(mapped);
   });
 
   // Remote connectors from the hardcoded catalog, enriched with hook status
@@ -600,8 +553,8 @@ export function startApi(): void {
            de.server_id, sv.name AS server_name, tm.connector_name, de.tool_name,
            de.risk_category, de.risk_level,
            de.policy_rule_triggered, de.consent_id,
-           de.decision, de.timestamp, de.human_summary, de.tool_args_json,
-           de.declared_intent, de.declared_intent_types, de.intent_match, de.intent_match_reason,
+           de.decision, de.timestamp, de.human_summary,
+           de.declared_intent, de.intent_match, de.intent_match_reason,
            de.intent_analysis_tier,
            cr.status AS consent_status, cr.scope AS consent_scope
          FROM decision_events de
@@ -731,7 +684,6 @@ export function startApi(): void {
       daemonActive: isDaemonActive(),
       version: "0.1.0",
       apiPort: API_PORT,
-      platform: process.platform,
     });
   });
 
@@ -755,31 +707,58 @@ export function startApi(): void {
 
   // ─── LaunchAgent (macOS only) ──────────────────────────────────────────────
 
+  const LAUNCH_AGENT_PATH = path.join(
+    os.homedir(),
+    "Library",
+    "LaunchAgents",
+    "com.consentry.daemon.plist",
+  );
+
+  function launchAgentPlist(): string {
+    const bin = execSync("which consentry", { encoding: "utf8" }).trim();
+    return `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.consentry.daemon</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>${bin}</string>
+    <string>daemon</string>
+  </array>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <false/>
+  <key>StandardOutPath</key>
+  <string>${path.join(os.homedir(), ".consentry", "daemon.log")}</string>
+  <key>StandardErrorPath</key>
+  <string>${path.join(os.homedir(), ".consentry", "daemon.err")}</string>
+</dict>
+</plist>
+`;
+  }
+
   app.get("/api/daemon/launch-agent", (_req, res) => {
-    res.json({ installed: isLaunchAgentInstalled() });
+    res.json({ installed: fs.existsSync(LAUNCH_AGENT_PATH) });
   });
 
   app.post("/api/daemon/launch-agent", (_req, res) => {
-    if (!isMacOS()) {
-      res.status(400).json({ error: "Auto-start via LaunchAgent is only supported on macOS." });
-      return;
-    }
     try {
-      const result = installLaunchAgent();
-      res.json({ installed: true, wasAlreadyInstalled: result.wasAlreadyInstalled });
+      const dir = path.dirname(LAUNCH_AGENT_PATH);
+      if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(LAUNCH_AGENT_PATH, launchAgentPlist(), "utf8");
+      res.json({ installed: true });
     } catch (err) {
       res.status(500).json({ error: String(err) });
     }
   });
 
   app.delete("/api/daemon/launch-agent", (_req, res) => {
-    if (!isMacOS()) {
-      res.status(400).json({ error: "Auto-start via LaunchAgent is only supported on macOS." });
-      return;
-    }
     try {
-      const result = uninstallLaunchAgent();
-      res.json({ installed: false, wasAlreadyInstalled: result.wasAlreadyInstalled });
+      if (fs.existsSync(LAUNCH_AGENT_PATH)) fs.unlinkSync(LAUNCH_AGENT_PATH);
+      res.json({ installed: false });
     } catch (err) {
       res.status(500).json({ error: String(err) });
     }

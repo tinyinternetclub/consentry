@@ -1,28 +1,35 @@
-import fs from "fs";
-import os from "os";
-import path from "path";
-import readline from "readline";
-import { spawnSync } from "child_process";
-import { getDb } from "../db/index.js";
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+import readline from 'readline';
+import { spawnSync } from 'child_process';
+import { getDb } from '../db/index.js';
 
 // ─── Config file locations ─────────────────────────────────────────────────────
 
-export const CLAUDE_DESKTOP_CONFIG_PATH =
-  process.platform === "win32"
-    ? path.join(
-        os.homedir(),
-        "AppData",
-        "Roaming",
-        "Claude",
-        "claude_desktop_config.json",
-      )
-    : path.join(
-        os.homedir(),
-        "Library",
-        "Application Support",
-        "Claude",
-        "claude_desktop_config.json",
-      );
+export const CLAUDE_DESKTOP_CONFIG_PATH = process.platform === 'win32'
+  ? path.join(os.homedir(), 'AppData', 'Roaming', 'Claude', 'claude_desktop_config.json')
+  : path.join(os.homedir(), 'Library', 'Application Support', 'Claude', 'claude_desktop_config.json');
+
+// OpenClaw probes — first match wins
+const OPENCLAW_CONFIG_PROBES = process.platform === 'win32'
+  ? [
+      path.join(os.homedir(), 'AppData', 'Roaming', 'OpenClaw', 'openclaw.json'),
+      path.join(os.homedir(), '.openclaw', 'openclaw.json'),
+      path.join(os.homedir(), '.config', 'openclaw', 'openclaw.json'),
+    ]
+  : [
+      path.join(os.homedir(), 'Library', 'Application Support', 'OpenClaw', 'openclaw.json'),
+      path.join(os.homedir(), '.openclaw', 'openclaw.json'),
+      path.join(os.homedir(), '.config', 'openclaw', 'openclaw.json'),
+    ];
+
+export function detectOpenClawConfigPath(): string | null {
+  for (const p of OPENCLAW_CONFIG_PROBES) {
+    if (fs.existsSync(p)) return p;
+  }
+  return null;
+}
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
 
@@ -37,41 +44,47 @@ export interface ClaudeDesktopConfig {
   [key: string]: unknown;
 }
 
+// OpenClaw nests mcpServers under each named agent
+export interface OpenClawConfig {
+  agents?: Record<string, {
+    mcpServers?: Record<string, McpServerEntry>;
+    [key: string]: unknown;
+  }>;
+  [key: string]: unknown;
+}
+
 // ─── JSON helpers ──────────────────────────────────────────────────────────────
 
 function readJsonFile<T>(filePath: string): T {
-  return JSON.parse(fs.readFileSync(filePath, "utf8")) as T;
+  return JSON.parse(fs.readFileSync(filePath, 'utf8')) as T;
 }
 
 function writeJsonFile(filePath: string, data: unknown): void {
   fs.mkdirSync(path.dirname(filePath), { recursive: true });
-  fs.writeFileSync(filePath, JSON.stringify(data, null, 2) + "\n", "utf8");
+  fs.writeFileSync(filePath, JSON.stringify(data, null, 2) + '\n', 'utf8');
 }
 
 // ─── Wrap detection ────────────────────────────────────────────────────────────
 
 export function isWrapped(entry: McpServerEntry): boolean {
-  const cmd = entry.command ?? "";
+  const cmd = entry.command ?? '';
   const isConsentry =
-    cmd === "consentry" ||
-    cmd.endsWith("/consentry") ||
-    cmd.endsWith("\\consentry");
-  return isConsentry && Array.isArray(entry.args) && entry.args[0] === "wrap";
+    cmd === 'consentry' ||
+    cmd.endsWith('/consentry') ||
+    cmd.endsWith('\\consentry');
+  return isConsentry && Array.isArray(entry.args) && entry.args[0] === 'wrap';
 }
 
 // Construct a wrapped version of a bare mcpServers entry.
-// agentName is included only when wrapping an agent-specific config (not Claude Desktop).
-export function wrapEntry(
-  entry: McpServerEntry,
-  agentName?: string,
-): McpServerEntry {
-  const wrapArgs: string[] = ["wrap"];
-  if (agentName) wrapArgs.push("--agent-name", agentName);
-  wrapArgs.push("--");
+// agentName is included only for OpenClaw agents, not Claude Desktop.
+export function wrapEntry(entry: McpServerEntry, agentName?: string): McpServerEntry {
+  const wrapArgs: string[] = ['wrap'];
+  if (agentName) wrapArgs.push('--agent-name', agentName);
+  wrapArgs.push('--');
   wrapArgs.push(entry.command);
   if (entry.args?.length) wrapArgs.push(...entry.args);
 
-  const wrapped: McpServerEntry = { command: "consentry", args: wrapArgs };
+  const wrapped: McpServerEntry = { command: 'consentry', args: wrapArgs };
   if (entry.env) wrapped.env = entry.env;
   return wrapped;
 }
@@ -80,19 +93,19 @@ export function wrapEntry(
 // (the token after '--' in the args array)
 export function unwrappedCommand(entry: McpServerEntry): string | null {
   const args = entry.args ?? [];
-  const sep = args.indexOf("--");
+  const sep = args.indexOf('--');
   return sep !== -1 ? (args[sep + 1] ?? null) : null;
 }
 
 export function unwrappedArgs(entry: McpServerEntry): string[] {
   const args = entry.args ?? [];
-  const sep = args.indexOf("--");
+  const sep = args.indexOf('--');
   return sep !== -1 ? args.slice(sep + 2) : [];
 }
 
 // ─── Server ID ─────────────────────────────────────────────────────────────────
 
-import { computeServerId } from "../utils/index.js";
+import { computeServerId } from '../utils/index.js';
 export { computeServerId };
 
 // ─── Claude Desktop: init (wrap all existing) ──────────────────────────────────
@@ -104,9 +117,7 @@ export interface WrapResult {
 
 export function wrapAllClaudeDesktop(): WrapResult {
   if (!fs.existsSync(CLAUDE_DESKTOP_CONFIG_PATH)) {
-    throw new Error(
-      `Claude Desktop config not found at: ${CLAUDE_DESKTOP_CONFIG_PATH}`,
-    );
+    throw new Error(`Claude Desktop config not found at: ${CLAUDE_DESKTOP_CONFIG_PATH}`);
   }
 
   const config = readJsonFile<ClaudeDesktopConfig>(CLAUDE_DESKTOP_CONFIG_PATH);
@@ -127,7 +138,7 @@ export function wrapAllClaudeDesktop(): WrapResult {
         name,
         command: entry.command,
         args: entry.args ?? [],
-        source: "auto-detected",
+        source: 'auto-detected',
       });
     }
   }
@@ -140,12 +151,46 @@ export function wrapAllClaudeDesktop(): WrapResult {
   return { wrapped, alreadyWrapped };
 }
 
+// ─── OpenClaw: init (wrap all existing) ───────────────────────────────────────
+
+export function wrapAllOpenClaw(configPath: string): WrapResult {
+  const config = readJsonFile<OpenClawConfig>(configPath);
+  const agents = config.agents ?? {};
+  const wrapped: string[] = [];
+  const alreadyWrapped: string[] = [];
+
+  for (const [agentName, agentCfg] of Object.entries(agents)) {
+    const servers = agentCfg.mcpServers ?? {};
+    for (const [serverName, entry] of Object.entries(servers)) {
+      const key = `${agentName}/${serverName}`;
+      if (isWrapped(entry)) {
+        alreadyWrapped.push(key);
+      } else {
+        servers[serverName] = wrapEntry(entry, agentName);
+        wrapped.push(key);
+
+        upsertServerRow({
+          name: serverName,
+          command: entry.command,
+          args: entry.args ?? [],
+          source: 'auto-detected',
+        });
+      }
+    }
+    agentCfg.mcpServers = servers;
+  }
+
+  if (wrapped.length > 0) {
+    config.agents = agents;
+    writeJsonFile(configPath, config);
+  }
+
+  return { wrapped, alreadyWrapped };
+}
+
 // ─── Claude Desktop: add / remove / list ──────────────────────────────────────
 
-export function addClaudeDesktopServer(
-  name: string,
-  entry: McpServerEntry,
-): void {
+export function addClaudeDesktopServer(name: string, entry: McpServerEntry): void {
   let config: ClaudeDesktopConfig = {};
   if (fs.existsSync(CLAUDE_DESKTOP_CONFIG_PATH)) {
     config = readJsonFile<ClaudeDesktopConfig>(CLAUDE_DESKTOP_CONFIG_PATH);
@@ -171,37 +216,6 @@ export function listClaudeDesktopServers(): Record<string, McpServerEntry> {
   return config.mcpServers ?? {};
 }
 
-// ─── Server description resolution ────────────────────────────────────────────
-
-// Derive human-readable description from command/args pattern.
-// Matches npm packages like @modelcontextprotocol/server-* to known descriptions.
-// Custom paths return undefined (generic fallback will be used).
-function deriveDescription(command: string, args: string[]): string | undefined {
-  // Reconstruct the full command string
-  const fullCommand = args.length ? `${command} ${args.join(" ")}` : command;
-
-  // Match @modelcontextprotocol/server-* packages
-  const mcpMatch = fullCommand.match(/@modelcontextprotocol\/server-(\w+)/);
-  if (mcpMatch) {
-    const serverType = mcpMatch[1];
-    const descriptions: Record<string, string> = {
-      github: "Access GitHub repositories, issues, pull requests, and code search.",
-      filesystem: "Read, write, and manage files on the local filesystem.",
-      notion: "Search, read, create, and update pages and databases in Notion.",
-      postgres: "Query and manage PostgreSQL databases.",
-      sqlite: "Query and manage SQLite databases.",
-      fetch: "Fetch web content and APIs with configurable request options.",
-      puppeteer: "Control headless Chrome for web scraping and automation.",
-     Brave: "Control Brave browser for web automation.",
-    };
-    return descriptions[serverType];
-  }
-
-  // Could add more patterns here for other registries
-  // For now, custom paths return undefined (no auto-description)
-  return undefined;
-}
-
 // ─── DB: upsert server row ─────────────────────────────────────────────────────
 
 interface ServerRowParams {
@@ -209,40 +223,29 @@ interface ServerRowParams {
   command: string;
   args: string[];
   registryIdentifier?: string;
-  source: "registry" | "manual" | "auto-detected";
-  description?: string; // Optional: user-provided description (manual) or auto-derived
+  source: 'registry' | 'manual' | 'auto-detected';
 }
 
 export function upsertServerRow(params: ServerRowParams): void {
   const id = computeServerId(params.command, params.args);
-
-  // Derive description if not provided (for auto-detected servers from npm packages)
-  const derivedDescription = params.description ?? deriveDescription(params.command, params.args);
-
   try {
-    getDb()
-      .prepare(
-        `
-      INSERT INTO servers (id, name, command, args, registry_identifier, source, description)
-      VALUES (?, ?, ?, ?, ?, ?, ?)
+    getDb().prepare(`
+      INSERT INTO servers (id, name, command, args, registry_identifier, source)
+      VALUES (?, ?, ?, ?, ?, ?)
       ON CONFLICT(id) DO UPDATE SET
         name = excluded.name,
         command = excluded.command,
         args = excluded.args,
         registry_identifier = COALESCE(excluded.registry_identifier, registry_identifier),
-        source = excluded.source,
-        description = COALESCE(excluded.description, description)
-    `,
-      )
-      .run(
-        id,
-        params.name,
-        params.command,
-        JSON.stringify(params.args),
-        params.registryIdentifier ?? null,
-        params.source,
-        derivedDescription ?? null,
-      );
+        source = excluded.source
+    `).run(
+      id,
+      params.name,
+      params.command,
+      JSON.stringify(params.args),
+      params.registryIdentifier ?? null,
+      params.source,
+    );
   } catch (err) {
     process.stderr.write(`[consentry] failed to upsert server row: ${err}\n`);
   }
@@ -262,7 +265,6 @@ interface ServerRecordRow {
   allow_full_context?: number | null;
   registry_identifier?: string | null;
   source?: string | null;
-  description?: string | null;
 }
 
 export interface ReconcileServerRowsResult {
@@ -288,7 +290,7 @@ function listConfiguredServers(): ConfiguredServer[] {
       name,
       command,
       args,
-      source: "auto-detected",
+      source: 'auto-detected',
     });
   };
 
@@ -300,6 +302,20 @@ function listConfiguredServers(): ConfiguredServer[] {
     // Ignore missing/unreadable config and continue with any other sources.
   }
 
+  const openClawPath = detectOpenClawConfigPath();
+  if (openClawPath) {
+    try {
+      const config = readJsonFile<OpenClawConfig>(openClawPath);
+      for (const agentCfg of Object.values(config.agents ?? {})) {
+        for (const [name, entry] of Object.entries(agentCfg.mcpServers ?? {})) {
+          pushServer(name, entry);
+        }
+      }
+    } catch {
+      // Ignore malformed OpenClaw config for reconciliation purposes.
+    }
+  }
+
   return configured;
 }
 
@@ -309,30 +325,18 @@ function migrateServerReferences(newId: string, legacyId: string): number {
   const db = getDb();
   let changes = 0;
 
-  changes += db
-    .prepare(`UPDATE decision_events SET server_id = ? WHERE server_id = ?`)
-    .run(newId, legacyId).changes;
-  changes += db
-    .prepare(`UPDATE consent_records SET server_id = ? WHERE server_id = ?`)
-    .run(newId, legacyId).changes;
-  changes += db
-    .prepare(`UPDATE tool_annotations SET server_id = ? WHERE server_id = ?`)
-    .run(newId, legacyId).changes;
-  changes += db
-    .prepare(`UPDATE tool_metadata SET connector_id = ? WHERE connector_id = ?`)
-    .run(newId, legacyId).changes;
-  changes += db
-    .prepare(`UPDATE intent_bounces SET server_id = ? WHERE server_id = ?`)
-    .run(newId, legacyId).changes;
+  changes += db.prepare(`UPDATE decision_events SET server_id = ? WHERE server_id = ?`).run(newId, legacyId).changes;
+  changes += db.prepare(`UPDATE consent_records SET server_id = ? WHERE server_id = ?`).run(newId, legacyId).changes;
+  changes += db.prepare(`UPDATE tool_annotations SET server_id = ? WHERE server_id = ?`).run(newId, legacyId).changes;
+  changes += db.prepare(`UPDATE tool_metadata SET connector_id = ? WHERE connector_id = ?`).run(newId, legacyId).changes;
+  changes += db.prepare(`UPDATE intent_bounces SET server_id = ? WHERE server_id = ?`).run(newId, legacyId).changes;
   db.prepare(`DELETE FROM servers WHERE id = ?`).run(legacyId);
 
   return changes;
 }
 
 function backfillConsentServerIds(serverId: string): number {
-  return getDb()
-    .prepare(
-      `
+  return getDb().prepare(`
     UPDATE consent_records
     SET server_id = (
       SELECT de.server_id
@@ -353,9 +357,7 @@ function backfillConsentServerIds(serverId: string): number {
           AND de.server_id = ?
           AND de.timestamp <= consent_records.created_at
       )
-  `,
-    )
-    .run(serverId, serverId).changes;
+  `).run(serverId, serverId).changes;
 }
 
 export function reconcileConfiguredServerRows(): ReconcileServerRowsResult {
@@ -379,19 +381,14 @@ export function reconcileConfiguredServerRows(): ReconcileServerRowsResult {
         if (row.id && row.id !== newId) legacyIds.add(row.id);
       }
 
-      const seed =
-        sameNameRows.find((row) => row.id === newId) ?? sameNameRows[0];
+      const seed = sameNameRows.find((row) => row.id === newId) ?? sameNameRows[0];
 
-      // Derive description if not already set (COALESCE pattern: prefer existing)
-      const derivedDesc = deriveDescription(server.command, server.args) ?? null;
-
-      db.prepare(
-        `
+      db.prepare(`
         INSERT INTO servers (
           id, name, command, args, tls_enabled, fingerprint, tool_list_hash,
-          last_scanned, allow_full_context, registry_identifier, source, description
+          last_scanned, allow_full_context, registry_identifier, source
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(id) DO UPDATE SET
           name = excluded.name,
           command = excluded.command,
@@ -402,10 +399,8 @@ export function reconcileConfiguredServerRows(): ReconcileServerRowsResult {
           last_scanned = COALESCE(excluded.last_scanned, last_scanned),
           allow_full_context = COALESCE(excluded.allow_full_context, allow_full_context),
           registry_identifier = COALESCE(excluded.registry_identifier, registry_identifier),
-          source = excluded.source,
-          description = COALESCE(excluded.description, description)
-      `,
-      ).run(
+          source = excluded.source
+      `).run(
         newId,
         server.name,
         server.command,
@@ -417,7 +412,6 @@ export function reconcileConfiguredServerRows(): ReconcileServerRowsResult {
         seed?.allow_full_context ?? null,
         server.registryIdentifier ?? seed?.registry_identifier ?? null,
         server.source,
-        server.description ?? seed?.description ?? derivedDesc,
       );
 
       for (const legacyId of legacyIds) {
@@ -437,10 +431,7 @@ export function reconcileConfiguredServerRows(): ReconcileServerRowsResult {
 
 // ─── DB: delete server + all associated records ────────────────────────────────
 
-export function deleteServerRecords(
-  command: string,
-  args: string[] = [],
-): void {
+export function deleteServerRecords(command: string, args: string[] = []): void {
   const serverId = computeServerId(command, args);
   const db = getDb();
 
@@ -451,27 +442,22 @@ export function deleteServerRecords(
 
 // ─── Client restart ────────────────────────────────────────────────────────────
 
-export async function promptClientRestart(
-  clientName: string = "Claude",
-): Promise<void> {
-  const rl = readline.createInterface({
-    input: process.stdin,
-    output: process.stdout,
-  });
+export async function promptClientRestart(clientName: string = 'Claude'): Promise<void> {
+  const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
   const answer = await new Promise<string>((resolve) => {
     rl.question(`\nRestart ${clientName} now? (y/n) `, resolve);
   });
   rl.close();
 
-  if (answer.trim().toLowerCase() === "y") {
-    if (process.platform === "win32") {
-      spawnSync("taskkill", ["/IM", `${clientName}.exe`, "/F"]);
+  if (answer.trim().toLowerCase() === 'y') {
+    if (process.platform === 'win32') {
+      spawnSync('taskkill', ['/IM', `${clientName}.exe`, '/F']);
       await new Promise((r) => setTimeout(r, 800));
-      spawnSync("cmd", ["/c", "start", "", clientName]);
+      spawnSync('cmd', ['/c', 'start', '', clientName]);
     } else {
-      spawnSync("pkill", ["-x", clientName]);
+      spawnSync('pkill', ['-x', clientName]);
       await new Promise((r) => setTimeout(r, 800));
-      spawnSync("open", ["-a", clientName]);
+      spawnSync('open', ['-a', clientName]);
     }
     console.log(`${clientName} restarted.`);
   }
@@ -486,25 +472,21 @@ function syncConfig(): void {
 
     for (const [name, entry] of Object.entries(servers)) {
       if (!isWrapped(entry)) {
-        process.stderr.write(
-          `[consentry daemon] new server detected: ${name} — wrapping\n`,
-        );
+        process.stderr.write(`[consentry daemon] new server detected: ${name} — wrapping\n`);
         const wrapped = wrapEntry(entry);
         addClaudeDesktopServer(name, wrapped);
         upsertServerRow({
           name,
           command: entry.command,
           args: entry.args ?? [],
-          source: "auto-detected",
+          source: 'auto-detected',
         });
         wroteAny = true;
       }
     }
 
     if (wroteAny) {
-      process.stderr.write(
-        `[consentry daemon] config updated — restart Claude Desktop to apply\n`,
-      );
+      process.stderr.write(`[consentry daemon] config updated — restart Claude Desktop to apply\n`);
     }
   } catch (err) {
     process.stderr.write(`[consentry daemon] sync error: ${err}\n`);
@@ -519,9 +501,7 @@ export function isDaemonActive(): boolean {
 
 export function startDaemon(): void {
   _daemonActive = true;
-  process.stderr.write(
-    `[consentry daemon] watching ${CLAUDE_DESKTOP_CONFIG_PATH}\n`,
-  );
+  process.stderr.write(`[consentry daemon] watching ${CLAUDE_DESKTOP_CONFIG_PATH}\n`);
 
   syncConfig();
 
@@ -539,18 +519,15 @@ export function deriveServerName(cmdString: string): string {
   // Find the last token that looks like a package/path identifier
   for (let i = tokens.length - 1; i >= 0; i--) {
     const t = tokens[i];
-    if (t.startsWith("-")) continue; // skip flags
+    if (t.startsWith('-')) continue; // skip flags
 
     // npm scoped package: @scope/name → "name"
-    if (t.startsWith("@") && t.includes("/")) {
-      return t
-        .split("/")
-        .pop()!
-        .replace(/^server-/, "");
+    if (t.startsWith('@') && t.includes('/')) {
+      return t.split('/').pop()!.replace(/^server-/, '');
     }
     // npm unscoped: strip leading @ if any
-    const clean = t.replace(/^@/, "");
-    return path.basename(clean).replace(/^server-/, "");
+    const clean = t.replace(/^@/, '');
+    return path.basename(clean).replace(/^server-/, '');
   }
-  return "server";
+  return 'server';
 }

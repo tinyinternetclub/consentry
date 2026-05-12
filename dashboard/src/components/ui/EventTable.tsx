@@ -8,7 +8,7 @@ import {
   Sailboat,
   Search,
 } from "lucide-react";
-import { cn, formatLabel, formatServerName, isServerId, parseDashboardTimestamp } from "../../lib/utils";
+import { cn, formatLabel, formatServerName, isServerId } from "../../lib/utils";
 import { useTimeFormat } from "../../context/TimeFormatContext";
 import RiskBadge, { RiskLevel } from "./RiskBadge";
 import Badge from "./Badge";
@@ -23,16 +23,13 @@ export interface EventRow {
   agent: string;
   agentContext?: string;
   server?: string;
-  connector?: string;
   tool: string;
   risk: RiskLevel;
   category?: string;
   summary?: string;
-  executionSummary?: string;
   status?: string;
   resolution?: string;
   declaredIntent?: string;
-  declaredIntentTypes?: string[];
   intentMatch?: string;
   intentMatchReason?: string;
   intentAnalysisTier?: string;
@@ -74,7 +71,7 @@ const PER_PAGE_OPTIONS = [10, 20, 50] as const;
 const thBase = "pb-3 pr-4 text-left whitespace-nowrap tracking-wide select-none";
 
 function formatTimestamp(timestamp: string, timestampValue: string | undefined, formatTime: (date: Date) => string) {
-  const parsed = parseDashboardTimestamp(timestampValue ?? timestamp);
+  const parsed = new Date(timestampValue ?? timestamp);
   if (Number.isNaN(parsed.getTime())) return timestamp;
   return `${parsed.toLocaleDateString("en-US", { month: "short", day: "numeric" })}, ${formatTime(parsed)}`;
 }
@@ -431,7 +428,7 @@ export default function EventTable({
                       <div className="absolute right-0 top-full z-20 mt-2 w-[240px] max-w-full rounded-xl border border-neutral-200 bg-white p-3 shadow-lg dark:border-neutral-800 dark:bg-neutral-950">
                         <div className="space-y-3">
                           <div>
-                            <label className="mb-1 block text-[11px] uppercase tracking-wider text-neutral-400 dark:text-neutral-500">
+                            <label className="mb-1 block text-[11px] uppercase tracking-[0.18em] text-neutral-400 dark:text-neutral-500">
                               From
                             </label>
                             <input
@@ -445,7 +442,7 @@ export default function EventTable({
                             />
                           </div>
                           <div>
-                            <label className="mb-1 block text-[11px] uppercase tracking-wider text-neutral-400 dark:text-neutral-500">
+                            <label className="mb-1 block text-[11px] uppercase tracking-[0.18em] text-neutral-400 dark:text-neutral-500">
                               To
                             </label>
                             <input
@@ -823,11 +820,8 @@ export default function EventTable({
                 {footerRight}
               </div>
             )}
-            {paginate && (
-              <div className="flex items-center gap-2">
-                <span className="text-xs text-neutral-400 dark:text-neutral-600">
-                  Page {clampedPage} of {totalPages}
-                </span>
+            {paginate && !showFilterBar && (
+              <div className="flex items-center gap-1">
                 <button
                   disabled={clampedPage <= 1}
                   onClick={() => setPage((p) => p - 1)}
