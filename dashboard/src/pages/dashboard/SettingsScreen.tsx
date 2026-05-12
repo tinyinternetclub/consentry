@@ -1,6 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
-import { DotBackground } from '../../components/ui/DotBackground';
 import { Typography } from '../../components/ui/Typography';
 import Toggle from '../../components/ui/Toggle';
 import Panel from '../../components/ui/Panel';
@@ -9,9 +8,10 @@ import { THEMES, usePalette } from '../../context/PaletteContext';
 import { useTimeFormat } from '../../context/TimeFormatContext';
 import InfoTooltip from '../../components/ui/InfoTooltip';
 import { api } from '../../lib/api';
+import { useApiHealth } from '../../hooks/useApiHealth';
+import { useLaunchAgent } from '../../hooks/useLaunchAgent';
 
 interface Props {
-  open: boolean;
   onClose: () => void;
 }
 
@@ -19,12 +19,12 @@ interface Props {
 
 function Row({ label, tooltip, children }: { label: string; tooltip?: string; children: React.ReactNode }) {
   return (
-    <div className="flex items-center justify-between py-3.5 gap-4">
+    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between py-3.5 gap-2 sm:gap-4">
       <span className="flex items-center gap-1.5 text-[14px] text-neutral-700 dark:text-neutral-300 shrink-0">
         {label}
         {tooltip && <InfoTooltip text={tooltip} />}
       </span>
-      <div className="flex items-center gap-2">{children}</div>
+      <div className="flex items-center gap-2 w-full sm:w-auto">{children}</div>
     </div>
   );
 }
@@ -52,13 +52,13 @@ function SettingsInput({ value, onChange, placeholder, type = 'text', error }: {
   error?: string;
 }) {
   return (
-    <div className="flex flex-col items-end gap-1">
+    <div className="flex flex-col items-stretch sm:items-end gap-1 w-full sm:w-auto">
       <input
         type={type}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className={`w-44 px-2.5 py-1.5 rounded-md border bg-white dark:bg-neutral-900 text-[13px] text-neutral-800 dark:text-neutral-200 placeholder:text-neutral-400 dark:placeholder:text-neutral-600 focus:outline-none focus:ring-1 transition-colors ${
+        className={`w-full sm:w-44 px-2.5 py-1.5 rounded-md border bg-white dark:bg-neutral-900 text-[13px] text-left sm:text-right text-neutral-800 dark:text-neutral-200 placeholder:text-neutral-400 dark:placeholder:text-neutral-600 focus:outline-none focus:ring-1 transition-colors ${
           error
             ? 'border-red-400 dark:border-red-600 focus:ring-red-400'
             : 'border-neutral-200 dark:border-neutral-700 focus:ring-neutral-400 dark:focus:ring-neutral-500'
@@ -140,11 +140,25 @@ const PROVIDER_DEFAULTS: Record<ProviderOption, { baseUrl: string; model: string
 
 // ─── Main component ───────────────────────────────────────────────────────────
 
-export default function SettingsScreen({ open }: Props) {
+export default function SettingsScreen({ onClose }: Props) {
+  // ── API health polling ────────────────────────────────────────────────────
+  const apiHealth = useApiHealth(true);
+
+  // ── Platform detection ────────────────────────────────────────────────────
+  const [platform, setPlatform] = useState<string | null>(null);
+  const isMacOS = platform === 'darwin';
+
+  // ── LaunchAgent state ─────────────────────────────────────────────────────
+  const {
+    installed: launchAgentInstalled,
+    loading: launchAgentLoading,
+    enable: enableLaunchAgent,
+    disable: disableLaunchAgent,
+  } = useLaunchAgent(true);
+
   // ── Daemon state ──────────────────────────────────────────────────────────
   const [daemonActive, setDaemonActive] = useState<boolean | null>(null);
   const [autoWrap, setAutoWrap] = useState(true);
-  const [launchAgentInstalled, setLaunchAgentInstalled] = useState(false);
 
   // ── Intent Analysis state ─────────────────────────────────────────────────
   const [aiEnabled, setAiEnabled] = useState(false);
@@ -162,17 +176,14 @@ export default function SettingsScreen({ open }: Props) {
   const [testError, setTestError] = useState<string | null>(null);
   const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
 
-  // ── Load config on open ───────────────────────────────────────────────────
+  // ── Load config on mount ──────────────────────────────────────────────────
   useEffect(() => {
-    if (!open) return;
-
-    api.get<{ daemonActive: boolean }>('/status')
-      .then((s) => setDaemonActive(s.daemonActive))
+    api.get<{ daemonActive: boolean; platform?: string }>('/status')
+      .then((s) => {
+        setDaemonActive(s.daemonActive);
+        if (s.platform) setPlatform(s.platform);
+      })
       .catch(() => setDaemonActive(false));
-
-    api.get<{ installed: boolean }>('/daemon/launch-agent')
-      .then((s) => setLaunchAgentInstalled(s.installed))
-      .catch(() => {});
 
     api.get<Record<string, unknown>>('/config').then((cfg) => {
       if (typeof cfg.autoWrap === 'boolean') setAutoWrap(cfg.autoWrap);
@@ -211,21 +222,12 @@ export default function SettingsScreen({ open }: Props) {
       }
     }).catch(() => {});
 
-  }, [open]);
+  }, []);
 
   // ── Persist helpers ───────────────────────────────────────────────────────
   const saveAutoWrap = useCallback(async (val: boolean) => {
     setAutoWrap(val);
     await api.put('/config', { autoWrap: val }).catch(() => {});
-  }, []);
-
-  const toggleLaunchAgent = useCallback(async (val: boolean) => {
-    setLaunchAgentInstalled(val);
-    if (val) {
-      await api.post('/daemon/launch-agent').catch(() => {});
-    } else {
-      await api.del('/daemon/launch-agent').catch(() => {});
-    }
   }, []);
 
   function validateIntentFields(): Record<string, string> {
@@ -315,26 +317,85 @@ export default function SettingsScreen({ open }: Props) {
   );
 
   return (
-    <div
-      className={`fixed inset-0 z-[100] overflow-y-auto transition-all duration-200 ${
-        open ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
-      }`}
-    >
-      <DotBackground>
-        <div
-          className={`relative min-h-screen flex flex-col transition-transform duration-200 ease-out pt-14 ${
-            open ? 'translate-y-0' : 'translate-y-4'
-          }`}
-        >
-          {/* Heading */}
-          <div className="mt-10 w-full mx-auto max-w-[624px] px-6">
-            <Typography variant="h1" className="inline-block pb-2.5">
-              Settings
-            </Typography>
-          </div>
+    <div className="space-y-10">
 
-          {/* Content */}
-          <div className="w-full mx-auto max-w-[624px] px-6 pt-10 pb-16 space-y-10">
+            {/* ── System ─────────────────────────────────────────────────── */}
+            <Section title="System">
+              <Row label="API status" tooltip="Whether the Consentry API backend is reachable from this dashboard.">
+                {apiHealth === 'checking' ? (
+                  <span className="inline-flex items-center gap-1.5 text-[13px] text-neutral-400 dark:text-neutral-600">
+                    <span className="w-1.5 h-1.5 rounded-full bg-neutral-400 dark:bg-neutral-600 animate-pulse" />
+                    Checking…
+                  </span>
+                ) : apiHealth === 'online' ? (
+                  <span className="inline-flex items-center gap-1.5 text-[13px] text-neutral-500 dark:text-neutral-400">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
+                    Connected
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 text-[13px] text-red-500 dark:text-red-400">
+                    <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
+                    Unavailable
+                  </span>
+                )}
+              </Row>
+              {apiHealth === 'offline' && (
+                <div className="pt-2 pb-1">
+                  <Typography variant="muted" className="text-red-600 dark:text-red-400 leading-relaxed">
+                    The Consentry API is offline. Auto-start is not enabled.
+                    Go to Settings → Auto-start to fix this permanently.
+                  </Typography>
+                </div>
+              )}
+            </Section>
+
+            {/* ── Auto-start (macOS only) ────────────────────────────────── */}
+            {isMacOS && (
+              <Section title="Auto-start">
+                <div className="py-3">
+                  <Typography variant="muted" className="leading-relaxed">
+                    When enabled, Consentry starts automatically each time you log in.
+                  </Typography>
+                </div>
+                <Row
+                  label="Status"
+                  tooltip="Whether the Consentry LaunchAgent is installed to auto-start at login."
+
+                >
+                  {launchAgentInstalled ? (
+                    <span className="inline-flex items-center gap-1.5 text-[13px] text-emerald-600 dark:text-emerald-400">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                      Enabled
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1.5 text-[13px] text-neutral-400 dark:text-neutral-600">
+                      <span className="w-1.5 h-1.5 rounded-full bg-neutral-300 dark:bg-neutral-600" />
+                      Disabled
+                    </span>
+                  )}
+                </Row>
+                <div className="py-3">
+                  <Button
+                    variant={launchAgentInstalled ? 'outline' : 'primary'}
+                    size="sm"
+                    onClick={() => {
+                      if (launchAgentInstalled) {
+                        disableLaunchAgent();
+                      } else {
+                        enableLaunchAgent();
+                      }
+                    }}
+                    disabled={launchAgentLoading}
+                  >
+                    {launchAgentLoading
+                      ? 'Saving…'
+                      : launchAgentInstalled
+                        ? 'Disable auto-start'
+                        : 'Enable auto-start'}
+                  </Button>
+                </div>
+              </Section>
+            )}
 
             {/* ── Daemon ─────────────────────────────────────────────────── */}
             <Section title="Daemon">
@@ -345,10 +406,80 @@ export default function SettingsScreen({ open }: Props) {
                 <Toggle enabled={autoWrap} onChange={saveAutoWrap} />
               </Row>
               <Row
-                label="Launch at device login"
-                tooltip="Installs a macOS LaunchAgent so the Consentry daemon starts automatically when you log in."
+                label="Daemon status"
+                tooltip="The daemon watches your Claude Desktop config for new servers and keeps them wrapped."
               >
-                <Toggle enabled={launchAgentInstalled} onChange={toggleLaunchAgent} />
+                {daemonActive === null ? (
+                  <span className="text-[13px] text-neutral-400 dark:text-neutral-600">Checking…</span>
+                ) : daemonActive ? (
+                  <span className="inline-flex items-center gap-1.5 text-[13px] text-neutral-500 dark:text-neutral-400">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
+                    Running
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 text-[13px] text-neutral-400 dark:text-neutral-600">
+                    <span className="w-1.5 h-1.5 rounded-full bg-neutral-300 dark:bg-neutral-600" />
+                    Not running
+                  </span>
+                )}
+              </Row>
+            </Section>
+
+            {/* ── Auto-start (macOS only) ────────────────────────────────── */}
+            {isMacOS && (
+              <Section title="Auto-start">
+                <div className="py-3">
+                  <Typography variant="muted" className="leading-relaxed">
+                    When enabled, Consentry starts automatically each time you log in.
+                  </Typography>
+                </div>
+                <Row
+                  label="Status"
+                  tooltip="Whether the Consentry LaunchAgent is installed to auto-start at login."
+
+                >
+                  {launchAgentInstalled ? (
+                    <span className="inline-flex items-center gap-1.5 text-[13px] text-emerald-600 dark:text-emerald-400">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
+                      Enabled
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1.5 text-[13px] text-neutral-400 dark:text-neutral-600">
+                      <span className="w-1.5 h-1.5 rounded-full bg-neutral-300 dark:bg-neutral-600" />
+                      Disabled
+                    </span>
+                  )}
+                </Row>
+                <div className="py-3">
+                  <Button
+                    variant={launchAgentInstalled ? 'outline' : 'primary'}
+                    size="sm"
+                    onClick={() => {
+                      if (launchAgentInstalled) {
+                        disableLaunchAgent();
+                      } else {
+                        enableLaunchAgent();
+                      }
+                    }}
+                    disabled={launchAgentLoading}
+                  >
+                    {launchAgentLoading
+                      ? 'Saving…'
+                      : launchAgentInstalled
+                        ? 'Disable auto-start'
+                        : 'Enable auto-start'}
+                  </Button>
+                </div>
+              </Section>
+            )}
+
+            {/* ── Daemon ─────────────────────────────────────────────────── */}
+            <Section title="Daemon">
+              <Row
+                label="Auto-wrap new servers"
+                tooltip="Automatically wraps any new MCP servers added to your Claude Desktop config with the Consentry proxy."
+              >
+                <Toggle enabled={autoWrap} onChange={saveAutoWrap} />
               </Row>
               <Row
                 label="Daemon status"
@@ -411,11 +542,11 @@ export default function SettingsScreen({ open }: Props) {
                           label="Provider"
                           tooltip="The AI provider to use for risk classification."
                         >
-                          <div className="relative">
+                          <div className="relative w-full sm:w-auto">
                             <select
                               value={provider}
                               onChange={(e) => handleProviderChange(e.target.value as ProviderOption)}
-                              className="appearance-none pl-2.5 pr-7 py-1.5 rounded-md border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-[13px] text-neutral-700 dark:text-neutral-300 focus:outline-none focus:ring-1 focus:ring-neutral-400 cursor-pointer"
+                              className="appearance-none w-full sm:w-auto pl-2.5 pr-7 py-1.5 rounded-md border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-[13px] text-left sm:text-right text-neutral-700 dark:text-neutral-300 focus:outline-none focus:ring-1 focus:ring-neutral-400 cursor-pointer"
                             >
                               <option value="anthropic">Anthropic</option>
                               <option value="openai-compatible">OpenAI-compatible</option>
@@ -530,8 +661,5 @@ export default function SettingsScreen({ open }: Props) {
             </section>
 
           </div>
-        </div>
-      </DotBackground>
-    </div>
   );
 }
