@@ -27,8 +27,9 @@ import { api } from "../../lib/api";
 import ActivityChart from "./ActivityChart";
 import SettingsScreen from "./SettingsScreen";
 import PolicyTab from "./PolicyTab";
-import { useAllEvents, type ApiEvent } from "../../hooks/useEvents";
+import { useActivityEvents, useAllEvents, useEventMetadata, type ApiEvent } from "../../hooks/useEvents";
 import { useConsentRequests } from "../../hooks/useDashboardApi";
+import { useActivityFilters } from "../../hooks/useActivityFilters";
 import type { ConsentRequest } from "../../types";
 import { formatLabel, formatServerName } from "../../lib/utils";
 const TABS = ["Overview", "Activity", "Servers", "Policy"];
@@ -55,6 +56,7 @@ function apiEventToRow(e: ApiEvent): EventRow {
     riskSubtype: e.risk_subtype ?? undefined,
     subtypeConfidence: e.subtype_confidence ?? undefined,
     policyRuleTriggered: e.policy_rule_triggered ?? undefined,
+    policyDecisionDetails: e.policy_decision_details ?? undefined,
     consentId: e.consent_id,
     resolvedAt: e.consent_resolved_at ?? undefined,
     status: e.decision ?? undefined,
@@ -112,6 +114,11 @@ function consentRequestToRow(req: ConsentRequest): ConsentRow {
     policyRuleTriggered: Array.isArray(details.policy_rules) && details.policy_rules.length === 1
       ? ((details.policy_rules[0] as { rule?: string }).rule || undefined)
       : undefined,
+    policyDecisionDetails:
+      (details.policy_decision_details as ConsentRow["policyDecisionDetails"]) ||
+      (Array.isArray(details.policy_rules) && details.policy_rules.length === 1
+        ? ((details.policy_rules[0] as { decisionDetails?: ConsentRow["policyDecisionDetails"] }).decisionDetails ?? undefined)
+        : undefined),
     agent: (details.agent_name as string) || undefined,
     declaredIntent: (details.declared_intent as string) || undefined,
     declaredIntentTypes: parseDeclaredIntentTypes(details.declared_intent_types),
@@ -179,7 +186,6 @@ export default function Dashboard() {
     const d = new Date(Date.now() - 48 * 60 * 60 * 1000);
     return d.toISOString();
   }, []);
-  const { events: allEvents } = useAllEvents();
   const { events: todaysEvents } = useAllEvents({ dateFrom: todayMidnight });
   const { events: recentEvents } = useAllEvents({ dateFrom: fortyEightHoursAgo });
   const { requests: pendingRequests, loading: pendingLoading } = useConsentRequests("pending");
@@ -192,7 +198,6 @@ export default function Dashboard() {
     [todaysEvents],
   );
 
-  const allRows = useMemo(() => allEvents.map(apiEventToRow), [allEvents]);
   const recentRows = useMemo(() => recentEvents.map(apiEventToRow), [recentEvents]);
   const elevatedRows = useMemo(
     () => recentEvents
@@ -204,13 +209,24 @@ export default function Dashboard() {
     () => pendingRequests.map(consentRequestToRow),
     [pendingRequests],
   );
+  const {
+    filters: activityFilters,
+    updateFilters: updateActivityFilters,
+    clearFilters: clearActivityFilters,
+  } = useActivityFilters();
+  const { events: filteredActivityEvents, total: filteredActivityTotal } = useActivityEvents(activityFilters);
+  const { metadata: eventMetadata } = useEventMetadata();
   const filterOptions = useMemo(() => ({
-    Agent: [...new Set(allRows.map((r) => r.agent).filter((a) => a !== "Unknown"))].sort(),
-    Server: [...new Set(allRows.map((r) => r.server).filter(Boolean) as string[])].sort(),
-    Categories: [...new Set(allRows.map((r) => r.category).filter(Boolean) as string[])].sort(),
+    Agent: eventMetadata.agents,
+    Server: eventMetadata.servers,
+    Categories: eventMetadata.categories,
     Level: [...RISK_LEVEL_LABELS],
     Resolution: [...RESOLUTION_LABELS],
-  }), [allRows]);
+  }), [eventMetadata]);
+  const filteredActivityRows = useMemo(
+    () => filteredActivityEvents.map(apiEventToRow),
+    [filteredActivityEvents],
+  );
   const [detailRow, setDetailRow] = useState<ConsentRow | null>(null);
   const [selectedEventRow, setSelectedEventRow] = useState<EventRow | null>(null);
   const [selectedServer, setSelectedServer] = useState<ServerEntry | null>(
@@ -377,10 +393,14 @@ export default function Dashboard() {
           ruled={false}
         />
         <EventTable
-          rows={allRows}
+          rows={filteredActivityRows}
+          totalRows={filteredActivityTotal}
           onRowClick={setSelectedEventRow}
           showFilterBar
           filterOptions={filterOptions}
+          filters={activityFilters}
+          onFiltersChange={updateActivityFilters}
+          onClearFilters={clearActivityFilters}
           showFooter
           paginate
         />

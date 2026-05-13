@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import type { ActivityFilters } from "./useActivityFilters";
 
 const LIVE_REFRESH_INTERVAL_MS = 2000;
 
@@ -52,11 +53,23 @@ export interface ApiEvent {
   human_summary: string | null;
   tool_args_json?: string | null;
   consent_resolved_at?: string | null;
+  consent_expires_at?: string | null;
   declared_intent?: string | null;
   declared_intent_types?: string | null;
   intent_match?: string | null;
   intent_match_reason?: string | null;
   intent_analysis_tier?: string | null;
+  policy_decision_details?: {
+    control:
+      | "file_access"
+      | "network_access"
+      | "shell_access"
+      | "scheduled_tasks"
+      | "unclassified_actions"
+      | "policy";
+    reasonCode: string;
+    reasonText: string;
+  } | null;
   resolution: Resolution;
 }
 
@@ -114,20 +127,63 @@ interface UseEventsResult {
 
 interface UseAllEventsResult {
   events: ApiEvent[];
+  total: number;
   loading: boolean;
   error: string | null;
 }
 
-export function useAllEvents(params?: { dateFrom?: string; dateTo?: string }): UseAllEventsResult {
+export interface EventsMetadata {
+  agents: string[];
+  servers: string[];
+  categories: string[];
+}
+
+interface UseEventMetadataResult {
+  metadata: EventsMetadata;
+  loading: boolean;
+  error: string | null;
+}
+
+export interface EventQueryParams {
+  dateFrom?: string;
+  dateTo?: string;
+  agent?: string | null;
+  category?: string | null;
+  level?: string | null;
+  resolution?: string | null;
+  server?: string | null;
+  search?: string;
+  sortBy?: ActivityFilters["sortBy"];
+  sortDir?: ActivityFilters["sortDir"];
+  page?: number;
+  perPage?: number;
+}
+
+function buildEventsUrl(params?: EventQueryParams) {
+  const url = new URL("/api/events", window.location.origin);
+  if (params?.dateFrom) url.searchParams.set("date_from", params.dateFrom);
+  if (params?.dateTo) url.searchParams.set("date_to", params.dateTo);
+  if (params?.agent) url.searchParams.set("agent_name", params.agent);
+  if (params?.category) url.searchParams.set("risk_category", params.category);
+  if (params?.level) url.searchParams.set("risk_level", params.level.toLowerCase());
+  if (params?.resolution) url.searchParams.set("resolution", params.resolution);
+  if (params?.server) url.searchParams.set("server_name", params.server);
+  if (params?.search?.trim()) url.searchParams.set("search", params.search.trim());
+  if (params?.sortBy) url.searchParams.set("sort_by", params.sortBy);
+  if (params?.sortDir) url.searchParams.set("sort_dir", params.sortDir);
+  if (params?.page) url.searchParams.set("page", String(params.page));
+  if (params?.perPage) url.searchParams.set("limit", String(params.perPage));
+  return url;
+}
+
+export function useAllEvents(params?: EventQueryParams): UseAllEventsResult {
   const [events, setEvents] = useState<ApiEvent[]>([]);
+  const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const fetchEvents = useCallback((showLoading = false) => {
-    const url = new URL("/api/events", window.location.origin);
-    if (params?.dateFrom) url.searchParams.set("date_from", params.dateFrom);
-    if (params?.dateTo) url.searchParams.set("date_to", params.dateTo);
-    const currentUrl = url.toString();
+    const currentUrl = buildEventsUrl(params).toString();
 
     if (showLoading) setLoading(true);
     setError(null);
@@ -135,6 +191,7 @@ export function useAllEvents(params?: { dateFrom?: string; dateTo?: string }): U
     fetch(currentUrl)
       .then((r) => {
         if (!r.ok) throw new Error(`${r.status} ${r.statusText}`);
+        setTotal(Number(r.headers.get("X-Total-Count") ?? "0"));
         return r.json() as Promise<ApiEvent[]>;
       })
       .then((data) => {
@@ -145,7 +202,20 @@ export function useAllEvents(params?: { dateFrom?: string; dateTo?: string }): U
         setError(err.message);
         setLoading(false);
       });
-  }, [params?.dateFrom, params?.dateTo]);
+  }, [
+    params?.agent,
+    params?.category,
+    params?.dateFrom,
+    params?.dateTo,
+    params?.level,
+    params?.page,
+    params?.perPage,
+    params?.resolution,
+    params?.search,
+    params?.server,
+    params?.sortBy,
+    params?.sortDir,
+  ]);
 
   useEffect(() => {
     fetchEvents(true);
@@ -153,7 +223,7 @@ export function useAllEvents(params?: { dateFrom?: string; dateTo?: string }): U
 
   useLiveRefresh(() => fetchEvents(false));
 
-  return { events, loading, error };
+  return { events, total, loading, error };
 }
 
 export function useEvents(params?: { dateFrom?: string; dateTo?: string }): UseEventsResult {
@@ -191,4 +261,60 @@ export function useEvents(params?: { dateFrom?: string; dateTo?: string }): UseE
   useLiveRefresh(() => fetchEventBuckets(false));
 
   return { data, loading, error };
+}
+
+export function useActivityEvents(filters: ActivityFilters): UseAllEventsResult {
+  return useAllEvents({
+    search: filters.search,
+    level: filters.level,
+    agent: filters.agent,
+    server: filters.server,
+    category: filters.category,
+    resolution: filters.resolution,
+    dateFrom: filters.dateFrom || undefined,
+    dateTo: filters.dateTo || undefined,
+    sortBy: filters.sortBy,
+    sortDir: filters.sortDir,
+    page: filters.page,
+    perPage: filters.perPage,
+  });
+}
+
+const EMPTY_METADATA: EventsMetadata = {
+  agents: [],
+  servers: [],
+  categories: [],
+};
+
+export function useEventMetadata(): UseEventMetadataResult {
+  const [metadata, setMetadata] = useState<EventsMetadata>(EMPTY_METADATA);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const fetchMetadata = useCallback((showLoading = false) => {
+    if (showLoading) setLoading(true);
+    setError(null);
+
+    fetch(new URL("/api/events/meta", window.location.origin).toString())
+      .then((r) => {
+        if (!r.ok) throw new Error(`${r.status} ${r.statusText}`);
+        return r.json() as Promise<EventsMetadata>;
+      })
+      .then((data) => {
+        setMetadata(data);
+        setLoading(false);
+      })
+      .catch((err: Error) => {
+        setError(err.message);
+        setLoading(false);
+      });
+  }, []);
+
+  useEffect(() => {
+    fetchMetadata(true);
+  }, [fetchMetadata]);
+
+  useLiveRefresh(() => fetchMetadata(false));
+
+  return { metadata, loading, error };
 }

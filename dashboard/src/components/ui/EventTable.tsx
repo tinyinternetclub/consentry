@@ -1,4 +1,4 @@
-import { useDeferredValue, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   CalendarRange,
   ChevronDown,
@@ -15,6 +15,7 @@ import Badge from "./Badge";
 import ActivityFilterDropdown from "./ActivityFilterDropdown";
 import EmptyState from "./EmptyState";
 import { Typography } from "./Typography";
+import type { ActivityFilterOptions, ActivityFilters } from "../../hooks/useActivityFilters";
 
 export interface EventRow {
   id?: string;
@@ -37,6 +38,17 @@ export interface EventRow {
   riskSubtype?: string;
   subtypeConfidence?: string;
   policyRuleTriggered?: string;
+  policyDecisionDetails?: {
+    control:
+      | "file_access"
+      | "network_access"
+      | "shell_access"
+      | "scheduled_tasks"
+      | "unclassified_actions"
+      | "policy";
+    reasonCode: string;
+    reasonText: string;
+  } | null;
   consentId?: string | null;
   resolvedAt?: string;
   status?: string;
@@ -48,31 +60,26 @@ export interface EventRow {
   intentAnalysisTier?: string;
 }
 
-interface FilterOptions {
-  Level?: string[];
-  Agent?: string[];
-  Server?: string[];
-  Categories?: string[];
-  Resolution?: string[];
-}
-
 export const RISK_LEVEL_LABELS = ["Low", "Medium", "High"] as const;
+
+type SortCol = ActivityFilters["sortBy"];
+type SortDir = ActivityFilters["sortDir"];
 
 interface EventTableProps {
   rows: EventRow[];
+  totalRows?: number;
   onRowClick?: (row: EventRow) => void;
   showFilterBar?: boolean;
-  filterOptions?: FilterOptions;
+  filterOptions?: ActivityFilterOptions;
+  filters?: ActivityFilters;
+  onFiltersChange?: (patch: Partial<ActivityFilters>) => void;
+  onClearFilters?: () => void;
   showFooter?: boolean;
   footerLeft?: React.ReactNode;
   footerRight?: React.ReactNode;
   paginate?: boolean;
 }
 
-type SortCol = "timestamp" | "server" | "tool" | "risk" | "status" | "resolution";
-type SortDir = "asc" | "desc";
-
-const RISK_ORDER: Record<string, number> = { low: 1, medium: 2, high: 3 };
 const CATEGORY_NONE_VALUE = "__none__";
 const CATEGORY_UNKNOWN_VALUES = new Set(["unknown"]);
 
@@ -132,10 +139,6 @@ const STATUS_MAP: Record<string, { label: string; className: string }> = {
   },
 };
 
-function formatStatus(status: string): string {
-  return STATUS_MAP[status]?.label ?? formatLabel(status);
-}
-
 function StatusBadge({ status }: { status: string }) {
   const entry = STATUS_MAP[status] ?? { label: formatLabel(status) };
   return (
@@ -187,9 +190,13 @@ function formatDateRangeLabel(dateFrom: string, dateTo: string) {
 
 export default function EventTable({
   rows,
+  totalRows,
   onRowClick,
   showFilterBar = false,
   filterOptions = {},
+  filters,
+  onFiltersChange,
+  onClearFilters,
   showFooter = false,
   footerLeft,
   footerRight,
@@ -199,23 +206,24 @@ export default function EventTable({
   const scrollRef = useRef<HTMLDivElement>(null);
   const [headerElevated, setHeaderElevated] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
+  const controlledFilters = filters ?? {
+    search: "",
+    level: null,
+    agent: null,
+    server: null,
+    category: null,
+    resolution: null,
+    dateFrom: "",
+    dateTo: "",
+    sortBy: "timestamp",
+    sortDir: "desc",
+    page: 1,
+    perPage: 10,
+  };
 
   // Filters
-  const [search, setSearch] = useState("");
-  const [filterLevel, setFilterLevel] = useState<string | null>(null);
-  const [filterAgent, setFilterAgent] = useState<string | null>(null);
-  const [filterServer, setFilterServer] = useState<string | null>(null);
-  const [filterCategory, setFilterCategory] = useState<string | null>(null);
-  const [filterResolution, setFilterResolution] = useState<string | null>(null);
-  const [filterDateFrom, setFilterDateFrom] = useState("");
-  const [filterDateTo, setFilterDateTo] = useState("");
   const [datePickerOpen, setDatePickerOpen] = useState(false);
-  const deferredSearch = useDeferredValue(search);
   const datePickerRef = useRef<HTMLDivElement>(null);
-
-  // Sort
-  const [sortCol, setSortCol] = useState<SortCol>("timestamp");
-  const [sortDir, setSortDir] = useState<SortDir>("desc");
 
   useEffect(() => {
     if (!datePickerOpen) return;
@@ -251,47 +259,30 @@ export default function EventTable({
   }, []);
 
   const hasActiveFilter =
-    search.trim() !== "" ||
-    filterLevel !== null ||
-    filterAgent !== null ||
-    filterServer !== null ||
-    filterCategory !== null ||
-    filterResolution !== null ||
-    filterDateFrom !== "" ||
-    filterDateTo !== "";
-
-  function clearFilters() {
-    setSearch("");
-    setFilterLevel(null);
-    setFilterAgent(null);
-    setFilterServer(null);
-    setFilterCategory(null);
-    setFilterResolution(null);
-    setFilterDateFrom("");
-    setFilterDateTo("");
-  }
+    controlledFilters.search.trim() !== "" ||
+    controlledFilters.level !== null ||
+    controlledFilters.agent !== null ||
+    controlledFilters.server !== null ||
+    controlledFilters.category !== null ||
+    controlledFilters.resolution !== null ||
+    controlledFilters.dateFrom !== "" ||
+    controlledFilters.dateTo !== "";
 
   function handleSortClick(col: SortCol) {
-    if (sortCol === col) {
-      setSortDir((d) => (d === "asc" ? "desc" : "asc"));
+    if (controlledFilters.sortBy === col) {
+      onFiltersChange?.({
+        sortDir: controlledFilters.sortDir === "asc" ? "desc" : "asc",
+        page: 1,
+      });
     } else {
-      setSortCol(col);
-      setSortDir(col === "timestamp" ? "desc" : "asc");
+      onFiltersChange?.({
+        sortBy: col,
+        sortDir: col === "timestamp" ? "desc" : "asc",
+        page: 1,
+      });
     }
-    setPage(1);
   }
 
-  // Pagination
-  const [page, setPage] = useState(1);
-  const [perPage, setPerPage] = useState<10 | 20 | 50>(10);
-
-  const RESOLUTION_DISPLAY: Record<string, string> = {
-    allow_once: "Approved",
-    allow_session: "Approved for session",
-    deny: "Denied",
-    pending: "Pending",
-    expired: "Expired",
-  };
   const hasRowsWithoutCategory = rows.some((row) => !row.category);
   const categoryOptions = (filterOptions.Categories ?? []).map((option) => ({
     label: formatLabel(option),
@@ -318,106 +309,24 @@ export default function EventTable({
       : null,
   ].filter((group): group is { label: string; options: { label: string; value: string }[] } => group !== null);
 
-  // Apply filters
-  const filtered = rows.filter((row) => {
-    const normalizedSearch = deferredSearch.trim().toLowerCase();
-    if (normalizedSearch) {
-      const haystack = [
-        row.timestamp,
-        row.agent,
-        row.agentContext,
-        row.server,
-        row.tool,
-        row.category,
-        row.summary,
-        row.status,
-        row.resolution,
-      ]
-        .filter(Boolean)
-        .join(" ")
-        .toLowerCase();
-      if (!haystack.includes(normalizedSearch)) return false;
-    }
+  const totalVisibleRows = totalRows ?? rows.length;
+  const totalPages = paginate ? Math.max(1, Math.ceil(totalVisibleRows / controlledFilters.perPage)) : 1;
+  const clampedPage = Math.min(controlledFilters.page, totalPages);
+  const displayRows = rows;
 
-    if (filterLevel && row.risk.toLowerCase() !== filterLevel.toLowerCase())
-      return false;
-    if (filterAgent && row.agent !== filterAgent) return false;
-    if (filterServer && row.server !== filterServer) return false;
-    if (filterCategory) {
-      if (filterCategory === CATEGORY_NONE_VALUE) {
-        if (row.category) return false;
-      } else if (row.category !== filterCategory) {
-        return false;
-      }
-    }
-    if (filterResolution && row.resolution) {
-      const display = RESOLUTION_DISPLAY[row.resolution] ?? row.resolution;
-      if (display !== filterResolution) return false;
-    } else if (filterResolution && !row.resolution) {
-      return false;
-    }
-    if (filterDateFrom || filterDateTo) {
-      const ts = new Date(row.timestampValue ?? row.timestamp);
-      if (filterDateFrom && ts < new Date(filterDateFrom)) return false;
-      if (filterDateTo) {
-        const to = new Date(filterDateTo);
-        to.setDate(to.getDate() + 1);
-        if (ts >= to) return false;
-      }
-    }
-    return true;
-  });
-
-  // Apply sort
-  const sorted = [...filtered].sort((a, b) => {
-    let cmp = 0;
-    switch (sortCol) {
-      case "timestamp": {
-        const ta = new Date(a.timestampValue ?? a.timestamp).getTime();
-        const tb = new Date(b.timestampValue ?? b.timestamp).getTime();
-        cmp = ta - tb;
-        break;
-      }
-      case "server":
-        cmp = (a.server ?? "").localeCompare(b.server ?? "", undefined, { sensitivity: "base" });
-        break;
-      case "tool":
-        cmp = a.tool.localeCompare(b.tool, undefined, { sensitivity: "base" });
-        break;
-      case "risk":
-        cmp = (RISK_ORDER[a.risk] ?? 0) - (RISK_ORDER[b.risk] ?? 0);
-        break;
-      case "status":
-        cmp = formatStatus(a.status ?? "").localeCompare(formatStatus(b.status ?? ""), undefined, { sensitivity: "base" });
-        break;
-      case "resolution":
-        cmp = formatResolution(a.resolution ?? "").localeCompare(formatResolution(b.resolution ?? ""), undefined, { sensitivity: "base" });
-        break;
-    }
-    return sortDir === "asc" ? cmp : -cmp;
-  });
-
-  // Apply pagination
-  const totalRows = sorted.length;
-  const totalPages = paginate ? Math.max(1, Math.ceil(totalRows / perPage)) : 1;
-  const clampedPage = Math.min(page, totalPages);
-  const displayRows = paginate
-    ? sorted.slice((clampedPage - 1) * perPage, clampedPage * perPage)
-    : sorted;
-
-  const startIdx = paginate ? (clampedPage - 1) * perPage + 1 : 1;
+  const startIdx = totalVisibleRows === 0 ? 0 : paginate ? (clampedPage - 1) * controlledFilters.perPage + 1 : 1;
   const endIdx = paginate
-    ? Math.min(clampedPage * perPage, totalRows)
-    : totalRows;
+    ? Math.min(clampedPage * controlledFilters.perPage, totalVisibleRows)
+    : totalVisibleRows;
   const activeFilterCount = [
-    search.trim() !== "",
-    filterLevel !== null,
-    filterAgent !== null,
-    filterServer !== null,
-    filterCategory !== null,
-    filterResolution !== null,
-    filterDateFrom !== "",
-    filterDateTo !== "",
+    controlledFilters.search.trim() !== "",
+    controlledFilters.level !== null,
+    controlledFilters.agent !== null,
+    controlledFilters.server !== null,
+    controlledFilters.category !== null,
+    controlledFilters.resolution !== null,
+    controlledFilters.dateFrom !== "",
+    controlledFilters.dateTo !== "",
   ].filter(Boolean).length;
   const activeFilterLabel =
     activeFilterCount > 0
@@ -445,13 +354,13 @@ export default function EventTable({
                   />
                   <input
                     type="search"
-                    value={search}
+                    value={controlledFilters.search}
                     onChange={(e) => {
-                      setSearch(e.target.value);
-                      setPage(1);
+                      onFiltersChange?.({ search: e.target.value });
+                      onFiltersChange?.({ page: 1 });
                     }}
                     placeholder="Search tools, agents, or servers"
-                    className="h-11 w-full border-0 border-b border-neutral-200 bg-transparent px-0 pr-7 text-[15px] text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-400 focus:outline-none focus:ring-0 dark:border-neutral-800 dark:text-neutral-100"
+                    className="h-11 w-full border-0 border-b border-neutral-200 bg-transparent px-0 pr-7 text-[13px] text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-400 focus:outline-none focus:ring-0 dark:border-neutral-800 dark:text-neutral-100"
                   />
                 </div>
                 <div className="w-full md:w-[240px]">
@@ -461,13 +370,13 @@ export default function EventTable({
                       className="flex w-full items-center justify-between gap-3 border-0 border-b border-neutral-200 pb-2 text-left dark:border-neutral-800"
                     >
                       <span
-                        className={`text-[15px] ${
-                          filterDateFrom || filterDateTo
+                        className={`text-[13px] ${
+                          controlledFilters.dateFrom || controlledFilters.dateTo
                             ? "text-neutral-700 dark:text-neutral-300"
                             : "text-neutral-400 dark:text-neutral-500"
                         }`}
                       >
-                        {formatDateRangeLabel(filterDateFrom, filterDateTo)}
+                        {formatDateRangeLabel(controlledFilters.dateFrom, controlledFilters.dateTo)}
                       </span>
                       <CalendarRange
                         className="h-4 w-4 flex-shrink-0 text-neutral-400"
@@ -484,10 +393,10 @@ export default function EventTable({
                             </label>
                             <input
                               type="date"
-                              value={filterDateFrom}
+                              value={controlledFilters.dateFrom}
                               onChange={(e) => {
-                                setFilterDateFrom(e.target.value);
-                                setPage(1);
+                                onFiltersChange?.({ dateFrom: e.target.value });
+                                onFiltersChange?.({ page: 1 });
                               }}
                               className="w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 text-[14px] text-neutral-700 focus:outline-none focus:ring-1 focus:ring-neutral-400 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300"
                             />
@@ -498,20 +407,18 @@ export default function EventTable({
                             </label>
                             <input
                               type="date"
-                              value={filterDateTo}
+                              value={controlledFilters.dateTo}
                               onChange={(e) => {
-                                setFilterDateTo(e.target.value);
-                                setPage(1);
+                                onFiltersChange?.({ dateTo: e.target.value });
+                                onFiltersChange?.({ page: 1 });
                               }}
                               className="w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 text-[14px] text-neutral-700 focus:outline-none focus:ring-1 focus:ring-neutral-400 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300"
                             />
                           </div>
-                          {(filterDateFrom || filterDateTo) && (
+                          {(controlledFilters.dateFrom || controlledFilters.dateTo) && (
                             <button
                               onClick={() => {
-                                setFilterDateFrom("");
-                                setFilterDateTo("");
-                                setPage(1);
+                                onFiltersChange?.({ dateFrom: "", dateTo: "", page: 1 });
                                 setDatePickerOpen(false);
                               }}
                               className="text-xs text-neutral-500 transition-colors hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100"
@@ -537,10 +444,9 @@ export default function EventTable({
                       label: o,
                       value: o,
                     }))}
-                    value={filterAgent}
+                    value={controlledFilters.agent}
                     onChange={(value) => {
-                      setFilterAgent(value);
-                      setPage(1);
+                      onFiltersChange?.({ agent: value, page: 1 });
                     }}
                   />
                 )}
@@ -552,10 +458,9 @@ export default function EventTable({
                       label: formatServerName(o),
                       value: o,
                     }))}
-                    value={filterServer}
+                    value={controlledFilters.server}
                     onChange={(value) => {
-                      setFilterServer(value);
-                      setPage(1);
+                      onFiltersChange?.({ server: value, page: 1 });
                     }}
                   />
                 )}
@@ -565,10 +470,9 @@ export default function EventTable({
                     placeholder="Category"
                     options={categoryOptions}
                     groups={categoryGroups}
-                    value={filterCategory}
+                    value={controlledFilters.category}
                     onChange={(value) => {
-                      setFilterCategory(value);
-                      setPage(1);
+                      onFiltersChange?.({ category: value, page: 1 });
                     }}
                   />
                 )}
@@ -580,10 +484,9 @@ export default function EventTable({
                       label: o,
                       value: o,
                     }))}
-                    value={filterLevel}
+                    value={controlledFilters.level}
                     onChange={(value) => {
-                      setFilterLevel(value);
-                      setPage(1);
+                      onFiltersChange?.({ level: value, page: 1 });
                     }}
                   />
                 )}
@@ -595,10 +498,9 @@ export default function EventTable({
                       label: o,
                       value: o,
                     }))}
-                    value={filterResolution}
+                    value={controlledFilters.resolution}
                     onChange={(value) => {
-                      setFilterResolution(value);
-                      setPage(1);
+                      onFiltersChange?.({ resolution: value, page: 1 });
                     }}
                   />
                 )}
@@ -611,7 +513,7 @@ export default function EventTable({
                 )}
                 {hasActiveFilter && (
                   <button
-                    onClick={clearFilters}
+                    onClick={onClearFilters}
                     className="text-xs text-neutral-500 transition-colors hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100"
                   >
                     Clear
@@ -646,7 +548,7 @@ export default function EventTable({
                   className={`${thBase} w-px px-4 pt-3 cursor-pointer hover:text-neutral-700 dark:hover:text-neutral-300`}
                 >
                   Timestamp
-                  <SortChevron active={sortCol === "timestamp"} dir={sortDir} />
+                  <SortChevron active={controlledFilters.sortBy === "timestamp"} dir={controlledFilters.sortDir} />
                 </Typography>
                 <Typography
                   variant="small"
@@ -664,7 +566,7 @@ export default function EventTable({
                   className={`${thBase} w-px pr-4 pt-3 cursor-pointer hover:text-neutral-700 dark:hover:text-neutral-300`}
                 >
                   Outcome
-                  <SortChevron active={sortCol === "resolution"} dir={sortDir} />
+                  <SortChevron active={controlledFilters.sortBy === "resolution"} dir={controlledFilters.sortDir} />
                 </Typography>
                 <Typography
                   variant="small"
@@ -674,7 +576,7 @@ export default function EventTable({
                   className={`${thBase} w-px pt-3 cursor-pointer hover:text-neutral-700 dark:hover:text-neutral-300`}
                 >
                   Server
-                  <SortChevron active={sortCol === "server"} dir={sortDir} />
+                  <SortChevron active={controlledFilters.sortBy === "server"} dir={controlledFilters.sortDir} />
                 </Typography>
                 <Typography
                   variant="small"
@@ -683,7 +585,7 @@ export default function EventTable({
                   {...thProps("tool")}
                 >
                   Tool
-                  <SortChevron active={sortCol === "tool"} dir={sortDir} />
+                  <SortChevron active={controlledFilters.sortBy === "tool"} dir={controlledFilters.sortDir} />
                 </Typography>
                 <Typography
                   variant="small"
@@ -701,7 +603,7 @@ export default function EventTable({
                   className={`${thBase} w-px px-4 pt-3 cursor-pointer hover:text-neutral-700 dark:hover:text-neutral-300`}
                 >
                   Risk
-                  <SortChevron active={sortCol === "risk"} dir={sortDir} />
+                  <SortChevron active={controlledFilters.sortBy === "risk"} dir={controlledFilters.sortDir} />
                 </Typography>
                 <Typography
                   variant="small"
@@ -711,7 +613,7 @@ export default function EventTable({
                   className={`${thBase} w-px px-4 pt-3 text-right cursor-pointer hover:text-neutral-700 dark:hover:text-neutral-300`}
                 >
                   Approval
-                  <SortChevron active={sortCol === "status"} dir={sortDir} />
+                  <SortChevron active={controlledFilters.sortBy === "status"} dir={controlledFilters.sortDir} />
                 </Typography>
               </tr>
             </thead>
@@ -837,12 +739,11 @@ export default function EventTable({
                 {PER_PAGE_OPTIONS.map((n) => (
                   <button
                     key={n}
-                    onClick={() => {
-                      setPerPage(n);
-                      setPage(1);
+                      onClick={() => {
+                      onFiltersChange?.({ perPage: n, page: 1 });
                     }}
                     className={`px-1.5 py-0.5 rounded transition-colors ${
-                      perPage === n
+                      controlledFilters.perPage === n
                         ? "text-neutral-900 dark:text-neutral-100 font-medium"
                         : "hover:text-neutral-600 dark:hover:text-neutral-300"
                     }`}
@@ -854,7 +755,7 @@ export default function EventTable({
             )}
           </div>
           <div className="flex items-center gap-3">
-            {paginate && totalRows > 0 && (
+            {paginate && totalVisibleRows > 0 && (
               <span className="text-xs text-neutral-400 dark:text-neutral-600">
                 Viewing {startIdx}–{endIdx} of {totalRows} Events
               </span>
@@ -871,14 +772,14 @@ export default function EventTable({
                 </span>
                 <button
                   disabled={clampedPage <= 1}
-                  onClick={() => setPage((p) => p - 1)}
+                  onClick={() => onFiltersChange?.({ page: clampedPage - 1 })}
                   className="p-1 rounded text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-300 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
                 >
                   <ChevronLeft className="w-3.5 h-3.5" strokeWidth={1.5} />
                 </button>
                 <button
                   disabled={clampedPage >= totalPages}
-                  onClick={() => setPage((p) => p + 1)}
+                  onClick={() => onFiltersChange?.({ page: clampedPage + 1 })}
                   className="p-1 rounded text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-300 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
                 >
                   <ChevronRight className="w-3.5 h-3.5" strokeWidth={1.5} />
