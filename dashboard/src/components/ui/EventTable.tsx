@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  CalendarRange,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -14,6 +13,7 @@ import { useTimeFormat } from "../../context/TimeFormatContext";
 import RiskBadge, { RiskLevel } from "./RiskBadge";
 import Badge from "./Badge";
 import ActivityFilterDropdown from "./ActivityFilterDropdown";
+import DateRangeDropdown, { formatDateRangeLabel } from "./DateRangeDropdown";
 import EmptyState from "./EmptyState";
 import { Typography } from "./Typography";
 import type { ActivityFilterOptions, ActivityFilters } from "../../hooks/useActivityFilters";
@@ -70,6 +70,7 @@ interface EventTableProps {
   rows: EventRow[];
   totalRows?: number;
   onRowClick?: (row: EventRow) => void;
+  showSortIndicators?: boolean;
   showFilterBar?: boolean;
   filterOptions?: ActivityFilterOptions;
   filters?: ActivityFilters;
@@ -172,45 +173,11 @@ function ResolutionLabel({ resolution }: { resolution: string }) {
   );
 }
 
-function formatDateRangeLabel(dateFrom: string, dateTo: string) {
-  if (!dateFrom && !dateTo) return "Date Range";
-
-  const formatDate = (value: string) => {
-    const parsed = new Date(value);
-    if (Number.isNaN(parsed.getTime())) return value;
-    return parsed.toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-    });
-  };
-
-  if (dateFrom && dateTo) return `${formatDate(dateFrom)} - ${formatDate(dateTo)}`;
-  if (dateFrom) return `From ${formatDate(dateFrom)}`;
-  return `Until ${formatDate(dateTo)}`;
-}
-
-function formatPresetDateRange(days: number) {
-  const end = new Date();
-  const start = new Date();
-  start.setDate(end.getDate() - (days - 1));
-  return {
-    dateFrom: start.toISOString().slice(0, 10),
-    dateTo: end.toISOString().slice(0, 10),
-  };
-}
-
-function isMatchingRange(
-  currentFrom: string,
-  currentTo: string,
-  preset: { dateFrom: string; dateTo: string },
-) {
-  return currentFrom === preset.dateFrom && currentTo === preset.dateTo;
-}
-
 export default function EventTable({
   rows,
   totalRows,
   onRowClick,
+  showSortIndicators = true,
   showFilterBar = false,
   filterOptions = {},
   filters,
@@ -241,23 +208,6 @@ export default function EventTable({
   };
 
   // Filters
-  const [datePickerOpen, setDatePickerOpen] = useState(false);
-  const datePickerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!datePickerOpen) return;
-    const onMouseDown = (event: MouseEvent) => {
-      if (
-        datePickerRef.current &&
-        !datePickerRef.current.contains(event.target as Node)
-      ) {
-        setDatePickerOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", onMouseDown);
-    return () => document.removeEventListener("mousedown", onMouseDown);
-  }, [datePickerOpen]);
-
   useEffect(() => {
     const node = scrollRef.current;
     if (!node) return;
@@ -425,104 +375,13 @@ export default function EventTable({
                   />
                 </div>
                 <div className="w-full md:w-[240px]">
-                  <div className="relative" ref={datePickerRef}>
-                    <button
-                      onClick={() => setDatePickerOpen((open) => !open)}
-                      className="flex w-full items-center justify-between gap-3 border-0 border-b border-neutral-200 pb-2 text-left dark:border-neutral-800"
-                    >
-                      <span
-                        className={`text-[13px] ${
-                          controlledFilters.dateFrom || controlledFilters.dateTo
-                            ? "text-neutral-700 dark:text-neutral-300"
-                            : "text-neutral-400 dark:text-neutral-500"
-                        }`}
-                      >
-                        {formatDateRangeLabel(controlledFilters.dateFrom, controlledFilters.dateTo)}
-                      </span>
-                      <CalendarRange
-                        className="h-4 w-4 flex-shrink-0 text-neutral-400"
-                        strokeWidth={1.6}
-                      />
-                    </button>
-
-                    {datePickerOpen && (
-                      <div className="absolute right-0 top-full z-20 mt-2 w-[240px] max-w-full rounded-xl border border-neutral-200 bg-white p-3 shadow-lg dark:border-neutral-800 dark:bg-neutral-950">
-                        <div className="space-y-3">
-                          <div className="flex flex-wrap gap-2">
-                            {[
-                              { label: "Today", range: formatPresetDateRange(1) },
-                              { label: "Last 7d", range: formatPresetDateRange(7) },
-                              { label: "Last 30d", range: formatPresetDateRange(30) },
-                            ].map((preset) => {
-                              const active = isMatchingRange(
-                                controlledFilters.dateFrom,
-                                controlledFilters.dateTo,
-                                preset.range,
-                              );
-
-                              return (
-                                <button
-                                  key={preset.label}
-                                  type="button"
-                                  onClick={() => {
-                                    onFiltersChange?.({ ...preset.range, page: 1 });
-                                    setDatePickerOpen(false);
-                                  }}
-                                className={cn(
-                                    "rounded-[4px] border px-2.5 py-1 text-[11px] transition-colors",
-                                    active
-                                      ? "border-neutral-300 bg-neutral-100 text-neutral-800 dark:border-neutral-600 dark:bg-neutral-800 dark:text-neutral-100"
-                                      : "border-neutral-200 text-neutral-500 hover:border-neutral-300 hover:text-neutral-800 dark:border-neutral-700 dark:text-neutral-400 dark:hover:border-neutral-600 dark:hover:text-neutral-100",
-                                  )}
-                                >
-                                  {preset.label}
-                                </button>
-                              );
-                            })}
-                          </div>
-                          <div>
-                            <label className="mb-1 block text-[11px] uppercase tracking-wider text-neutral-400 dark:text-neutral-500">
-                              From
-                            </label>
-                            <input
-                              type="date"
-                              value={controlledFilters.dateFrom}
-                              onChange={(e) => {
-                                onFiltersChange?.({ dateFrom: e.target.value });
-                                onFiltersChange?.({ page: 1 });
-                              }}
-                              className="w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 text-[14px] text-neutral-700 focus:outline-none focus:ring-1 focus:ring-neutral-400 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300"
-                            />
-                          </div>
-                          <div>
-                            <label className="mb-1 block text-[11px] uppercase tracking-wider text-neutral-400 dark:text-neutral-500">
-                              To
-                            </label>
-                            <input
-                              type="date"
-                              value={controlledFilters.dateTo}
-                              onChange={(e) => {
-                                onFiltersChange?.({ dateTo: e.target.value });
-                                onFiltersChange?.({ page: 1 });
-                              }}
-                              className="w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 text-[14px] text-neutral-700 focus:outline-none focus:ring-1 focus:ring-neutral-400 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300"
-                            />
-                          </div>
-                          {(controlledFilters.dateFrom || controlledFilters.dateTo) && (
-                            <button
-                              onClick={() => {
-                                onFiltersChange?.({ dateFrom: "", dateTo: "", page: 1 });
-                                setDatePickerOpen(false);
-                              }}
-                              className="text-xs text-neutral-500 transition-colors hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100"
-                            >
-                              Clear dates
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    )}
-                  </div>
+                  <DateRangeDropdown
+                    dateFrom={controlledFilters.dateFrom}
+                    dateTo={controlledFilters.dateTo}
+                    onChange={({ dateFrom, dateTo }) => {
+                      onFiltersChange?.({ dateFrom, dateTo, page: 1 });
+                    }}
+                  />
                 </div>
               </div>
             </div>
@@ -667,7 +526,9 @@ export default function EventTable({
                   className={`${thBase} w-px px-4 pt-3 cursor-pointer hover:text-neutral-700 dark:hover:text-neutral-300`}
                 >
                   Timestamp
-                  <SortChevron active={controlledFilters.sortBy === "timestamp"} dir={controlledFilters.sortDir} />
+                  {showSortIndicators ? (
+                    <SortChevron active={controlledFilters.sortBy === "timestamp"} dir={controlledFilters.sortDir} />
+                  ) : null}
                 </Typography>
                 <Typography
                   variant="small"
@@ -685,7 +546,9 @@ export default function EventTable({
                   className={`${thBase} w-px pr-4 pt-3 cursor-pointer hover:text-neutral-700 dark:hover:text-neutral-300`}
                 >
                   Outcome
-                  <SortChevron active={controlledFilters.sortBy === "resolution"} dir={controlledFilters.sortDir} />
+                  {showSortIndicators ? (
+                    <SortChevron active={controlledFilters.sortBy === "resolution"} dir={controlledFilters.sortDir} />
+                  ) : null}
                 </Typography>
                 <Typography
                   variant="small"
@@ -695,7 +558,9 @@ export default function EventTable({
                   className={`${thBase} w-px pt-3 cursor-pointer hover:text-neutral-700 dark:hover:text-neutral-300`}
                 >
                   Server
-                  <SortChevron active={controlledFilters.sortBy === "server"} dir={controlledFilters.sortDir} />
+                  {showSortIndicators ? (
+                    <SortChevron active={controlledFilters.sortBy === "server"} dir={controlledFilters.sortDir} />
+                  ) : null}
                 </Typography>
                 <Typography
                   variant="small"
@@ -704,7 +569,9 @@ export default function EventTable({
                   {...thProps("tool")}
                 >
                   Tool
-                  <SortChevron active={controlledFilters.sortBy === "tool"} dir={controlledFilters.sortDir} />
+                  {showSortIndicators ? (
+                    <SortChevron active={controlledFilters.sortBy === "tool"} dir={controlledFilters.sortDir} />
+                  ) : null}
                 </Typography>
                 <Typography
                   variant="small"
@@ -722,7 +589,9 @@ export default function EventTable({
                   className={`${thBase} w-px px-4 pt-3 cursor-pointer hover:text-neutral-700 dark:hover:text-neutral-300`}
                 >
                   Risk
-                  <SortChevron active={controlledFilters.sortBy === "risk"} dir={controlledFilters.sortDir} />
+                  {showSortIndicators ? (
+                    <SortChevron active={controlledFilters.sortBy === "risk"} dir={controlledFilters.sortDir} />
+                  ) : null}
                 </Typography>
                 <Typography
                   variant="small"
@@ -732,7 +601,9 @@ export default function EventTable({
                   className={`${thBase} w-px px-4 pt-3 text-right cursor-pointer hover:text-neutral-700 dark:hover:text-neutral-300`}
                 >
                   Approval
-                  <SortChevron active={controlledFilters.sortBy === "status"} dir={controlledFilters.sortDir} />
+                  {showSortIndicators ? (
+                    <SortChevron active={controlledFilters.sortBy === "status"} dir={controlledFilters.sortDir} />
+                  ) : null}
                 </Typography>
               </tr>
             </thead>

@@ -342,6 +342,7 @@ export default function Dashboard() {
           <EventTable
             rows={recentRows}
             onRowClick={setSelectedEventRow}
+            showSortIndicators={false}
             showFooter
             footerRight={
               <Button variant="ghost" size="sm" onClick={() => handleTabChange(1)}>
@@ -360,7 +361,13 @@ export default function Dashboard() {
           description="How reviewed tool calls resolved over the selected time window, including direct policy outcomes and approval-request outcomes."
           ruled={false}
         />
-        <ActivityChart />
+        <ActivityChart
+          dateFrom={activityFilters.dateFrom}
+          dateTo={activityFilters.dateTo}
+          onDateRangeChange={({ dateFrom, dateTo }) => {
+            updateActivityFilters({ dateFrom, dateTo, page: 1 });
+          }}
+        />
       </section>
       <section>
         <Divider className="mb-10" />

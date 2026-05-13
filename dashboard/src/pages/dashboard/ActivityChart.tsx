@@ -12,6 +12,7 @@ import {
   ChartLegendContent,
   type ChartConfig,
 } from "../../components/ui/chart";
+import DateRangeDropdown from "../../components/ui/DateRangeDropdown";
 import { useEvents } from "../../hooks/useEvents";
 import { Typography } from "../../components/ui/Typography";
 import { usePalette } from "../../context/PaletteContext";
@@ -33,8 +34,18 @@ function ChartError({ message }: { message: string }) {
   );
 }
 
-export default function ActivityChart() {
-  const { data, loading, error } = useEvents();
+interface ActivityChartProps {
+  dateFrom?: string;
+  dateTo?: string;
+  onDateRangeChange?: (patch: { dateFrom: string; dateTo: string }) => void;
+}
+
+export default function ActivityChart({
+  dateFrom = "",
+  dateTo = "",
+  onDateRangeChange,
+}: ActivityChartProps) {
+  const { data, loading, error } = useEvents({ dateFrom, dateTo });
   const { theme } = usePalette();
 
   const chartConfig = {
@@ -44,91 +55,106 @@ export default function ActivityChart() {
     expired:   { label: "Expired",   color: theme.chart.expired },
   } satisfies ChartConfig;
 
-  if (loading) return <ChartSkeleton />;
-  if (error) return <ChartError message={error} />;
+  const controls = onDateRangeChange ? (
+    <div className="mb-5 flex justify-end">
+      <div className="w-full max-w-[240px]">
+        <DateRangeDropdown
+          dateFrom={dateFrom}
+          dateTo={dateTo}
+          onChange={onDateRangeChange}
+        />
+      </div>
+    </div>
+  ) : null;
+
+  if (loading) return <div>{controls}<ChartSkeleton /></div>;
+  if (error) return <div>{controls}<ChartError message={error} /></div>;
 
   return (
-    <ChartContainer config={chartConfig} className="h-[220px] w-full">
-      <BarChart
-        data={data}
-        margin={{ top: 16, right: 8, left: 0, bottom: 8 }}
-        barCategoryGap="22%"
-      >
-        <CartesianGrid
-          vertical={false}
-          stroke="currentColor"
-          className="text-neutral-100 dark:text-neutral-800"
-        />
-        <XAxis
-          dataKey="date"
-          tickLine={false}
-          axisLine={false}
-          padding={{ left: 8, right: 8 }}
-          minTickGap={20}
-          tick={{ fontSize: 11, fill: "currentColor" }}
-          className="text-neutral-600 dark:text-neutral-400"
-        />
-        <YAxis
-          tickLine={false}
-          axisLine={false}
-          tick={{ fontSize: 11, fill: "currentColor" }}
-          className="text-neutral-600 dark:text-neutral-400"
-          width={24}
-          allowDecimals={false}
-        />
-        <ChartTooltip
-          cursor={{ fill: "currentColor", fillOpacity: 0.06, className: "text-neutral-900 dark:text-neutral-100" }}
-          content={(props) => (
-            <div
-              className={cn(
-                !props.active && "hidden",
-                "bg-white/90 dark:bg-neutral-900/90 backdrop-blur-md border border-neutral-200/80 dark:border-neutral-700/60 grid min-w-[10rem] items-start gap-1.5 rounded-lg px-2.5 py-1.5 text-xs shadow-xl"
-              )}
-            >
-              <div className="font-medium">{props.label}</div>
-              <div className="grid gap-1.5">
-                {[
-                  ["allowed", chartConfig.allowed.label, theme.chart.allowed],
-                  ["approvalFlow", chartConfig.approvalFlow.label, theme.chart.consented],
-                  ["blocked", chartConfig.blocked.label, theme.chart.blocked],
-                  ["expired", chartConfig.expired.label, theme.chart.expired],
-                ].map(([key, label, color]) => {
-                  const datum = props.payload?.[0]?.payload as
-                    | Record<string, number | string>
-                    | undefined;
-                  const value =
-                    typeof datum?.[key] === "number" ? datum[key] : 0;
+    <div>
+      {controls}
+      <ChartContainer config={chartConfig} className="h-[220px] w-full">
+        <BarChart
+          data={data}
+          margin={{ top: 16, right: 8, left: 0, bottom: 8 }}
+          barCategoryGap="22%"
+        >
+          <CartesianGrid
+            vertical={false}
+            stroke="currentColor"
+            className="text-neutral-100 dark:text-neutral-800"
+          />
+          <XAxis
+            dataKey="date"
+            tickLine={false}
+            axisLine={false}
+            padding={{ left: 8, right: 8 }}
+            minTickGap={20}
+            tick={{ fontSize: 11, fill: "currentColor" }}
+            className="text-neutral-600 dark:text-neutral-400"
+          />
+          <YAxis
+            tickLine={false}
+            axisLine={false}
+            tick={{ fontSize: 11, fill: "currentColor" }}
+            className="text-neutral-600 dark:text-neutral-400"
+            width={24}
+            allowDecimals={false}
+          />
+          <ChartTooltip
+            cursor={{ fill: "currentColor", fillOpacity: 0.06, className: "text-neutral-900 dark:text-neutral-100" }}
+            content={(props) => (
+              <div
+                className={cn(
+                  !props.active && "hidden",
+                  "bg-white/90 dark:bg-neutral-900/90 backdrop-blur-md border border-neutral-200/80 dark:border-neutral-700/60 grid min-w-[10rem] items-start gap-1.5 rounded-lg px-2.5 py-1.5 text-xs shadow-xl"
+                )}
+              >
+                <div className="font-medium">{props.label}</div>
+                <div className="grid gap-1.5">
+                  {[
+                    ["allowed", chartConfig.allowed.label, theme.chart.allowed],
+                    ["approvalFlow", chartConfig.approvalFlow.label, theme.chart.consented],
+                    ["blocked", chartConfig.blocked.label, theme.chart.blocked],
+                    ["expired", chartConfig.expired.label, theme.chart.expired],
+                  ].map(([key, label, color]) => {
+                    const datum = props.payload?.[0]?.payload as
+                      | Record<string, number | string>
+                      | undefined;
+                    const value =
+                      typeof datum?.[key] === "number" ? datum[key] : 0;
 
-                  return (
-                    <div
-                      key={key}
-                      className="flex w-full items-center justify-between gap-3 leading-none"
-                    >
-                      <div className="flex min-w-0 items-center gap-2">
-                        <div
-                          className="h-2.5 w-2.5 shrink-0 rounded-[2px]"
-                          style={{ backgroundColor: String(color) }}
-                        />
-                        <span className="min-w-0 text-muted-foreground">
-                          {label}
+                    return (
+                      <div
+                        key={key}
+                        className="flex w-full items-center justify-between gap-3 leading-none"
+                      >
+                        <div className="flex min-w-0 items-center gap-2">
+                          <div
+                            className="h-2.5 w-2.5 shrink-0 rounded-[2px]"
+                            style={{ backgroundColor: String(color) }}
+                          />
+                          <span className="min-w-0 text-muted-foreground">
+                            {label}
+                          </span>
+                        </div>
+                        <span className="shrink-0 font-mono font-medium tabular-nums text-foreground">
+                          {value.toLocaleString()}
                         </span>
                       </div>
-                      <span className="shrink-0 font-mono font-medium tabular-nums text-foreground">
-                        {value.toLocaleString()}
-                      </span>
-                    </div>
-                  );
-                })}
+                    );
+                  })}
+                </div>
               </div>
-            </div>
-          )}
-        />
-        <ChartLegend content={<ChartLegendContent />} />
-        <Bar dataKey="allowed" stackId="activity" fill="var(--color-allowed)" radius={[0, 0, 2, 2]} />
-        <Bar dataKey="approvalFlow" stackId="activity" fill="var(--color-approvalFlow)" />
-        <Bar dataKey="blocked" stackId="activity" fill="var(--color-blocked)" />
-        <Bar dataKey="expired" stackId="activity" fill="var(--color-expired)" radius={[2, 2, 0, 0]} />
-      </BarChart>
-    </ChartContainer>
+            )}
+          />
+          <ChartLegend content={<ChartLegendContent />} />
+          <Bar dataKey="allowed" stackId="activity" fill="var(--color-allowed)" radius={[0, 0, 2, 2]} />
+          <Bar dataKey="approvalFlow" stackId="activity" fill="var(--color-approvalFlow)" />
+          <Bar dataKey="blocked" stackId="activity" fill="var(--color-blocked)" />
+          <Bar dataKey="expired" stackId="activity" fill="var(--color-expired)" radius={[2, 2, 0, 0]} />
+        </BarChart>
+      </ChartContainer>
+    </div>
   );
 }
