@@ -327,6 +327,17 @@ function migrateServerReferences(newId: string, legacyId: string): number {
 
   changes += db.prepare(`UPDATE decision_events SET server_id = ? WHERE server_id = ?`).run(newId, legacyId).changes;
   changes += db.prepare(`UPDATE consent_records SET server_id = ? WHERE server_id = ?`).run(newId, legacyId).changes;
+  changes += db.prepare(`
+    DELETE FROM tool_annotations
+    WHERE server_id = ?
+      AND EXISTS (
+        SELECT 1
+        FROM tool_annotations existing
+        WHERE existing.server_id = ?
+          AND existing.tool_name = tool_annotations.tool_name
+          AND existing.argument_name = tool_annotations.argument_name
+      )
+  `).run(legacyId, newId).changes;
   changes += db.prepare(`UPDATE tool_annotations SET server_id = ? WHERE server_id = ?`).run(newId, legacyId).changes;
   changes += db.prepare(`UPDATE tool_metadata SET connector_id = ? WHERE connector_id = ?`).run(newId, legacyId).changes;
   changes += db.prepare(`UPDATE intent_bounces SET server_id = ? WHERE server_id = ?`).run(newId, legacyId).changes;

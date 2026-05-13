@@ -194,7 +194,7 @@ function createConsentRecord(
          risk_subtype, subtype_confidence, status,
          agent_name, task_id, declared_intent_types, declared_intent,
          intent_match, intent_match_reason, intent_analysis_tier, created_at, expires_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?, datetime('now'), ${computePendingConsentExpiresAtSql()})`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?, datetime('now'), ${computePendingConsentExpiresAtSql()})`,
     )
     .run(
       id,
@@ -261,7 +261,7 @@ function logDecisionEvent(
          risk_subtype, subtype_confidence, policy_rule_triggered, decision, task_id, declared_intent_type,
          declared_intent_types, declared_intent, intent_match, intent_match_reason,
          intent_analysis_tier, timestamp)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))`,
     ).run(
       eventId,
       sessionId,
