@@ -3,15 +3,29 @@ import { api } from "../lib/api";
 
 export interface ExtensionEntry {
   id: string;
+  name: string;
   displayName: string;
   description: string;
-  tools: string[];
+  installedAt: string | null;
+  source: string;
+  enabled: boolean;
+  settingsPresent: boolean;
+  observedCallCount: number;
+  evidence: string[];
+  homepage?: string;
+  documentation?: string;
+  allowedDirectories?: string[];
+  tools: {
+    name: string;
+    description: string;
+  }[];
 }
 
 interface UseExtensionsResult {
   extensions: ExtensionEntry[];
   loading: boolean;
   error: string | null;
+  reload: () => Promise<void>;
 }
 
 export function useExtensions(): UseExtensionsResult {
@@ -34,5 +48,5 @@ export function useExtensions(): UseExtensionsResult {
 
   useEffect(() => { void load(); }, [load]);
 
-  return { extensions, loading, error };
+  return { extensions, loading, error, reload: load };
 }

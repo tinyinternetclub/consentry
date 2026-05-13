@@ -1,6 +1,5 @@
 import {
   useState,
-  useMemo,
   useCallback,
   forwardRef,
   useImperativeHandle,
@@ -26,6 +25,7 @@ import {
   MessageSquare,
   Layers,
   Palette,
+  Puzzle,
 } from "lucide-react";
 import type { ElementType } from "react";
 import { Typography } from "../../components/ui/Typography";
@@ -39,10 +39,12 @@ import Divider from "../../components/ui/Divider";
 import DropdownMenu from "../../components/ui/DropdownMenu";
 import EmptyState from "../../components/ui/EmptyState";
 import Button from "../../components/ui/Button";
+import Tooltip from "../../components/ui/Tooltip";
 import { formatLabel, formatServerName } from "../../lib/utils";
 import { api } from "../../lib/api";
 import { useServers } from "../../hooks/useServers";
 import { useConnectors, type ConnectorEntry } from "../../hooks/useConnectors";
+import { useExtensions, type ExtensionEntry } from "../../hooks/useExtensions";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -130,6 +132,12 @@ const SORT_OPTIONS = [
   { label: "A–Z", value: "alpha" },
 ];
 
+const EVIDENCE_LABELS: Record<string, string> = {
+  activity: "Observed in activity",
+  extension_settings: "Settings captured",
+  extensions_registry: "Installed registry entry",
+};
+
 // Server → icon mapping
 const SERVER_ICONS: Record<string, ElementType> = {
   github: GitBranch,
@@ -159,50 +167,54 @@ function serverIcon(name: string): ElementType {
   return SERVER_ICONS[name.toLowerCase()] ?? Server;
 }
 
+function formatInstalledAt(value: string | null): string {
+  if (!value) return "Unknown";
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return "Unknown";
+  return d.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+}
+
 // ---------------------------------------------------------------------------
 // Protection badge (shared between list + card)
 // ---------------------------------------------------------------------------
 
 function ProtectionBadge({ isProtected }: { isProtected: boolean }) {
   return isProtected ? (
-    <span className="relative group inline-flex items-center gap-1.5">
-      <ShieldCheck className="w-4 h-4 text-sage-500" strokeWidth={1.5} />
-      <Typography
-        variant="muted"
-        as="span"
-        className="text-[13px] text-sage-600 dark:text-sage-400"
+    <Tooltip content="This server's tool calls follow your current Consentry policy.">
+      <button
+        type="button"
+        className="inline-flex items-center gap-1.5 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-neutral-700 dark:focus-visible:ring-offset-neutral-950"
       >
-        Policy on
-      </Typography>
-      <span
-        className="pointer-events-none absolute bottom-full left-1/2 z-50 mb-2 w-56 -translate-x-1/2 rounded-lg
-          bg-neutral-900 px-2.5 py-2 text-[11px] leading-relaxed text-white shadow-lg opacity-0
-          transition-opacity duration-150 group-hover:opacity-100 dark:bg-neutral-100 dark:text-neutral-900"
-      >
-        This server's tool calls follow your current Consentry policy.
-        <span className="absolute left-1/2 top-full -translate-x-1/2 border-4 border-transparent border-t-neutral-900 dark:border-t-neutral-100" />
-      </span>
-    </span>
+        <ShieldCheck className="w-4 h-4 text-sage-500" strokeWidth={1.5} />
+        <Typography
+          variant="muted"
+          as="span"
+          className="text-[13px] text-sage-600 dark:text-sage-400"
+        >
+          Policy on
+        </Typography>
+      </button>
+    </Tooltip>
   ) : (
-    <span className="relative group inline-flex items-center gap-1.5">
-      <ShieldOff className="w-4 h-4 text-amber-500" strokeWidth={1.5} />
-      <Typography
-        variant="muted"
-        as="span"
-        className="text-[13px] text-amber-600 dark:text-amber-400"
+    <Tooltip content="This server's tool calls are not being checked against your Consentry policy.">
+      <button
+        type="button"
+        className="inline-flex items-center gap-1.5 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-neutral-700 dark:focus-visible:ring-offset-neutral-950"
       >
-        Policy off
-      </Typography>
-      <span
-        className="pointer-events-none absolute bottom-full left-1/2 z-50 mb-2 w-56 -translate-x-1/2 rounded-lg
-          bg-neutral-900 px-2.5 py-2 text-[11px] leading-relaxed text-white shadow-lg opacity-0
-          transition-opacity duration-150 group-hover:opacity-100 dark:bg-neutral-100 dark:text-neutral-900"
-      >
-        This server's tool calls are not being checked against your Consentry
-        policy.
-        <span className="absolute left-1/2 top-full -translate-x-1/2 border-4 border-transparent border-t-neutral-900 dark:border-t-neutral-100" />
-      </span>
-    </span>
+        <ShieldOff className="w-4 h-4 text-amber-500" strokeWidth={1.5} />
+        <Typography
+          variant="muted"
+          as="span"
+          className="text-[13px] text-amber-600 dark:text-amber-400"
+        >
+          Policy off
+        </Typography>
+      </button>
+    </Tooltip>
   );
 }
 
@@ -716,6 +728,237 @@ function ServerCard({
   );
 }
 
+function ExtensionDetailPanel({
+  extension,
+  onClose,
+}: {
+  extension: ExtensionEntry | null;
+  onClose: () => void;
+}) {
+  if (!extension) return null;
+
+  const sortedTools = [...extension.tools].sort((a, b) => a.name.localeCompare(b.name));
+
+  const panelTitle = (
+    <div className="flex items-center justify-between w-full">
+      <span className="text-[26px] font-normal tracking-tight text-neutral-900 dark:text-neutral-100 leading-none">
+        {extension.displayName}
+      </span>
+      <Typography
+        variant="muted"
+        className={`text-[13px] ${extension.enabled ? "text-sage-600 dark:text-sage-400" : "text-amber-600 dark:text-amber-400"}`}
+      >
+        {extension.enabled ? "Enabled" : "Disabled"}
+      </Typography>
+    </div>
+  );
+
+  return (
+    <SidePanel open={!!extension} onClose={onClose} title={panelTitle} hideClose>
+      <div className="space-y-6">
+        <div className="space-y-3">
+          <Typography
+            variant="muted"
+            className="leading-relaxed text-neutral-600 dark:text-neutral-400"
+          >
+            {extension.description}
+          </Typography>
+          <div className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5">
+            <Typography
+              variant="muted"
+              className="text-[12px] text-neutral-400 dark:text-neutral-600 whitespace-nowrap"
+            >
+              Installed
+            </Typography>
+            <Typography
+              variant="muted"
+              className="text-[12px] text-neutral-600 dark:text-neutral-400"
+            >
+              {formatInstalledAt(extension.installedAt)}
+            </Typography>
+
+            <Typography
+              variant="muted"
+              className="text-[12px] text-neutral-400 dark:text-neutral-600 whitespace-nowrap"
+            >
+              Source
+            </Typography>
+            <Typography
+              variant="muted"
+              className="text-[12px] text-neutral-600 dark:text-neutral-400"
+            >
+              {formatLabel(extension.source)}
+            </Typography>
+
+            <Typography
+              variant="muted"
+              className="text-[12px] text-neutral-400 dark:text-neutral-600 whitespace-nowrap"
+            >
+              Evidence
+            </Typography>
+            <Typography
+              variant="muted"
+              className="text-[12px] text-neutral-600 dark:text-neutral-400"
+            >
+              {extension.evidence
+                .map((entry) => EVIDENCE_LABELS[entry] ?? formatLabel(entry))
+                .join(" • ")}
+            </Typography>
+
+            <Typography
+              variant="muted"
+              className="text-[12px] text-neutral-400 dark:text-neutral-600 whitespace-nowrap"
+            >
+              Observed calls
+            </Typography>
+            <Typography
+              variant="muted"
+              className="text-[12px] text-neutral-600 dark:text-neutral-400"
+            >
+              {extension.observedCallCount.toLocaleString()}
+            </Typography>
+          </div>
+        </div>
+
+        {extension.allowedDirectories && extension.allowedDirectories.length > 0 && (
+          <>
+            <Divider />
+            <div>
+              <Typography variant="small" uppercase className="mb-2">
+                Allowed directories
+              </Typography>
+              <div className="space-y-2">
+                {extension.allowedDirectories.map((directory) => (
+                  <div
+                    key={directory}
+                    className="rounded-lg border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900 px-3 py-2"
+                  >
+                    <Typography variant="code" className="text-[12px] break-all">
+                      {directory}
+                    </Typography>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </>
+        )}
+
+        <Divider />
+
+        <div>
+          <div className="flex items-center justify-between mb-1">
+            <Typography variant="small" uppercase>
+              Tools
+            </Typography>
+          </div>
+          {sortedTools.length === 0 ? (
+            <EmptyState
+              icon={Package}
+              title="No tools found"
+              description="This extension has not reported any tools yet."
+            />
+          ) : (
+            <div>
+              {sortedTools.map((tool, i) => (
+                <div
+                  key={tool.name}
+                  className={`py-3 ${
+                    i < sortedTools.length - 1
+                      ? "border-b border-neutral-100 dark:border-neutral-800/60"
+                      : ""
+                  }`}
+                >
+                  <Typography
+                    variant="muted"
+                    className="text-[13px] text-neutral-800 dark:text-neutral-200"
+                  >
+                    {formatLabel(tool.name)}
+                  </Typography>
+                  <Typography
+                    variant="muted"
+                    className="text-[13px] text-neutral-600 dark:text-neutral-400 mt-0.5 leading-relaxed"
+                  >
+                    {tool.description || "No description provided."}
+                  </Typography>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </SidePanel>
+  );
+}
+
+function ExtensionCard({
+  extension,
+  onClick,
+}: {
+  extension: ExtensionEntry;
+  onClick: () => void;
+}) {
+  const scopeCount = extension.allowedDirectories?.length ?? 0;
+
+  return (
+    <Card
+      hover
+      onClick={onClick}
+      className="dark:bg-neutral-900 dark:border-neutral-800 flex flex-col justify-between"
+    >
+      <div>
+        <div className="w-9 h-9 rounded-lg bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center mb-3">
+          <Puzzle
+            className="w-[18px] h-[18px] text-neutral-500 dark:text-neutral-400"
+            strokeWidth={1.5}
+          />
+        </div>
+        <Typography
+          variant="body"
+          weight="medium"
+          className="text-neutral-900 dark:text-neutral-100 text-sm mb-1"
+        >
+          {extension.displayName}
+        </Typography>
+        <Typography
+          variant="muted"
+          size="sm"
+          className="text-xs leading-relaxed line-clamp-2"
+        >
+          {extension.description}
+        </Typography>
+      </div>
+      <div className="mt-4 pt-3 border-t border-neutral-100 dark:border-neutral-800 space-y-2">
+        <div className="flex items-center justify-between">
+          <Typography
+            variant="muted"
+            size="sm"
+            className={`text-xs ${extension.enabled ? "text-sage-600 dark:text-sage-400" : "text-amber-600 dark:text-amber-400"}`}
+          >
+            {extension.enabled ? "Enabled" : "Disabled"}
+          </Typography>
+          <Typography variant="muted" size="sm" className="text-xs">
+            {extension.tools.length} {extension.tools.length === 1 ? "tool" : "tools"}
+          </Typography>
+        </div>
+        <div className="flex items-center justify-between">
+          <Typography variant="muted" size="sm" className="text-xs">
+            {extension.observedCallCount > 0
+              ? `${extension.observedCallCount.toLocaleString()} observed call${extension.observedCallCount === 1 ? "" : "s"}`
+              : "No observed calls"}
+          </Typography>
+          <Typography variant="muted" size="sm" className="text-xs">
+            {scopeCount > 0
+              ? `${scopeCount} allowed ${scopeCount === 1 ? "directory" : "directories"}`
+              : extension.settingsPresent
+                ? "Settings captured"
+                : "No settings file"}
+          </Typography>
+        </div>
+      </div>
+    </Card>
+  );
+}
+
 // ---------------------------------------------------------------------------
 // Main export
 // ---------------------------------------------------------------------------
@@ -733,23 +976,24 @@ const ServersTab = forwardRef(function ServersTab(
   { onServerClick, onConnectorClick }: ServersTabProps,
   ref: ForwardedRef<ServersTabHandle>,
 ) {
-  const { servers, loading, error, reload } = useServers();
-  const { connectors } = useConnectors();
+  const { servers, loading: serversLoading, error: serversError, reload } = useServers();
+  const {
+    connectors,
+    loading: connectorsLoading,
+    error: connectorsError,
+  } = useConnectors();
+  const {
+    extensions,
+    loading: extensionsLoading,
+    error: extensionsError,
+  } = useExtensions();
   const [restartPending, setRestartPending] = useState(false);
+  const [selectedExtension, setSelectedExtension] = useState<ExtensionEntry | null>(null);
 
   useImperativeHandle(ref, () => ({ reload }), [reload]);
 
-  const totalTools = useMemo(
-    () =>
-      servers.reduce((n, s) => n + s.tools.length, 0) +
-      connectors.reduce((n, c) => n + c.tools.length, 0),
-    [servers, connectors],
-  );
-  const unprotected = useMemo(
-    () => servers.filter((s) => !s.protected).length,
-    [servers],
-  );
-
+  const loading = serversLoading || connectorsLoading || extensionsLoading;
+  const error = serversError ?? connectorsError ?? extensionsError;
   const handleWrap = useCallback(
     async (name: string) => {
       await api.post<{ protected: boolean; restartRequired: boolean }>(
@@ -815,19 +1059,18 @@ const ServersTab = forwardRef(function ServersTab(
             {
               content: (
                 <StatsCard
-                  icon={ShieldOff}
-                  label="Protection off"
-                  value={unprotected}
-                  valueColor={unprotected > 0 ? "amber" : "neutral"}
+                  icon={Puzzle}
+                  label="Installed extensions"
+                  value={extensions.length}
                 />
               ),
             },
             {
               content: (
                 <StatsCard
-                  icon={Package}
-                  label="Available tools"
-                  value={totalTools}
+                  icon={Globe}
+                  label="Remote connectors"
+                  value={connectors.length}
                 />
               ),
             },
@@ -855,6 +1098,27 @@ const ServersTab = forwardRef(function ServersTab(
         </div>
       </section>
 
+      {/* Installed extension cards */}
+      {extensions.length > 0 && (
+        <section>
+          <Divider className="mb-8" />
+          <SectionHeader
+            title="Installed extensions"
+            description="These are discovered from Claude's extension registry and per-extension settings. This surface is separate from local MCP servers and remote connectors."
+            ruled={false}
+          />
+          <div className="grid grid-cols-2 gap-3">
+            {extensions.map((extension) => (
+              <ExtensionCard
+                key={extension.id}
+                extension={extension}
+                onClick={() => setSelectedExtension(extension)}
+              />
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* Remote connector cards */}
       {connectors.length > 0 && (
         <section>
@@ -875,6 +1139,11 @@ const ServersTab = forwardRef(function ServersTab(
           </div>
         </section>
       )}
+
+      <ExtensionDetailPanel
+        extension={selectedExtension}
+        onClose={() => setSelectedExtension(null)}
+      />
     </div>
   );
 });

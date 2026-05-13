@@ -53,6 +53,328 @@ function isHookRegistered(): boolean {
 
 const DEFAULT_API_PORT = 9100;
 
+type ApiLocalServer = {
+  id: string;
+  name: string;
+  description: string;
+  command: string;
+  args: string[];
+  source: string;
+  registry_identifier: string | null;
+  protected: boolean;
+  last_scanned: string | null;
+  call_count: number;
+  tools: {
+    name: string;
+    description: string;
+    riskLevel: "low" | "medium" | "high" | "critical";
+    riskSubtype: string;
+    classifiedBy: "catalog" | "ai" | "heuristic";
+  }[];
+};
+
+type ApiConnectorTool = {
+  name: string;
+  riskType: string;
+  riskSubtype: string;
+  description: string;
+};
+
+type ApiConnector = {
+  id: string;
+  displayName: string;
+  description: string;
+  type: "remote";
+  hookActive: boolean;
+  tools: ApiConnectorTool[];
+};
+
+type ApiExtensionTool = {
+  name: string;
+  description: string;
+};
+
+type ApiExtension = {
+  id: string;
+  name: string;
+  displayName: string;
+  description: string;
+  installedAt: string | null;
+  source: string;
+  enabled: boolean;
+  settingsPresent: boolean;
+  observedCallCount: number;
+  evidence: string[];
+  tools: ApiExtensionTool[];
+  homepage?: string;
+  documentation?: string;
+  allowedDirectories?: string[];
+};
+
+type ApiIntegrationSurface = {
+  id: string;
+  kind: "local_server" | "remote_connector" | "installed_extension";
+  displayName: string;
+  description: string;
+  callCount: number;
+  evidence: string[];
+  tools: Array<ApiConnectorTool | ApiExtensionTool>;
+  localServer?: ApiLocalServer;
+  remoteConnector?: ApiConnector;
+  installedExtension?: ApiExtension;
+};
+
+function getClaudeExtensionsInstallationsPath(): string {
+  return path.join(
+    os.homedir(),
+    "Library", "Application Support", "Claude", "extensions-installations.json",
+  );
+}
+
+function getClaudeExtensionSettingsPath(id: string): string {
+  return path.join(
+    os.homedir(),
+    "Library", "Application Support", "Claude", "Claude Extensions Settings", `${id}.json`,
+  );
+}
+
+function localServerDescription(name: string): string {
+  const key = name.trim().toLowerCase();
+  if (key === "filesystem") return "Read, write, and manage files on the local filesystem.";
+  if (key === "obsidian-vault") return "Read, write, and search notes in an Obsidian vault.";
+  if (key === "github") return "Access GitHub repositories, issues, pull requests, and code search.";
+  if (key === "notion") return "Search, read, create, and update pages and databases in Notion.";
+  return `MCP server: ${humanizeServerKey(name)}`;
+}
+
+function riskLevelFromMetadata(
+  riskType: string | null,
+  riskSubtype: string | null,
+): "low" | "medium" | "high" | "critical" {
+  if (riskType === "shell_command") return "critical";
+  if (riskType === "filesystem_path") {
+    if (riskSubtype === "delete") return "critical";
+    if (riskSubtype === "write" || riskSubtype === "execute") return "high";
+    return "medium";
+  }
+  if (riskType === "network_target") {
+    if (riskSubtype === "delete") return "high";
+    if (riskSubtype === "write" || riskSubtype === "network_send") return "medium";
+    return "low";
+  }
+  if (riskSubtype === "delete") return "high";
+  if (riskSubtype === "write" || riskSubtype === "execute") return "medium";
+  return "low";
+}
+
+function listLocalServers(): ApiLocalServer[] {
+  refreshDb();
+  const db = getDb();
+  const rows = getDb()
+    .prepare(
+      `SELECT
+         s.id, s.name, s.command, s.args,
+         s.source, s.registry_identifier,
+         s.last_scanned,
+         COUNT(de.id) AS call_count
+       FROM servers s
+       LEFT JOIN decision_events de ON de.server_id = s.id
+       GROUP BY s.id
+       ORDER BY s.name`,
+    )
+    .all() as Record<string, unknown>[];
+
+  let configMap: Record<string, McpServerEntry> = {};
+  try { configMap = listClaudeDesktopServers(); } catch { /* daemon not running or no config */ }
+
+  const seen = new Set<string>();
+  return rows
+    .filter((s) => {
+      const name = s.name as string;
+      if (!configMap[name]) return false;
+      if (seen.has(name)) return false;
+      seen.add(name);
+      return true;
+    })
+    .map((s) => {
+      let args: string[] = [];
+      try { args = JSON.parse((s.args as string) || "[]"); } catch { /* ignore */ }
+      const configEntry = configMap[s.name as string];
+      const isProtected = configEntry ? isWrapped(configEntry) : false;
+      const displayCommand = configEntry && isWrapped(configEntry)
+        ? (unwrappedCommand(configEntry) ?? (s.command as string))
+        : (s.command as string);
+      const displayArgs = configEntry && isWrapped(configEntry)
+        ? unwrappedArgs(configEntry)
+        : args;
+
+      const tools = db.prepare(
+        `SELECT tool_name, description, risk_type, risk_subtype, classified_by
+         FROM tool_metadata
+         WHERE connector_id = ?
+         ORDER BY tool_name COLLATE NOCASE ASC`,
+      ).all(s.id as string) as Array<{
+        tool_name: string;
+        description: string | null;
+        risk_type: string | null;
+        risk_subtype: string | null;
+        classified_by: string | null;
+      }>;
+
+      return {
+        id: s.id as string,
+        name: s.name as string,
+        description: localServerDescription(s.name as string),
+        command: displayCommand,
+        args: displayArgs,
+        source: ((s.source as string) || "manual"),
+        registry_identifier: (s.registry_identifier as string | null) ?? null,
+        protected: isProtected,
+        last_scanned: (s.last_scanned as string | null) ?? null,
+        call_count: Number(s.call_count ?? 0),
+        tools: tools.map((tool) => ({
+          name: tool.tool_name,
+          description: tool.description ?? "",
+          riskLevel: riskLevelFromMetadata(tool.risk_type, tool.risk_subtype),
+          riskSubtype: tool.risk_subtype ?? "unknown",
+          classifiedBy: (tool.classified_by === "ai" || tool.classified_by === "catalog" || tool.classified_by === "heuristic")
+            ? tool.classified_by
+            : "heuristic",
+        })),
+      };
+    });
+}
+
+function listRemoteConnectors(): ApiConnector[] {
+  const hookActive = isHookRegistered();
+  return CONNECTOR_MANIFEST.map(({ id, displayName, description, tools }) => ({
+    id,
+    displayName,
+    description,
+    type: "remote" as const,
+    hookActive,
+    tools: tools.map((name) => {
+      const entry = lookupCatalog(name);
+      return {
+        name,
+        riskType: entry?.riskType ?? "unknown",
+        riskSubtype: entry?.riskSubtype ?? "unknown",
+        description: entry?.description ?? "",
+      };
+    }),
+  }));
+}
+
+function getObservedCallCountsByResolvedName(): Map<string, number> {
+  refreshDb();
+  const rows = getDb()
+    .prepare(
+      `SELECT LOWER(COALESCE(sv.name, tm.connector_name, '')) AS resolved_name,
+              COUNT(*) AS event_count
+       FROM decision_events de
+       LEFT JOIN servers sv ON de.server_id = sv.id
+       LEFT JOIN tool_metadata tm ON tm.tool_name = de.tool_name AND tm.connector_id = de.server_id
+       GROUP BY LOWER(COALESCE(sv.name, tm.connector_name, ''))`,
+    )
+    .all() as { resolved_name: string | null; event_count: number }[];
+
+  const counts = new Map<string, number>();
+  for (const row of rows) {
+    const key = (row.resolved_name ?? "").trim().toLowerCase();
+    if (!key) continue;
+    counts.set(key, Number(row.event_count ?? 0));
+  }
+  return counts;
+}
+
+function listInstalledExtensions(): ApiExtension[] {
+  const countsByName = getObservedCallCountsByResolvedName();
+  const extensionsPath = getClaudeExtensionsInstallationsPath();
+
+  try {
+    const raw = JSON.parse(fs.readFileSync(extensionsPath, "utf8")) as {
+      extensions?: Record<string, {
+        installedAt?: string;
+        source?: string;
+        manifest?: {
+          name?: string;
+          display_name?: string;
+          description?: string;
+          homepage?: string;
+          documentation?: string;
+          tools?: { name: string; description?: string }[];
+        };
+      }>;
+    };
+
+    return Object.entries(raw.extensions ?? {})
+      .map(([id, entry]) => {
+        const settingsPath = getClaudeExtensionSettingsPath(id);
+        let settingsPresent = false;
+        let enabled = true;
+        let allowedDirectories: string[] | undefined;
+
+        try {
+          const settings = JSON.parse(fs.readFileSync(settingsPath, "utf8")) as {
+            isEnabled?: boolean;
+            userConfig?: { allowed_directories?: unknown };
+          };
+          settingsPresent = true;
+          enabled = settings.isEnabled ?? true;
+
+          const configuredDirs = settings.userConfig?.allowed_directories;
+          if (Array.isArray(configuredDirs)) {
+            allowedDirectories = configuredDirs.filter(
+              (value): value is string => typeof value === "string" && value.trim().length > 0,
+            );
+          }
+        } catch {
+          settingsPresent = false;
+        }
+
+        const displayName = entry.manifest?.display_name ?? entry.manifest?.name ?? id;
+        const canonicalNames = new Set<string>(
+          [displayName, entry.manifest?.name ?? ""]
+            .map((value) => value.trim().toLowerCase())
+            .filter(Boolean),
+        );
+        const observedCallCount = [...canonicalNames].reduce(
+          (total, value) => total + (countsByName.get(value) ?? 0),
+          0,
+        );
+
+        return {
+          id,
+          name: entry.manifest?.name ?? id,
+          displayName,
+          description: entry.manifest?.description ?? "",
+          installedAt: entry.installedAt ?? null,
+          source: entry.source ?? "unknown",
+          enabled,
+          settingsPresent,
+          observedCallCount,
+          evidence: [
+            "extensions_registry",
+            ...(settingsPresent ? ["extension_settings"] : []),
+            ...(observedCallCount > 0 ? ["activity"] : []),
+          ],
+          tools: (entry.manifest?.tools ?? []).map((tool) => ({
+            name: tool.name,
+            description: tool.description ?? "",
+          })),
+          homepage: entry.manifest?.homepage,
+          documentation: entry.manifest?.documentation,
+          ...(allowedDirectories && allowedDirectories.length > 0
+            ? { allowedDirectories }
+            : {}),
+        };
+      })
+      .sort((a, b) => a.displayName.localeCompare(b.displayName));
+  } catch {
+    return [];
+  }
+}
+
 function safeLoadPolicy() {
   try {
     refreshDb();
@@ -604,60 +926,7 @@ export function startApi(options?: { port?: number }): ReturnType<express.Expres
 
   // All known MCP servers, merged with live config to compute `protected`
   app.get("/api/servers", (_req, res) => {
-    refreshDb();
-    const rows = getDb()
-      .prepare(
-        `SELECT
-           s.id, s.name, s.command, s.args,
-           s.source, s.registry_identifier,
-           s.last_scanned,
-           COUNT(de.id) AS call_count
-         FROM servers s
-         LEFT JOIN decision_events de ON de.server_id = s.id
-         GROUP BY s.id
-         ORDER BY s.name`,
-      )
-      .all() as Record<string, unknown>[];
-
-    let configMap: Record<string, McpServerEntry> = {};
-    try { configMap = listClaudeDesktopServers(); } catch { /* daemon not running or no config */ }
-
-    // One entry per config key — deduplicate by name, keeping highest call_count row.
-    const seen = new Set<string>();
-    const mapped = rows
-      .filter((s) => {
-        const name = s.name as string;
-        if (!configMap[name]) return false;
-        if (seen.has(name)) return false;
-        seen.add(name);
-        return true;
-      })
-      .map((s) => {
-        let args: string[] = [];
-        try { args = JSON.parse((s.args as string) || "[]"); } catch { /* ignore */ }
-        const configEntry = configMap[s.name as string];
-        const isProtected = configEntry ? isWrapped(configEntry) : false;
-        // If wrapped, expose the original (unwrapped) command for display
-        const displayCommand = configEntry && isWrapped(configEntry)
-          ? (unwrappedCommand(configEntry) ?? (s.command as string))
-          : (s.command as string);
-        const displayArgs = configEntry && isWrapped(configEntry)
-          ? unwrappedArgs(configEntry)
-          : args;
-
-        return {
-          id: s.id,
-          name: s.name,
-          command: displayCommand,
-          args: displayArgs,
-          source: (s.source as string) || "manual",
-          registry_identifier: s.registry_identifier ?? null,
-          protected: isProtected,
-          last_scanned: s.last_scanned ?? null,
-          call_count: Number(s.call_count ?? 0),
-        };
-      });
-    res.json(mapped);
+    res.json(listLocalServers());
   });
 
   // Wrap a server with the Consentry proxy
@@ -698,52 +967,53 @@ export function startApi(options?: { port?: number }): ReturnType<express.Expres
 
   // Remote connectors from the hardcoded catalog, enriched with hook status
   app.get("/api/connectors", (_req, res) => {
-    const hookActive = isHookRegistered();
-    const connectors = CONNECTOR_MANIFEST.map(({ id, displayName, description, tools }) => ({
-      id,
-      displayName,
-      description,
-      type: "remote" as const,
-      hookActive,
-      tools: tools.map((name) => {
-        const entry = lookupCatalog(name);
-        return {
-          name,
-          riskType: entry?.riskType ?? "unknown",
-          riskSubtype: entry?.riskSubtype ?? "unknown",
-          description: entry?.description ?? "",
-        };
-      }),
-    }));
-    res.json(connectors);
+    res.json(listRemoteConnectors());
   });
 
-  // Installed Claude Code extensions (remote connectors) from extensions-installations.json
+  // Installed Claude extensions, enriched with per-extension settings when available
   app.get("/api/extensions", (_req, res) => {
-    const extensionsPath = path.join(
-      os.homedir(),
-      "Library", "Application Support", "Claude", "extensions-installations.json"
-    );
-    try {
-      const raw = JSON.parse(fs.readFileSync(extensionsPath, "utf8")) as {
-        extensions?: Record<string, {
-          manifest?: {
-            display_name?: string;
-            description?: string;
-            tools?: { name: string }[];
-          };
-        }>;
-      };
-      const extensions = Object.entries(raw.extensions ?? {}).map(([id, entry]) => ({
-        id,
-        displayName: entry.manifest?.display_name ?? id,
-        description: entry.manifest?.description ?? "",
-        tools: (entry.manifest?.tools ?? []).map((t) => t.name),
-      }));
-      res.json(extensions);
-    } catch {
-      res.json([]);
-    }
+    res.json(listInstalledExtensions());
+  });
+
+  app.get("/api/integrations", (_req, res) => {
+    const localServers = listLocalServers().map((server): ApiIntegrationSurface => ({
+      id: `local:${server.id}`,
+      kind: "local_server" as const,
+      displayName: server.name,
+      description: "",
+      callCount: server.call_count,
+      evidence: ["claude_desktop_config", ...(server.call_count > 0 ? ["activity"] : [])],
+      tools: [],
+      localServer: server,
+    }));
+
+    const remoteConnectors = listRemoteConnectors().map((connector): ApiIntegrationSurface => ({
+      id: `remote:${connector.id}`,
+      kind: "remote_connector" as const,
+      displayName: connector.displayName,
+      description: connector.description,
+      callCount: 0,
+      evidence: ["remote_catalog"],
+      tools: connector.tools,
+      remoteConnector: connector,
+    }));
+
+    const installedExtensions = listInstalledExtensions().map((extension): ApiIntegrationSurface => ({
+      id: `extension:${extension.id}`,
+      kind: "installed_extension" as const,
+      displayName: extension.displayName,
+      description: extension.description,
+      callCount: extension.observedCallCount,
+      evidence: extension.evidence,
+      tools: extension.tools,
+      installedExtension: extension,
+    }));
+
+    res.json([
+      ...localServers,
+      ...remoteConnectors,
+      ...installedExtensions,
+    ]);
   });
 
   // Install the consentry hook into ~/.claude/settings.json
