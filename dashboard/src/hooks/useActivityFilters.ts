@@ -3,11 +3,11 @@ import { useSearchParams } from "react-router-dom";
 
 export interface ActivityFilters {
   search: string;
-  level: string | null;
+  level: string[];
   agent: string | null;
   server: string | null;
-  category: string | null;
-  resolution: string | null;
+  category: string[];
+  resolution: string[];
   dateFrom: string;
   dateTo: string;
   sortBy: "timestamp" | "server" | "tool" | "risk" | "status" | "resolution";
@@ -26,11 +26,11 @@ export interface ActivityFilterOptions {
 
 export const DEFAULT_ACTIVITY_FILTERS: ActivityFilters = {
   search: "",
-  level: null,
+  level: [],
   agent: null,
   server: null,
-  category: null,
-  resolution: null,
+  category: [],
+  resolution: [],
   dateFrom: "",
   dateTo: "",
   sortBy: "timestamp",
@@ -56,6 +56,11 @@ const PARAM_KEYS = {
 
 function normalizeNullable(value: string | null): string | null {
   return value && value.trim() ? value : null;
+}
+
+function normalizeMultiValue(value: string | null): string[] {
+  if (!value?.trim()) return [];
+  return value.split(",").map((part) => part.trim()).filter(Boolean);
 }
 
 function normalizeText(value: string | null): string {
@@ -96,11 +101,11 @@ function serializeFilterValue(value: string | number): string {
 export function countActiveActivityFilters(filters: ActivityFilters) {
   return [
     filters.search.trim() !== "",
-    filters.level !== null,
+    filters.level.length > 0,
     filters.agent !== null,
     filters.server !== null,
-    filters.category !== null,
-    filters.resolution !== null,
+    filters.category.length > 0,
+    filters.resolution.length > 0,
     filters.dateFrom !== "",
     filters.dateTo !== "",
   ].filter(Boolean).length;
@@ -111,11 +116,11 @@ export function useActivityFilters() {
 
   const filters = useMemo<ActivityFilters>(() => ({
     search: normalizeText(searchParams.get(PARAM_KEYS.search)),
-    level: normalizeNullable(searchParams.get(PARAM_KEYS.level)),
+    level: normalizeMultiValue(searchParams.get(PARAM_KEYS.level)),
     agent: normalizeNullable(searchParams.get(PARAM_KEYS.agent)),
     server: normalizeNullable(searchParams.get(PARAM_KEYS.server)),
-    category: normalizeNullable(searchParams.get(PARAM_KEYS.category)),
-    resolution: normalizeNullable(searchParams.get(PARAM_KEYS.resolution)),
+    category: normalizeMultiValue(searchParams.get(PARAM_KEYS.category)),
+    resolution: normalizeMultiValue(searchParams.get(PARAM_KEYS.resolution)),
     dateFrom: normalizeText(searchParams.get(PARAM_KEYS.dateFrom)),
     dateTo: normalizeText(searchParams.get(PARAM_KEYS.dateTo)),
     sortBy: normalizeSortBy(searchParams.get(PARAM_KEYS.sortBy)),
@@ -146,7 +151,11 @@ export function useActivityFilters() {
 
       for (const [key, param] of entries) {
         const value = merged[key];
-        const normalizedValue = typeof value === "string" ? value.trim() : value;
+        const normalizedValue = Array.isArray(value)
+          ? value.filter(Boolean).join(",")
+          : typeof value === "string"
+            ? value.trim()
+            : value;
         const shouldPersist =
           normalizedValue &&
           !(

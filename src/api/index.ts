@@ -51,7 +51,7 @@ function isHookRegistered(): boolean {
   }
 }
 
-const API_PORT = 9100;
+const DEFAULT_API_PORT = 9100;
 
 function safeLoadPolicy() {
   try {
@@ -120,11 +120,21 @@ function buildEventFilters(query: Record<string, string>) {
 
   const conditions: string[] = [];
   const params: unknown[] = [];
+  const parseList = (value?: string) =>
+    value?.split(",").map((entry) => entry.trim()).filter(Boolean) ?? [];
 
   if (agent_id)       { conditions.push("de.agent_id = ?");      params.push(agent_id); }
   if (agent_name)     { conditions.push("s.agent_name = ?");     params.push(agent_name); }
-  if (risk_category)  { conditions.push("de.risk_category = ?"); params.push(risk_category); }
-  if (risk_level)     { conditions.push("de.risk_level = ?");    params.push(risk_level); }
+  if (risk_category)  {
+    const values = parseList(risk_category);
+    conditions.push(`de.risk_category IN (${values.map(() => "?").join(",")})`);
+    params.push(...values);
+  }
+  if (risk_level)     {
+    const values = parseList(risk_level);
+    conditions.push(`de.risk_level IN (${values.map(() => "?").join(",")})`);
+    params.push(...values);
+  }
   if (trigger_source) { conditions.push("s.trigger_source = ?"); params.push(trigger_source); }
   if (date_from)      { conditions.push("de.timestamp >= ?");    params.push(date_from); }
   if (date_to)        { conditions.push("de.timestamp <= ?");    params.push(date_to); }
@@ -146,18 +156,40 @@ function buildEventFilters(query: Record<string, string>) {
   }
 
   if (resolution) {
-    if (resolution === "pending") {
-      conditions.push("de.decision IS NULL");
-    } else {
-      const decisionMap: Record<string, string[]> = {
-        allow_once: ["allowed", "allowed_once"],
-        allow_session: ["allowed_session"],
-        deny: ["blocked"],
-        blocked: ["blocked"],
-      };
-      const vals = decisionMap[resolution] ?? [resolution];
-      conditions.push(`de.decision IN (${vals.map(() => "?").join(",")})`);
-      params.push(...vals);
+    const values = parseList(resolution);
+    const decisionMap: Record<string, string[]> = {
+      allow_once: ["allowed", "allowed_once"],
+      allow_session: ["allowed_session"],
+      deny: ["blocked"],
+      blocked: ["blocked"],
+    };
+    const includePending = values.includes("pending");
+    const includeExpired = values.includes("expired");
+    const mappedValues = values
+      .filter((value) => value !== "pending" && value !== "expired")
+      .flatMap((value) => decisionMap[value] ?? [value]);
+    const resolutionClauses: string[] = [];
+
+    if (mappedValues.length > 0) {
+      resolutionClauses.push(`de.decision IN (${mappedValues.map(() => "?").join(",")})`);
+      params.push(...mappedValues);
+    }
+    if (includePending) {
+      resolutionClauses.push(`(
+        de.decision IS NULL
+        OR de.decision = 'pending'
+        OR (de.decision = 'require_consent' AND ${getEffectiveConsentStatusCase("cr")} = 'pending')
+      )`);
+    }
+    if (includeExpired) {
+      resolutionClauses.push(`(
+        de.decision = 'require_consent'
+        AND ${getEffectiveConsentStatusCase("cr")} = 'expired'
+      )`);
+    }
+
+    if (resolutionClauses.length > 0) {
+      conditions.push(`(${resolutionClauses.join(" OR ")})`);
     }
   }
 
@@ -165,6 +197,18 @@ function buildEventFilters(query: Record<string, string>) {
     where: conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "",
     params,
   };
+}
+
+function getEventOrderBy(sortBy: string | undefined): string {
+  const orderByMap: Record<string, string> = {
+    timestamp: "de.timestamp",
+    server: "COALESCE(sv.name, tm.connector_name, de.server_id, '')",
+    tool: "de.tool_name",
+    risk: "CASE de.risk_level WHEN 'low' THEN 1 WHEN 'medium' THEN 2 WHEN 'high' THEN 3 ELSE 0 END",
+    status: STATUS_SORT_SQL,
+    resolution: RESOLUTION_SORT_SQL,
+  };
+  return orderByMap[sortBy ?? ""] ?? "de.timestamp";
 }
 
 const STATUS_SORT_SQL = `
@@ -194,44 +238,140 @@ const RESOLUTION_SORT_SQL = `
   END
 `;
 
-export function startApi(): void {
+export function getEventsMetadata() {
+  refreshDb();
+  expireStaleConsentRequests();
+  const db = getDb();
+
+  const agents = db.prepare(
+    `SELECT DISTINCT agent_name
+     FROM sessions
+     WHERE agent_name IS NOT NULL AND TRIM(agent_name) != ''
+     ORDER BY agent_name COLLATE NOCASE ASC`,
+  ).all() as { agent_name: string }[];
+
+  const servers = db.prepare(
+    `SELECT DISTINCT resolved_name FROM (
+       SELECT name AS resolved_name FROM servers WHERE name IS NOT NULL AND TRIM(name) != ''
+       UNION
+       SELECT connector_name AS resolved_name FROM tool_metadata WHERE connector_name IS NOT NULL AND TRIM(connector_name) != ''
+     )
+     ORDER BY resolved_name COLLATE NOCASE ASC`,
+  ).all() as { resolved_name: string }[];
+
+  const categories = db.prepare(
+    `SELECT DISTINCT risk_category
+     FROM decision_events
+     WHERE risk_category IS NOT NULL AND TRIM(risk_category) != ''
+     ORDER BY risk_category COLLATE NOCASE ASC`,
+  ).all() as { risk_category: string }[];
+
+  return {
+    agents: agents.map((row) => row.agent_name),
+    servers: servers.map((row) => row.resolved_name),
+    categories: categories.map((row) => row.risk_category),
+  };
+}
+
+export function listEvents(query: Record<string, string>) {
+  refreshDb();
+  expireStaleConsentRequests();
+  const { where, params } = buildEventFilters(query);
+  const sortDir = query.sort_dir === "asc" ? "ASC" : "DESC";
+  const limit = Number(query.limit);
+  const offset = query.page
+    ? (Math.max(Number(query.page), 1) - 1) * (Number.isFinite(limit) && limit > 0 ? limit : 100)
+    : Number(query.offset) || 0;
+  const resolvedLimit = Number.isFinite(limit) && limit > 0 ? Math.min(limit, 100) : 100;
+  const orderBy = getEventOrderBy(query.sort_by);
+  const total = getDb()
+    .prepare(
+      `SELECT COUNT(*) as count
+       FROM decision_events de
+       LEFT JOIN sessions s ON de.session_id = s.id
+       LEFT JOIN servers sv ON de.server_id = sv.id
+       LEFT JOIN tool_metadata tm ON tm.tool_name = de.tool_name AND tm.connector_id = de.server_id
+       ${where}`,
+    )
+    .get(...params) as { count: number };
+
+  const rows = getDb()
+    .prepare(
+      `SELECT
+         de.id, de.session_id, de.agent_id,
+         s.agent_name, s.trigger_source,
+         de.server_id, sv.name AS server_name, tm.connector_name, de.tool_name,
+         de.risk_category, de.risk_level, de.tool_domain, de.operation_type,
+         de.target_type, de.target_scope, de.classification_confidence,
+         de.risk_subtype, de.subtype_confidence,
+         de.policy_rule_triggered, de.consent_id,
+         de.decision, de.timestamp, de.human_summary,
+         de.declared_intent, de.declared_intent_types, de.intent_match, de.intent_match_reason,
+         de.intent_analysis_tier, de.tool_args_json,
+         ${getEffectiveConsentStatusCase("cr")} AS consent_status, cr.scope AS consent_scope,
+         cr.resolved_at AS consent_resolved_at, cr.expires_at AS consent_expires_at
+       FROM decision_events de
+       LEFT JOIN sessions s ON de.session_id = s.id
+       LEFT JOIN servers sv ON de.server_id = sv.id
+       LEFT JOIN tool_metadata tm ON tm.tool_name = de.tool_name AND tm.connector_id = de.server_id
+       LEFT JOIN (
+         SELECT session_id, tool_name, status, scope, resolved_at, expires_at
+         FROM consent_records
+         GROUP BY session_id, tool_name
+         HAVING created_at = MAX(created_at)
+       ) cr ON cr.session_id = de.session_id AND cr.tool_name = de.tool_name
+       ${where}
+       ORDER BY ${orderBy} ${sortDir}
+       LIMIT ? OFFSET ?`,
+    )
+    .all(...params, resolvedLimit, Math.max(offset, 0)) as Record<string, unknown>[];
+
+  const toResolution = (d: string | null, consentStatus: string | null, consentScope: string | null) => {
+    if (d === "allow" || d === "allowed" || d === "allowed_once") return "allow_once";
+    if (d === "allowed_session") return "allow_session";
+    if (d === "blocked") return "blocked";
+    if (d === "require_consent" || d === "pending" || !d) {
+      if (!consentStatus) return "pending";
+      if (consentStatus === "pending") return "pending";
+      if (consentStatus === "approved") {
+        return consentScope === "session" ? "allow_session" : "allow_once";
+      }
+      if (consentStatus === "denied") return "deny";
+      if (consentStatus === "expired") return "expired";
+      return "pending";
+    }
+    return null;
+  };
+
+  const toTrigger = (t: string | null) =>
+    t === "autonomous" ? "auto" : (t ?? "manual");
+
+  const events = rows.map((e) => ({
+    ...e,
+    server_name: resolveServerDisplayName(e),
+    policy_decision_details: derivePolicyDecisionDetails(
+      e.policy_rule_triggered as string | null | undefined,
+      e.human_summary as string | null | undefined,
+    ),
+    resolution: toResolution(e.decision as string | null, e.consent_status as string | null, e.consent_scope as string | null),
+    agent_name: (e.agent_name as string) || (e.agent_id as string) || "Unknown",
+    trigger_source: toTrigger(e.trigger_source as string | null),
+  }));
+
+  return {
+    total: total.count ?? 0,
+    events,
+  };
+}
+
+export function startApi(options?: { port?: number }): ReturnType<express.Express["listen"]> {
   try { backfillLayeredRiskFields(); } catch { /* non-critical startup backfill */ }
   const app = express();
   app.use(express.json());
+  const apiPort = options?.port ?? DEFAULT_API_PORT;
 
   app.get("/api/events/meta", (_req, res) => {
-    refreshDb();
-    expireStaleConsentRequests();
-    const db = getDb();
-
-    const agents = db.prepare(
-      `SELECT DISTINCT agent_name
-       FROM sessions
-       WHERE agent_name IS NOT NULL AND TRIM(agent_name) != ''
-       ORDER BY agent_name COLLATE NOCASE ASC`,
-    ).all() as { agent_name: string }[];
-
-    const servers = db.prepare(
-      `SELECT DISTINCT resolved_name FROM (
-         SELECT name AS resolved_name FROM servers WHERE name IS NOT NULL AND TRIM(name) != ''
-         UNION
-         SELECT connector_name AS resolved_name FROM tool_metadata WHERE connector_name IS NOT NULL AND TRIM(connector_name) != ''
-       )
-       ORDER BY resolved_name COLLATE NOCASE ASC`,
-    ).all() as { resolved_name: string }[];
-
-    const categories = db.prepare(
-      `SELECT DISTINCT risk_category
-       FROM decision_events
-       WHERE risk_category IS NOT NULL AND TRIM(risk_category) != ''
-       ORDER BY risk_category COLLATE NOCASE ASC`,
-    ).all() as { risk_category: string }[];
-
-    res.json({
-      agents: agents.map((row) => row.agent_name),
-      servers: servers.map((row) => row.resolved_name),
-      categories: categories.map((row) => row.risk_category),
-    });
+    res.json(getEventsMetadata());
   });
 
   // Returns all consent requests waiting for a human decision
@@ -674,106 +814,10 @@ export function startApi(): void {
 
   // All decision events, optionally filtered, joined with session for agent_name
   app.get("/api/events", (req, res) => {
-    refreshDb();
-    expireStaleConsentRequests();
     const query = req.query as Record<string, string>;
-    const { where, params } = buildEventFilters(query);
-    const sortBy = query.sort_by;
-    const sortDir = query.sort_dir === "asc" ? "ASC" : "DESC";
-    const limit = Number(query.limit);
-    const offset = query.page
-      ? (Math.max(Number(query.page), 1) - 1) * (Number.isFinite(limit) && limit > 0 ? limit : 100)
-      : Number(query.offset) || 0;
-    const resolvedLimit = Number.isFinite(limit) && limit > 0 ? Math.min(limit, 100) : 100;
-    const orderByMap: Record<string, string> = {
-      timestamp: "de.timestamp",
-      server: "COALESCE(sv.name, tm.connector_name, de.server_id, '')",
-      tool: "de.tool_name",
-      risk: "CASE de.risk_level WHEN 'low' THEN 1 WHEN 'medium' THEN 2 WHEN 'high' THEN 3 ELSE 0 END",
-      status: STATUS_SORT_SQL,
-      resolution: RESOLUTION_SORT_SQL,
-    };
-    const orderBy = orderByMap[sortBy] ?? "de.timestamp";
-    const total = getDb()
-      .prepare(
-        `SELECT COUNT(*) as count
-         FROM decision_events de
-         LEFT JOIN sessions s ON de.session_id = s.id
-         LEFT JOIN servers sv ON de.server_id = sv.id
-         LEFT JOIN tool_metadata tm ON tm.tool_name = de.tool_name AND tm.connector_id = de.server_id
-         ${where}`,
-      )
-      .get(...params) as { count: number };
-
-    const rows = getDb()
-      .prepare(
-        `SELECT
-           de.id, de.session_id, de.agent_id,
-           s.agent_name, s.trigger_source,
-           de.server_id, sv.name AS server_name, tm.connector_name, de.tool_name,
-           de.risk_category, de.risk_level, de.tool_domain, de.operation_type,
-           de.target_type, de.target_scope, de.classification_confidence,
-           de.risk_subtype, de.subtype_confidence,
-           de.policy_rule_triggered, de.consent_id,
-           de.decision, de.timestamp, de.human_summary,
-           de.declared_intent, de.declared_intent_types, de.intent_match, de.intent_match_reason,
-           de.intent_analysis_tier, de.tool_args_json,
-           ${getEffectiveConsentStatusCase("cr")} AS consent_status, cr.scope AS consent_scope,
-           cr.resolved_at AS consent_resolved_at, cr.expires_at AS consent_expires_at
-         FROM decision_events de
-         LEFT JOIN sessions s ON de.session_id = s.id
-         LEFT JOIN servers sv ON de.server_id = sv.id
-         LEFT JOIN tool_metadata tm ON tm.tool_name = de.tool_name AND tm.connector_id = de.server_id
-         LEFT JOIN (
-           SELECT session_id, tool_name, status, scope, resolved_at, expires_at
-           FROM consent_records
-           GROUP BY session_id, tool_name
-           HAVING created_at = MAX(created_at)
-         ) cr ON cr.session_id = de.session_id AND cr.tool_name = de.tool_name
-         ${where}
-         ORDER BY ${orderBy} ${sortDir}
-         LIMIT ? OFFSET ?`,
-      )
-      .all(...params, resolvedLimit, Math.max(offset, 0)) as Record<string, unknown>[];
-
-    // Map the raw decision + consent outcome to a canonical resolution string.
-    // decision values observed in the DB: "allow", "allowed", "allowed_once",
-    // "allowed_session", "require_consent", "blocked", "pending", null.
-    const toResolution = (d: string | null, consentStatus: string | null, consentScope: string | null) => {
-      if (d === "allow" || d === "allowed" || d === "allowed_once") return "allow_once";
-      if (d === "allowed_session") return "allow_session";
-      if (d === "blocked") return "blocked";
-      if (d === "require_consent" || d === "pending" || !d) {
-        // Resolve via the associated consent record
-        if (!consentStatus) return "pending";
-        if (consentStatus === "pending") return "pending";
-        if (consentStatus === "approved") {
-          return consentScope === "session" ? "allow_session" : "allow_once";
-        }
-        if (consentStatus === "denied") return "deny";
-        if (consentStatus === "expired") return "expired";
-        return "pending";
-      }
-      return null;
-    };
-
-    const toTrigger = (t: string | null) =>
-      t === "autonomous" ? "auto" : (t ?? "manual");
-
-    const mapped = rows.map((e) => ({
-      ...e,
-      server_name: resolveServerDisplayName(e),
-      policy_decision_details: derivePolicyDecisionDetails(
-        e.policy_rule_triggered as string | null | undefined,
-        e.human_summary as string | null | undefined,
-      ),
-      resolution: toResolution(e.decision as string | null, e.consent_status as string | null, e.consent_scope as string | null),
-      agent_name: (e.agent_name as string) || (e.agent_id as string) || "Unknown",
-      trigger_source: toTrigger(e.trigger_source as string | null),
-    }));
-
-    res.setHeader("X-Total-Count", String(total.count ?? 0));
-    res.json(mapped);
+    const result = listEvents(query);
+    res.setHeader("X-Total-Count", String(result.total));
+    res.json(result.events);
   });
 
   // ─── Intent analysis connection test ─────────────────────────────────────
@@ -851,7 +895,7 @@ export function startApi(): void {
     res.json({
       daemonActive: isDaemonActive(),
       version: "0.1.0",
-      apiPort: API_PORT,
+      apiPort,
     });
   });
 
@@ -932,9 +976,9 @@ export function startApi(): void {
     }
   });
 
-  const server = app.listen(API_PORT, () => {
+  const server = app.listen(apiPort, () => {
     process.stderr.write(
-      `[consentry] API listening on http://localhost:${API_PORT}\n`,
+      `[consentry] API listening on http://localhost:${apiPort}\n`,
     );
   });
 
@@ -942,10 +986,12 @@ export function startApi(): void {
   server.on("error", (err: NodeJS.ErrnoException) => {
     if (err.code === "EADDRINUSE") {
       process.stderr.write(
-        `[consentry] API already running on port ${API_PORT}, skipping\n`,
+        `[consentry] API already running on port ${apiPort}, skipping\n`,
       );
     } else {
       process.stderr.write(`[consentry] API error: ${err}\n`);
     }
   });
+
+  return server;
 }

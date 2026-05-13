@@ -7,6 +7,7 @@ import {
   ChevronUp,
   Sailboat,
   Search,
+  X,
 } from "lucide-react";
 import { cn, formatLabel, formatServerName, isServerId, parseDashboardTimestamp } from "../../lib/utils";
 import { useTimeFormat } from "../../context/TimeFormatContext";
@@ -188,6 +189,24 @@ function formatDateRangeLabel(dateFrom: string, dateTo: string) {
   return `Until ${formatDate(dateTo)}`;
 }
 
+function formatPresetDateRange(days: number) {
+  const end = new Date();
+  const start = new Date();
+  start.setDate(end.getDate() - (days - 1));
+  return {
+    dateFrom: start.toISOString().slice(0, 10),
+    dateTo: end.toISOString().slice(0, 10),
+  };
+}
+
+function isMatchingRange(
+  currentFrom: string,
+  currentTo: string,
+  preset: { dateFrom: string; dateTo: string },
+) {
+  return currentFrom === preset.dateFrom && currentTo === preset.dateTo;
+}
+
 export default function EventTable({
   rows,
   totalRows,
@@ -206,13 +225,13 @@ export default function EventTable({
   const scrollRef = useRef<HTMLDivElement>(null);
   const [headerElevated, setHeaderElevated] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
-  const controlledFilters = filters ?? {
+  const controlledFilters: ActivityFilters = filters ?? {
     search: "",
-    level: null,
+    level: [],
     agent: null,
     server: null,
-    category: null,
-    resolution: null,
+    category: [],
+    resolution: [],
     dateFrom: "",
     dateTo: "",
     sortBy: "timestamp",
@@ -260,11 +279,11 @@ export default function EventTable({
 
   const hasActiveFilter =
     controlledFilters.search.trim() !== "" ||
-    controlledFilters.level !== null ||
+    controlledFilters.level.length > 0 ||
     controlledFilters.agent !== null ||
     controlledFilters.server !== null ||
-    controlledFilters.category !== null ||
-    controlledFilters.resolution !== null ||
+    controlledFilters.category.length > 0 ||
+    controlledFilters.resolution.length > 0 ||
     controlledFilters.dateFrom !== "" ||
     controlledFilters.dateTo !== "";
 
@@ -320,11 +339,11 @@ export default function EventTable({
     : totalVisibleRows;
   const activeFilterCount = [
     controlledFilters.search.trim() !== "",
-    controlledFilters.level !== null,
+    controlledFilters.level.length > 0,
     controlledFilters.agent !== null,
     controlledFilters.server !== null,
-    controlledFilters.category !== null,
-    controlledFilters.resolution !== null,
+    controlledFilters.category.length > 0,
+    controlledFilters.resolution.length > 0,
     controlledFilters.dateFrom !== "",
     controlledFilters.dateTo !== "",
   ].filter(Boolean).length;
@@ -339,6 +358,48 @@ export default function EventTable({
       className: `${thBase} pt-3 cursor-pointer hover:text-neutral-700 dark:hover:text-neutral-300`,
     };
   }
+
+  const filterChips = [
+    ...controlledFilters.level.map((value) => ({
+      key: `level-${value}`,
+      label: `Level: ${value}`,
+      onRemove: () => onFiltersChange?.({
+        level: controlledFilters.level.filter((entry) => entry !== value),
+        page: 1,
+      }),
+    })),
+    ...controlledFilters.category.map((value) => ({
+      key: `category-${value}`,
+      label: `Category: ${value === CATEGORY_NONE_VALUE ? "None" : formatLabel(value)}`,
+      onRemove: () => onFiltersChange?.({
+        category: controlledFilters.category.filter((entry) => entry !== value),
+        page: 1,
+      }),
+    })),
+    ...controlledFilters.resolution.map((value) => ({
+      key: `resolution-${value}`,
+      label: `Outcome: ${value}`,
+      onRemove: () => onFiltersChange?.({
+        resolution: controlledFilters.resolution.filter((entry) => entry !== value),
+        page: 1,
+      }),
+    })),
+    ...(controlledFilters.agent ? [{
+      key: `agent-${controlledFilters.agent}`,
+      label: `Agent: ${controlledFilters.agent}`,
+      onRemove: () => onFiltersChange?.({ agent: null, page: 1 }),
+    }] : []),
+    ...(controlledFilters.server ? [{
+      key: `server-${controlledFilters.server}`,
+      label: `Server: ${formatServerName(controlledFilters.server)}`,
+      onRemove: () => onFiltersChange?.({ server: null, page: 1 }),
+    }] : []),
+    ...(controlledFilters.dateFrom || controlledFilters.dateTo ? [{
+      key: "date-range",
+      label: formatDateRangeLabel(controlledFilters.dateFrom, controlledFilters.dateTo),
+      onRemove: () => onFiltersChange?.({ dateFrom: "", dateTo: "", page: 1 }),
+    }] : []),
+  ];
 
   return (
     <div>
@@ -387,6 +448,38 @@ export default function EventTable({
                     {datePickerOpen && (
                       <div className="absolute right-0 top-full z-20 mt-2 w-[240px] max-w-full rounded-xl border border-neutral-200 bg-white p-3 shadow-lg dark:border-neutral-800 dark:bg-neutral-950">
                         <div className="space-y-3">
+                          <div className="flex flex-wrap gap-2">
+                            {[
+                              { label: "Today", range: formatPresetDateRange(1) },
+                              { label: "Last 7d", range: formatPresetDateRange(7) },
+                              { label: "Last 30d", range: formatPresetDateRange(30) },
+                            ].map((preset) => {
+                              const active = isMatchingRange(
+                                controlledFilters.dateFrom,
+                                controlledFilters.dateTo,
+                                preset.range,
+                              );
+
+                              return (
+                                <button
+                                  key={preset.label}
+                                  type="button"
+                                  onClick={() => {
+                                    onFiltersChange?.({ ...preset.range, page: 1 });
+                                    setDatePickerOpen(false);
+                                  }}
+                                className={cn(
+                                    "rounded-[4px] border px-2.5 py-1 text-[11px] transition-colors",
+                                    active
+                                      ? "border-neutral-300 bg-neutral-100 text-neutral-800 dark:border-neutral-600 dark:bg-neutral-800 dark:text-neutral-100"
+                                      : "border-neutral-200 text-neutral-500 hover:border-neutral-300 hover:text-neutral-800 dark:border-neutral-700 dark:text-neutral-400 dark:hover:border-neutral-600 dark:hover:text-neutral-100",
+                                  )}
+                                >
+                                  {preset.label}
+                                </button>
+                              );
+                            })}
+                          </div>
                           <div>
                             <label className="mb-1 block text-[11px] uppercase tracking-wider text-neutral-400 dark:text-neutral-500">
                               From
@@ -440,13 +533,15 @@ export default function EventTable({
                   <ActivityFilterDropdown
                     nullable
                     placeholder="Agent"
+                    anyLabel="Any agent"
+                    searchable
                     options={filterOptions.Agent.map((o) => ({
                       label: o,
                       value: o,
                     }))}
                     value={controlledFilters.agent}
                     onChange={(value) => {
-                      onFiltersChange?.({ agent: value, page: 1 });
+                      onFiltersChange?.({ agent: value as string | null, page: 1 });
                     }}
                   />
                 )}
@@ -454,13 +549,15 @@ export default function EventTable({
                   <ActivityFilterDropdown
                     nullable
                     placeholder="Server"
+                    anyLabel="Any server"
+                    searchable
                     options={filterOptions.Server.map((o) => ({
                       label: formatServerName(o),
                       value: o,
                     }))}
                     value={controlledFilters.server}
                     onChange={(value) => {
-                      onFiltersChange?.({ server: value, page: 1 });
+                      onFiltersChange?.({ server: value as string | null, page: 1 });
                     }}
                   />
                 )}
@@ -468,11 +565,13 @@ export default function EventTable({
                   <ActivityFilterDropdown
                     nullable
                     placeholder="Category"
+                    anyLabel="Any category"
+                    multiSelect
                     options={categoryOptions}
                     groups={categoryGroups}
                     value={controlledFilters.category}
                     onChange={(value) => {
-                      onFiltersChange?.({ category: value, page: 1 });
+                      onFiltersChange?.({ category: value as string[], page: 1 });
                     }}
                   />
                 )}
@@ -480,13 +579,15 @@ export default function EventTable({
                   <ActivityFilterDropdown
                     nullable
                     placeholder="Level"
+                    anyLabel="Any risk level"
+                    multiSelect
                     options={filterOptions.Level.map((o) => ({
                       label: o,
                       value: o,
                     }))}
                     value={controlledFilters.level}
                     onChange={(value) => {
-                      onFiltersChange?.({ level: value, page: 1 });
+                      onFiltersChange?.({ level: value as string[], page: 1 });
                     }}
                   />
                 )}
@@ -494,13 +595,15 @@ export default function EventTable({
                   <ActivityFilterDropdown
                     nullable
                     placeholder="Outcome"
+                    anyLabel="Any outcome"
+                    multiSelect
                     options={filterOptions.Resolution.map((o) => ({
                       label: o,
                       value: o,
                     }))}
                     value={controlledFilters.resolution}
                     onChange={(value) => {
-                      onFiltersChange?.({ resolution: value, page: 1 });
+                      onFiltersChange?.({ resolution: value as string[], page: 1 });
                     }}
                   />
                 )}
@@ -521,6 +624,22 @@ export default function EventTable({
                 )}
               </div>
             </div>
+
+            {filterChips.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {filterChips.map((chip) => (
+                  <button
+                    key={chip.key}
+                    type="button"
+                    onClick={chip.onRemove}
+                    className="inline-flex items-center gap-1.5 rounded-[4px] border border-neutral-200 bg-white px-3 py-1.5 text-[12px] text-neutral-600 transition-colors hover:border-neutral-300 hover:text-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:border-neutral-600 dark:hover:text-neutral-100"
+                  >
+                    <span>{chip.label}</span>
+                    <X className="h-3 w-3" strokeWidth={1.75} />
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       )}
