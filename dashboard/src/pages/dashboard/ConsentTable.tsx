@@ -35,6 +35,8 @@ export interface ConsentRow {
   targetScope?: string;
   classificationConfidence?: string;
   riskSubtype?: string;
+  policyRuleTriggered?: string;
+  consentId?: string | null;
   policyRulesCount?: number;
   policyRules?: PolicyRule[];
   agent?: string;

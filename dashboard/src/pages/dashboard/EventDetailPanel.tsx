@@ -30,9 +30,17 @@ export default function EventDetailPanel({
       classificationConfidence: row.classificationConfidence,
       riskSubtype: row.riskSubtype,
       subtypeConfidence: row.subtypeConfidence,
+      policyRuleTriggered: row.policyRuleTriggered,
+      consentId: row.consentId,
       resolvedAt: row.resolvedAt,
-      status: row.resolution ?? row.status ?? "pending",
-      resolution: row.resolution ?? undefined,
+      status:
+        row.status === "blocked" && !row.consentId
+          ? "blocked"
+          : row.resolution ?? row.status ?? "pending",
+      resolution:
+        row.status === "blocked" && !row.consentId
+          ? undefined
+          : row.resolution ?? undefined,
       riskCategory: row.category,
       agent: row.agent,
       triggerSource: row.agentContext,

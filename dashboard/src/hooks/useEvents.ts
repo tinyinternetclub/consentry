@@ -24,7 +24,7 @@ function useLiveRefresh(refresh: () => void) {
   }, [refresh]);
 }
 
-export type Resolution = "allow_once" | "allow_session" | "deny" | "pending" | "expired";
+export type Resolution = "allow_once" | "allow_session" | "deny" | "blocked" | "pending" | "expired";
 
 export interface ApiEvent {
   id: string;

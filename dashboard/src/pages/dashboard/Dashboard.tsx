@@ -6,7 +6,11 @@ import Divider from "../../components/ui/Divider";
 import EmptyState from "../../components/ui/EmptyState";
 import AppHeader from "../../components/layout/AppHeader";
 import SectionHeader from "../../components/ui/SectionHeader";
-import EventTable, { EventRow } from "../../components/ui/EventTable";
+import EventTable, {
+  EventRow,
+  RESOLUTION_LABELS,
+  RISK_LEVEL_LABELS,
+} from "../../components/ui/EventTable";
 import ConsentTable, { ConsentRow } from "./ConsentTable";
 import ConsentDetailPanel from "./ConsentDetailPanel";
 import EventDetailPanel from "./EventDetailPanel";
@@ -50,6 +54,8 @@ function apiEventToRow(e: ApiEvent): EventRow {
     executionSummary: e.tool_args_json ?? undefined,
     riskSubtype: e.risk_subtype ?? undefined,
     subtypeConfidence: e.subtype_confidence ?? undefined,
+    policyRuleTriggered: e.policy_rule_triggered ?? undefined,
+    consentId: e.consent_id,
     resolvedAt: e.consent_resolved_at ?? undefined,
     status: e.decision ?? undefined,
     resolution: e.resolution ?? undefined,
@@ -103,6 +109,9 @@ function consentRequestToRow(req: ConsentRequest): ConsentRow {
     classificationConfidence: (details.classification_confidence as string) || undefined,
     riskSubtype: (details.risk_subtype as string) || undefined,
     subtypeConfidence: (details.subtype_confidence as string) || undefined,
+    policyRuleTriggered: Array.isArray(details.policy_rules) && details.policy_rules.length === 1
+      ? ((details.policy_rules[0] as { rule?: string }).rule || undefined)
+      : undefined,
     agent: (details.agent_name as string) || undefined,
     declaredIntent: (details.declared_intent as string) || undefined,
     declaredIntentTypes: parseDeclaredIntentTypes(details.declared_intent_types),
@@ -199,8 +208,8 @@ export default function Dashboard() {
     Agent: [...new Set(allRows.map((r) => r.agent).filter((a) => a !== "Unknown"))].sort(),
     Server: [...new Set(allRows.map((r) => r.server).filter(Boolean) as string[])].sort(),
     Categories: [...new Set(allRows.map((r) => r.category).filter(Boolean) as string[])].sort(),
-    Level: ["Critical", "High", "Medium", "Low"],
-    Resolution: ["Approved", "Approved for session", "Denied", "Pending", "Expired"],
+    Level: [...RISK_LEVEL_LABELS],
+    Resolution: [...RESOLUTION_LABELS],
   }), [allRows]);
   const [detailRow, setDetailRow] = useState<ConsentRow | null>(null);
   const [selectedEventRow, setSelectedEventRow] = useState<EventRow | null>(null);

@@ -36,6 +36,8 @@ export interface EventRow {
   executionSummary?: string;
   riskSubtype?: string;
   subtypeConfidence?: string;
+  policyRuleTriggered?: string;
+  consentId?: string | null;
   resolvedAt?: string;
   status?: string;
   resolution?: string;
@@ -53,6 +55,8 @@ interface FilterOptions {
   Categories?: string[];
   Resolution?: string[];
 }
+
+export const RISK_LEVEL_LABELS = ["Low", "Medium", "High"] as const;
 
 interface EventTableProps {
   rows: EventRow[];
@@ -141,13 +145,16 @@ function StatusBadge({ status }: { status: string }) {
   );
 }
 
-const RESOLUTION_MAP: Record<string, string> = {
+export const RESOLUTION_MAP: Record<string, string> = {
   allow_once: "Approved",
   allow_session: "Approved for session",
   deny: "Denied",
+  blocked: "Blocked",
   pending: "Pending",
   expired: "Expired",
 };
+
+export const RESOLUTION_LABELS = Object.values(RESOLUTION_MAP);
 
 function formatResolution(resolution: string): string {
   return RESOLUTION_MAP[resolution] ?? formatLabel(resolution);

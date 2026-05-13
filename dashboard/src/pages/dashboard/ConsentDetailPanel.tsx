@@ -39,6 +39,7 @@ const STATUS_LABEL_MAP: Record<string, string> = {
   allow_once: "Approved",
   allow_session: "Approved for session",
   deny: "Denied",
+  blocked: "Blocked",
   pending: "Pending",
   expired: "Expired",
   approved: "Approved",
@@ -341,6 +342,64 @@ function riskLevelSentence(level?: string, riskCategory?: string) {
   return "";
 }
 
+function policyControlLabel(rule?: string, riskCategory?: string, toolDomain?: string) {
+  if (!rule) {
+    if (toolDomain === "network" || riskCategory === "network_target") return "Network access";
+    if (toolDomain === "filesystem" || riskCategory === "filesystem_path") return "File access";
+    if (toolDomain === "shell" || riskCategory === "shell_command") return "Shell access";
+    if (toolDomain === "persistence" || riskCategory === "persistence_schedule") return "Scheduled tasks";
+    return "Policy";
+  }
+  if (rule.startsWith("network_")) return "Network access";
+  if (rule.startsWith("filesystem_")) return "File access";
+  if (rule.startsWith("shell_")) return "Shell access";
+  if (rule.startsWith("persistence_")) return "Scheduled tasks";
+  if (rule.startsWith("unknown_")) return "Unclassified actions";
+  return "Policy";
+}
+
+function policyGuidance(params: {
+  status?: string;
+  resolution?: string;
+  rule?: string;
+  riskCategory?: string;
+  toolDomain?: string;
+}) {
+  const control = policyControlLabel(params.rule, params.riskCategory, params.toolDomain);
+  const status = (params.status ?? "").toLowerCase();
+  const resolution = (params.resolution ?? "").toLowerCase();
+  const isBlocked = status === "blocked";
+  const isApprovalFlow =
+    resolution === "pending" ||
+    status === "require_consent" ||
+    status === "requires_consent";
+
+  if (isBlocked) {
+    if (control === "Network access") {
+      return "Controlled by Network access in the Policy tab. If you want to allow tools like this, enable outbound network access. If you'd prefer review instead of blocking, switch this control to require approval.";
+    }
+    if (control === "File access") {
+      return "Controlled by File access in the Policy tab. You can broaden the allowed paths or relax outside-project restrictions if you want tools like this to proceed.";
+    }
+    if (control === "Shell access") {
+      return "Controlled by Shell access in the Policy tab. Enabling shell access or removing a blocked command will allow tools like this, but it also lets agents run more commands on your machine.";
+    }
+    if (control === "Scheduled tasks") {
+      return "Controlled by Scheduled tasks in the Policy tab. Enabling this will let agents create tasks that keep running after the current session ends.";
+    }
+    return `Controlled by ${control} in the Policy tab. Review that section if you want to allow tools like this or change them to require approval instead of blocking.`;
+  }
+
+  if (isApprovalFlow) {
+    if (control === "Network access") {
+      return "Controlled by Network access in the Policy tab. If you'd rather allow these actions automatically or block them entirely, you can change that setting there.";
+    }
+    return `Controlled by ${control} in the Policy tab. You can change that section if you'd rather allow these actions automatically or block them entirely.`;
+  }
+
+  return null;
+}
+
 function buildStatusCopy(params: {
   kind: "consent" | "event";
   status?: string;
@@ -565,6 +624,13 @@ export default function ConsentDetailPanel({
         ? cap(formatToolDomain(row.toolDomain))
         : "—";
   const declaredAction = formatIntentType(row.declaredIntentTypes?.[0]);
+  const policyHint = policyGuidance({
+    status: row.status,
+    resolution: row.resolution,
+    rule: row.policyRuleTriggered,
+    riskCategory: effectiveRiskCategory,
+    toolDomain: row.toolDomain,
+  });
   const normalizedRiskTypes = row.riskCategory && row.riskCategory !== "unknown"
     ? [formatRiskType(row.riskCategory)]
     : row.toolDomain
@@ -778,6 +844,16 @@ export default function ConsentDetailPanel({
               {riskLevelSentence(row.risk, effectiveRiskCategory)
                 ? ` ${riskLevelSentence(row.risk, effectiveRiskCategory)}`
                 : ""}
+              {policyHint ? (
+                <div className="mt-4 rounded-lg border border-neutral-200/80 bg-neutral-50/70 p-3 dark:border-neutral-800 dark:bg-neutral-900/40">
+                  <p className="text-[12px] font-medium uppercase tracking-wider text-neutral-500">
+                    Policy guidance
+                  </p>
+                  <p className="mt-2 text-[13px] leading-relaxed text-neutral-600 dark:text-neutral-300">
+                    {policyHint}
+                  </p>
+                </div>
+              ) : null}
               {(row.policyRulesCount ?? 0) > 0 ? (
                 <div className="mt-4 rounded-lg border border-neutral-200/80 bg-neutral-50/70 p-3 dark:border-neutral-800 dark:bg-neutral-900/40">
                   <p className="mb-3 text-[12px] font-medium uppercase tracking-wider text-neutral-500">

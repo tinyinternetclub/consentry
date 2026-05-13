@@ -542,6 +542,7 @@ export function startApi(): void {
           allow_once:    ["allowed", "allowed_once"],
           allow_session: ["allowed_session"],
           deny:          ["blocked"],
+          blocked:       ["blocked"],
         };
         const vals = decisionMap[resolution] ?? [resolution];
         conditions.push(`de.decision IN (${vals.map(() => "?").join(",")})`);
@@ -587,7 +588,7 @@ export function startApi(): void {
     const toResolution = (d: string | null, consentStatus: string | null, consentScope: string | null) => {
       if (d === "allow" || d === "allowed" || d === "allowed_once") return "allow_once";
       if (d === "allowed_session") return "allow_session";
-      if (d === "blocked") return "deny";
+      if (d === "blocked") return "blocked";
       if (d === "require_consent" || d === "pending" || !d) {
         // Resolve via the associated consent record
         if (!consentStatus) return "pending";
