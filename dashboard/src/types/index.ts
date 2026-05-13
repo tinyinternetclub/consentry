@@ -88,6 +88,19 @@ export interface Event {
   resolution: 'allow_once' | 'allow_session' | 'deny' | 'pending' | null;
   timestamp: string;
   consent_request?: ConsentRequest;
+  policy_decision_details?: PolicyDecisionDetails | null;
+}
+
+export interface PolicyDecisionDetails {
+  control:
+    | "file_access"
+    | "network_access"
+    | "shell_access"
+    | "scheduled_tasks"
+    | "unclassified_actions"
+    | "policy";
+  reasonCode: string;
+  reasonText: string;
 }
 
 export interface ConsentRequest {
@@ -100,7 +113,9 @@ export interface ConsentRequest {
   details: Record<string, unknown>;
   resolution_options: string[];
   resolved_at: string | null;
+  expires_at?: string | null;
   created_at: string;
+  policy_decision_details?: PolicyDecisionDetails | null;
 }
 
 export type VerbosityMode = 'minimal' | 'standard' | 'detailed';

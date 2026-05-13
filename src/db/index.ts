@@ -115,6 +115,7 @@ const SCHEMA = `
     scope             TEXT,     -- once | session
     resolved_by       TEXT,     -- dashboard | cli | slack | telegram
     created_at        DATETIME,
+    expires_at        DATETIME,
     resolved_at       DATETIME
   );
 
@@ -193,6 +194,10 @@ const MIGRATIONS = [
   `ALTER TABLE consent_records ADD COLUMN intent_match TEXT`,
   `ALTER TABLE consent_records ADD COLUMN intent_match_reason TEXT`,
   `ALTER TABLE consent_records ADD COLUMN intent_analysis_tier TEXT`,
+  `ALTER TABLE consent_records ADD COLUMN expires_at DATETIME`,
+  `UPDATE consent_records
+   SET expires_at = datetime(created_at, '+' || ${DEFAULT_PENDING_CONSENT_TTL_HOURS} || ' hours')
+   WHERE expires_at IS NULL`,
   `DELETE FROM tool_annotations
    WHERE rowid NOT IN (
      SELECT MAX(rowid)
@@ -493,6 +498,24 @@ function getPendingConsentTtlHours(): number {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : DEFAULT_PENDING_CONSENT_TTL_HOURS;
 }
 
+export function getPendingConsentExpirySql(): string {
+  return `datetime('now', '-' || ? || ' hours')`;
+}
+
+export function computePendingConsentExpiresAtSql(): string {
+  return `datetime('now', '+' || ? || ' hours')`;
+}
+
+export function getEffectiveConsentStatusCase(alias = "consent_records"): string {
+  return `CASE
+    WHEN ${alias}.status = 'pending'
+      AND ${alias}.expires_at IS NOT NULL
+      AND ${alias}.expires_at <= datetime('now')
+    THEN 'expired'
+    ELSE ${alias}.status
+  END`;
+}
+
 export function expireStaleConsentRequests(): number {
   if (!_db) return 0;
 
@@ -504,7 +527,7 @@ export function expireStaleConsentRequests(): number {
            resolved_by = COALESCE(resolved_by, 'system'),
            resolved_at = datetime('now')
        WHERE status = 'pending'
-         AND created_at <= datetime('now', '-' || ? || ' hours')`,
+         AND COALESCE(expires_at, datetime(created_at, '+' || ? || ' hours')) <= datetime('now')`,
     )
     .run(String(ttlHours));
 

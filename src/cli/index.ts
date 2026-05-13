@@ -18,7 +18,12 @@ import {
   printLaunchAgentLoadInstructions,
 } from '../launchagent/index.js';
 
-import { initDatabase } from '../db/index.js';
+import {
+  computePendingConsentExpiresAtSql,
+  expireStaleConsentRequests,
+  getEffectiveConsentStatusCase,
+  initDatabase,
+} from '../db/index.js';
 import type { ReconcileServerRowsResult } from '../config/index.js';
 
 const API_BASE = 'http://localhost:9100';
@@ -143,7 +148,10 @@ if (subcommand === 'wrap') {
     const { getDb } = await import('../db/index.js');
     const db = getDb();
     const dbRecords = db.prepare(
-      `SELECT * FROM consent_records WHERE status = 'pending' ORDER BY created_at DESC`
+      `SELECT *, ${getEffectiveConsentStatusCase()} as effective_status
+       FROM consent_records
+       WHERE ${getEffectiveConsentStatusCase()} = 'pending'
+       ORDER BY created_at DESC`
     ).all() as Array<Record<string, unknown>>;
 
     if (dbRecords.length === 0) {
@@ -179,6 +187,7 @@ if (subcommand === 'wrap') {
     risk_subtype: string | null;
     subtype_confidence: string | null;
     created_at: string;
+    expires_at: string | null;
     declared_intent: string | null;
     intent_match: string | null;
     intent_match_reason: string | null;
@@ -975,9 +984,10 @@ if (subcommand === 'wrap') {
 
   // require_consent — check for existing approval, or create a pending record
   const argsHash = hashToolArgs(toolInput ?? {});
+  expireStaleConsentRequests();
 
   const existing = db.prepare(`
-    SELECT id, status, scope FROM consent_records
+    SELECT id, ${getEffectiveConsentStatusCase()} as status, scope FROM consent_records
     WHERE tool_name = ? AND tool_args_hash = ?
       AND status IN ('pending', 'approved')
     ORDER BY created_at DESC LIMIT 1
@@ -1015,8 +1025,8 @@ if (subcommand === 'wrap') {
   db.prepare(`
     INSERT INTO consent_records
       (id, session_id, server_id, tool_name, tool_args_hash, execution_summary, human_summary,
-       risk_category, risk_level, risk_subtype, subtype_confidence, status, created_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', datetime('now'))
+       risk_category, risk_level, risk_subtype, subtype_confidence, status, created_at, expires_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', datetime('now'), ${computePendingConsentExpiresAtSql()})
   `).run(
     consentId,
     sessionId ?? null,
@@ -1029,6 +1039,7 @@ if (subcommand === 'wrap') {
     evaluation.riskLevel,
     subtypeRow?.risk_subtype ?? null,
     subtypeRow?.subtype_confidence ?? null,
+    String(process.env.CONSENTRY_PENDING_CONSENT_TTL_HOURS ?? 5),
   );
   db.save();
 

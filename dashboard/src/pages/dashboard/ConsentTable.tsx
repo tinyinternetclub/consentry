@@ -13,6 +13,17 @@ export interface PolicyRule {
   riskCategory: string;
   riskLevel: string;
   reason: string;
+  decisionDetails?: {
+    control:
+      | "file_access"
+      | "network_access"
+      | "shell_access"
+      | "scheduled_tasks"
+      | "unclassified_actions"
+      | "policy";
+    reasonCode: string;
+    reasonText: string;
+  } | null;
 }
 
 export interface ConsentRow {
@@ -51,6 +62,7 @@ export interface ConsentRow {
   id?: string;
   reason?: string;
   executionSummary?: string;
+  policyDecisionDetails?: PolicyRule["decisionDetails"];
 }
 
 const RESOLUTION_OPTIONS = [

@@ -364,7 +364,22 @@ function policyGuidance(params: {
   rule?: string;
   riskCategory?: string;
   toolDomain?: string;
+  decisionDetails?: {
+    control:
+      | "file_access"
+      | "network_access"
+      | "shell_access"
+      | "scheduled_tasks"
+      | "unclassified_actions"
+      | "policy";
+    reasonCode: string;
+    reasonText: string;
+  } | null;
 }) {
+  if (params.decisionDetails?.reasonText) {
+    return params.decisionDetails.reasonText;
+  }
+
   const control = policyControlLabel(params.rule, params.riskCategory, params.toolDomain);
   const status = (params.status ?? "").toLowerCase();
   const resolution = (params.resolution ?? "").toLowerCase();
@@ -379,7 +394,7 @@ function policyGuidance(params: {
       return "Controlled by Network access in the Policy tab. If you want to allow tools like this, enable outbound network access. If you'd prefer review instead of blocking, switch this control to require approval.";
     }
     if (control === "File access") {
-      return "Controlled by File access in the Policy tab. You can broaden the allowed paths or relax outside-project restrictions if you want tools like this to proceed.";
+      return 'Controlled by File access in the Policy tab. To allow this kind of request, change Access mode from "Project only" to "Unrestricted", turn off "Hide dotfiles" if the path is hidden, or remove the path from "Restricted paths" if it is explicitly blocked.';
     }
     if (control === "Shell access") {
       return "Controlled by Shell access in the Policy tab. Enabling shell access or removing a blocked command will allow tools like this, but it also lets agents run more commands on your machine.";
@@ -393,6 +408,9 @@ function policyGuidance(params: {
   if (isApprovalFlow) {
     if (control === "Network access") {
       return "Controlled by Network access in the Policy tab. If you'd rather allow these actions automatically or block them entirely, you can change that setting there.";
+    }
+    if (control === "File access") {
+      return 'Controlled by File access in the Policy tab. You can make requests like this auto-allow or block more often by adjusting Access mode, Hide dotfiles, or Restricted paths there.';
     }
     return `Controlled by ${control} in the Policy tab. You can change that section if you'd rather allow these actions automatically or block them entirely.`;
   }
@@ -581,6 +599,7 @@ export default function ConsentDetailPanel({
   kind = "consent",
 }: Props) {
   const [detailsOpen, setDetailsOpen] = useState(false);
+  const [policyGuidanceOpen, setPolicyGuidanceOpen] = useState(false);
   const [submitting, setSubmitting] = useState<
     "approve_once" | "approve_session" | "deny" | null
   >(null);
@@ -630,6 +649,7 @@ export default function ConsentDetailPanel({
     rule: row.policyRuleTriggered,
     riskCategory: effectiveRiskCategory,
     toolDomain: row.toolDomain,
+    decisionDetails: row.policyDecisionDetails,
   });
   const normalizedRiskTypes = row.riskCategory && row.riskCategory !== "unknown"
     ? [formatRiskType(row.riskCategory)]
@@ -845,13 +865,30 @@ export default function ConsentDetailPanel({
                 ? ` ${riskLevelSentence(row.risk, effectiveRiskCategory)}`
                 : ""}
               {policyHint ? (
-                <div className="mt-4 rounded-lg border border-neutral-200/80 bg-neutral-50/70 p-3 dark:border-neutral-800 dark:bg-neutral-900/40">
-                  <p className="text-[12px] font-medium uppercase tracking-wider text-neutral-500">
-                    Policy guidance
-                  </p>
-                  <p className="mt-2 text-[13px] leading-relaxed text-neutral-600 dark:text-neutral-300">
-                    {policyHint}
-                  </p>
+                <div className="mt-3">
+                  <button
+                    type="button"
+                    onClick={() => setPolicyGuidanceOpen((open) => !open)}
+                    className="inline-flex items-center gap-1.5 text-[12px] text-neutral-500 underline decoration-neutral-300 underline-offset-4 transition-colors hover:text-neutral-700 hover:decoration-neutral-500 dark:text-neutral-400 dark:decoration-neutral-700 dark:hover:text-neutral-200 dark:hover:decoration-neutral-500"
+                  >
+                    <span>{policyGuidanceOpen ? "Hide" : "View"} policy guidance</span>
+                    {policyGuidanceOpen ? (
+                      <ChevronUp
+                        className="h-3.5 w-3.5 transition-transform"
+                        strokeWidth={1.5}
+                      />
+                    ) : (
+                      <ChevronDown
+                        className="h-3.5 w-3.5 transition-transform"
+                        strokeWidth={1.5}
+                      />
+                    )}
+                  </button>
+                  {policyGuidanceOpen ? (
+                    <p className="mt-2 max-w-[52ch] text-[13px] leading-relaxed text-neutral-500 dark:text-neutral-400">
+                      {policyHint}
+                    </p>
+                  ) : null}
                 </div>
               ) : null}
               {(row.policyRulesCount ?? 0) > 0 ? (

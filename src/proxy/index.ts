@@ -2,7 +2,14 @@ import crypto from "crypto";
 import { spawn } from "child_process";
 import { handleToolsList } from "../annotations/index.js";
 import { evaluateToolCall, filterBlockedTools } from "../policy/index.js";
-import { expireStaleConsentRequests, getDb, initDatabase, refreshDb } from "../db/index.js";
+import {
+  computePendingConsentExpiresAtSql,
+  expireStaleConsentRequests,
+  getDb,
+  getEffectiveConsentStatusCase,
+  initDatabase,
+  refreshDb,
+} from "../db/index.js";
 import type { PolicyResult, PolicyEvaluation } from "../policy/types.js";
 import { summarizeToolEvent } from "../summarizer/index.js";
 import { analyzeIntentTier1, analyzeIntent } from "../intent/index.js";
@@ -100,7 +107,7 @@ function createLineParser(onMessage: (msg: unknown) => void | Promise<void>) {
 // "slot is open" so a new pending consent can be created on retry.
 interface ConsentRecord {
   id: string;
-  status: "pending" | "approved";
+  status: "pending" | "approved" | "expired";
   scope: "once" | "session" | null;
 }
 
@@ -113,7 +120,7 @@ function lookupConsent(
     expireStaleConsentRequests();
     const row = getDb()
       .prepare(
-        `SELECT id, status, scope
+        `SELECT id, ${getEffectiveConsentStatusCase()} as status, scope
          FROM consent_records
          WHERE tool_name = ? AND tool_args_hash = ?
            AND status IN ('pending', 'approved')
@@ -121,7 +128,8 @@ function lookupConsent(
       )
       .get(toolName, toolArgsHash) as unknown as ConsentRecord | null;
 
-    return row ?? null;
+    if (!row || row.status === "expired") return null;
+    return row;
   } catch {
     return null;
   }
@@ -185,8 +193,8 @@ function createConsentRecord(
          risk_category, risk_level, tool_domain, operation_type, target_type, target_scope, classification_confidence,
          risk_subtype, subtype_confidence, status,
          agent_name, task_id, declared_intent_types, declared_intent,
-         intent_match, intent_match_reason, intent_analysis_tier, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?, datetime('now'))`,
+         intent_match, intent_match_reason, intent_analysis_tier, created_at, expires_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?, datetime('now'), ${computePendingConsentExpiresAtSql()})`,
     )
     .run(
       id,
@@ -212,6 +220,7 @@ function createConsentRecord(
       analysis?.match ?? null,
       analysis?.reason ?? null,
       analysis?.tier ?? null,
+      String(process.env.CONSENTRY_PENDING_CONSENT_TTL_HOURS ?? 5),
     );
   return id;
 }

@@ -43,6 +43,18 @@ export interface PolicyResult {
   riskLevel: "low" | "medium" | "high";
 }
 
+export interface PolicyDecisionDetails {
+  control:
+    | "file_access"
+    | "network_access"
+    | "shell_access"
+    | "scheduled_tasks"
+    | "unclassified_actions"
+    | "policy";
+  reasonCode: string;
+  reasonText: string;
+}
+
 // Returned by evaluateToolCall — wraps PolicyResult with the full set of rules
 // that were evaluated (one per annotated argument). The base PolicyResult fields
 // reflect the strictest result; allRules contains every result including lower-severity ones.

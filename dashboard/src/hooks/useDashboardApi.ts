@@ -2,6 +2,18 @@ import { useEffect, useState, useCallback } from 'react';
 import { api } from '../lib/api';
 import type { Agent, Server, Policy, Session, Event, ConsentRequest } from '../types';
 
+type PolicyDecisionDetails = {
+  control:
+    | "file_access"
+    | "network_access"
+    | "shell_access"
+    | "scheduled_tasks"
+    | "unclassified_actions"
+    | "policy";
+  reasonCode: string;
+  reasonText: string;
+};
+
 const LIVE_REFRESH_INTERVAL_MS = 2000;
 
 function useLiveRefresh(refresh: () => void, enabled = true) {
@@ -171,11 +183,16 @@ export function useConsentRequests(status?: string) {
             intent_analysis_tier: (r.intent_analysis_tier as string) || undefined,
             policy_rules: Array.isArray(r.policy_rules) ? r.policy_rules : [],
             policy_rules_count: (r.policy_rules_count as number) || 0,
+            policy_decision_details:
+              (r.policy_decision_details as PolicyDecisionDetails | null) ?? undefined,
             execution_summary: (r.execution_summary as string) || undefined,
           },
           resolution_options: ['approve', 'deny'],
           resolved_at: r.resolved_at as string | null,
+          expires_at: r.expires_at as string | null,
           created_at: r.created_at as string,
+          policy_decision_details:
+            (r.policy_decision_details as PolicyDecisionDetails | null) ?? undefined,
           // PendingConsents.tsx accesses req.event.tool_name via an `as unknown` cast
           ...({ event: { tool_name: r.tool_name } } as object),
         }));
