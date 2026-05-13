@@ -47,7 +47,7 @@ function TranslationConnector() {
       aria-hidden="true"
     >
       <svg
-        className="absolute inset-0 h-full w-full overflow-visible text-neutral-500/80 dark:text-neutral-500/80"
+        className="absolute inset-0 h-full w-full overflow-visible text-neutral-500/75 dark:text-neutral-300/70"
         viewBox="0 0 360 100"
         preserveAspectRatio="none"
         fill="none"
@@ -83,26 +83,33 @@ function TranslationConnector() {
 }
 
 function PolicyPreview() {
+  const FLOW_STEP_MS = 1400;
   const items = [
     {
       icon: Bot,
       title: "AI Agent",
       detail: "Claude, Codex, and more",
-      dark: false,
     },
     {
       icon: ShieldCheck,
       title: "Consentry",
       detail: "Policy proxy",
-      dark: true,
     },
     {
       icon: Server,
       title: "Tools",
       detail: "Local and remote",
-      dark: false,
     },
   ];
+  const [activeStep, setActiveStep] = useState(0);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setActiveStep((current) => (current + 1) % items.length);
+    }, FLOW_STEP_MS);
+
+    return () => window.clearInterval(timer);
+  }, [items.length]);
 
   return (
     <div className="w-full pt-2 pb-6 px-2">
@@ -113,15 +120,37 @@ function PolicyPreview() {
             <div className="relative z-10 flex w-full max-w-[240px] md:max-w-[200px] flex-col items-center">
               <div className="relative flex w-full flex-col items-center px-4 pb-6 pt-2">
                 {/* Floating Icon Box */}
-                <div
-                  className={`flex h-[72px] w-[72px] items-center justify-center rounded-[14px] shadow-sm ring-1 transition-transform duration-300 ${
-                    item.dark
-                      ? "bg-neutral-900 text-white ring-neutral-950 dark:bg-white dark:text-neutral-950 dark:ring-white/20"
-                      : " text-neutral-900 ring-neutral-900 dark:bg-neutral-900 dark:text-neutral-200 dark:ring-white/10"
-                  }`}
-                >
-                  <item.icon className="h-8 w-8" strokeWidth={1.5} />
-                </div>
+                {(() => {
+                  const isActive = activeStep === index;
+                  const isConsentry = index === 1;
+
+                  const baseClasses = isConsentry
+                    ? "bg-neutral-900 text-white ring-neutral-900 dark:bg-white dark:text-neutral-950 dark:ring-white/20"
+                    : "bg-white text-neutral-400 ring-neutral-300/90 dark:bg-neutral-950 dark:text-neutral-100 dark:ring-white/10";
+
+                  const activeClasses = isConsentry
+                    ? "scale-[1.02] ring-1 ring-[#4A7D72]/75 dark:ring-white/25"
+                    : "scale-[1.02] text-neutral-700 ring-1 ring-neutral-300/80 dark:text-neutral-50 dark:ring-white/20";
+
+                  return (
+                    <div
+                      className={`relative flex h-[72px] w-[72px] items-center justify-center overflow-hidden rounded-[14px] transition-all duration-500 ease-out ${baseClasses} ${isActive ? activeClasses : ""}`}
+                    >
+                      {isConsentry ? (
+                        <div
+                          aria-hidden="true"
+                          className={`absolute inset-0 bg-[url('/bg-dots.png')] bg-cover bg-center bg-no-repeat transition-opacity duration-500 ease-out ${
+                            isActive ? "opacity-100" : "opacity-0"
+                          }`}
+                        />
+                      ) : null}
+                      <item.icon
+                        className="relative z-10 h-8 w-8"
+                        strokeWidth={1}
+                      />
+                    </div>
+                  );
+                })()}
 
                 {/* Text Content */}
                 <div className="mt-5 flex flex-col items-center text-center">
@@ -129,7 +158,7 @@ function PolicyPreview() {
                     {item.title}
                   </p>
                   <p
-                    className="mt-1.5 text-[13px] leading-relaxed text-neutral-800 dark:text-neutral-400"
+                    className="mt-1.5 text-[13px] leading-relaxed text-neutral-800 dark:text-neutral-300"
                     style={{ textWrap: "balance" }}
                   >
                     {item.detail}
@@ -140,7 +169,13 @@ function PolicyPreview() {
 
             {/* Connectors */}
             {index < items.length - 1 && (
-              <div className="relative z-0 flex items-center justify-center text-neutral-400/80 dark:text-neutral-500/80 h-10 w-full md:h-auto md:flex-1 md:-mx-2 md:mt-[44px]">
+              <div
+                className={`relative z-0 flex h-10 w-full items-center justify-center transition-colors duration-500 md:mt-[44px] md:h-auto md:flex-1 md:-mx-2 ${
+                  activeStep === index
+                    ? "text-neutral-700/90 dark:text-neutral-300/90"
+                    : "text-neutral-400/80 dark:text-neutral-500/80"
+                }`}
+              >
                 {/* Mobile: Vertical Arrow */}
                 <svg
                   className="h-10 w-6 md:hidden"
@@ -149,9 +184,11 @@ function PolicyPreview() {
                 >
                   <path
                     d="M 12 0 L 12 34"
-                    className="animate-dash-flow"
+                    className={`animate-dash-flow transition-[stroke-width,opacity] duration-500 ${
+                      activeStep === index ? "opacity-100" : "opacity-55"
+                    }`}
                     stroke="currentColor"
-                    strokeWidth="1.5"
+                    strokeWidth={activeStep === index ? "1.9" : "1.5"}
                     strokeDasharray="4 6"
                     strokeLinecap="round"
                     markerEnd="url(#policy-arrow-shared)"
@@ -165,9 +202,11 @@ function PolicyPreview() {
                 >
                   <path
                     d="M 0 12 L 74 12"
-                    className="animate-dash-flow"
+                    className={`animate-dash-flow transition-[stroke-width,opacity] duration-500 ${
+                      activeStep === index ? "opacity-100" : "opacity-55"
+                    }`}
                     stroke="currentColor"
-                    strokeWidth="1.5"
+                    strokeWidth={activeStep === index ? "1.9" : "1.5"}
                     strokeDasharray="4 6"
                     strokeLinecap="round"
                     markerEnd="url(#policy-arrow-shared)"
@@ -648,7 +687,7 @@ export default function WelcomeStep() {
             <Typography
               variant="hero"
               size="large"
-              className="max-w-[20ch] break-normal leading-tight"
+              className="sm:max-w-[20ch] break-normal leading-tight"
             >
               Put policy between AI agents and the actions they try to take.
             </Typography>
@@ -708,7 +747,7 @@ export default function WelcomeStep() {
 
         <div className="space-y-4">
           <div className="space-y-4">
-            <div className="rounded-lg bg-[url('/bg-red.png')] bg-cover bg-center bg-no-repeat p-5 dark:bg-neutral-950/95">
+            <div className="rounded-lg bg-[url('/bg-red.png')] bg-cover bg-center bg-no-repeat p-5 dark:bg-[linear-gradient(rgba(10,10,10,0.82),rgba(10,10,10,0.82)),url('/bg-red.png')]">
               <div
                 className="relative overflow-hidden transition-[height] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
                 style={
@@ -749,7 +788,7 @@ export default function WelcomeStep() {
                           {isPaused ? "Resume" : "Pause"}
                         </button>
                       </div>
-                      <div className="flex items-center gap-4">
+                      <div className="flex items-center gap-4 -ml-8 sm:ml-0">
                         <Typography
                           variant="small"
                           uppercase
@@ -758,13 +797,13 @@ export default function WelcomeStep() {
                           {visibleDetailTopic.eyebrow}
                         </Typography>
                       </div>
-                      <p className="mt-2 text-[17px] font-normal leading-snug text-neutral-950 dark:text-neutral-100">
+                      <p className="-ml-8 sm:ml-0 mt-2 text-[17px] font-normal leading-snug text-neutral-950 dark:text-neutral-100">
                         {visibleDetailTopic.title}
                       </p>
-                      <p className="mt-3 max-w-[54ch] text-[13px] leading-[1.55] text-neutral-600 dark:text-neutral-300">
+                      <p className="-ml-8 sm:ml-0 mt-3 max-w-[54ch] text-[13px] leading-[1.55] text-neutral-600 dark:text-neutral-300">
                         {visibleDetailTopic.summary}
                       </p>
-                      <p className="mt-5 max-w-[56ch] border-t border-dotted border-neutral-200 pb-2 pt-5 text-[12px] leading-[1.6] text-neutral-500 dark:border-neutral-800 dark:text-neutral-400">
+                      <p className="-ml-8 sm:ml-0 mt-5 max-w-[56ch] border-t border-dotted border-neutral-200 pb-2 pt-5 text-[12px] leading-[1.6] text-neutral-500 dark:border-neutral-800 dark:text-neutral-400">
                         {visibleDetailTopic.proof}
                       </p>
                     </div>
@@ -815,7 +854,7 @@ export default function WelcomeStep() {
                       type="button"
                       aria-label={`Show ${topic.title}`}
                       onClick={() => goToTopic(index)}
-                      className="group -my-2 flex h-6 flex-1 items-center rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400"
+                      className="group -my-2 flex h-6 flex-1 items-center rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 sm:px-[38px]"
                     >
                       <span className="block h-0.5 w-full rounded-full bg-neutral-100 transition-colors group-hover:bg-neutral-200 dark:bg-neutral-800 dark:group-hover:bg-neutral-700">
                         <span
@@ -842,7 +881,7 @@ export default function WelcomeStep() {
               </div>
             </div>
 
-            <div className="rounded-lg bg-neutral-50/95 p-5 pb-10 dark:bg-neutral-950/95">
+            <div className="rounded-lg bg-neutral-50/95 p-5 pb-10 dark:bg-neutral-950/95 dark:ring-1 dark:ring-white/5">
               <div>
                 <div className="mb-5">
                   <div className="flex items-start gap-4">
@@ -853,84 +892,48 @@ export default function WelcomeStep() {
                     <div className="h-5 w-24 rounded-full bg-[radial-gradient(circle_at_1px_1px,rgba(23,23,23,0.18)_1px,transparent_0)] [background-size:8px_8px] dark:bg-[radial-gradient(circle_at_1px_1px,rgba(209,213,219,0.24)_1px,transparent_0)]" />
                   </div>
                 </div>
-                <div className="">
-                  <div
-                    className="relative overflow-hidden transition-[height] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
-                    style={
-                      previewHeight
-                        ? { height: `${previewHeight}px` }
-                        : undefined
-                    }
-                  >
-                    {previewPhase === "out" ? (
-                      <div className={previewExitAnimation}>
-                        {topics[previewTopic].preview}
-                      </div>
-                    ) : null}
-                    {previewPhase !== "out" ? (
-                      <div
-                        className={
-                          previewPhase === "in" ? previewEnterAnimation : ""
-                        }
-                      >
-                        {topics[previewTopic].preview}
-                      </div>
-                    ) : null}
-                    <div
-                      ref={previewMeasureRef}
-                      className="pointer-events-none invisible"
-                      aria-hidden="true"
-                    >
-                      {currentTopic.preview}
+
+                <div
+                  className="relative overflow-hidden transition-[height] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                  style={
+                    previewHeight ? { height: `${previewHeight}px` } : undefined
+                  }
+                >
+                  {previewPhase === "out" ? (
+                    <div className={previewExitAnimation}>
+                      {topics[previewTopic].preview}
                     </div>
+                  ) : null}
+                  {previewPhase !== "out" ? (
+                    <div
+                      className={
+                        previewPhase === "in" ? previewEnterAnimation : ""
+                      }
+                    >
+                      {topics[previewTopic].preview}
+                    </div>
+                  ) : null}
+                  <div
+                    ref={previewMeasureRef}
+                    className="pointer-events-none invisible"
+                    aria-hidden="true"
+                  >
+                    {currentTopic.preview}
                   </div>
                 </div>
               </div>
+
               <div className="mt-4 flex items-start gap-2 pl-9 pt-4 ">
                 <ShieldCheck
                   className="mt-0.5 h-4 w-4 flex-shrink-0 text-neutral-900 dark:text-neutral-100"
                   strokeWidth={1.6}
                 />
-                <p className="text-[12px] leading-[1.45] text-neutral-900 dark:text-neutral-100 pt-[2px]">
+                <p className="pt-[2px] text-[12px] leading-[1.45] text-neutral-900 dark:text-neutral-200">
                   {currentTopic.outcome}
                 </p>
               </div>
             </div>
           </div>
-
-          {/* <div className="rounded-lg bg-neutral-50/95 p-4 dark:bg-neutral-950/95">
-            <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_40px_minmax(0,1fr)_40px_minmax(0,1fr)] sm:items-stretch">
-              <FlowNode
-                icon={Terminal}
-                label="Agent action"
-                detail="Tool or connector call"
-                active={activeTopic === 0}
-                activeClass="bg-[linear-gradient(135deg,#c6d9c48f,#a3bc9c57)] dark:bg-[linear-gradient(135deg,#304233cc,#40563ca3)]"
-              />
-              <FlowLine />
-              <FlowNode
-                icon={LockKeyhole}
-                label="Consentry"
-                detail="Policy is evaluated"
-                active
-                activeClass="bg-[linear-gradient(135deg,#c6d9c48f,#a3bc9c57)] dark:bg-[linear-gradient(135deg,#304233cc,#40563ca3)]"
-              />
-              <FlowLine />
-              <FlowNode
-                icon={
-                  activeTopic === 0
-                    ? GitBranch
-                    : activeTopic === 1
-                      ? Clock3
-                      : LayoutGrid
-                }
-                label={currentTopic.flowEnd}
-                detail={currentTopic.flowDetail}
-                active={activeTopic > 0}
-                activeClass="bg-[linear-gradient(135deg,#c6d9c48f,#a3bc9c57)] dark:bg-[linear-gradient(135deg,#304233cc,#40563ca3)]"
-              />
-            </div>
-          </div> */}
         </div>
       </section>
 

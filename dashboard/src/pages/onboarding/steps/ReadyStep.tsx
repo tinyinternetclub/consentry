@@ -11,15 +11,11 @@ export default function ReadyStep({ state }: Props) {
   return (
     <StepContainer>
       <div className="text-center space-y-3 min-w-full">
-        <div
-          className="w-16 h-16 rounded-2xl flex items-center justify-center mx-auto"
-          style={{
-            backgroundImage: 'url(/bg-gray.png)',
-            backgroundSize: '255px auto',
-            backgroundPosition: 'center center',
-          }}
-        >
-          <CheckCircle2 className="w-8 h-8 text-neutral-600" strokeWidth={1} />
+        <div className="relative mx-auto flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl bg-[url('/bg-dots.png')] bg-[length:255px_auto] bg-center dark:bg-[linear-gradient(rgba(10,10,10,0.76),rgba(10,10,10,0.76)),url('/bg-dots.png')] dark:bg-[length:255px_auto]">
+          <CheckCircle2
+            className="relative z-10 h-8 w-8 text-white"
+            strokeWidth={1}
+          />
         </div>
         <Typography variant="hero" size="large">Ready to Go</Typography>
         <Typography variant="muted">
@@ -27,10 +23,10 @@ export default function ReadyStep({ state }: Props) {
         </Typography>
       </div>
 
-      <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 rounded-xl divide-y divide-neutral-100 dark:divide-neutral-800">
+      <div className="rounded-xl border border-neutral-200 bg-white divide-y divide-neutral-100 dark:border-neutral-800 dark:bg-neutral-950 dark:divide-neutral-800">
         <div className="px-5 py-4 flex items-start gap-3">
           <Monitor
-            className="w-6 h-6 text-neutral-400 dark:text-neutral-500 mt-0.5"
+            className="mt-0.5 h-6 w-6 text-neutral-400 dark:text-neutral-300"
             strokeWidth={1}
           />
           <div className="flex-1 space-y-2">
@@ -40,13 +36,13 @@ export default function ReadyStep({ state }: Props) {
             <div className="flex flex-col gap-1">
               {state.clients.includes("claude-desktop") && (
                 <div className="flex items-center gap-1.5">
-                  <Monitor className="w-3.5 h-3.5 text-neutral-400" strokeWidth={1.5} />
+                  <Monitor className="h-3.5 w-3.5 text-neutral-400 dark:text-neutral-300" strokeWidth={1.5} />
                   <Typography variant="muted" size="sm">Claude Desktop</Typography>
                 </div>
               )}
               {state.clients.includes("claude-code") && (
                 <div className="flex items-center gap-1.5">
-                  <Terminal className="w-3.5 h-3.5 text-neutral-400" strokeWidth={1.5} />
+                  <Terminal className="h-3.5 w-3.5 text-neutral-400 dark:text-neutral-300" strokeWidth={1.5} />
                   <Typography variant="muted" size="sm">Claude Code</Typography>
                 </div>
               )}
@@ -56,7 +52,7 @@ export default function ReadyStep({ state }: Props) {
 
         <div className="px-5 py-4 flex items-center gap-3">
           <ShieldCheck
-            className="w-6 h-6 text-neutral-400 dark:text-neutral-500"
+            className="h-6 w-6 text-neutral-400 dark:text-neutral-300"
             strokeWidth={1}
           />
           <div className="flex-1 space-y-2">

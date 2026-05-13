@@ -11,6 +11,7 @@ interface ButtonProps {
   onClick?: React.MouseEventHandler<HTMLButtonElement>;
   children: ReactNode;
   className?: string;
+  style?: React.CSSProperties;
 }
 
 const variantStyles: Record<string, string> = {
@@ -36,6 +37,7 @@ export default function Button({
   onClick,
   children,
   className,
+  style,
 }: ButtonProps) {
   const IconComponent = Icon;
 
@@ -43,6 +45,7 @@ export default function Button({
     <button
       onClick={onClick}
       disabled={disabled}
+      style={style}
       className={cn(
         'inline-flex items-center justify-center gap-2 rounded-[4px] text-[14px] font-normal transition-colors',
         size === 'default' && 'px-4 py-2',

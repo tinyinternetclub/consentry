@@ -1,4 +1,5 @@
 import { Info } from 'lucide-react';
+import Tooltip from './Tooltip';
 
 interface Props {
   text: string;
@@ -6,17 +7,14 @@ interface Props {
 
 export default function InfoTooltip({ text }: Props) {
   return (
-    <span className="relative group inline-flex items-center">
-      <Info className="w-3 h-3 text-neutral-400 dark:text-neutral-600 cursor-help" />
-      <span
-        className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-52 rounded-lg
-          bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-900
-          text-[11px] leading-relaxed px-2.5 py-2 shadow-lg
-          opacity-0 group-hover:opacity-100 transition-opacity duration-150 z-50"
+    <Tooltip content={text} className="w-52">
+      <button
+        type="button"
+        aria-label="More information"
+        className="inline-flex items-center rounded-sm text-neutral-400 transition-colors hover:text-neutral-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:text-neutral-600 dark:hover:text-neutral-500 dark:focus-visible:ring-neutral-700 dark:focus-visible:ring-offset-neutral-950"
       >
-        {text}
-        <span className="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-neutral-900 dark:border-t-neutral-100" />
-      </span>
-    </span>
+        <Info className="h-3 w-3 cursor-help" />
+      </button>
+    </Tooltip>
   );
 }

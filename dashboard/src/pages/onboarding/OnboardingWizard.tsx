@@ -16,12 +16,17 @@ export interface OnboardingState {
 }
 
 const steps = ["Welcome", "Connect", "Preset", "Ready"];
+const getFooterVariantForStep = (step: number) =>
+  step === 0 || step === steps.length - 1 ? "full-width" : "split";
+const CONTENT_ANIMATION_MS = 220;
+const FOOTER_VARIANT_ANIMATION_MS = 700;
 
 export default function OnboardingWizard() {
   const navigate = useNavigate();
   const [currentStep, setCurrentStep] = useState(0);
   const [prevStep, setPrevStep] = useState(0);
-  const [animating, setAnimating] = useState(false);
+  const [contentAnimating, setContentAnimating] = useState(false);
+  const [footerAnimating, setFooterAnimating] = useState(false);
   const [state, setState] = useState<OnboardingState>({
     clients: ["claude-desktop"],
     preset: "balanced",
@@ -34,11 +39,13 @@ export default function OnboardingWizard() {
   };
 
   const changeStep = (next: number) => {
-    if (next === currentStep || animating) return;
+    if (next === currentStep || contentAnimating || footerAnimating) return;
     setPrevStep(currentStep);
     setCurrentStep(next);
-    setAnimating(true);
-    setTimeout(() => setAnimating(false), 220);
+    setContentAnimating(true);
+    setFooterAnimating(true);
+    setTimeout(() => setContentAnimating(false), CONTENT_ANIMATION_MS);
+    setTimeout(() => setFooterAnimating(false), FOOTER_VARIANT_ANIMATION_MS);
   };
 
   const goNext = () => {
@@ -54,13 +61,6 @@ export default function OnboardingWizard() {
     navigate("/dashboard");
   };
 
-  const getFooterVariant = () => {
-    if (currentStep === 0 || currentStep === steps.length - 1) {
-      return "full-width";
-    }
-    return "split";
-  };
-
   const getNextLabel = () => {
     if (currentStep === steps.length - 1) {
       return "Open dashboard";
@@ -74,6 +74,9 @@ export default function OnboardingWizard() {
   const [, setSettingsOpen] = useState(false);
 
   const direction = currentStep > prevStep ? 1 : -1;
+  const footerVariant = getFooterVariantForStep(currentStep);
+  const previousFooterVariant = getFooterVariantForStep(prevStep);
+  const footerVariantChanged = footerVariant !== previousFooterVariant;
 
   const tabBar = (
     <Tabs
@@ -96,12 +99,14 @@ export default function OnboardingWizard() {
 
   const footer = (
     <StickyOnboardingFooter
-      variant={getFooterVariant()}
+      variant={footerVariant}
       onBack={currentStep > 0 ? goBack : undefined}
       onNext={handleNext}
       nextDisabled={!canAdvance()}
       nextLabel={getNextLabel()}
       showBack={currentStep > 0}
+      transitionDirection={direction}
+      animateVariantChange={footerAnimating && footerVariantChanged}
     />
   );
 
@@ -116,7 +121,7 @@ export default function OnboardingWizard() {
         <div
           key={currentStep}
           style={{
-            animation: animating
+            animation: contentAnimating
               ? `slideIn${direction > 0 ? "Right" : "Left"} 200ms ease-out`
               : undefined,
           }}

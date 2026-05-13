@@ -25,6 +25,7 @@ export default function ShieldCheck({
         alt=""
         className="absolute inset-0 w-full h-full object-cover"
       />
+      <div className="absolute inset-0 bg-transparent dark:bg-neutral-950/50" />
 
       {/* Centered shield icon */}
       <div className="absolute inset-0 flex items-center justify-center">
