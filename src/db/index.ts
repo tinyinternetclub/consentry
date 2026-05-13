@@ -62,6 +62,8 @@ const SCHEMA = `
     session_id           TEXT,
     agent_id             TEXT,
     server_id            TEXT,
+    surface_kind         TEXT,
+    surface_label        TEXT,
     tool_name            TEXT,
     tool_args_json       TEXT,
     human_summary        TEXT,     -- plain-English sentence from toolSummarizer
@@ -100,6 +102,8 @@ const SCHEMA = `
     id                TEXT PRIMARY KEY,
     session_id        TEXT,
     server_id         TEXT,
+    surface_kind      TEXT,
+    surface_label     TEXT,
     tool_name         TEXT,
     tool_args_hash    TEXT,     -- hash of arguments for matching retries
     execution_summary TEXT,     -- JSON: raw tool arguments
@@ -148,6 +152,24 @@ const SCHEMA = `
     created_at        DATETIME,
     updated_at        DATETIME
   );
+
+  CREATE TABLE IF NOT EXISTS hook_observations (
+    id                TEXT PRIMARY KEY,
+    raw_tool_name     TEXT,
+    parsed_tool_name  TEXT,
+    server_key        TEXT,
+    server_id         TEXT,
+    origin_kind       TEXT,              -- mcp_remote | mcp_named | extension_named | unrecognized
+    client_context    TEXT,              -- claude_code | unknown
+    surface_kind      TEXT,
+    surface_label     TEXT,
+    session_id        TEXT,
+    payload_json      TEXT,
+    observed_at       DATETIME
+  );
+
+  CREATE INDEX IF NOT EXISTS hook_observations_observed_at
+    ON hook_observations(observed_at DESC);
 `;
 
 const MIGRATIONS = [
@@ -174,6 +196,8 @@ const MIGRATIONS = [
   `ALTER TABLE decision_events ADD COLUMN target_type TEXT`,
   `ALTER TABLE decision_events ADD COLUMN target_scope TEXT`,
   `ALTER TABLE decision_events ADD COLUMN classification_confidence TEXT`,
+  `ALTER TABLE decision_events ADD COLUMN surface_kind TEXT`,
+  `ALTER TABLE decision_events ADD COLUMN surface_label TEXT`,
 
   // Subtype detection: finer-grained action classification within a risk category
   `ALTER TABLE tool_annotations ADD COLUMN risk_subtype TEXT`,
@@ -195,6 +219,11 @@ const MIGRATIONS = [
   `ALTER TABLE consent_records ADD COLUMN intent_match_reason TEXT`,
   `ALTER TABLE consent_records ADD COLUMN intent_analysis_tier TEXT`,
   `ALTER TABLE consent_records ADD COLUMN expires_at DATETIME`,
+  `ALTER TABLE consent_records ADD COLUMN surface_kind TEXT`,
+  `ALTER TABLE consent_records ADD COLUMN surface_label TEXT`,
+  `ALTER TABLE hook_observations ADD COLUMN surface_kind TEXT`,
+  `ALTER TABLE hook_observations ADD COLUMN surface_label TEXT`,
+  `ALTER TABLE hook_observations ADD COLUMN client_context TEXT`,
   `UPDATE consent_records
    SET expires_at = datetime(created_at, '+' || ${DEFAULT_PENDING_CONSENT_TTL_HOURS} || ' hours')
    WHERE expires_at IS NULL`,
@@ -280,7 +309,9 @@ function loadFromDisk(): Uint8Array | null {
 function saveToDisk(db: SqlJsDatabase): void {
   fs.mkdirSync(DB_DIR, { recursive: true });
 
-  const tmpPath = `${DB_PATH}.tmp`;
+  // Use a unique temp file per save so concurrent hook processes do not
+  // clobber each other's staging file between write and rename.
+  const tmpPath = `${DB_PATH}.${process.pid}.${Date.now()}.${Math.random().toString(16).slice(2)}.tmp`;
   const bytes = Buffer.from(db.export());
 
   fs.writeFileSync(tmpPath, bytes);

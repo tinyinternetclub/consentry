@@ -162,6 +162,8 @@ export function useConsentRequests(status?: string) {
           reason: (r.human_summary as string) || (r.tool_name as string) || 'Consent required',
           details: {
             server_name: (r.server_name as string) || undefined,
+            surface_kind: (r.surface_kind as string) || undefined,
+            surface_label: (r.surface_label as string) || undefined,
             connector_name: (r.connector_name as string) || undefined,
             server_source: (r.server_source as string) || undefined,
             tool_name: (r.tool_name as string) || undefined,
@@ -210,7 +212,7 @@ export function useConsentRequests(status?: string) {
     void fetchRequests(false);
   }, status === 'pending');
 
-  return { requests, loading };
+  return { requests, loading, refetch: fetchRequests };
 }
 
 export function useStats() {

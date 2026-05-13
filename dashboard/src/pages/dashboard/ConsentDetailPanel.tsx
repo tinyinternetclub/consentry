@@ -120,6 +120,11 @@ function formatRiskType(value: string) {
   return value.replace(/_/g, " ").toLowerCase();
 }
 
+function normalizePolicyText(value?: string | null) {
+  if (!value) return "";
+  return value.replace(/\s+/g, " ").trim().toLowerCase();
+}
+
 function formatToolDomain(value?: string) {
   if (!value) return "unknown";
   if (value === "filesystem") return "file system";
@@ -571,22 +576,15 @@ function RuleList({ rules }: { rules: PolicyRule[] }) {
       {rules.map((rule, index) => (
         <div
           key={`${rule.rule}-${index}`}
-          className="flex items-start justify-between gap-4"
+          className="flex items-start gap-4"
         >
           <Typography
             variant="muted"
             size="sm"
-            className="leading-relaxed flex-1"
+            className="flex-1 leading-relaxed"
           >
             {rule.reason}
           </Typography>
-          <Badge
-            variant="risk"
-            level={rule.riskLevel as RiskLevel}
-            className="mt-0.5 flex-shrink-0"
-          >
-            {cap(rule.riskLevel)}
-          </Badge>
         </div>
       ))}
     </div>
@@ -650,6 +648,10 @@ export default function ConsentDetailPanel({
     riskCategory: effectiveRiskCategory,
     toolDomain: row.toolDomain,
     decisionDetails: row.policyDecisionDetails,
+  });
+  const visiblePolicyRules = (row.policyRules ?? []).filter((rule) => {
+    const reason = normalizePolicyText(rule.reason);
+    return reason && reason !== normalizePolicyText(policyHint);
   });
   const normalizedRiskTypes = row.riskCategory && row.riskCategory !== "unknown"
     ? [formatRiskType(row.riskCategory)]
@@ -891,12 +893,12 @@ export default function ConsentDetailPanel({
                   ) : null}
                 </div>
               ) : null}
-              {(row.policyRulesCount ?? 0) > 0 ? (
+              {visiblePolicyRules.length > 0 ? (
                 <div className="mt-4 rounded-lg border border-neutral-200/80 bg-neutral-50/70 p-3 dark:border-neutral-800 dark:bg-neutral-900/40">
                   <p className="mb-3 text-[12px] font-medium uppercase tracking-wider text-neutral-500">
                     Why this needs review
                   </p>
-                  <RuleList rules={row.policyRules ?? []} />
+                  <RuleList rules={visiblePolicyRules} />
                 </div>
               ) : null}
             </AnalysisRow>

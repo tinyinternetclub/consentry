@@ -6,6 +6,7 @@
 // ---------------------------------------------------------------------------
 
 import crypto from "crypto";
+import fs from "fs";
 import path from "path";
 import os from "os";
 
@@ -104,6 +105,157 @@ export function parseMcpToolIdentifier(identifier: string): {
   const isNamedServer = !UUID_RE.test(serverKey);
   const serverId = computeServerId(serverKey);
   return { serverKey, toolName, serverId, isNamedServer };
+}
+
+export function parseHookToolIdentifier(identifier: string): {
+  serverKey: string;
+  toolName: string;
+  serverId: string;
+  isNamedServer: boolean;
+  originKind: "mcp_remote" | "mcp_named" | "extension_named";
+} | null {
+  const mcpParsed = parseMcpToolIdentifier(identifier);
+  if (mcpParsed) {
+    return {
+      ...mcpParsed,
+      originKind: mcpParsed.isNamedServer ? "mcp_named" : "mcp_remote",
+    };
+  }
+
+  const sep = identifier.indexOf(":");
+  if (sep <= 0 || sep === identifier.length - 1) return null;
+  const serverKey = identifier.slice(0, sep).trim();
+  const toolName = identifier.slice(sep + 1).trim();
+  if (!serverKey || !toolName) return null;
+
+  return {
+    serverKey,
+    toolName,
+    serverId: computeServerId(serverKey),
+    isNamedServer: true,
+    originKind: "extension_named",
+  };
+}
+
+type InstalledExtensionSurface = {
+  displayName: string;
+  manifestName: string;
+  toolNames: string[];
+};
+
+function getClaudeExtensionsInstallationsPath(): string {
+  return path.join(
+    os.homedir(),
+    "Library", "Application Support", "Claude", "extensions-installations.json",
+  );
+}
+
+function normalizeExtensionKey(value: string): string {
+  return value.trim().toLowerCase();
+}
+
+function slugifyToolFragment(value: string): string {
+  return value
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "");
+}
+
+function listInstalledExtensionSurfaces(): InstalledExtensionSurface[] {
+  try {
+    const raw = JSON.parse(fs.readFileSync(getClaudeExtensionsInstallationsPath(), "utf8")) as {
+      extensions?: Record<string, {
+        manifest?: {
+          name?: string;
+          display_name?: string;
+          tools?: { name: string }[];
+        };
+      }>;
+    };
+
+    return Object.values(raw.extensions ?? {}).map((entry) => ({
+      displayName: entry.manifest?.display_name?.trim() || entry.manifest?.name?.trim() || "",
+      manifestName: entry.manifest?.name?.trim() || "",
+      toolNames: (entry.manifest?.tools ?? [])
+        .map((tool) => tool.name?.trim())
+        .filter((tool): tool is string => Boolean(tool)),
+    })).filter((entry) => entry.displayName.length > 0);
+  } catch {
+    return [];
+  }
+}
+
+function resolvePlainExtensionToolIdentifier(
+  identifier: string,
+  toolInput: Record<string, unknown> = {},
+): {
+  serverKey: string;
+  toolName: string;
+  serverId: string;
+  isNamedServer: boolean;
+  originKind: "extension_named";
+} | null {
+  const normalizedIdentifier = normalizeExtensionKey(identifier);
+  if (!normalizedIdentifier) return null;
+
+  const installed = listInstalledExtensionSurfaces();
+  const useMatch = identifier.match(/^Use\s+(.+)$/i);
+  const requestedName = useMatch?.[1]?.trim() ?? identifier.trim();
+  const normalizedRequested = normalizeExtensionKey(requestedName);
+
+  const surface = installed.find((entry) => {
+    return (
+      normalizeExtensionKey(entry.displayName) === normalizedRequested ||
+      normalizeExtensionKey(entry.manifestName) === normalizedRequested
+    );
+  });
+
+  if (!surface) return null;
+
+  const useCandidate = `use_${slugifyToolFragment(surface.displayName)}`;
+  const manifestUseCandidate = `use_${slugifyToolFragment(surface.manifestName)}`;
+  const explicitUseTool = surface.toolNames.find((name) => /^use_/i.test(name));
+
+  let toolName = identifier.trim();
+
+  if (
+    useMatch &&
+    (
+      typeof toolInput.code === "string" ||
+      typeof toolInput.fileKey === "string" ||
+      typeof toolInput.nodeId === "string"
+    )
+  ) {
+    toolName = explicitUseTool ?? useCandidate;
+  } else if (surface.toolNames.length === 1) {
+    toolName = surface.toolNames[0];
+  } else if (explicitUseTool && useMatch) {
+    toolName = explicitUseTool;
+  } else if (useMatch && surface.manifestName) {
+    toolName = manifestUseCandidate || useCandidate;
+  }
+
+  return {
+    serverKey: surface.displayName,
+    toolName,
+    serverId: computeServerId(surface.displayName),
+    isNamedServer: true,
+    originKind: "extension_named",
+  };
+}
+
+export function resolveHookToolIdentifier(
+  identifier: string,
+  toolInput: Record<string, unknown> = {},
+): {
+  serverKey: string;
+  toolName: string;
+  serverId: string;
+  isNamedServer: boolean;
+  originKind: "mcp_remote" | "mcp_named" | "extension_named";
+} | null {
+  return parseHookToolIdentifier(identifier) ?? resolvePlainExtensionToolIdentifier(identifier, toolInput);
 }
 
 export function hashToolArgs(toolArgs: Record<string, unknown>): string {

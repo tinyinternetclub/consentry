@@ -34,6 +34,8 @@ export interface ApiEvent {
   agent_name: string;
   trigger_source: string;
   server_id: string;
+  surface_kind?: string | null;
+  surface_label?: string | null;
   server_name?: string | null;
   connector_name?: string | null;
   tool_name: string;

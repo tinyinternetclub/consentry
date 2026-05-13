@@ -41,8 +41,10 @@ function apiEventToRow(e: ApiEvent): EventRow {
     timestampValue: e.timestamp,
     agent: e.agent_name || "Unknown",
     agentContext: e.trigger_source ? formatLabel(e.trigger_source) : undefined,
-    server: e.server_name ? formatServerName(e.server_name) : (e.server_id || undefined),
-    connector: e.connector_name ? formatServerName(e.connector_name) : (e.server_name ? formatServerName(e.server_name) : undefined),
+    server: e.surface_label ? formatServerName(e.surface_label) : (e.server_name ? formatServerName(e.server_name) : (e.server_id || undefined)),
+    connector: e.surface_kind === "remote_connector"
+      ? (e.surface_label ? formatServerName(e.surface_label) : (e.connector_name ? formatServerName(e.connector_name) : undefined))
+      : (e.connector_name ? formatServerName(e.connector_name) : (e.surface_label ? formatServerName(e.surface_label) : (e.server_name ? formatServerName(e.server_name) : undefined))),
     tool: e.tool_name,
     risk: (e.risk_level ?? "low") as EventRow["risk"],
     category: e.risk_category || undefined,
@@ -89,11 +91,13 @@ function consentRequestToRow(req: ConsentRequest): ConsentRow {
     timestamp: req.created_at,
     timestampValue: req.created_at,
     server: typeof details.server_name === "string" && details.server_name
-      ? formatServerName(details.server_name)
+      ? formatServerName((details.surface_label as string) || details.server_name)
       : undefined,
     connector: typeof details.connector_name === "string" && details.connector_name
       ? details.connector_name
-      : (typeof details.server_name === "string" ? formatServerName(details.server_name) : undefined),
+      : (typeof details.surface_label === "string"
+          ? formatServerName(details.surface_label)
+          : (typeof details.server_name === "string" ? formatServerName(details.server_name) : undefined)),
     serverSource: (details.server_source as string) || undefined,
     tool:
       (details.tool_name as string) ||
@@ -188,7 +192,11 @@ export default function Dashboard() {
   }, []);
   const { events: todaysEvents } = useAllEvents({ dateFrom: todayMidnight });
   const { events: recentEvents } = useAllEvents({ dateFrom: fortyEightHoursAgo });
-  const { requests: pendingRequests, loading: pendingLoading } = useConsentRequests("pending");
+  const {
+    requests: pendingRequests,
+    loading: pendingLoading,
+    refetch: refetchPendingRequests,
+  } = useConsentRequests("pending");
   const toolCallsToday = useMemo(
     () => todaysEvents.length,
     [todaysEvents],
@@ -241,6 +249,12 @@ export default function Dashboard() {
     );
     await serversTabRef.current?.reload();
   }, []);
+  const handlePendingResolved = useCallback(async (resolvedIds: string[]) => {
+    if (detailRow?.id && resolvedIds.includes(detailRow.id)) {
+      setDetailRow(null);
+    }
+    await refetchPendingRequests(false);
+  }, [detailRow?.id, refetchPendingRequests]);
   const [prevTab, setPrevTab] = useState(0);
   const [animating, setAnimating] = useState(false);
   const [indicator, setIndicator] = useState<TabIndicatorState>({
@@ -304,7 +318,7 @@ export default function Dashboard() {
         <Divider className="mb-8" />
         <SectionHeader
           title="Pending approvals"
-          description="Requests that are still waiting for your approval."
+          description="Actions waiting for your review."
           ruled={false}
         />
         {pendingLoading ? (
@@ -317,11 +331,15 @@ export default function Dashboard() {
           <EmptyState
             size="lg"
             icon={Palmtree}
-            title="No pending consents"
-            description="Nothing needs your approval right now."
+            title="No pending approvals"
+            description="Nothing is waiting for your review right now."
           />
         ) : (
-          <ConsentTable rows={pendingRows} onRowClick={setDetailRow} />
+          <ConsentTable
+            rows={pendingRows}
+            onRowClick={setDetailRow}
+            onResolved={handlePendingResolved}
+          />
         )}
       </section>
       <section>

@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
 import { startProxy } from '../proxy/index.js';
 import { startApi } from '../api/index.js';
 import {
@@ -27,6 +30,7 @@ import {
 import type { ReconcileServerRowsResult } from '../config/index.js';
 
 const API_BASE = 'http://localhost:9100';
+const HOOK_DEBUG_LOG_PATH = path.join(os.homedir(), '.consentry', 'hook-debug.log');
 const argv = process.argv.slice(2); // drop 'node' and script path
 const subcommand = argv[0];
 
@@ -51,6 +55,19 @@ function reconcileServerRowsOnStartup(): ReconcileServerRowsResult {
       `${result.backfilledConsents} consent backfill(s)\n`,
   );
   return result;
+}
+
+function appendHookDebugLog(entry: Record<string, unknown>): void {
+  try {
+    fs.mkdirSync(path.dirname(HOOK_DEBUG_LOG_PATH), { recursive: true });
+    fs.appendFileSync(
+      HOOK_DEBUG_LOG_PATH,
+      JSON.stringify({ logged_at: new Date().toISOString(), ...entry }) + '\n',
+      'utf8',
+    );
+  } catch {
+    // Best-effort diagnostics only — never break hook execution on log failure.
+  }
 }
 
 // ─── consentry wrap ───────────────────────────────────────────────────────────
@@ -766,7 +783,7 @@ if (subcommand === 'wrap') {
 // Designed for remote MCP connectors that can't be wrapped via stdio proxy.
 
 } else if (subcommand === 'hook') {
-  const { parseMcpToolIdentifier } = await import('../utils/index.js');
+  const { resolveHookToolIdentifier } = await import('../utils/index.js');
   const { annotateFromToolCall } = await import('../annotations/index.js');
   const { evaluateToolCall } = await import('../policy/index.js');
   const { summarizeToolEvent } = await import('../summarizer/index.js');
@@ -783,21 +800,70 @@ if (subcommand === 'wrap') {
   for await (const chunk of process.stdin) {
     chunks.push(chunk as Buffer);
   }
-  const input = JSON.parse(Buffer.concat(chunks).toString('utf-8'));
+  const rawInput = Buffer.concat(chunks).toString('utf-8');
+  appendHookDebugLog({
+    phase: 'raw_stdin',
+    raw_input: rawInput,
+  });
+  const input = JSON.parse(rawInput);
 
   const { tool_name: rawToolName, tool_input: toolInput, session_id: sessionId } = input;
-
-  // Only handle MCP tools from remote connectors
-  const parsed = parseMcpToolIdentifier(rawToolName);
-  if (!parsed) {
-    // Not a remote MCP tool — let Claude Code handle it normally
-    process.exit(0);
-  }
-
-  const { serverId, toolName, serverKey, isNamedServer } = parsed;
   const { getDb } = await import('../db/index.js');
   const { hashToolArgs, humanizeServerKey } = await import('../utils/index.js');
   const db = getDb();
+  const clientContext = input?.hook_event_name === 'PreToolUse' || input?.transcript_path
+    ? 'claude_code'
+    : 'unknown';
+
+  const parsed = typeof rawToolName === 'string'
+    ? resolveHookToolIdentifier(rawToolName, toolInput ?? {})
+    : null;
+  const prelimConnector = parsed ? lookupConnectorByTool(parsed.toolName) : null;
+  const surfaceKind = !parsed ? null
+    : parsed.originKind === 'mcp_remote' ? 'remote_connector'
+    : parsed.originKind === 'extension_named' ? 'installed_extension'
+    : 'local_server';
+  const surfaceLabel = !parsed ? null
+    : parsed.originKind === 'mcp_remote'
+      ? (prelimConnector?.displayName ?? humanizeServerKey(parsed.serverKey))
+      : humanizeServerKey(parsed.serverKey);
+  appendHookDebugLog({
+    phase: 'parsed',
+    tool_name: rawToolName ?? null,
+    session_id: sessionId ?? null,
+    client_context: clientContext,
+    parsed_tool_name: parsed?.toolName ?? null,
+    server_key: parsed?.serverKey ?? null,
+    origin_kind: parsed?.originKind ?? 'unrecognized',
+    surface_kind: surfaceKind,
+    surface_label: surfaceLabel,
+  });
+
+  db.prepare(`
+    INSERT INTO hook_observations
+      (id, raw_tool_name, parsed_tool_name, server_key, server_id, origin_kind, client_context, surface_kind, surface_label, session_id, payload_json, observed_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
+  `).run(
+    crypto.randomUUID(),
+    typeof rawToolName === 'string' ? rawToolName : null,
+    parsed?.toolName ?? null,
+    parsed?.serverKey ?? null,
+    parsed?.serverId ?? null,
+    parsed?.originKind ?? 'unrecognized',
+    clientContext,
+    surfaceKind,
+    surfaceLabel,
+    sessionId ?? null,
+    JSON.stringify(input),
+  );
+  db.save();
+
+  if (!parsed) {
+    process.stderr.write(`[consentry] hook observed unrecognized tool identifier: ${String(rawToolName)}\n`);
+    process.exit(0);
+  }
+
+  const { serverId, toolName, serverKey, isNamedServer, originKind } = parsed;
 
   const ensureObservedServerRow = (name: string): void => {
     db.prepare(`
@@ -815,8 +881,13 @@ if (subcommand === 'wrap') {
   // If it isn't in the DB (e.g. Desktop Commander running as a Claude Code
   // extension), fall through and evaluate it like any remote connector.
   if (isNamedServer) {
-    const proxiedNames = (db.prepare('SELECT name FROM servers').all() as { name: string }[])
-      .map((row) => row.name.replace(/\s+/g, '_'));
+    const proxiedNames = (
+      db.prepare(`
+        SELECT name
+        FROM servers
+        WHERE command IS NOT NULL AND TRIM(command) <> ''
+      `).all() as { name: string }[]
+    ).map((row) => row.name.replace(/\s+/g, '_'));
     if (proxiedNames.includes(serverKey)) {
       process.exit(0);
     }
@@ -829,8 +900,14 @@ if (subcommand === 'wrap') {
     ensureObservedServerRow(connector.displayName);
   }
 
+  process.stderr.write(
+    `[consentry] hook observed ${originKind}: ${serverKey} → ${toolName}\n`,
+  );
+
   // Classification priority: catalog → cached AI → live AI → heuristics
   const catalogEntry = lookupCatalog(toolName);
+
+  let evaluation: ReturnType<typeof evaluateToolCall> | null = null;
 
   if (catalogEntry) {
     // Hardcoded catalog hit — skip heuristics and AI entirely
@@ -838,18 +915,23 @@ if (subcommand === 'wrap') {
       `[consentry] catalog: ${toolName} → ${catalogEntry.riskType}/${catalogEntry.riskSubtype}\n`
     );
 
-    // "none" = verified sandboxed service, no local resources — auto-allow
-    if (catalogEntry.riskType === 'none') {
-      process.stdout.write(JSON.stringify({
-        hookSpecificOutput: {
-          hookEventName: 'PreToolUse',
-          permissionDecision: 'allow',
-        },
-      }));
-      process.exit(0);
-    }
-
     annotateFromToolCall(serverId, toolName, toolInput ?? {}, catalogEntry);
+    evaluation = catalogEntry.riskType === 'none'
+      ? {
+          decision: 'allow',
+          reason: 'Cataloged sandboxed connector action allowed automatically',
+          ruleTriggered: 'catalog_allow',
+          riskCategory: 'none',
+          riskLevel: 'low',
+          allRules: [{
+            decision: 'allow',
+            reason: 'Cataloged sandboxed connector action allowed automatically',
+            ruleTriggered: 'catalog_allow',
+            riskCategory: 'none',
+            riskLevel: 'low',
+          }],
+        }
+      : null;
   } else {
     // Just-in-time annotation: classify this tool from its name + argument keys
     annotateFromToolCall(serverId, toolName, toolInput ?? {});
@@ -915,7 +997,7 @@ if (subcommand === 'wrap') {
   }
 
   // Evaluate policy
-  const evaluation = evaluateToolCall(serverId, toolName, toolInput ?? {});
+  evaluation ??= evaluateToolCall(serverId, toolName, toolInput ?? {});
 
   // Log decision event for audit trail (matches proxy's logDecisionEvent format)
   const eventId = crypto.randomUUID();
@@ -925,13 +1007,15 @@ if (subcommand === 'wrap') {
 
   db.prepare(
     `INSERT INTO decision_events
-      (id, session_id, server_id, tool_name, tool_args_json, human_summary,
+      (id, session_id, server_id, surface_kind, surface_label, tool_name, tool_args_json, human_summary,
        risk_category, risk_level, policy_rule_triggered, decision, timestamp)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))`
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))`
   ).run(
     eventId,
     sessionId ?? null,
     serverId,
+    surfaceKind,
+    surfaceLabel,
     toolName,
     JSON.stringify(toolInput ?? {}),
     auditSummary.sentence,
@@ -1024,13 +1108,15 @@ if (subcommand === 'wrap') {
 
   db.prepare(`
     INSERT INTO consent_records
-      (id, session_id, server_id, tool_name, tool_args_hash, execution_summary, human_summary,
+      (id, session_id, server_id, surface_kind, surface_label, tool_name, tool_args_hash, execution_summary, human_summary,
        risk_category, risk_level, risk_subtype, subtype_confidence, status, created_at, expires_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', datetime('now'), ${computePendingConsentExpiresAtSql()})
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', datetime('now'), ${computePendingConsentExpiresAtSql()})
   `).run(
     consentId,
     sessionId ?? null,
     serverId,
+    surfaceKind,
+    surfaceLabel,
     toolName,
     argsHash,
     JSON.stringify(toolInput ?? {}),

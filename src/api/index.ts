@@ -269,12 +269,12 @@ function getObservedCallCountsByResolvedName(): Map<string, number> {
   refreshDb();
   const rows = getDb()
     .prepare(
-      `SELECT LOWER(COALESCE(sv.name, tm.connector_name, '')) AS resolved_name,
+      `SELECT LOWER(COALESCE(de.surface_label, sv.name, tm.connector_name, '')) AS resolved_name,
               COUNT(*) AS event_count
        FROM decision_events de
        LEFT JOIN servers sv ON de.server_id = sv.id
        LEFT JOIN tool_metadata tm ON tm.tool_name = de.tool_name AND tm.connector_id = de.server_id
-       GROUP BY LOWER(COALESCE(sv.name, tm.connector_name, ''))`,
+       GROUP BY LOWER(COALESCE(de.surface_label, sv.name, tm.connector_name, ''))`,
     )
     .all() as { resolved_name: string | null; event_count: number }[];
 
@@ -385,6 +385,11 @@ function safeLoadPolicy() {
 }
 
 function resolveServerDisplayName(row: Record<string, unknown>): string | null {
+  const surfaceLabel = typeof row.surface_label === "string" && row.surface_label.trim()
+    ? row.surface_label.trim()
+    : null;
+  if (surfaceLabel) return surfaceLabel;
+
   const joinedName = typeof row.server_name === "string" && row.server_name.trim()
     ? row.server_name.trim()
     : null;
@@ -461,13 +466,13 @@ function buildEventFilters(query: Record<string, string>) {
   if (date_from)      { conditions.push("de.timestamp >= ?");    params.push(date_from); }
   if (date_to)        { conditions.push("de.timestamp <= ?");    params.push(date_to); }
   if (server_name) {
-    conditions.push("(sv.name = ? OR tm.connector_name = ?)");
-    params.push(server_name, server_name);
+    conditions.push("(de.surface_label = ? OR sv.name = ? OR tm.connector_name = ?)");
+    params.push(server_name, server_name, server_name);
   }
   if (search) {
     conditions.push(`(
       LOWER(COALESCE(s.agent_name, de.agent_id, '')) LIKE ?
-      OR LOWER(COALESCE(sv.name, tm.connector_name, '')) LIKE ?
+      OR LOWER(COALESCE(de.surface_label, sv.name, tm.connector_name, '')) LIKE ?
       OR LOWER(COALESCE(de.tool_name, '')) LIKE ?
       OR LOWER(COALESCE(de.risk_category, '')) LIKE ?
       OR LOWER(COALESCE(de.human_summary, '')) LIKE ?
@@ -524,7 +529,7 @@ function buildEventFilters(query: Record<string, string>) {
 function getEventOrderBy(sortBy: string | undefined): string {
   const orderByMap: Record<string, string> = {
     timestamp: "de.timestamp",
-    server: "COALESCE(sv.name, tm.connector_name, de.server_id, '')",
+    server: "COALESCE(de.surface_label, sv.name, tm.connector_name, de.server_id, '')",
     tool: "de.tool_name",
     risk: "CASE de.risk_level WHEN 'low' THEN 1 WHEN 'medium' THEN 2 WHEN 'high' THEN 3 ELSE 0 END",
     status: STATUS_SORT_SQL,
@@ -576,6 +581,8 @@ export function getEventsMetadata() {
     `SELECT DISTINCT resolved_name FROM (
        SELECT name AS resolved_name FROM servers WHERE name IS NOT NULL AND TRIM(name) != ''
        UNION
+       SELECT surface_label AS resolved_name FROM decision_events WHERE surface_label IS NOT NULL AND TRIM(surface_label) != ''
+       UNION
        SELECT connector_name AS resolved_name FROM tool_metadata WHERE connector_name IS NOT NULL AND TRIM(connector_name) != ''
      )
      ORDER BY resolved_name COLLATE NOCASE ASC`,
@@ -622,7 +629,7 @@ export function listEvents(query: Record<string, string>) {
       `SELECT
          de.id, de.session_id, de.agent_id,
          s.agent_name, s.trigger_source,
-         de.server_id, sv.name AS server_name, tm.connector_name, de.tool_name,
+         de.server_id, de.surface_kind, de.surface_label, sv.name AS server_name, tm.connector_name, de.tool_name,
          de.risk_category, de.risk_level, de.tool_domain, de.operation_type,
          de.target_type, de.target_scope, de.classification_confidence,
          de.risk_subtype, de.subtype_confidence,
@@ -1016,6 +1023,19 @@ export function startApi(options?: { port?: number }): ReturnType<express.Expres
     ]);
   });
 
+  app.get("/api/hook/observations", (_req, res) => {
+    refreshDb();
+    const rows = getDb()
+      .prepare(
+        `SELECT id, raw_tool_name, parsed_tool_name, server_key, server_id, origin_kind, client_context, surface_kind, surface_label, session_id, observed_at
+         FROM hook_observations
+         ORDER BY observed_at DESC
+         LIMIT 50`,
+      )
+      .all();
+    res.json(rows);
+  });
+
   // Install the consentry hook into ~/.claude/settings.json
   app.post("/api/hook/install", (_req, res) => {
     if (isHookRegistered()) {
@@ -1038,7 +1058,7 @@ export function startApi(options?: { port?: number }): ReturnType<express.Expres
     const hooks = settings.hooks as Record<string, unknown>;
     if (!Array.isArray(hooks.PreToolUse)) hooks.PreToolUse = [];
     (hooks.PreToolUse as unknown[]).push({
-      matcher: "mcp__[0-9a-f]{8}-",
+      matcher: "^(mcp__.+__.+|[A-Za-z][A-Za-z0-9_ -]*:[A-Za-z0-9_.-]+|[A-Za-z][A-Za-z0-9_ -]*)$",
       hooks: [{ type: "command", command, timeout: 10 }],
     });
 

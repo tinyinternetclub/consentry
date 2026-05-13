@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useMemo } from "react";
 import { ChevronDown, Umbrella } from "lucide-react";
 import { useTimeFormat } from "../../context/TimeFormatContext";
 import { formatServerName, parseDashboardTimestamp } from "../../lib/utils";
@@ -7,6 +7,7 @@ import RiskBadge, { RiskLevel } from "../../components/ui/RiskBadge";
 import { Typography } from "../../components/ui/Typography";
 import Button from "../../components/ui/Button";
 import DropdownMenu from "../../components/ui/DropdownMenu";
+import { api } from "../../lib/api";
 
 export interface PolicyRule {
   rule: string;
@@ -88,17 +89,28 @@ function formatTimestamp(timestamp: string, timestampValue: string | undefined, 
 interface ConsentTableProps {
   rows: ConsentRow[];
   onRowClick?: (row: ConsentRow) => void;
+  onResolved?: (resolvedIds: string[]) => void | Promise<void>;
 }
 
-export default function ConsentTable({ rows, onRowClick }: ConsentTableProps) {
+export default function ConsentTable({ rows, onRowClick, onResolved }: ConsentTableProps) {
   const { formatTime } = useTimeFormat();
-  const [checked, setChecked] = useState<Set<number>>(
-    () => new Set(rows.map((_, i) => i)),
+  const rowKeys = useMemo(
+    () =>
+      rows.map(
+        (row, index) =>
+          row.id ?? `${row.timestampValue ?? row.timestamp}-${row.tool}-${index}`,
+      ),
+    [rows],
+  );
+  const [checked, setChecked] = useState<Set<string>>(
+    () => new Set(rowKeys),
   );
   const [resolution, setResolution] = useState(RESOLUTION_OPTIONS[0].value);
+  const [submitting, setSubmitting] = useState(false);
   const selectAllRef = useRef<HTMLInputElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [canScrollRight, setCanScrollRight] = useState(false);
+  const previousRowKeysRef = useRef<string[]>(rowKeys);
 
   const allChecked = checked.size === rows.length;
   const someChecked = checked.size > 0 && checked.size < rows.length;
@@ -108,6 +120,30 @@ export default function ConsentTable({ rows, onRowClick }: ConsentTableProps) {
       selectAllRef.current.indeterminate = someChecked;
     }
   }, [someChecked]);
+
+  useEffect(() => {
+    const previousRowKeys = previousRowKeysRef.current;
+    const nextRowKeySet = new Set(rowKeys);
+
+    setChecked((prev) => {
+      if (previousRowKeys.length === 0) {
+        return new Set(rowKeys);
+      }
+
+      const next = new Set(
+        [...prev].filter((key) => nextRowKeySet.has(key)),
+      );
+      const hadAllPreviouslySelected = previousRowKeys.every((key) => prev.has(key));
+
+      if (hadAllPreviouslySelected) {
+        return new Set(rowKeys);
+      }
+
+      return next;
+    });
+
+    previousRowKeysRef.current = rowKeys;
+  }, [rowKeys]);
 
   useEffect(() => {
     const node = scrollRef.current;
@@ -138,14 +174,14 @@ export default function ConsentTable({ rows, onRowClick }: ConsentTableProps) {
             aria-hidden="true"
           />
           <Typography variant="h3" weight="medium" className="mt-2">
-            No pending consents
+            No pending approvals
           </Typography>
           <Typography
             variant="muted"
             className="mt-2 max-w-sm leading-relaxed text-neutral-500 dark:text-neutral-400"
           >
-            Nothing needs your approval right now. If an agent attempts something
-            outside your policy, it will show up here for review.
+            Nothing is waiting for your review right now. If an agent attempts
+            something outside your policy, it will show up here.
           </Typography>
         </div>
       </div>
@@ -153,16 +189,47 @@ export default function ConsentTable({ rows, onRowClick }: ConsentTableProps) {
   }
 
   const toggleAll = () => {
-    setChecked(allChecked ? new Set() : new Set(rows.map((_, i) => i)));
+    setChecked(allChecked ? new Set() : new Set(rowKeys));
   };
 
-  const toggleRow = (i: number) => {
+  const toggleRow = (key: string) => {
     setChecked((prev) => {
       const next = new Set(prev);
-      if (next.has(i)) next.delete(i);
-      else next.add(i);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
       return next;
     });
+  };
+
+  const handleSave = async () => {
+    if (submitting || checked.size === 0) return;
+
+    const selectedRows = rows.filter((row, index) => checked.has(rowKeys[index]) && row.id);
+    const selectedIds = selectedRows
+      .map((row) => row.id)
+      .filter((value): value is string => Boolean(value));
+
+    if (selectedIds.length === 0) return;
+
+    setSubmitting(true);
+    try {
+      await Promise.all(
+        selectedIds.map((id) => {
+          if (resolution === "deny") {
+            return api.post(`/consent/${id}/deny`);
+          }
+
+          return api.post(`/consent/${id}/approve`, {
+            scope: resolution === "approve_session" ? "session" : "once",
+          });
+        }),
+      );
+
+      setChecked(new Set());
+      await onResolved?.(selectedIds);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -201,15 +268,15 @@ export default function ConsentTable({ rows, onRowClick }: ConsentTableProps) {
           <tbody>
             {rows.map((row, i) => (
               <tr
-                key={i}
+                key={rowKeys[i]}
                 onClick={() => onRowClick?.(row)}
                 className={`hover:bg-neutral-50 dark:hover:bg-neutral-900/40 transition-colors cursor-pointer${i < rows.length - 1 ? " border-b border-neutral-100 dark:border-neutral-800/60" : ""}`}
               >
                 <td className="px-4 py-3 align-middle">
                   <input
                     type="checkbox"
-                    checked={checked.has(i)}
-                    onChange={() => toggleRow(i)}
+                    checked={checked.has(rowKeys[i])}
+                    onChange={() => toggleRow(rowKeys[i])}
                     onClick={(e) => e.stopPropagation()}
                     className="h-3.5 w-3.5 rounded-sm border-neutral-300 dark:border-neutral-600 accent-neutral-900 dark:accent-neutral-100 cursor-pointer"
                   />
@@ -255,8 +322,13 @@ export default function ConsentTable({ rows, onRowClick }: ConsentTableProps) {
               if (value) setResolution(value);
             }}
           />
-          <Button variant="primary" size="sm" disabled={checked.size === 0} onClick={() => {}}>
-            Save{checked.size > 0 ? ` ${checked.size}` : ""}
+          <Button
+            variant="primary"
+            size="sm"
+            disabled={checked.size === 0 || submitting}
+            onClick={() => void handleSave()}
+          >
+            Apply{checked.size > 0 ? ` to ${checked.size}` : ""}
           </Button>
         </div>
       </div>
