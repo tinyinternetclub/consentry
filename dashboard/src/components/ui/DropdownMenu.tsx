@@ -1,5 +1,7 @@
-import { useState, useRef, useEffect, useLayoutEffect, type CSSProperties, type ElementType, type ReactNode } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { type ElementType, type ReactNode } from "react";
+import * as RadixDropdownMenu from "@radix-ui/react-dropdown-menu";
+import { Check, ChevronDown } from "lucide-react";
+import { cn } from "../../lib/utils";
 
 export interface DropdownOption {
   label: string;
@@ -11,29 +13,27 @@ interface DropdownMenuProps {
   value: string | null;
   options: DropdownOption[];
   onChange: (value: string | null) => void;
-  /** Show a "Clear" item and allow null value */
   nullable?: boolean;
-  /** Label shown in trigger when value is null */
   placeholder?: string;
-  /** 'sm' renders a small pill trigger (for filter bars); 'default' is the standard size */
-  size?: 'sm' | 'default';
-  /** Show a small dot next to the selected item (e.g. ThemeToggle) */
+  size?: "sm" | "default";
+  triggerVariant?: "default" | "unstyled";
+  contentClassName?: string;
   showSelectedDot?: boolean;
-  /** Completely replaces the trigger button's inner content (hides label + chevron) */
   triggerContent?: ReactNode;
   triggerClassName?: string;
 }
 
-const itemBase = 'w-full flex items-center gap-2.5 px-3 py-2 text-[13px] transition-colors text-left';
-const itemActive = 'bg-neutral-100 dark:bg-neutral-800 text-neutral-900 dark:text-white';
-const itemInactive =
-  'text-neutral-600 dark:text-neutral-400 hover:bg-neutral-50 dark:hover:bg-neutral-800/60 hover:text-neutral-900 dark:hover:text-white';
+const itemBaseClassName =
+  "relative flex cursor-default select-none items-center gap-2.5 rounded-lg py-2.5 pl-3 pr-9 text-[13px] outline-none transition-colors data-[highlighted]:bg-neutral-100 data-[highlighted]:text-neutral-900 dark:data-[highlighted]:bg-neutral-800/80 dark:data-[highlighted]:text-white";
 
-const triggerSm =
-  'flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-xs text-neutral-500 dark:text-neutral-400 hover:border-neutral-300 dark:hover:border-neutral-600 hover:text-neutral-700 dark:hover:text-neutral-300 transition-colors';
+const itemSelectedClassName = "text-neutral-900 dark:text-white";
+const itemInactiveClassName = "text-neutral-600 dark:text-neutral-400";
 
-const triggerDefault =
-  'flex items-center gap-2 px-3 py-1.5 text-[13px] rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors';
+const triggerSmClassName =
+  "flex items-center gap-1 rounded-md border border-neutral-200 bg-white px-2.5 py-1.5 text-xs text-neutral-500 transition-colors hover:border-neutral-300 hover:text-neutral-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-400 dark:hover:border-neutral-600 dark:hover:text-neutral-300 dark:focus-visible:ring-neutral-700 dark:focus-visible:ring-offset-neutral-950";
+
+const triggerDefaultClassName =
+  "flex items-center gap-2 rounded-lg border border-neutral-200 bg-white px-3 py-1.5 text-[13px] text-neutral-700 transition-colors hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800 dark:focus-visible:ring-neutral-700 dark:focus-visible:ring-offset-neutral-950";
 
 export default function DropdownMenu({
   value,
@@ -41,116 +41,107 @@ export default function DropdownMenu({
   onChange,
   nullable = false,
   placeholder,
-  size = 'default',
+  size = "default",
+  triggerVariant = "default",
+  contentClassName,
   showSelectedDot = false,
   triggerContent,
   triggerClassName,
 }: DropdownMenuProps) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  const menuRef = useRef<HTMLDivElement>(null);
-  const [menuStyle, setMenuStyle] = useState<CSSProperties>({});
-
-  useEffect(() => {
-    if (!open) return;
-    const handler = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
-  }, [open]);
-
-  useLayoutEffect(() => {
-    if (!open || !ref.current || !menuRef.current) {
-      if (!open) setMenuStyle({});
-      return;
-    }
-
-    const viewportPadding = 12;
-
-    const updatePosition = () => {
-      if (!ref.current || !menuRef.current) return;
-
-      const triggerRect = ref.current.getBoundingClientRect();
-      const menuRect = menuRef.current.getBoundingClientRect();
-      const desiredWidth = Math.max(triggerRect.width, 280);
-      const maxLeft = window.innerWidth - viewportPadding - menuRect.width;
-      const preferredLeft = triggerRect.right - menuRect.width;
-      const clampedLeft = Math.min(
-        Math.max(viewportPadding, preferredLeft),
-        Math.max(viewportPadding, maxLeft),
-      );
-
-      setMenuStyle({
-        left: `${clampedLeft - triggerRect.left}px`,
-        minWidth: `${desiredWidth}px`,
-      });
-    };
-
-    updatePosition();
-    window.addEventListener('resize', updatePosition);
-
-    return () => {
-      window.removeEventListener('resize', updatePosition);
-    };
-  }, [open]);
-
-  const selectedLabel = value !== null
-    ? (options.find((o) => o.value === value)?.label ?? value)
-    : (placeholder ?? 'Select');
+  const selectedLabel =
+    value !== null
+      ? (options.find((option) => option.value === value)?.label ?? value)
+      : (placeholder ?? "Select");
 
   return (
-    <div className="relative" ref={ref}>
-      <button
-        onClick={() => setOpen((o) => !o)}
-        className={triggerClassName ?? (size === 'sm' ? triggerSm : triggerDefault)}
-      >
-        {triggerContent ?? (
-          <>
-            <span>{selectedLabel}</span>
-            <ChevronDown
-              className={`w-3 h-3 text-neutral-400 transition-transform ${open ? 'rotate-180' : ''}`}
-              strokeWidth={1.5}
-            />
-          </>
-        )}
-      </button>
-
-      {open && (
-        <div
-          ref={menuRef}
-          style={menuStyle}
-          className="absolute top-full mt-1.5 z-50 min-w-[220px] max-w-[calc(100vw-24px)] rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 shadow-xl overflow-hidden"
-        >
-          {nullable && value !== null && (
-            <button
-              onClick={() => { onChange(null); setOpen(false); }}
-              className={`${itemBase} text-neutral-400 dark:text-neutral-500 hover:bg-neutral-50 dark:hover:bg-neutral-800/60 hover:text-neutral-600 dark:hover:text-neutral-300`}
-              role="menuitem"
-            >
-              Clear
-            </button>
+    <RadixDropdownMenu.Root modal={false}>
+      <RadixDropdownMenu.Trigger asChild>
+        <button
+          type="button"
+          className={cn(
+            triggerVariant === "unstyled"
+              ? null
+              : size === "sm"
+                ? triggerSmClassName
+                : triggerDefaultClassName,
+            triggerClassName,
           )}
-          {options.map((opt) => {
-            const Icon = opt.icon;
-            const isSelected = opt.value === value;
+        >
+          {triggerContent ?? (
+            <>
+              <span>{selectedLabel}</span>
+              <ChevronDown
+                className="h-3 w-3 text-neutral-400"
+                strokeWidth={1.5}
+              />
+            </>
+          )}
+        </button>
+      </RadixDropdownMenu.Trigger>
+
+      <RadixDropdownMenu.Portal>
+        <RadixDropdownMenu.Content
+          sideOffset={6}
+          align="end"
+          collisionPadding={12}
+          className={cn(
+            "z-[80] min-w-[220px] max-w-[calc(100vw-24px)] overflow-hidden rounded-lg border border-neutral-200 bg-white p-1.5 shadow-[0_24px_60px_rgba(15,23,42,0.16)] outline-none dark:border-neutral-700 dark:bg-neutral-900",
+            contentClassName,
+          )}
+        >
+          {nullable && (
+            <RadixDropdownMenu.Item
+              onSelect={() => onChange(null)}
+              className={cn(
+                itemBaseClassName,
+                value === null ? itemSelectedClassName : itemInactiveClassName,
+              )}
+            >
+              <span>{placeholder ?? "Clear"}</span>
+              {value === null && (
+                <span className="absolute right-3 flex items-center text-neutral-500 dark:text-neutral-400">
+                  <Check className="h-3.5 w-3.5" strokeWidth={1.75} />
+                </span>
+              )}
+            </RadixDropdownMenu.Item>
+          )}
+
+          {nullable && options.length > 0 && (
+            <RadixDropdownMenu.Separator className="my-1 h-px bg-neutral-200 dark:bg-neutral-800" />
+          )}
+
+          {options.map((option) => {
+            const Icon = option.icon;
+            const isSelected = option.value === value;
+
             return (
-              <button
-                key={opt.value}
-                onClick={() => { onChange(opt.value); setOpen(false); }}
-                className={`${itemBase} ${isSelected ? itemActive : itemInactive}`}
-                role="menuitem"
-              >
-                {Icon && <Icon className="w-4 h-4 flex-shrink-0" strokeWidth={1.5} />}
-                <span>{opt.label}</span>
-                {showSelectedDot && isSelected && (
-                  <span className="ml-auto w-1.5 h-1.5 rounded-full bg-current opacity-70" />
+              <RadixDropdownMenu.Item
+                key={option.value}
+                onSelect={() => onChange(option.value)}
+                className={cn(
+                  itemBaseClassName,
+                  isSelected ? itemSelectedClassName : itemInactiveClassName,
                 )}
-              </button>
+              >
+                {Icon && (
+                  <Icon
+                    className="h-4 w-4 flex-shrink-0"
+                    strokeWidth={1.5}
+                  />
+                )}
+                <span>{option.label}</span>
+                {showSelectedDot && isSelected ? (
+                  <span className="ml-auto h-1.5 w-1.5 rounded-full bg-current opacity-70" />
+                ) : isSelected ? (
+                  <span className="absolute right-3 flex items-center text-neutral-500 dark:text-neutral-400">
+                    <Check className="h-3.5 w-3.5" strokeWidth={1.75} />
+                  </span>
+                ) : null}
+              </RadixDropdownMenu.Item>
             );
           })}
-        </div>
-      )}
-    </div>
+        </RadixDropdownMenu.Content>
+      </RadixDropdownMenu.Portal>
+    </RadixDropdownMenu.Root>
   );
 }

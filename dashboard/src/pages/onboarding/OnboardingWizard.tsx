@@ -28,7 +28,7 @@ export default function OnboardingWizard() {
   const [contentAnimating, setContentAnimating] = useState(false);
   const [footerAnimating, setFooterAnimating] = useState(false);
   const [state, setState] = useState<OnboardingState>({
-    clients: ["claude-desktop"],
+    clients: ["claude-desktop", "claude-code"],
     preset: "balanced",
   });
 
@@ -128,7 +128,7 @@ export default function OnboardingWizard() {
         >
           {currentStep === 0 && <WelcomeStep />}
           {currentStep === 1 && (
-            <ImportConfigStep state={state} setState={setState} />
+            <ImportConfigStep state={state} />
           )}
           {currentStep === 2 && (
             <PresetStep state={state} setState={setState} />

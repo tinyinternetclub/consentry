@@ -19,7 +19,7 @@ export default function ReadyStep({ state }: Props) {
         </div>
         <Typography variant="hero" size="large">Ready to Go</Typography>
         <Typography variant="muted">
-          You're set up. Here's what Consentry is configured to do.
+          You're set up. Here's what you selected during onboarding.
         </Typography>
       </div>
 

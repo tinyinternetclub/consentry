@@ -12,6 +12,7 @@ interface SelectableCardProps {
   detail?: string;
   children?: React.ReactNode;
   disabled?: boolean;
+  readOnly?: boolean;
   className?: string;
 }
 
@@ -27,6 +28,7 @@ export default function SelectableCard({
   detail,
   children,
   disabled,
+  readOnly,
   className,
 }: SelectableCardProps) {
   const borderClass = selected
@@ -38,7 +40,7 @@ export default function SelectableCard({
     : "bg-neutral-100 dark:bg-neutral-800 text-neutral-500 dark:text-neutral-400";
 
   const handleContainerClick = (e: React.MouseEvent) => {
-    if (disabled) return;
+    if (disabled || readOnly) return;
     const target = e.target as HTMLElement;
     if (
       target.closest("button") ||
@@ -53,7 +55,9 @@ export default function SelectableCard({
   return (
     <div
       className={cn(
-        "w-full rounded-md border transition-all duration-200 cursor-pointer",
+        "w-full rounded-md border transition-all duration-200",
+        !disabled && !readOnly && "cursor-pointer",
+        readOnly && "cursor-default",
         borderClass,
         disabled && "opacity-50 cursor-not-allowed",
         className,
@@ -64,8 +68,8 @@ export default function SelectableCard({
         type={type}
         id=""
         checked={selected}
-        onChange={disabled ? undefined : onToggle}
-        disabled={disabled}
+        onChange={disabled || readOnly ? undefined : onToggle}
+        disabled={disabled || readOnly}
         className="sr-only"
       />
       <div className="p-5 space-y-4">

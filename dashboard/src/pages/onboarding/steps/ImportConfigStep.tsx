@@ -4,6 +4,7 @@ import {
   Terminal,
   Server,
   Puzzle,
+  Globe,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
@@ -21,18 +22,18 @@ import { api } from "../../../lib/api";
 
 interface Props {
   state: OnboardingState;
-  setState: React.Dispatch<React.SetStateAction<OnboardingState>>;
 }
 
 const HOOK_SNIPPET = `{
   "hooks": {
-    "PreToolUse": [{ "command": "consentry hook" }]
+    "PreToolUse": [{
+      "matcher": "^(mcp__.+__.+|[A-Za-z][A-Za-z0-9_ -]*:[A-Za-z0-9_.-]+|[A-Za-z][A-Za-z0-9_ -]*)$",
+      "hooks": [{ "type": "command", "command": "consentry hook", "timeout": 10 }]
+    }]
   }
 }`;
 
-type ClientId = "claude-desktop" | "claude-code";
-
-export default function ImportConfigStep({ state, setState }: Props) {
+export default function ImportConfigStep({ state }: Props) {
   const { servers, loading: serversLoading } = useServers();
   const {
     connectors,
@@ -45,17 +46,6 @@ export default function ImportConfigStep({ state, setState }: Props) {
   const [showManual, setShowManual] = useState(false);
 
   const hookActive = connectors[0]?.hookActive ?? false;
-
-  const toggleClient = (id: ClientId) => {
-    setState((prev) => ({
-      ...prev,
-      clients: prev.clients.includes(id)
-        ? prev.clients.filter((c) => c !== id)
-        : [...prev.clients, id],
-    }));
-  };
-
-  const isSelected = (id: ClientId) => state.clients.includes(id);
 
   const handleInstall = async () => {
     setInstalling(true);
@@ -75,23 +65,27 @@ export default function ImportConfigStep({ state, setState }: Props) {
       <div>
         <Typography variant="h2">Connect Your AI Client</Typography>
         <Typography variant="muted" size="default" className="mt-1">
-          Select the clients you use. Consentry will set up each one
-          automatically.
+          Consentry detects and configures the integration surfaces it can see
+          in Claude Desktop and Claude Code. This step shows what will be
+          monitored and where each surface comes from.
         </Typography>
       </div>
 
       <div className="space-y-3">
         <SelectableCard
           type="checkbox"
-          selected={isSelected("claude-desktop")}
-          onToggle={() => toggleClient("claude-desktop")}
+          selected={state.clients.includes("claude-desktop")}
+          onToggle={() => {}}
+          readOnly
           icon={Monitor}
           title="Claude Desktop"
+          badge="Configured"
           description={
             <>
               Consentry will read your{" "}
               <Typography variant="code" className="bg-white">claude_desktop_config.json</Typography>{" "}
-              and wrap each MCP server automatically. No manual edits needed.
+              and wrap detected local MCP servers automatically. No manual
+              edits needed.
             </>
           }
         >
@@ -148,11 +142,21 @@ export default function ImportConfigStep({ state, setState }: Props) {
 
         <SelectableCard
           type="checkbox"
-          selected={isSelected("claude-code")}
-          onToggle={() => toggleClient("claude-code")}
+          selected={state.clients.includes("claude-code")}
+          onToggle={() => {}}
+          readOnly
           icon={Terminal}
           title="Claude Code"
-          description="Intercepts remote connector calls before they execute."
+          badge="Hooked"
+          description={
+            <>
+              Consentry uses the hook in{" "}
+              <Typography variant="code" className="bg-white">
+                ~/.claude/settings.json
+              </Typography>{" "}
+              to review connector calls before they execute.
+            </>
+          }
         >
           <div className="space-y-3">
             {connectorsLoading ? null : hookActive ? (
@@ -163,7 +167,7 @@ export default function ImportConfigStep({ state, setState }: Props) {
                 />
                 <Typography variant="muted" size="sm">
                   Hook detected in{" "}
-                  <Typography variant="code">
+                  <Typography variant="code" className="bg-white">
                     ~/.claude/settings.json
                   </Typography>
                 </Typography>
@@ -212,7 +216,7 @@ export default function ImportConfigStep({ state, setState }: Props) {
                     </div>
                     <Typography variant="muted" size="sm" as="p">
                       Add to{" "}
-                      <Typography variant="code">
+                      <Typography variant="code" className="bg-white">
                         ~/.claude/settings.json
                       </Typography>{" "}
                       — merge with any existing hooks entries.
@@ -224,13 +228,18 @@ export default function ImportConfigStep({ state, setState }: Props) {
 
             <div className="rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 divide-y divide-neutral-100 dark:divide-neutral-800 overflow-hidden">
               <div className="px-4 py-2.5">
-                <Typography
-                  variant="small"
-                  uppercase
-                  className="tracking-wider"
-                >
-                  Installed Connectors
-                </Typography>
+                <div className="flex items-center justify-between gap-3">
+                  <Typography
+                    variant="small"
+                    uppercase
+                    className="tracking-wider"
+                  >
+                    Installed Extensions
+                  </Typography>
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-sage-600 dark:text-sage-400 bg-sage-100 dark:bg-sage-950/50 px-1.5 py-0.5 rounded">
+                    Installed
+                  </span>
+                </div>
               </div>
               {extensionsLoading ? (
                 <div className="px-4 py-3">
@@ -241,8 +250,8 @@ export default function ImportConfigStep({ state, setState }: Props) {
               ) : extensions.length === 0 ? (
                 <div className="px-4 py-3">
                   <Typography variant="muted" size="sm">
-                    No connectors installed. Add them from Claude Code's
-                    connector marketplace.
+                    No extensions installed. Add them from Claude's extension
+                    marketplace.
                   </Typography>
                 </div>
               ) : (
@@ -270,7 +279,7 @@ export default function ImportConfigStep({ state, setState }: Props) {
                         as="p"
                         className="truncate"
                       >
-                        {ext.tools.length}{" "}
+                        Claude extension • {ext.tools.length}{" "}
                         {ext.tools.length === 1 ? "tool" : "tools"}
                       </Typography>
                     </div>
@@ -278,6 +287,72 @@ export default function ImportConfigStep({ state, setState }: Props) {
                 ))
               )}
             </div>
+            <div className="rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 divide-y divide-neutral-100 dark:divide-neutral-800 overflow-hidden">
+              <div className="px-4 py-2.5">
+                <div className="flex items-center justify-between gap-3">
+                  <Typography
+                    variant="small"
+                    uppercase
+                    className="tracking-wider"
+                  >
+                    Remote Connectors
+                  </Typography>
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-sage-600 dark:text-sage-400 bg-sage-100 dark:bg-sage-950/50 px-1.5 py-0.5 rounded">
+                    Cataloged
+                  </span>
+                </div>
+              </div>
+              {connectorsLoading ? (
+                <div className="px-4 py-3">
+                  <Typography variant="muted" size="sm">
+                    Scanning…
+                  </Typography>
+                </div>
+              ) : connectors.length === 0 ? (
+                <div className="px-4 py-3">
+                  <Typography variant="muted" size="sm">
+                    No remote connectors surfaced yet. Once the Claude Code
+                    hook is active, Consentry can review supported connector
+                    calls here and in the dashboard.
+                  </Typography>
+                </div>
+              ) : (
+                connectors.map((connector) => (
+                  <div
+                    key={connector.id}
+                    className="px-4 py-3 flex items-center gap-3"
+                  >
+                    <Globe
+                      className="w-4 h-4 text-neutral-400 dark:text-neutral-500 flex-shrink-0"
+                      strokeWidth={1.5}
+                    />
+                    <div className="flex-1 min-w-0">
+                      <Typography
+                        variant="body"
+                        weight="medium"
+                        as="p"
+                        className="text-sm"
+                      >
+                        {connector.displayName}
+                      </Typography>
+                      <Typography
+                        variant="muted"
+                        size="sm"
+                        as="p"
+                        className="truncate"
+                      >
+                        Hook-monitored connector surface
+                      </Typography>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+            <Typography variant="muted" size="sm" as="p">
+              This list reflects installed Claude extensions. Remote connectors
+              are monitored through the Claude Code hook and are surfaced
+              separately because they are not installed from the same registry.
+            </Typography>
           </div>
         </SelectableCard>
       </div>
