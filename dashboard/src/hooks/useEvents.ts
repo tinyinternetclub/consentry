@@ -37,13 +37,21 @@ export interface ApiEvent {
   connector_name?: string | null;
   tool_name: string;
   risk_category: string;
-  risk_level: "low" | "medium" | "high" | "critical";
+  risk_level: "low" | "medium" | "high";
+  tool_domain?: string | null;
+  operation_type?: string | null;
+  target_type?: string | null;
+  target_scope?: string | null;
+  classification_confidence?: string | null;
+  risk_subtype?: string | null;
+  subtype_confidence?: string | null;
   policy_rule_triggered: string;
   consent_id: string | null;
   decision: string;
   timestamp: string;
   human_summary: string | null;
   tool_args_json?: string | null;
+  consent_resolved_at?: string | null;
   declared_intent?: string | null;
   declared_intent_types?: string | null;
   intent_match?: string | null;
@@ -56,7 +64,8 @@ export interface DailyBucket {
   date: string;       // "Apr 26"
   allowed: number;
   blocked: number;
-  consented: number;
+  approvalFlow: number;
+  expired: number;
 }
 
 function formatDay(iso: string): string {
@@ -69,15 +78,25 @@ function bucketByDay(events: ApiEvent[]): DailyBucket[] {
 
   for (const e of events) {
     const day = formatDay(e.timestamp);
-    if (!map.has(day)) map.set(day, { date: day, allowed: 0, blocked: 0, consented: 0 });
+    if (!map.has(day)) {
+      map.set(day, {
+        date: day,
+        allowed: 0,
+        blocked: 0,
+        approvalFlow: 0,
+        expired: 0,
+      });
+    }
     const bucket = map.get(day)!;
     if (e.resolution === "deny") bucket.blocked++;
     else if (e.resolution === "allow_once" || e.resolution === "allow_session") {
-      // consent-gated approvals go to consented; direct allows go to allowed
-      if (e.consent_id) bucket.consented++;
+      // Consent-gated approvals are shown as part of the approval flow.
+      if (e.consent_id) bucket.approvalFlow++;
       else bucket.allowed++;
     } else if (e.resolution === "pending") {
-      bucket.consented++; // pending counts as in-flight consent
+      bucket.approvalFlow++;
+    } else if (e.resolution === "expired") {
+      bucket.expired++;
     } else {
       bucket.allowed++;
     }

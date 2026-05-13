@@ -21,7 +21,7 @@ const meta: Meta<typeof Badge> = {
     },
     level: {
       control: "select",
-      options: ["low", "medium", "high", "critical"],
+      options: ["low", "medium", "high"],
       if: { arg: "variant", eq: "risk" },
     },
     status: {
@@ -66,14 +66,6 @@ export const RiskHigh: Story = {
   },
 };
 
-export const RiskCritical: Story = {
-  args: {
-    variant: "risk",
-    level: "critical",
-    children: "Critical",
-  },
-};
-
 export const StatusActive: Story = {
   args: {
     variant: "status",
@@ -115,7 +107,6 @@ export const AllVariants: Story = {
           <Badge variant="risk" level="low">Low</Badge>
           <Badge variant="risk" level="medium">Medium</Badge>
           <Badge variant="risk" level="high">High</Badge>
-          <Badge variant="risk" level="critical">Critical</Badge>
         </div>
       </div>
       <div>

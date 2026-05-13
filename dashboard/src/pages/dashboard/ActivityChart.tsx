@@ -1,6 +1,6 @@
 import {
-  AreaChart,
-  Area,
+  BarChart,
+  Bar,
   XAxis,
   YAxis,
   CartesianGrid,
@@ -8,7 +8,6 @@ import {
 import {
   ChartContainer,
   ChartTooltip,
-  ChartTooltipContent,
   ChartLegend,
   ChartLegendContent,
   type ChartConfig,
@@ -16,6 +15,7 @@ import {
 import { useEvents } from "../../hooks/useEvents";
 import { Typography } from "../../components/ui/Typography";
 import { usePalette } from "../../context/PaletteContext";
+import { cn } from "../../lib/utils";
 
 function ChartSkeleton() {
   return (
@@ -38,9 +38,9 @@ export default function ActivityChart() {
   const { theme } = usePalette();
 
   const chartConfig = {
-    allowed:   { label: "Allowed",   color: theme.chart.allowed },
-    consented: { label: "Approval needed", color: theme.chart.consented },
-    blocked:   { label: "Blocked",   color: theme.chart.blocked },
+    allowed:   { label: "Allowed by policy",   color: theme.chart.allowed },
+    approvalFlow: { label: "Approval requested", color: theme.chart.consented },
+    blocked:   { label: "Blocked by policy",   color: theme.chart.blocked },
     expired:   { label: "Expired",   color: theme.chart.expired },
   } satisfies ChartConfig;
 
@@ -49,9 +49,10 @@ export default function ActivityChart() {
 
   return (
     <ChartContainer config={chartConfig} className="h-[220px] w-full">
-      <AreaChart
+      <BarChart
         data={data}
         margin={{ top: 16, right: 8, left: 0, bottom: 8 }}
+        barCategoryGap="22%"
       >
         <CartesianGrid
           vertical={false}
@@ -76,22 +77,58 @@ export default function ActivityChart() {
           allowDecimals={false}
         />
         <ChartTooltip
-          cursor={{ stroke: "currentColor", strokeWidth: 1, className: "text-neutral-200 dark:text-neutral-700" }}
+          cursor={{ fill: "currentColor", fillOpacity: 0.06, className: "text-neutral-900 dark:text-neutral-100" }}
           content={(props) => (
-            <ChartTooltipContent
-              active={props.active}
-              payload={props.payload}
-              label={props.label}
-              indicator="dot"
-            />
+            <div
+              className={cn(
+                !props.active && "hidden",
+                "bg-white/90 dark:bg-neutral-900/90 backdrop-blur-md border border-neutral-200/80 dark:border-neutral-700/60 grid min-w-[10rem] items-start gap-1.5 rounded-lg px-2.5 py-1.5 text-xs shadow-xl"
+              )}
+            >
+              <div className="font-medium">{props.label}</div>
+              <div className="grid gap-1.5">
+                {[
+                  ["allowed", chartConfig.allowed.label, theme.chart.allowed],
+                  ["approvalFlow", chartConfig.approvalFlow.label, theme.chart.consented],
+                  ["blocked", chartConfig.blocked.label, theme.chart.blocked],
+                  ["expired", chartConfig.expired.label, theme.chart.expired],
+                ].map(([key, label, color]) => {
+                  const datum = props.payload?.[0]?.payload as
+                    | Record<string, number | string>
+                    | undefined;
+                  const value =
+                    typeof datum?.[key] === "number" ? datum[key] : 0;
+
+                  return (
+                    <div
+                      key={key}
+                      className="flex w-full items-center justify-between gap-3 leading-none"
+                    >
+                      <div className="flex min-w-0 items-center gap-2">
+                        <div
+                          className="h-2.5 w-2.5 shrink-0 rounded-[2px]"
+                          style={{ backgroundColor: String(color) }}
+                        />
+                        <span className="min-w-0 text-muted-foreground">
+                          {label}
+                        </span>
+                      </div>
+                      <span className="shrink-0 font-mono font-medium tabular-nums text-foreground">
+                        {value.toLocaleString()}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
           )}
         />
         <ChartLegend content={<ChartLegendContent />} />
-        <Area dataKey="allowed"   stackId="activity" type="monotone" stroke="none" fill="var(--color-allowed)"   dot={false} activeDot={{ r: 3, strokeWidth: 0 }} />
-        <Area dataKey="consented" stackId="activity" type="monotone" stroke="none" fill="var(--color-consented)" dot={false} activeDot={{ r: 3, strokeWidth: 0 }} />
-        <Area dataKey="blocked"   stackId="activity" type="monotone" stroke="none" fill="var(--color-blocked)"   dot={false} activeDot={{ r: 3, strokeWidth: 0 }} />
-        <Area dataKey="expired"   stackId="activity" type="monotone" stroke="none" fill="var(--color-expired)"   dot={false} activeDot={{ r: 3, strokeWidth: 0 }} />
-      </AreaChart>
+        <Bar dataKey="allowed" stackId="activity" fill="var(--color-allowed)" radius={[0, 0, 2, 2]} />
+        <Bar dataKey="approvalFlow" stackId="activity" fill="var(--color-approvalFlow)" />
+        <Bar dataKey="blocked" stackId="activity" fill="var(--color-blocked)" />
+        <Bar dataKey="expired" stackId="activity" fill="var(--color-expired)" radius={[2, 2, 0, 0]} />
+      </BarChart>
     </ChartContainer>
   );
 }

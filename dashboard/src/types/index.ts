@@ -75,7 +75,14 @@ export interface Event {
   extracted_target: string;
   policy_rule_triggered: string;
   risk_category: string;
-  risk_level: 'low' | 'medium' | 'high' | 'critical';
+  risk_level: 'low' | 'medium' | 'high';
+  tool_domain?: string | null;
+  operation_type?: string | null;
+  target_type?: string | null;
+  target_scope?: string | null;
+  classification_confidence?: string | null;
+  risk_subtype?: string | null;
+  subtype_confidence?: string | null;
   verbosity_mode: 'minimal' | 'standard' | 'detailed';
   consent_id: string | null;
   resolution: 'allow_once' | 'allow_session' | 'deny' | 'pending' | null;
@@ -91,21 +98,13 @@ export interface ConsentRequest {
   type: string;
   reason: string;
   details: Record<string, unknown>;
-  risk_context: RiskContext;
   resolution_options: string[];
   resolved_at: string | null;
   created_at: string;
 }
 
-export interface RiskContext {
-  scope: string;
-  severity: string;
-  description: string;
-  impact_if_allowed: string;
-}
-
 export type VerbosityMode = 'minimal' | 'standard' | 'detailed';
 export type PolicyPreset = 'strict' | 'balanced' | 'yolo';
 export type TriggerSource = 'manual' | 'scheduled' | 'auto';
-export type RiskLevel = 'low' | 'medium' | 'high' | 'critical';
+export type RiskLevel = 'low' | 'medium' | 'high';
 export type RiskCategory = 'filesystem' | 'network' | 'shell' | 'dangerous_ops' | 'persistence' | 'mcp_trust';

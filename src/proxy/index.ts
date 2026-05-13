@@ -2,7 +2,7 @@ import crypto from "crypto";
 import { spawn } from "child_process";
 import { handleToolsList } from "../annotations/index.js";
 import { evaluateToolCall, filterBlockedTools } from "../policy/index.js";
-import { getDb, initDatabase, refreshDb } from "../db/index.js";
+import { expireStaleConsentRequests, getDb, initDatabase, refreshDb } from "../db/index.js";
 import type { PolicyResult, PolicyEvaluation } from "../policy/types.js";
 import { summarizeToolEvent } from "../summarizer/index.js";
 import { analyzeIntentTier1, analyzeIntent } from "../intent/index.js";
@@ -13,6 +13,7 @@ import { loadAnnotations } from "../policy/index.js";
 import { runPreForwardHooks } from "../hooks/index.js";
 import { loadHooks } from "../hooks/loader.js";
 import { computeServerId, hashToolArgs } from "../utils/index.js";
+import { backfillLayeredRiskFields, deriveLayeredRiskClassification } from "../risk-model/index.js";
 
 // ---------------------------------------------------------------------------
 // Intent bounce tracking — counts consecutive bounces per tool per session.
@@ -108,6 +109,8 @@ function lookupConsent(
   toolArgsHash: string,
 ): ConsentRecord | null {
   try {
+    refreshDb();
+    expireStaleConsentRequests();
     const row = getDb()
       .prepare(
         `SELECT id, status, scope
@@ -132,6 +135,8 @@ function lookupPriorConsentStatus(
   toolArgsHash: string,
 ): "denied" | "expired" | null {
   try {
+    refreshDb();
+    expireStaleConsentRequests();
     const row = getDb()
       .prepare(
         `SELECT status
@@ -166,52 +171,22 @@ function createConsentRecord(
   const { sentence } = summarizeToolEvent({ name: toolName, arguments: toolArgs, policyStatus: "pending" });
 
   const db = getDb();
-
-  // Look up subtype from annotations (classified when tools/list was processed)
-  const subtypeRow = db
-    .prepare(
-      `SELECT risk_subtype, subtype_confidence FROM tool_annotations
-       WHERE server_id = ? AND tool_name = ? AND risk_subtype IS NOT NULL
-       LIMIT 1`,
-    )
-    .get(serverId, toolName) as { risk_subtype: string | null; subtype_confidence: string | null } | undefined;
-
-  // When policy evaluation hits an unknown argument type, enrich the category and subtype
-  // by looking at other annotations on the tool and its tool_metadata classification.
-  let riskCategory = result.riskCategory;
-  let riskSubtype = subtypeRow?.risk_subtype ?? null;
-  let subtypeConfidence = subtypeRow?.subtype_confidence ?? null;
-
-  if (riskCategory === 'unknown') {
-    const bestAnnotation = db
-      .prepare(
-        `SELECT risk_type FROM tool_annotations
-         WHERE server_id = ? AND tool_name = ? AND risk_type != 'unknown'
-         ORDER BY CASE confidence WHEN 'high' THEN 1 WHEN 'medium' THEN 2 ELSE 3 END
-         LIMIT 1`,
-      )
-      .get(serverId, toolName) as { risk_type: string } | undefined;
-    if (bestAnnotation) riskCategory = bestAnnotation.risk_type;
-
-    if (!riskSubtype) {
-      const meta = db
-        .prepare(`SELECT risk_subtype, risk_confidence FROM tool_metadata WHERE tool_name = ? LIMIT 1`)
-        .get(toolName) as { risk_subtype: string | null; risk_confidence: string | null } | undefined;
-      if (meta?.risk_subtype) {
-        riskSubtype = meta.risk_subtype;
-        subtypeConfidence = meta.risk_confidence;
-      }
-    }
-  }
+  const classification = deriveLayeredRiskClassification({
+    serverId,
+    toolName,
+    toolArgs,
+    riskCategory: result.riskCategory,
+  });
 
   db
     .prepare(
       `INSERT INTO consent_records
         (id, session_id, server_id, tool_name, tool_args_hash, execution_summary, human_summary,
-         risk_category, risk_level, risk_subtype, subtype_confidence, status,
+         risk_category, risk_level, tool_domain, operation_type, target_type, target_scope, classification_confidence,
+         risk_subtype, subtype_confidence, status,
          agent_name, task_id, declared_intent_types, declared_intent,
          intent_match, intent_match_reason, intent_analysis_tier, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?, datetime('now'))`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?, datetime('now'))`,
     )
     .run(
       id,
@@ -221,10 +196,15 @@ function createConsentRecord(
       toolArgsHash,
       JSON.stringify(toolArgs),
       sentence,
-      riskCategory,
+      result.riskCategory,
       result.riskLevel,
-      riskSubtype,
-      subtypeConfidence,
+      classification.toolDomain,
+      classification.operationType,
+      classification.targetType,
+      classification.targetScope,
+      classification.classificationConfidence,
+      classification.riskSubtype,
+      classification.subtypeConfidence,
       agentName,
       intent.taskId,
       intent.intentTypes ? JSON.stringify(intent.intentTypes) : null,
@@ -252,20 +232,27 @@ function logDecisionEvent(
   result: PolicyEvaluation,
   intent: IntentContext = emptyIntentContext(),
   analysis: IntentAnalysisResult | null = null,
-): void {
+): string | null {
   try {
     const db = getDb();
     const eventId = crypto.randomUUID();
     const policyStatus = result.decision === "allow" ? "allowed" : result.decision === "block" ? "blocked" : "pending";
     const { sentence } = summarizeToolEvent({ name: toolName, arguments: toolArgs, policyStatus });
+    const classification = deriveLayeredRiskClassification({
+      serverId,
+      toolName,
+      toolArgs,
+      riskCategory: result.riskCategory,
+    });
 
     db.prepare(
       `INSERT INTO decision_events
         (id, session_id, server_id, tool_name, tool_args_json, human_summary, risk_category, risk_level,
-         policy_rule_triggered, decision, task_id, declared_intent_type,
+         tool_domain, operation_type, target_type, target_scope, classification_confidence,
+         risk_subtype, subtype_confidence, policy_rule_triggered, decision, task_id, declared_intent_type,
          declared_intent_types, declared_intent, intent_match, intent_match_reason,
          intent_analysis_tier, timestamp)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))`,
     ).run(
       eventId,
       sessionId,
@@ -275,6 +262,13 @@ function logDecisionEvent(
       sentence,
       result.riskCategory,
       result.riskLevel,
+      classification.toolDomain,
+      classification.operationType,
+      classification.targetType,
+      classification.targetScope,
+      classification.classificationConfidence,
+      classification.riskSubtype,
+      classification.subtypeConfidence,
       result.ruleTriggered,
       result.decision,
       intent.taskId,
@@ -300,8 +294,10 @@ function logDecisionEvent(
         rule.reason,
       );
     }
+    return eventId;
   } catch (err) {
     process.stderr.write(`[consentry] failed to log decision event: ${err}\n`);
+    return null;
   }
 }
 
@@ -343,6 +339,7 @@ function loadIntentApiConfig(): IntentApiConfig | null {
 
 export async function startProxy(command: string, args: string[], agentName?: string): Promise<void> {
   await initDatabase();
+  try { backfillLayeredRiskFields(); } catch { /* non-critical startup backfill */ }
   loadHooks();
   const intentApiConfig = loadIntentApiConfig();
   const child = spawn(command, args, { stdio: ["pipe", "pipe", "pipe"] });
@@ -604,7 +601,7 @@ export async function startProxy(command: string, args: string[], agentName?: st
         // Capture intent before auto-clear — needed for consent record below
         const consumedIntent = intentContext;
 
-        logDecisionEvent(sessionId, serverId, toolName, toolArgs, result, consumedIntent, intentAnalysis);
+        const decisionEventId = logDecisionEvent(sessionId, serverId, toolName, toolArgs, result, consumedIntent, intentAnalysis);
 
         // Auto-clear: reset intent context after consumption so stale intent
         // doesn't attach to subsequent unrelated tool calls
@@ -672,6 +669,13 @@ export async function startProxy(command: string, args: string[], agentName?: st
             consumedIntent,
             intentAnalysis,
           );
+          if (decisionEventId) {
+            try {
+              getDb()
+                .prepare(`UPDATE decision_events SET consent_id = ? WHERE id = ?`)
+                .run(consentId, decisionEventId);
+            } catch { /* non-critical link update */ }
+          }
           process.stderr.write(
             `[consentry] ⚠️  Approval required (ID: ${consentId})\n` +
               `[consentry]    ${sentence}\n` +

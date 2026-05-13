@@ -29,7 +29,11 @@ export interface ConsentRow {
   scope?: string;
   resolvedAt?: string;
   riskCategory?: string;
-  riskCategories?: string[];
+  toolDomain?: string;
+  operationType?: string;
+  targetType?: string;
+  targetScope?: string;
+  classificationConfidence?: string;
   riskSubtype?: string;
   policyRulesCount?: number;
   policyRules?: PolicyRule[];

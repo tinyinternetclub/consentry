@@ -35,6 +35,16 @@ const STATUS_MAP: Record<string, string> = {
   denied: "deny",
 };
 
+const STATUS_LABEL_MAP: Record<string, string> = {
+  allow_once: "Approved",
+  allow_session: "Approved for session",
+  deny: "Denied",
+  pending: "Pending",
+  expired: "Expired",
+  approved: "Approved",
+  denied: "Denied",
+};
+
 const categoryPhrases: Record<string, string> = {
   filesystem_path: "file system access",
   network_target: "network communication",
@@ -90,13 +100,13 @@ function intentBadgeLabel(state: IntentVisualState) {
 function intentReasonLabel(state: IntentVisualState) {
   switch (state) {
     case "full":
-      return "The agent's stated intent matches the detected risk.";
+      return "The agent's stated intent matched the detected risk for this request.";
     case "partial":
-      return "The agent's stated intent partially matches the detected risks.";
+      return "The agent's stated intent partially matched the detected risks for this request.";
     case "none":
-      return "The agent's stated intent does not match the detected risks.";
+      return "The agent's stated intent did not match the detected risks for this request.";
     default:
-      return "Consentry could not verify whether the stated intent matches the detected risks.";
+      return "Consentry could not verify whether the stated intent matched the detected risks for this request.";
   }
 }
 
@@ -106,6 +116,12 @@ function formatIntentType(value?: string) {
 }
 
 function formatRiskType(value: string) {
+  return value.replace(/_/g, " ").toLowerCase();
+}
+
+function formatToolDomain(value?: string) {
+  if (!value) return "unknown";
+  if (value === "filesystem") return "file system";
   return value.replace(/_/g, " ").toLowerCase();
 }
 
@@ -224,9 +240,55 @@ function findTargetValue(details: Record<string, unknown> | null) {
 
 function baseRiskDescription(
   riskCategory?: string,
+  toolDomain?: string,
+  operationType?: string,
+  targetType?: string,
+  _targetScope?: string,
   riskSubtype?: string,
   subtypeConfidence?: string,
+  intentType?: string,
+  targetValue?: string | null,
 ) {
+  if (toolDomain === "filesystem" && operationType === "search" && targetType === "query") {
+    if (targetValue) {
+      return `This action will search local content on your computer for "${targetValue}".`;
+    }
+    return "This action will search local content on your computer.";
+  }
+
+  if (!riskCategory || riskCategory === "unknown") {
+    if (toolDomain === "filesystem") {
+      if ((operationType === "read" || operationType === "search") && targetType === "query") {
+        if (targetValue) {
+          return `This action will inspect local content on your computer using "${targetValue}" as the search term.`;
+        }
+        return "This action will inspect local content on your computer.";
+      }
+      if (operationType === "read") {
+        return "This action will read local files on your computer.";
+      }
+      if (operationType === "write") {
+        return "This action will modify local files on your computer.";
+      }
+    }
+    if (toolDomain === "network") {
+      return "This action appears to interact with a remote service, but the specific network target could not be classified.";
+    }
+    if (toolDomain === "shell") {
+      return "This action appears to run a local command, but its full risk profile could not be classified.";
+    }
+
+    const actionLabel = riskSubtype && riskSubtype !== "unknown"
+      ? formatIntentType(riskSubtype)
+      : intentType
+        ? formatIntentType(intentType)
+        : null;
+    if (actionLabel) {
+      return `This action appears to perform a ${actionLabel} operation, but its full risk profile could not be classified.`;
+    }
+    return "The risk profile of this action could not be determined.";
+  }
+
   if (riskCategory === "filesystem_path") {
     if (riskSubtype === "write" && subtypeConfidence === "high")
       return "This action will modify files on your computer. This could create new files or change existing ones.";
@@ -254,18 +316,92 @@ function baseRiskDescription(
   }
   if (riskCategory === "persistence_schedule")
     return "This action will create a scheduled task that runs automatically, even when you are not actively using the application.";
-  if (!riskCategory || riskCategory === "unknown")
-    return "The risk profile of this action could not be determined.";
   const phrase =
     categoryPhrases[riskCategory] ?? riskCategory.replace(/_/g, " ");
   return `This action involves ${phrase}.`;
 }
 
-function riskLevelSentence(level?: string) {
-  if (level === "high") return "It is blocked by your policy.";
-  if (level === "medium") return "It requires your approval to proceed.";
-  if (level === "low") return "It was allowed automatically.";
+function riskLevelSentence(level?: string, riskCategory?: string) {
+  const isUnknownCategory = !riskCategory || riskCategory === "unknown";
+  if (level === "high") {
+    return isUnknownCategory
+      ? "Because the risk could not be classified, the current policy blocks unclassified actions."
+      : "Under the current policy, this action is blocked.";
+  }
+  if (level === "medium") {
+    return isUnknownCategory
+      ? "Because the risk could not be classified, the current policy requires approval for unclassified actions."
+      : "Under the current policy, this action requires approval before it can proceed.";
+  }
+  if (level === "low") {
+    return isUnknownCategory
+      ? "Because the risk could not be classified, the current policy allows unclassified actions automatically."
+      : "Under the current policy, this action is allowed automatically.";
+  }
   return "";
+}
+
+function buildStatusCopy(params: {
+  kind: "consent" | "event";
+  status?: string;
+  resolution?: string;
+  submittedAt: string;
+  resolvedAt?: string | null;
+}) {
+  const status = (params.status ?? "").toLowerCase();
+  const resolution = (params.resolution ?? "").toLowerCase();
+  const submittedAt = params.submittedAt;
+  const resolvedAt = params.resolvedAt ?? null;
+
+  if (params.kind === "event" && !resolution) {
+    if (status === "allow" || status === "allowed") {
+      return `This tool call reached Consentry and was allowed by policy on ${submittedAt}.`;
+    }
+    if (status === "blocked") {
+      return `This tool call reached Consentry and was blocked by policy on ${submittedAt}.`;
+    }
+  }
+
+  if (resolution === "pending" || (!resolution && status === "pending")) {
+    return `This tool call reached Consentry on ${submittedAt} and is pending review.`;
+  }
+
+  if (resolution === "allow_once" || resolution === "approved") {
+    if (resolvedAt) {
+      return `This tool call reached Consentry on ${submittedAt}. It was approved on ${resolvedAt}.`;
+    }
+    return `This tool call reached Consentry and was approved on ${submittedAt}.`;
+  }
+
+  if (resolution === "allow_session") {
+    if (resolvedAt) {
+      return `This tool call reached Consentry on ${submittedAt}. It was approved for this session on ${resolvedAt}.`;
+    }
+    return `This tool call reached Consentry and was approved for this session on ${submittedAt}.`;
+  }
+
+  if (resolution === "deny" || resolution === "denied") {
+    if (resolvedAt) {
+      return `This tool call reached Consentry on ${submittedAt}. It was denied on ${resolvedAt}.`;
+    }
+    return `This tool call reached Consentry and was denied on ${submittedAt}.`;
+  }
+
+  if (resolution === "expired") {
+    if (resolvedAt) {
+      return `This tool call reached Consentry on ${submittedAt}. The approval request expired on ${resolvedAt}.`;
+    }
+    return `This tool call reached Consentry and the approval request expired on ${submittedAt}.`;
+  }
+
+  if (status === "allow" || status === "allowed") {
+    return `This tool call reached Consentry and was allowed by policy on ${submittedAt}.`;
+  }
+  if (status === "blocked") {
+    return `This tool call reached Consentry and was blocked by policy on ${submittedAt}.`;
+  }
+
+  return `This tool call reached Consentry on ${submittedAt}.`;
 }
 
 function DeclaredIntentIcon({ state }: { state: IntentVisualState }) {
@@ -408,17 +544,32 @@ export default function ConsentDetailPanel({
   const connector = row.connector ?? row.server ?? "—";
   const sourceLabel = deriveSourceLabel(row);
   const targetValue = findTargetValue(executionSummary) ?? primaryArg?.value ?? null;
-  const summaryTarget = targetValue ?? "this request";
+  const summaryTarget = targetValue;
   const detailTarget = targetValue ?? "—";
-  const categoryValue = row.riskCategory ? formatLabel(row.riskCategory) : "—";
+  const effectiveRiskCategory =
+    row.riskCategory && row.riskCategory !== "unknown"
+      ? row.riskCategory
+      : row.toolDomain === "filesystem"
+        ? "filesystem_path"
+        : row.toolDomain === "network"
+          ? "network_target"
+          : row.toolDomain === "shell"
+            ? "shell_command"
+            : row.toolDomain === "persistence"
+              ? "persistence_schedule"
+              : row.riskCategory;
+  const categoryValue =
+    effectiveRiskCategory && effectiveRiskCategory !== "unknown"
+      ? formatLabel(effectiveRiskCategory)
+      : row.toolDomain
+        ? cap(formatToolDomain(row.toolDomain))
+        : "—";
   const declaredAction = formatIntentType(row.declaredIntentTypes?.[0]);
-  const normalizedRiskTypes = (
-    row.riskCategories?.length
-      ? row.riskCategories
-      : row.riskCategory
-        ? [row.riskCategory]
-        : []
-  ).map(formatRiskType);
+  const normalizedRiskTypes = row.riskCategory && row.riskCategory !== "unknown"
+    ? [formatRiskType(row.riskCategory)]
+    : row.toolDomain
+      ? [`${formatToolDomain(row.toolDomain)}${row.operationType ? ` ${formatIntentType(row.operationType)}` : ""}`]
+      : [];
   const riskPhrase =
     normalizedRiskTypes.length > 0
       ? joinWithAnd(normalizedRiskTypes)
@@ -428,7 +579,7 @@ export default function ConsentDetailPanel({
 
   const detailFields: [string, string][] = [
     ["Id", row.id],
-    ["Category", row.riskCategory ? formatLabel(row.riskCategory) : undefined],
+    ["Category", categoryValue !== "—" ? categoryValue : undefined],
     ["Severity", row.risk ? cap(row.risk) : undefined],
     ["Connector", connector !== "—" ? connector : undefined],
     ["Source", sourceLabel],
@@ -446,21 +597,13 @@ export default function ConsentDetailPanel({
     })} at ${formatTime(parsed)}`;
   }
 
-  const statusCopy = (() => {
-    if (kind === "event") {
-      return `This event was recorded on ${formatStatusTimestamp(
-        row.timestampValue ?? row.timestamp,
-      )}.`;
-    }
-    if (isPending) {
-      return `This tool call was automatically triggered on ${formatStatusTimestamp(
-        row.timestampValue ?? row.timestamp,
-      )}.`;
-    }
-    return `This consent request was resolved on ${formatStatusTimestamp(
-      row.resolvedAt ?? row.timestampValue ?? row.timestamp,
-    )}.`;
-  })();
+  const statusCopy = buildStatusCopy({
+    kind,
+    status: row.status,
+    resolution: row.resolution ?? status,
+    submittedAt: formatStatusTimestamp(row.timestampValue ?? row.timestamp),
+    resolvedAt: row.resolvedAt ? formatStatusTimestamp(row.resolvedAt) : null,
+  });
 
   const handleResolve = async (
     action: "approve_once" | "approve_session" | "deny",
@@ -536,7 +679,12 @@ export default function ConsentDetailPanel({
                   {row.agent ?? "An agent"} requested the{" "}
                   <ToolCallChip>{row.tool}</ToolCallChip> call from{" "}
                   <ToolCallChip>{connector}</ToolCallChip> for{" "}
-                  &ldquo;{summaryTarget}&rdquo;.
+                  {summaryTarget ? (
+                    <ToolCallChip>{summaryTarget}</ToolCallChip>
+                  ) : (
+                    "this request"
+                  )}
+                  .
                 </p>
               </div>
             </div>
@@ -600,7 +748,7 @@ export default function ConsentDetailPanel({
                   variant="status"
                   status={STATUS_MAP[(row.resolution ?? status).toLowerCase()] ?? (row.resolution ?? status)}
                 >
-                  {formatLabel(row.resolution ?? status)}
+                  {STATUS_LABEL_MAP[(row.resolution ?? status).toLowerCase()] ?? formatLabel(row.resolution ?? status)}
                 </Badge>
               }
             >
@@ -617,12 +765,18 @@ export default function ConsentDetailPanel({
               }
             >
               {baseRiskDescription(
-                row.riskCategory,
+                effectiveRiskCategory,
+                row.toolDomain,
+                row.operationType,
+                row.targetType,
+                row.targetScope,
                 row.riskSubtype,
                 row.subtypeConfidence,
+                row.declaredIntentTypes?.[0],
+                targetValue,
               )}
-              {riskLevelSentence(row.risk)
-                ? ` ${riskLevelSentence(row.risk)}`
+              {riskLevelSentence(row.risk, effectiveRiskCategory)
+                ? ` ${riskLevelSentence(row.risk, effectiveRiskCategory)}`
                 : ""}
               {(row.policyRulesCount ?? 0) > 0 ? (
                 <div className="mt-4 rounded-lg border border-neutral-200/80 bg-neutral-50/70 p-3 dark:border-neutral-800 dark:bg-neutral-900/40">

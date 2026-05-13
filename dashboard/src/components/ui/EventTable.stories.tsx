@@ -5,7 +5,7 @@ const sampleRows = [
   { timestamp: "2025-04-28 14:32:10", agent: "claude-desktop", server: "Filesystem", tool: "read_file", risk: "low" as const, category: "filesystem", summary: "Read the active project brief from disk." },
   { timestamp: "2025-04-28 14:31:05", agent: "claude-code", server: "Shell", tool: "bash", risk: "medium" as const, category: "shell", summary: "Executed a local shell command to inspect repo state." },
   { timestamp: "2025-04-28 14:30:00", agent: "claude-desktop", server: "GitHub", tool: "http_post", risk: "high" as const, category: "network", summary: "Posted a remote request to update issue metadata." },
-  { timestamp: "2025-04-28 14:28:22", agent: "claude-code", server: "Filesystem", tool: "write_file", risk: "critical" as const, category: "filesystem", summary: "Modified a protected config file in the workspace." },
+  { timestamp: "2025-04-28 14:28:22", agent: "claude-code", server: "Filesystem", tool: "write_file", risk: "high" as const, category: "filesystem", summary: "Modified a protected config file in the workspace." },
   { timestamp: "2025-04-28 14:25:15", agent: "claude-desktop", server: "Filesystem", tool: "read_file", risk: "low" as const, category: "filesystem", summary: "Opened a markdown note for context." },
 ];
 
@@ -63,7 +63,7 @@ export const WithFilterBar: Story = {
       Agent: ["claude-desktop", "claude-code"],
       Server: ["Filesystem", "GitHub", "Shell"],
       Categories: ["filesystem", "network", "shell"],
-      Level: ["Low", "Medium", "High", "Critical"],
+      Level: ["Low", "Medium", "High"],
     },
   },
 };
@@ -85,7 +85,7 @@ export const FullFeatured: Story = {
       Agent: ["claude-desktop", "claude-code"],
       Server: ["Filesystem", "GitHub", "Shell"],
       Categories: ["filesystem", "network", "shell"],
-      Level: ["Low", "Medium", "High", "Critical"],
+      Level: ["Low", "Medium", "High"],
     },
     showFooter: true,
     footerLeft: <span>Showing 5 of 128 events</span>,
@@ -98,7 +98,7 @@ const manyRows = Array.from({ length: 50 }, (_, i) => ({
   agent: i % 3 === 0 ? "claude-desktop" : "claude-code",
   server: ["Filesystem", "Shell", "GitHub", "Notion", "Search"][i % 5],
   tool: ["read_file", "bash", "http_post", "write_file", "search"][i % 5],
-  risk: (["low", "medium", "high", "critical"] as const)[i % 4],
+  risk: (["low", "medium", "high"] as const)[i % 3],
   category: (["filesystem", "shell", "network", "filesystem", "network"])[i % 5],
   summary: [
     "Read a local file for context.",

@@ -41,8 +41,16 @@ function apiEventToRow(e: ApiEvent): EventRow {
     tool: e.tool_name,
     risk: (e.risk_level ?? "low") as EventRow["risk"],
     category: e.risk_category || undefined,
+    toolDomain: e.tool_domain ?? undefined,
+    operationType: e.operation_type ?? undefined,
+    targetType: e.target_type ?? undefined,
+    targetScope: e.target_scope ?? undefined,
+    classificationConfidence: e.classification_confidence ?? undefined,
     summary: e.human_summary || undefined,
     executionSummary: e.tool_args_json ?? undefined,
+    riskSubtype: e.risk_subtype ?? undefined,
+    subtypeConfidence: e.subtype_confidence ?? undefined,
+    resolvedAt: e.consent_resolved_at ?? undefined,
     status: e.decision ?? undefined,
     resolution: e.resolution ?? undefined,
     declaredIntent: e.declared_intent ?? undefined,
@@ -51,23 +59,6 @@ function apiEventToRow(e: ApiEvent): EventRow {
     intentMatchReason: e.intent_match_reason ?? undefined,
     intentAnalysisTier: e.intent_analysis_tier ?? undefined,
   };
-}
-
-function normalizeRiskCategories(details: Record<string, unknown>, fallback?: string): string[] | undefined {
-  const fromArray = details.risk_categories;
-  const categories = Array.isArray(fromArray)
-    ? fromArray.filter((value): value is string => typeof value === "string" && value.trim().length > 0)
-    : [];
-
-  const single =
-    (typeof details.risk_category === "string" && details.risk_category.trim()) ||
-    (fallback && fallback.trim()) ||
-    "";
-
-  if (single) categories.push(single);
-
-  const deduped = [...new Set(categories)];
-  return deduped.length > 0 ? deduped : undefined;
 }
 
 function parseDeclaredIntentTypes(raw: unknown): string[] | undefined {
@@ -85,7 +76,6 @@ function parseDeclaredIntentTypes(raw: unknown): string[] | undefined {
 function consentRequestToRow(req: ConsentRequest): ConsentRow {
   const details = req.details as Record<string, unknown>;
   const event = (req as unknown as { event?: { tool_name?: string } }).event;
-  const riskCategories = normalizeRiskCategories(details, req.risk_context?.scope);
   return {
     id: req.id,
     timestamp: req.created_at,
@@ -101,12 +91,16 @@ function consentRequestToRow(req: ConsentRequest): ConsentRow {
       (details.tool_name as string) ||
       event?.tool_name ||
       "unknown.tool",
-    risk: ((req.risk_context?.severity || "medium").toLowerCase() as ConsentRow["risk"]),
+    risk: (((details.risk_level as string) || "medium").toLowerCase() as ConsentRow["risk"]),
     status: req.status,
     reason: req.reason,
-    summary: req.risk_context?.description || req.reason,
-    riskCategory: req.risk_context?.scope,
-    riskCategories,
+    summary: (details.human_summary as string) || req.reason,
+    riskCategory: (details.risk_category as string) || undefined,
+    toolDomain: (details.tool_domain as string) || undefined,
+    operationType: (details.operation_type as string) || undefined,
+    targetType: (details.target_type as string) || undefined,
+    targetScope: (details.target_scope as string) || undefined,
+    classificationConfidence: (details.classification_confidence as string) || undefined,
     riskSubtype: (details.risk_subtype as string) || undefined,
     subtypeConfidence: (details.subtype_confidence as string) || undefined,
     agent: (details.agent_name as string) || undefined,
@@ -193,7 +187,7 @@ export default function Dashboard() {
   const recentRows = useMemo(() => recentEvents.map(apiEventToRow), [recentEvents]);
   const elevatedRows = useMemo(
     () => recentEvents
-      .filter((e) => e.risk_level === "high" || (e.risk_level as string) === "critical")
+      .filter((e) => e.risk_level === "high")
       .map(apiEventToRow),
     [recentEvents],
   );
@@ -206,7 +200,7 @@ export default function Dashboard() {
     Server: [...new Set(allRows.map((r) => r.server).filter(Boolean) as string[])].sort(),
     Categories: [...new Set(allRows.map((r) => r.category).filter(Boolean) as string[])].sort(),
     Level: ["Critical", "High", "Medium", "Low"],
-    Resolution: ["Allowed once", "Allowed this session", "Denied", "Waiting"],
+    Resolution: ["Approved", "Approved for session", "Denied", "Pending", "Expired"],
   }), [allRows]);
   const [detailRow, setDetailRow] = useState<ConsentRow | null>(null);
   const [selectedEventRow, setSelectedEventRow] = useState<EventRow | null>(null);
@@ -338,7 +332,7 @@ export default function Dashboard() {
       <section>
         <SectionHeader
           title="Overview"
-          description="An overview of what Consentry has reviewed over the selected time window."
+          description="How reviewed tool calls resolved over the selected time window, including direct policy outcomes and approval-request outcomes."
           ruled={false}
         />
         <ActivityChart />
@@ -370,7 +364,7 @@ export default function Dashboard() {
         <Divider className="mb-10" />
         <SectionHeader
           title="All activity"
-          description="All tool activity recorded by Consentry."
+          description="All reviewed tool calls recorded by Consentry, including both policy decisions and approval request outcomes."
           ruled={false}
         />
         <EventTable

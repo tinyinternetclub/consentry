@@ -4,6 +4,7 @@ import { getDb } from '../db/index.js';
 import type { Policy, PolicyResult, PolicyEvaluation, AnnotatedArgument, Decision } from './types.js';
 import { DEFAULT_POLICY } from './types.js';
 import type { RiskType } from '../annotations/index.js';
+import { deriveLayeredRiskClassification } from '../risk-model/index.js';
 
 // Resolves ~ to the actual home directory
 function expandPath(p: string): string {
@@ -28,6 +29,7 @@ const RULES = {
   HIDDEN_FILE:           'filesystem_hidden_file',
   OUTSIDE_PROJECT:       'filesystem_outside_project',
   FILESYSTEM_CONSENT:    'filesystem_require_consent',
+  FILESYSTEM_SEARCH_CONSENT: 'filesystem_search_require_consent',
   NETWORK_DISABLED:      'network_disabled',
   DOMAIN_NOT_ALLOWED:    'network_domain_not_allowed',
   DOMAIN_ALLOWED:        'network_domain_allowed',
@@ -79,9 +81,49 @@ export function loadAnnotations(serverId: string, toolName: string): AnnotatedAr
   const db = getDb();
   return db
     .prepare(
-      'SELECT argument_name as argName, risk_type as riskType, confidence FROM tool_annotations WHERE server_id = ? AND tool_name = ?',
+      `SELECT argument_name as argName, risk_type as riskType, confidence
+       FROM tool_annotations
+       WHERE rowid IN (
+         SELECT MAX(rowid)
+         FROM tool_annotations
+         WHERE server_id = ? AND tool_name = ?
+         GROUP BY argument_name
+       )`,
     )
     .all(serverId, toolName) as unknown as AnnotatedArgument[];
+}
+
+function deriveToolLevelFallbackResult(params: {
+  serverId: string;
+  toolName: string;
+  toolArgs: Record<string, unknown>;
+}): PolicyResult | null {
+  const classification = deriveLayeredRiskClassification({
+    serverId: params.serverId,
+    toolName: params.toolName,
+    toolArgs: params.toolArgs,
+    riskCategory: "unknown",
+  });
+
+  if (classification.toolDomain !== "filesystem") return null;
+
+  if (classification.operationType === "search" && classification.targetType === "query") {
+    return makeResult(
+      "require_consent",
+      "Searching local content requires your approval",
+      RULES.FILESYSTEM_SEARCH_CONSENT,
+      "filesystem_path",
+      "medium",
+    );
+  }
+
+  return makeResult(
+    "require_consent",
+    "Accessing local content requires your approval",
+    RULES.FILESYSTEM_CONSENT,
+    "filesystem_path",
+    "medium",
+  );
 }
 
 // Core policy decision for a single annotated argument.
@@ -220,6 +262,18 @@ export function evaluateToolCall(
   if (presentAnnotations.length === 0) {
     const r = makeResult('allow', 'None of this tool\'s inputs match any known risk patterns — allowed automatically', 'policy_allow', 'none', 'low');
     return { ...r, allRules: [r] };
+  }
+
+  const hasKnownPresentAnnotations = presentAnnotations.some((annotation) => annotation.riskType !== "unknown");
+  if (!hasKnownPresentAnnotations) {
+    const fallback = deriveToolLevelFallbackResult({
+      serverId,
+      toolName,
+      toolArgs,
+    });
+    if (fallback) {
+      return { ...fallback, allRules: [fallback] };
+    }
   }
 
   const results = presentAnnotations.map((a) =>

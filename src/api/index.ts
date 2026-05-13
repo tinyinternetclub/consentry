@@ -3,7 +3,7 @@ import os from "os";
 import path from "path";
 import { execSync } from "child_process";
 import express from "express";
-import { getDb, refreshDb } from "../db/index.js";
+import { expireStaleConsentRequests, getDb, refreshDb } from "../db/index.js";
 import { getSessionBudgetController } from "../hooks/loader.js";
 import { getActiveSessionId } from "../proxy/index.js";
 import {
@@ -25,6 +25,7 @@ import {
   type ConsentryConfig,
 } from "../hooks/config.js";
 import { humanizeServerKey } from "../utils/index.js";
+import { backfillLayeredRiskFields } from "../risk-model/index.js";
 
 /** Returns true if `consentry hook` is wired into ~/.claude/settings.json PreToolUse hooks. */
 function isHookRegistered(): boolean {
@@ -80,12 +81,14 @@ function resolveServerDisplayName(row: Record<string, unknown>): string | null {
 }
 
 export function startApi(): void {
+  try { backfillLayeredRiskFields(); } catch { /* non-critical startup backfill */ }
   const app = express();
   app.use(express.json());
 
   // Returns all consent requests waiting for a human decision
   app.get("/api/consent/pending", (_req, res) => {
     refreshDb();
+    expireStaleConsentRequests();
     const db = getDb();
     const records = db
       .prepare(
@@ -140,6 +143,7 @@ export function startApi(): void {
   // Approve a pending consent request; scope controls how long approval lasts
   app.post("/api/consent/:id/approve", (req, res) => {
     refreshDb();
+    expireStaleConsentRequests();
     const { id } = req.params;
     const { scope } = req.body as { scope?: string };
     const resolvedScope = scope === "session" ? "session" : "once";
@@ -164,6 +168,7 @@ export function startApi(): void {
   // Deny a pending consent request; the proxy will hard-block future retries
   app.post("/api/consent/:id/deny", (req, res) => {
     refreshDb();
+    expireStaleConsentRequests();
     const { id } = req.params;
 
     const info = getDb()
@@ -513,6 +518,7 @@ export function startApi(): void {
   // All decision events, optionally filtered, joined with session for agent_name
   app.get("/api/events", (req, res) => {
     refreshDb();
+    expireStaleConsentRequests();
     const {
       agent_id, risk_category, risk_level,
       trigger_source, resolution, date_from, date_to,
@@ -551,18 +557,20 @@ export function startApi(): void {
            de.id, de.session_id, de.agent_id,
            s.agent_name, s.trigger_source,
            de.server_id, sv.name AS server_name, tm.connector_name, de.tool_name,
-           de.risk_category, de.risk_level,
+           de.risk_category, de.risk_level, de.tool_domain, de.operation_type,
+           de.target_type, de.target_scope, de.classification_confidence,
+           de.risk_subtype, de.subtype_confidence,
            de.policy_rule_triggered, de.consent_id,
            de.decision, de.timestamp, de.human_summary,
            de.declared_intent, de.declared_intent_types, de.intent_match, de.intent_match_reason,
            de.intent_analysis_tier, de.tool_args_json,
-           cr.status AS consent_status, cr.scope AS consent_scope
+           cr.status AS consent_status, cr.scope AS consent_scope, cr.resolved_at AS consent_resolved_at
          FROM decision_events de
          LEFT JOIN sessions s ON de.session_id = s.id
          LEFT JOIN servers sv ON de.server_id = sv.id
          LEFT JOIN tool_metadata tm ON tm.tool_name = de.tool_name AND tm.connector_id = de.server_id
          LEFT JOIN (
-           SELECT session_id, tool_name, status, scope
+           SELECT session_id, tool_name, status, scope, resolved_at
            FROM consent_records
            GROUP BY session_id, tool_name
            HAVING created_at = MAX(created_at)

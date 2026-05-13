@@ -9,6 +9,7 @@ import path from 'path';
 // CONSENTRY_DB_PATH can be set to redirect to a different file (e.g. during tests).
 const DB_PATH = process.env.CONSENTRY_DB_PATH ?? path.join(os.homedir(), '.consentry', 'consentry.db');
 const DB_DIR = path.dirname(DB_PATH);
+const DEFAULT_PENDING_CONSENT_TTL_HOURS = 5;
 
 const SCHEMA = `
   CREATE TABLE IF NOT EXISTS sessions (
@@ -66,6 +67,11 @@ const SCHEMA = `
     human_summary        TEXT,     -- plain-English sentence from toolSummarizer
     risk_category        TEXT,     -- filesystem | network | publish | persistence | server
     risk_level           TEXT,     -- low | medium | high
+    tool_domain          TEXT,
+    operation_type       TEXT,
+    target_type          TEXT,
+    target_scope         TEXT,
+    classification_confidence TEXT,
     policy_rule_triggered TEXT,
     consent_id           TEXT,
     decision             TEXT,     -- allowed | blocked | allowed_once | allowed_session
@@ -100,6 +106,11 @@ const SCHEMA = `
     human_summary     TEXT,     -- plain-English sentence from toolSummarizer
     risk_category     TEXT,
     risk_level        TEXT,
+    tool_domain       TEXT,
+    operation_type    TEXT,
+    target_type       TEXT,
+    target_scope      TEXT,
+    classification_confidence TEXT,
     status            TEXT,     -- pending | approved | denied | expired
     scope             TEXT,     -- once | session
     resolved_by       TEXT,     -- dashboard | cli | slack | telegram
@@ -155,6 +166,13 @@ const MIGRATIONS = [
   `ALTER TABLE decision_events ADD COLUMN intent_match TEXT`,
   `ALTER TABLE decision_events ADD COLUMN intent_match_reason TEXT`,
   `ALTER TABLE decision_events ADD COLUMN intent_analysis_tier TEXT`,
+  `ALTER TABLE decision_events ADD COLUMN risk_subtype TEXT`,
+  `ALTER TABLE decision_events ADD COLUMN subtype_confidence TEXT`,
+  `ALTER TABLE decision_events ADD COLUMN tool_domain TEXT`,
+  `ALTER TABLE decision_events ADD COLUMN operation_type TEXT`,
+  `ALTER TABLE decision_events ADD COLUMN target_type TEXT`,
+  `ALTER TABLE decision_events ADD COLUMN target_scope TEXT`,
+  `ALTER TABLE decision_events ADD COLUMN classification_confidence TEXT`,
 
   // Subtype detection: finer-grained action classification within a risk category
   `ALTER TABLE tool_annotations ADD COLUMN risk_subtype TEXT`,
@@ -162,6 +180,11 @@ const MIGRATIONS = [
 
   `ALTER TABLE consent_records ADD COLUMN risk_subtype TEXT`,
   `ALTER TABLE consent_records ADD COLUMN subtype_confidence TEXT`,
+  `ALTER TABLE consent_records ADD COLUMN tool_domain TEXT`,
+  `ALTER TABLE consent_records ADD COLUMN operation_type TEXT`,
+  `ALTER TABLE consent_records ADD COLUMN target_type TEXT`,
+  `ALTER TABLE consent_records ADD COLUMN target_scope TEXT`,
+  `ALTER TABLE consent_records ADD COLUMN classification_confidence TEXT`,
   `ALTER TABLE consent_records ADD COLUMN server_id TEXT`,
   `ALTER TABLE consent_records ADD COLUMN agent_name TEXT`,
   `ALTER TABLE consent_records ADD COLUMN task_id TEXT`,
@@ -170,6 +193,20 @@ const MIGRATIONS = [
   `ALTER TABLE consent_records ADD COLUMN intent_match TEXT`,
   `ALTER TABLE consent_records ADD COLUMN intent_match_reason TEXT`,
   `ALTER TABLE consent_records ADD COLUMN intent_analysis_tier TEXT`,
+  `DELETE FROM tool_annotations
+   WHERE rowid NOT IN (
+     SELECT MAX(rowid)
+     FROM tool_annotations
+     GROUP BY server_id, tool_name, argument_name
+   )`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS tool_annotations_unique
+   ON tool_annotations(server_id, tool_name, argument_name)`,
+  `DELETE FROM decision_event_rules
+   WHERE rowid NOT IN (
+     SELECT MAX(rowid)
+     FROM decision_event_rules
+     GROUP BY decision_event_id, rule_triggered, risk_category, risk_level, reason
+   )`,
 ];
 
 // ---------------------------------------------------------------------------
@@ -448,6 +485,30 @@ export function refreshDb(): void {
     const db = new _sqlJs.Database(buffer);
     _db = createWrapper(db);
   }
+}
+
+function getPendingConsentTtlHours(): number {
+  const raw = process.env.CONSENTRY_PENDING_CONSENT_TTL_HOURS;
+  const parsed = raw ? Number.parseFloat(raw) : NaN;
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : DEFAULT_PENDING_CONSENT_TTL_HOURS;
+}
+
+export function expireStaleConsentRequests(): number {
+  if (!_db) return 0;
+
+  const ttlHours = getPendingConsentTtlHours();
+  const info = _db
+    .prepare(
+      `UPDATE consent_records
+       SET status = 'expired',
+           resolved_by = COALESCE(resolved_by, 'system'),
+           resolved_at = datetime('now')
+       WHERE status = 'pending'
+         AND created_at <= datetime('now', '-' || ? || ' hours')`,
+    )
+    .run(String(ttlHours));
+
+  return info.changes;
 }
 
 export { DB_PATH };

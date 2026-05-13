@@ -27,8 +27,16 @@ export interface EventRow {
   tool: string;
   risk: RiskLevel;
   category?: string;
+  toolDomain?: string;
+  operationType?: string;
+  targetType?: string;
+  targetScope?: string;
+  classificationConfidence?: string;
   summary?: string;
   executionSummary?: string;
+  riskSubtype?: string;
+  subtypeConfidence?: string;
+  resolvedAt?: string;
   status?: string;
   resolution?: string;
   declaredIntent?: string;
@@ -60,7 +68,7 @@ interface EventTableProps {
 type SortCol = "timestamp" | "server" | "tool" | "risk" | "status" | "resolution";
 type SortDir = "asc" | "desc";
 
-const RISK_ORDER: Record<string, number> = { low: 1, medium: 2, high: 3, critical: 4 };
+const RISK_ORDER: Record<string, number> = { low: 1, medium: 2, high: 3 };
 const CATEGORY_NONE_VALUE = "__none__";
 const CATEGORY_UNKNOWN_VALUES = new Set(["unknown"]);
 
@@ -82,7 +90,7 @@ function formatTimestamp(timestamp: string, timestampValue: string | undefined, 
 }
 
 const STATUS_MAP: Record<string, { label: string; className: string }> = {
-  // Policy auto-allow (no consent required)
+  // Policy outcome set by Consentry without user input
   allow: {
     label: "Allowed",
     className: "text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/30",
@@ -91,26 +99,26 @@ const STATUS_MAP: Record<string, { label: string; className: string }> = {
     label: "Allowed",
     className: "text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/30",
   },
-  // Consent was required (resolved or still open)
+  // Consent was required, so the status reflects the request state rather than the user resolution
   require_consent: {
-    label: "Approval needed",
+    label: "Approval requested",
     className: "text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/30",
   },
   requires_consent: {
-    label: "Approval needed",
+    label: "Approval requested",
     className: "text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/30",
   },
   allowed_once: {
-    label: "Approval needed",
+    label: "Approval requested",
     className: "text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/30",
   },
   allowed_session: {
-    label: "Approval needed",
+    label: "Approval requested",
     className: "text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/30",
   },
   // Still being evaluated or awaiting consent
   pending: {
-    label: "Waiting",
+    label: "Pending review",
     className: "text-neutral-600 dark:text-neutral-400 bg-neutral-100 dark:bg-neutral-800",
   },
   // Policy hard-block
@@ -134,10 +142,10 @@ function StatusBadge({ status }: { status: string }) {
 }
 
 const RESOLUTION_MAP: Record<string, string> = {
-  allow_once: "Allowed once",
-  allow_session: "Allowed this session",
+  allow_once: "Approved",
+  allow_session: "Approved for session",
   deny: "Denied",
-  pending: "Waiting",
+  pending: "Pending",
   expired: "Expired",
 };
 
@@ -271,10 +279,10 @@ export default function EventTable({
   const [perPage, setPerPage] = useState<10 | 20 | 50>(10);
 
   const RESOLUTION_DISPLAY: Record<string, string> = {
-    allow_once: "Allowed once",
-    allow_session: "Allowed this session",
+    allow_once: "Approved",
+    allow_session: "Approved for session",
     deny: "Denied",
-    pending: "Waiting",
+    pending: "Pending",
     expired: "Expired",
   };
   const hasRowsWithoutCategory = rows.some((row) => !row.category);
@@ -575,7 +583,7 @@ export default function EventTable({
                 {filterOptions.Resolution && (
                   <ActivityFilterDropdown
                     nullable
-                    placeholder="Resolution"
+                    placeholder="Outcome"
                     options={filterOptions.Resolution.map((o) => ({
                       label: o,
                       value: o,
@@ -648,7 +656,7 @@ export default function EventTable({
                   {...thProps("resolution")}
                   className={`${thBase} w-px pr-4 pt-3 cursor-pointer hover:text-neutral-700 dark:hover:text-neutral-300`}
                 >
-                  Resolution
+                  Outcome
                   <SortChevron active={sortCol === "resolution"} dir={sortDir} />
                 </Typography>
                 <Typography
