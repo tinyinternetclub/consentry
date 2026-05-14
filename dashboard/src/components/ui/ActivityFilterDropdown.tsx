@@ -31,10 +31,10 @@ const triggerBaseClassName =
   "inline-flex min-w-[110px] items-center justify-between gap-2 rounded-[4px] border px-3 py-2 text-[12px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-neutral-700 dark:focus-visible:ring-offset-neutral-950";
 
 const triggerInactiveClassName =
-  "border-transparent bg-transparent text-neutral-500 hover:border-neutral-200 hover:bg-neutral-50 hover:text-neutral-700 dark:hover:border-neutral-700 dark:hover:bg-neutral-900/70 dark:text-neutral-400 dark:hover:text-neutral-300";
+  "border-neutral-200 bg-transparent text-neutral-500 hover:border-neutral-300 hover:bg-neutral-50 hover:text-neutral-700 dark:border-neutral-800 dark:text-neutral-400 dark:hover:border-neutral-700 dark:hover:bg-neutral-900/70 dark:hover:text-neutral-300";
 
 const triggerActiveClassName =
-  "border-neutral-300 bg-white text-neutral-700 hover:border-neutral-400 hover:text-neutral-900 dark:border-neutral-600 dark:bg-neutral-900 dark:text-neutral-200 dark:hover:border-neutral-500 dark:hover:text-white";
+  "border-neutral-400 bg-white text-neutral-700 hover:border-neutral-400 hover:text-neutral-900 dark:border-neutral-600 dark:bg-neutral-900 dark:text-neutral-200 dark:hover:border-neutral-500 dark:hover:text-white";
 
 const itemClassName =
   "relative flex cursor-default select-none items-center rounded-lg py-2.5 pl-3 pr-9 text-[13px] text-neutral-600 outline-none transition-colors data-[highlighted]:bg-neutral-100 data-[highlighted]:text-neutral-900 dark:text-neutral-400 dark:data-[highlighted]:bg-neutral-800/80 dark:data-[highlighted]:text-white";

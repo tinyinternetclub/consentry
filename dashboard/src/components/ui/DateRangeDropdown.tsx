@@ -51,6 +51,7 @@ export default function DateRangeDropdown({
 }: DateRangeDropdownProps) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const isActive = open || Boolean(dateFrom || dateTo);
 
   useEffect(() => {
     if (!open) return;
@@ -73,19 +74,27 @@ export default function DateRangeDropdown({
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
-        className="flex w-full items-center justify-between gap-3 border-0 border-b border-neutral-200 pb-2 text-left dark:border-neutral-800"
+        className={cn(
+          "flex w-full items-center justify-between gap-3 rounded-[4px] border px-3 py-2 text-left text-[12px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-neutral-700 dark:focus-visible:ring-offset-neutral-950",
+          isActive
+            ? "border-neutral-400 bg-white text-neutral-700 hover:border-neutral-400 dark:border-neutral-600 dark:bg-neutral-900 dark:text-neutral-200 dark:hover:border-neutral-500"
+            : "border-neutral-200 bg-transparent text-neutral-500 hover:border-neutral-300 hover:bg-neutral-50 hover:text-neutral-700 dark:border-neutral-800 dark:text-neutral-400 dark:hover:border-neutral-700 dark:hover:bg-neutral-900/70 dark:hover:text-neutral-300",
+        )}
       >
         <span
-          className={`text-[13px] ${
-            dateFrom || dateTo
-              ? "text-neutral-700 dark:text-neutral-300"
+          className={`min-w-0 truncate ${
+            isActive
+              ? "text-neutral-700 dark:text-neutral-200"
               : "text-neutral-400 dark:text-neutral-500"
           }`}
         >
           {formatDateRangeLabel(dateFrom, dateTo)}
         </span>
         <CalendarRange
-          className="h-4 w-4 flex-shrink-0 text-neutral-400"
+          className={cn(
+            "mr-[4px] h-4 w-4 flex-shrink-0",
+            isActive ? "text-neutral-500 dark:text-neutral-300" : "text-neutral-400",
+          )}
           strokeWidth={1.6}
         />
       </button>
