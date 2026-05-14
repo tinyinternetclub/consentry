@@ -2,6 +2,7 @@ import initSqlJs, { type Database as SqlJsDatabase } from 'sql.js';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import util from 'util';
 
 // All Consentry instances (one per wrapped MCP server) share this single database file.
 // sql.js runs SQLite in WASM — no native modules, works on any Node version.
@@ -457,6 +458,16 @@ function createWrapper(db: SqlJsDatabase): WrappedDatabase {
 let _db: WrappedDatabase | null = null;
 let _initPromise: Promise<void> | null = null;
 
+function formatDbError(err: unknown): string {
+  if (err instanceof Error) return err.stack || err.message;
+  if (typeof err === 'string') return err;
+  try {
+    return JSON.stringify(err);
+  } catch {
+    return util.inspect(err, { depth: 4, breakLength: 120 });
+  }
+}
+
 /** Must be called (and awaited) once before any getDb() calls. */
 export async function initDatabase(): Promise<void> {
   if (_db) return;
@@ -516,11 +527,7 @@ export function getDb(): WrappedDatabase {
  */
 export function refreshDb(): void {
   if (!_db || !_sqlJs) return;
-  const buffer = loadFromDisk();
-  if (buffer) {
-    const db = new _sqlJs.Database(buffer);
-    _db = createWrapper(db);
-  }
+  _db.refresh();
 }
 
 function getPendingConsentTtlHours(): number {
@@ -550,19 +557,26 @@ export function getEffectiveConsentStatusCase(alias = "consent_records"): string
 export function expireStaleConsentRequests(): number {
   if (!_db) return 0;
 
-  const ttlHours = getPendingConsentTtlHours();
-  const info = _db
-    .prepare(
-      `UPDATE consent_records
-       SET status = 'expired',
-           resolved_by = COALESCE(resolved_by, 'system'),
-           resolved_at = datetime('now')
-       WHERE status = 'pending'
-         AND COALESCE(expires_at, datetime(created_at, '+' || ? || ' hours')) <= datetime('now')`,
-    )
-    .run(String(ttlHours));
+  try {
+    const ttlHours = getPendingConsentTtlHours();
+    const info = _db
+      .prepare(
+        `UPDATE consent_records
+         SET status = 'expired',
+             resolved_by = COALESCE(resolved_by, 'system'),
+             resolved_at = datetime('now')
+         WHERE status = 'pending'
+           AND COALESCE(expires_at, datetime(created_at, '+' || ? || ' hours')) <= datetime('now')`,
+      )
+      .run(String(ttlHours));
 
-  return info.changes;
+    return info.changes;
+  } catch (err) {
+    process.stderr.write(
+      `[consentry] stale consent expiry failed (non-fatal): ${formatDbError(err)}\n`,
+    );
+    return 0;
+  }
 }
 
 export { DB_PATH };
