@@ -1,6 +1,7 @@
 import fs from "fs";
 import os from "os";
 import path from "path";
+import util from "util";
 import { execSync } from "child_process";
 import express from "express";
 import {
@@ -52,6 +53,16 @@ function isHookRegistered(): boolean {
 }
 
 const DEFAULT_API_PORT = 9100;
+
+function formatUnknownError(err: unknown): string {
+  if (err instanceof Error) return err.stack || err.message;
+  if (typeof err === "string") return err;
+  try {
+    return JSON.stringify(err);
+  } catch {
+    return util.inspect(err, { depth: 4, breakLength: 120 });
+  }
+}
 
 type ApiLocalServer = {
   id: string;
@@ -136,6 +147,120 @@ function getClaudeExtensionSettingsPath(id: string): string {
     os.homedir(),
     "Library", "Application Support", "Claude", "Claude Extensions Settings", `${id}.json`,
   );
+}
+
+function getClaudeExtensionInstallPath(id: string): string {
+  return path.join(
+    os.homedir(),
+    "Library", "Application Support", "Claude", "Claude Extensions", id,
+  );
+}
+
+function normalizeExtensionKey(value: string): string {
+  return value.trim().toLowerCase();
+}
+
+function slugifyToolFragment(value: string): string {
+  return value
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "");
+}
+
+function readInstalledExtensionManifest(id: string): {
+  tools?: { name?: string; description?: string }[];
+} | null {
+  try {
+    const manifestPath = path.join(getClaudeExtensionInstallPath(id), "manifest.json");
+    return JSON.parse(fs.readFileSync(manifestPath, "utf8")) as {
+      tools?: { name?: string; description?: string }[];
+    };
+  } catch {
+    return null;
+  }
+}
+
+function extractToolsFromBuiltFile(filePath: string): ApiExtensionTool[] {
+  try {
+    const source = fs.readFileSync(filePath, "utf8");
+    const byName = new Map<string, ApiExtensionTool>();
+    const pattern =
+      /name:\s*['"]([^'"]+)['"][\s\S]{0,400}?description:\s*['"]([^'"]*)['"]/g;
+
+    for (const match of source.matchAll(pattern)) {
+      const name = match[1]?.trim();
+      if (!name) continue;
+      if (byName.has(name)) continue;
+      byName.set(name, {
+        name,
+        description: match[2]?.trim() ?? "",
+      });
+    }
+
+    return [...byName.values()];
+  } catch {
+    return [];
+  }
+}
+
+function listInstalledExtensionTools(id: string, manifestTools?: { name?: string; description?: string }[]): ApiExtensionTool[] {
+  const normalize = (tools: { name?: string; description?: string }[]): ApiExtensionTool[] =>
+    tools
+      .map((tool) => ({
+        name: tool.name?.trim() ?? "",
+        description: tool.description?.trim() ?? "",
+      }))
+      .filter((tool) => tool.name.length > 0);
+
+  const manifestDefined = normalize(manifestTools ?? []);
+  if (manifestDefined.length > 0) return manifestDefined;
+
+  const installedManifestDefined = normalize(readInstalledExtensionManifest(id)?.tools ?? []);
+  if (installedManifestDefined.length > 0) return installedManifestDefined;
+
+  const installPath = getClaudeExtensionInstallPath(id);
+  const candidates = [
+    path.join(installPath, "build", "tools", "index.js"),
+    path.join(installPath, "build", "server", "handler.js"),
+  ];
+
+  const merged = new Map<string, ApiExtensionTool>();
+  for (const candidate of candidates) {
+    for (const tool of extractToolsFromBuiltFile(candidate)) {
+      if (!merged.has(tool.name)) merged.set(tool.name, tool);
+    }
+  }
+
+  return [...merged.values()];
+}
+
+function listInstalledExtensionToolNames(): string[] {
+  try {
+    const raw = JSON.parse(fs.readFileSync(getClaudeExtensionsInstallationsPath(), "utf8")) as {
+      extensions?: Record<string, {
+        manifest?: {
+          name?: string;
+          display_name?: string;
+          tools?: { name?: string }[];
+        };
+      }>;
+    };
+
+    const names = new Set<string>();
+    for (const [id, entry] of Object.entries(raw.extensions ?? {})) {
+      const displayName = entry.manifest?.display_name?.trim() || "";
+      const manifestName = entry.manifest?.name?.trim() || "";
+      for (const tool of listInstalledExtensionTools(id, entry.manifest?.tools)) {
+        if (tool.name.trim()) names.add(tool.name.trim().toLowerCase());
+      }
+      if (displayName) names.add(`use_${slugifyToolFragment(displayName)}`);
+      if (manifestName) names.add(`use_${slugifyToolFragment(manifestName)}`);
+    }
+    return [...names];
+  } catch {
+    return [];
+  }
 }
 
 function localServerDescription(name: string): string {
@@ -358,10 +483,7 @@ function listInstalledExtensions(): ApiExtension[] {
             ...(settingsPresent ? ["extension_settings"] : []),
             ...(observedCallCount > 0 ? ["activity"] : []),
           ],
-          tools: (entry.manifest?.tools ?? []).map((tool) => ({
-            name: tool.name,
-            description: tool.description ?? "",
-          })),
+          tools: listInstalledExtensionTools(id, entry.manifest?.tools),
           homepage: entry.manifest?.homepage,
           documentation: entry.manifest?.documentation,
           ...(allowedDirectories && allowedDirectories.length > 0
@@ -437,6 +559,30 @@ function derivePolicyDecisionDetails(
     reasonCode: rule || "policy_rule_unknown",
     reasonText: reasonText || "This action was evaluated by your policy.",
   };
+}
+
+const MAIN_ACTIVITY_EXCLUDED_SURFACE_KINDS = ["installed_extension"] as const;
+const LEGACY_MAIN_ACTIVITY_EXCLUDED_TOOL_NAMES = listInstalledExtensionToolNames();
+
+function buildExcludedSurfaceKindsClause(column: string) {
+  return `COALESCE(${column}, '') NOT IN (${MAIN_ACTIVITY_EXCLUDED_SURFACE_KINDS.map(() => "?").join(", ")})`;
+}
+
+function excludedSurfaceKindParams(): string[] {
+  return [...MAIN_ACTIVITY_EXCLUDED_SURFACE_KINDS];
+}
+
+function buildExcludedToolNamesClause(column: string) {
+  if (LEGACY_MAIN_ACTIVITY_EXCLUDED_TOOL_NAMES.length === 0) return "1 = 1";
+  return `LOWER(COALESCE(${column}, '')) NOT IN (${LEGACY_MAIN_ACTIVITY_EXCLUDED_TOOL_NAMES.map(() => "?").join(", ")})`;
+}
+
+function excludedToolNameParams(): string[] {
+  return [...LEGACY_MAIN_ACTIVITY_EXCLUDED_TOOL_NAMES];
+}
+
+function buildMainActivityInclusionClause(surfaceColumn: string, toolColumn: string) {
+  return `${buildExcludedSurfaceKindsClause(surfaceColumn)} AND ${buildExcludedToolNamesClause(toolColumn)}`;
 }
 
 function buildEventFilters(query: Record<string, string>) {
@@ -581,19 +727,24 @@ export function getEventsMetadata() {
     `SELECT DISTINCT resolved_name FROM (
        SELECT name AS resolved_name FROM servers WHERE name IS NOT NULL AND TRIM(name) != ''
        UNION
-       SELECT surface_label AS resolved_name FROM decision_events WHERE surface_label IS NOT NULL AND TRIM(surface_label) != ''
+       SELECT surface_label AS resolved_name
+       FROM decision_events
+       WHERE surface_label IS NOT NULL
+         AND TRIM(surface_label) != ''
+         AND ${buildMainActivityInclusionClause("surface_kind", "tool_name")}
        UNION
        SELECT connector_name AS resolved_name FROM tool_metadata WHERE connector_name IS NOT NULL AND TRIM(connector_name) != ''
      )
      ORDER BY resolved_name COLLATE NOCASE ASC`,
-  ).all() as { resolved_name: string }[];
+  ).all(...excludedSurfaceKindParams(), ...excludedToolNameParams()) as { resolved_name: string }[];
 
   const categories = db.prepare(
     `SELECT DISTINCT risk_category
      FROM decision_events
      WHERE risk_category IS NOT NULL AND TRIM(risk_category) != ''
+       AND ${buildMainActivityInclusionClause("surface_kind", "tool_name")}
      ORDER BY risk_category COLLATE NOCASE ASC`,
-  ).all() as { risk_category: string }[];
+  ).all(...excludedSurfaceKindParams(), ...excludedToolNameParams()) as { risk_category: string }[];
 
   return {
     agents: agents.map((row) => row.agent_name),
@@ -620,9 +771,9 @@ export function listEvents(query: Record<string, string>) {
        LEFT JOIN sessions s ON de.session_id = s.id
        LEFT JOIN servers sv ON de.server_id = sv.id
        LEFT JOIN tool_metadata tm ON tm.tool_name = de.tool_name AND tm.connector_id = de.server_id
-       ${where}`,
+       ${where ? `${where} AND` : "WHERE"} ${buildMainActivityInclusionClause("de.surface_kind", "de.tool_name")}`,
     )
-    .get(...params) as { count: number };
+    .get(...params, ...excludedSurfaceKindParams(), ...excludedToolNameParams()) as { count: number };
 
   const rows = getDb()
     .prepare(
@@ -649,11 +800,11 @@ export function listEvents(query: Record<string, string>) {
          GROUP BY session_id, tool_name
          HAVING created_at = MAX(created_at)
        ) cr ON cr.session_id = de.session_id AND cr.tool_name = de.tool_name
-       ${where}
+       ${where ? `${where} AND` : "WHERE"} ${buildMainActivityInclusionClause("de.surface_kind", "de.tool_name")}
        ORDER BY ${orderBy} ${sortDir}
        LIMIT ? OFFSET ?`,
     )
-    .all(...params, resolvedLimit, Math.max(offset, 0)) as Record<string, unknown>[];
+    .all(...params, ...excludedSurfaceKindParams(), ...excludedToolNameParams(), resolvedLimit, Math.max(offset, 0)) as Record<string, unknown>[];
 
   const toResolution = (d: string | null, consentStatus: string | null, consentScope: string | null) => {
     if (d === "allow" || d === "allowed" || d === "allowed_once") return "allow_once";
@@ -715,9 +866,10 @@ export function startApi(options?: { port?: number }): ReturnType<express.Expres
          LEFT JOIN servers s ON cr.server_id = s.id
          LEFT JOIN tool_metadata tm ON tm.tool_name = cr.tool_name AND tm.connector_id = cr.server_id
          WHERE ${getEffectiveConsentStatusCase("cr")} = 'pending'
+           AND ${buildMainActivityInclusionClause("cr.surface_kind", "cr.tool_name")}
          ORDER BY created_at ASC`,
       )
-      .all() as Record<string, unknown>[];
+      .all(...excludedSurfaceKindParams(), ...excludedToolNameParams()) as Record<string, unknown>[];
 
     // Attach policy rules for each consent record via the associated decision event
     const rules = db
@@ -1266,6 +1418,14 @@ export function startApi(options?: { port?: number }): ReturnType<express.Expres
     }
   });
 
+  app.use((err: unknown, req: express.Request, res: express.Response, _next: express.NextFunction) => {
+    process.stderr.write(
+      `[consentry] API ${req.method} ${req.path} failed: ${formatUnknownError(err)}\n`,
+    );
+    if (res.headersSent) return;
+    res.status(500).json({ error: "Internal server error" });
+  });
+
   const server = app.listen(apiPort, () => {
     process.stderr.write(
       `[consentry] API listening on http://localhost:${apiPort}\n`,
@@ -1279,7 +1439,7 @@ export function startApi(options?: { port?: number }): ReturnType<express.Expres
         `[consentry] API already running on port ${apiPort}, skipping\n`,
       );
     } else {
-      process.stderr.write(`[consentry] API error: ${err}\n`);
+      process.stderr.write(`[consentry] API error: ${formatUnknownError(err)}\n`);
     }
   });
 

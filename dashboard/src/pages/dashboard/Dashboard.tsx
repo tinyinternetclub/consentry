@@ -34,6 +34,16 @@ import type { ConsentRequest } from "../../types";
 import { formatLabel, formatServerName } from "../../lib/utils";
 const TABS = ["Overview", "Activity", "Servers", "Policy"];
 
+function formatLocalSqlDateTime(date: Date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  const hours = String(date.getHours()).padStart(2, "0");
+  const minutes = String(date.getMinutes()).padStart(2, "0");
+  const seconds = String(date.getSeconds()).padStart(2, "0");
+  return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
+}
+
 function apiEventToRow(e: ApiEvent): EventRow {
   return {
     id: e.id,
@@ -184,11 +194,11 @@ export default function Dashboard() {
   const todayMidnight = useMemo(() => {
     const d = new Date();
     d.setHours(0, 0, 0, 0);
-    return d.toISOString();
+    return formatLocalSqlDateTime(d);
   }, []);
   const fortyEightHoursAgo = useMemo(() => {
     const d = new Date(Date.now() - 48 * 60 * 60 * 1000);
-    return d.toISOString();
+    return formatLocalSqlDateTime(d);
   }, []);
   const { events: todaysEvents } = useAllEvents({ dateFrom: todayMidnight });
   const { events: recentEvents } = useAllEvents({ dateFrom: fortyEightHoursAgo });

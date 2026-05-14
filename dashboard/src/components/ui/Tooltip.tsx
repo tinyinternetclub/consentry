@@ -73,7 +73,7 @@ export default function Tooltip({ content, children, className }: TooltipProps) 
             ref={refs.setFloating}
             style={floatingStyles}
             className={cn(
-              'z-[90] w-56 max-w-[calc(100vw-24px)] rounded-lg',
+              'z-[140] w-56 max-w-[calc(100vw-24px)] rounded-lg',
               'bg-neutral-900 px-2.5 py-2 text-[11px] leading-relaxed text-white shadow-lg',
               'dark:bg-neutral-100 dark:text-neutral-900',
               className,

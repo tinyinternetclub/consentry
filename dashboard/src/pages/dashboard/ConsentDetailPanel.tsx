@@ -52,7 +52,7 @@ const categoryPhrases: Record<string, string> = {
   shell_command: "command execution",
   persistence_schedule: "scheduled task creation",
   unknown: "unclassified activity",
-  none: "no risk",
+  none: "minimal risk",
 };
 
 function cap(s: string) {
@@ -138,6 +138,11 @@ function joinWithAnd(values: string[]) {
   return `${values.slice(0, -1).join(", ")}, and ${values[values.length - 1]}`;
 }
 
+function quoteTarget(value?: string | null) {
+  if (!value) return null;
+  return `"${value}"`;
+}
+
 function analysisSourceLabel(value?: string) {
   if (value === "keyword") return "Keyword analysis";
   if (value === "api") return "AI assessment";
@@ -162,7 +167,7 @@ function deriveSourceLabel(row: ConsentRow) {
     return "Local";
   }
 
-  return "Remote";
+  return "Not verified";
 }
 
 function parseExecutionSummary(raw?: string) {
@@ -324,7 +329,9 @@ function baseRiskDescription(
     return "This action will create a scheduled task that runs automatically, even when you are not actively using the application.";
   const phrase =
     categoryPhrases[riskCategory] ?? riskCategory.replace(/_/g, " ");
-  return `This action involves ${phrase}.`;
+  return riskCategory === "none"
+    ? "Based on the available metadata, this action appears low risk."
+    : `This action involves ${phrase}.`;
 }
 
 function riskLevelSentence(level?: string, riskCategory?: string) {
@@ -342,7 +349,7 @@ function riskLevelSentence(level?: string, riskCategory?: string) {
   if (level === "low") {
     return isUnknownCategory
       ? "Because the risk could not be classified, the current policy allows unclassified actions automatically."
-      : "Under the current policy, this action is allowed automatically.";
+      : "Under the current policy, this action is currently allowed automatically.";
   }
   return "";
 }
@@ -620,8 +627,8 @@ export default function ConsentDetailPanel({
   const connector = row.connector ?? row.server ?? "—";
   const sourceLabel = deriveSourceLabel(row);
   const targetValue = findTargetValue(executionSummary) ?? primaryArg?.value ?? null;
-  const summaryTarget = targetValue;
-  const detailTarget = targetValue ?? "—";
+  const summaryTarget = quoteTarget(targetValue);
+  const detailTarget = quoteTarget(targetValue) ?? "—";
   const effectiveRiskCategory =
     row.riskCategory && row.riskCategory !== "unknown"
       ? row.riskCategory
@@ -910,9 +917,9 @@ export default function ConsentDetailPanel({
                 <Badge variant="neutral">{intentBadgeLabel(intentState)}</Badge>
               }
               titleIcon={
-                <span className="mt-2.5">
+                <div className="mt-2.5">
                   <InfoTooltip text="Weighs the agent’s stated intent against the tool’s known behavior to catch misleading requests." />
-                </span>
+                </div>
               }
             >
               <div className="space-y-6">
@@ -927,7 +934,7 @@ export default function ConsentDetailPanel({
                           <span className="font-normal text-neutral-800 dark:text-neutral-100">
                             Intent detected:
                           </span>
-                          <ToolCallChip>{declaredAction}</ToolCallChip>
+                          <ToolCallChip>{declaredAction === "unknown" ? "Not available" : declaredAction}</ToolCallChip>
                         </div>
                         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                           <span className="font-normal text-neutral-800 dark:text-neutral-100">

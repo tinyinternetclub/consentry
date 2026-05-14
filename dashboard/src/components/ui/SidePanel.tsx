@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 
 interface SidePanelProps {
@@ -18,14 +19,16 @@ export default function SidePanel({ open, onClose, title, hideClose, children, f
     return () => document.removeEventListener('keydown', handler);
   }, [open, onClose]);
 
-  return (
+  if (typeof document === 'undefined') return null;
+
+  return createPortal((
     <>
       <div
-        className={`fixed inset-0 z-[100] bg-black/20 backdrop-blur-sm transition-opacity duration-300 ${open ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}
+        className={`fixed inset-0 z-[300] bg-black/20 backdrop-blur-sm transition-opacity duration-300 ${open ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}
         onClick={onClose}
       />
       <div
-        className={`fixed inset-y-0 right-0 z-[100] w-[480px] max-w-[90vw] flex flex-col border-l border-neutral-200 bg-neutral-50 shadow-2xl transition-transform duration-300 ease-out dark:border-neutral-800 dark:bg-[#161616] dark:shadow-[0_0_0_1px_rgba(255,255,255,0.03),-24px_0_64px_rgba(0,0,0,0.55)] ${open ? 'translate-x-0' : 'translate-x-full'}`}
+        className={`fixed inset-y-0 right-0 z-[310] w-[480px] max-w-[90vw] flex flex-col border-l border-neutral-200 bg-neutral-50 shadow-2xl transition-transform duration-300 ease-out dark:border-neutral-800 dark:bg-[#161616] dark:shadow-[0_0_0_1px_rgba(255,255,255,0.03),-24px_0_64px_rgba(0,0,0,0.55)] ${open ? 'translate-x-0' : 'translate-x-full'}`}
       >
         <div className="flex items-start justify-between px-8 py-5 flex-shrink-0">
           {typeof title === 'string' ? (
@@ -57,5 +60,5 @@ export default function SidePanel({ open, onClose, title, hideClose, children, f
         )}
       </div>
     </>
-  );
+  ), document.body);
 }

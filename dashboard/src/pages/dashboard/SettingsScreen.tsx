@@ -38,17 +38,6 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-function parseSqliteUtcTimestamp(timestamp: string): Date {
-  return new Date(timestamp.replace(' ', 'T') + 'Z');
-}
-
-function formatHookObservationTime(timestamp: string, formatTime: (date: Date) => string): string {
-  const parsed = parseSqliteUtcTimestamp(timestamp);
-  return `${parsed.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}, ${formatTime(parsed)}`;
-}
-
-
-
 function SettingsInput({ value, onChange, placeholder, type = 'text', error }: {
   value: string;
   onChange: (v: string) => void;
@@ -137,18 +126,6 @@ type IntentSettingsSnapshot = {
   model: string;
 };
 
-type HookObservation = {
-  id: string;
-  raw_tool_name: string | null;
-  parsed_tool_name: string | null;
-  server_key: string | null;
-  server_id: string | null;
-  origin_kind: string;
-  client_context: string | null;
-  session_id: string | null;
-  observed_at: string;
-};
-
 const PROVIDER_DEFAULTS: Record<ProviderOption, { baseUrl: string; model: string; needsKey: boolean }> = {
   anthropic:          { baseUrl: 'https://api.anthropic.com',      model: 'claude-haiku-4-5-20251001', needsKey: true },
   'openai-compatible': { baseUrl: 'https://api.openai.com/v1',     model: 'gpt-4o-mini',               needsKey: true },
@@ -184,7 +161,6 @@ export default function SettingsScreen() {
   const [apiKey, setApiKey] = useState('');
   const [model, setModel] = useState(PROVIDER_DEFAULTS.ollama.model);
   const [intentSnapshot, setIntentSnapshot] = useState<IntentSettingsSnapshot | null>(null);
-  const { formatTime } = useTimeFormat();
 
   // ── Intent save / test state ──────────────────────────────────────────────
   type SaveState = 'idle' | 'saving' | 'saved' | 'error';
@@ -193,7 +169,6 @@ export default function SettingsScreen() {
   const [testState, setTestState] = useState<TestState>('idle');
   const [testError, setTestError] = useState<string | null>(null);
   const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
-  const [hookObservations, setHookObservations] = useState<HookObservation[]>([]);
 
   // ── Load config on mount ──────────────────────────────────────────────────
   useEffect(() => {
@@ -240,10 +215,6 @@ export default function SettingsScreen() {
         });
       }
     }).catch(() => {});
-
-    api.get<HookObservation[]>('/hook/observations')
-      .then((rows) => setHookObservations(rows))
-      .catch(() => setHookObservations([]));
 
   }, []);
 
@@ -670,43 +641,6 @@ export default function SettingsScreen() {
                   localhost:9100
                 </a>
               </Row>
-            </Section>
-
-            <Section title="Hook diagnostics">
-              <div className="py-3">
-                <Typography variant="muted" className="leading-relaxed">
-                  Recent hook observations help verify whether Claude is routing extension-style tool calls through Consentry. Hooked calls may look like <Typography variant="code">Figma:use_figma</Typography>, <Typography variant="code">Filesystem:list_allowed_directories</Typography>, or plain names like <Typography variant="code">Use Figma</Typography>.
-                </Typography>
-                <Typography variant="muted" className="leading-relaxed mt-2">
-                  For deeper diagnostics, compare this list with the raw hook log at <Typography variant="code">~/.consentry/hook-debug.log</Typography>. If Claude shows a tool call in the transcript but nothing lands there, that surface is bypassing the current hook path.
-                </Typography>
-              </div>
-              {hookObservations.length === 0 ? (
-                <div className="py-3">
-                  <Typography variant="muted" className="leading-relaxed">
-                    No hook observations yet. Trigger a connector or extension tool call after installing the broader hook matcher to see whether Consentry can observe it.
-                  </Typography>
-                </div>
-              ) : (
-                hookObservations.slice(0, 8).map((row) => (
-                  <div key={row.id} className="py-3 flex flex-col gap-1.5">
-                    <div className="flex items-center justify-between gap-4">
-                      <Typography variant="body" weight="medium" className="text-sm text-neutral-800 dark:text-neutral-200">
-                        {row.raw_tool_name ?? 'Unknown tool'}
-                      </Typography>
-                      <Typography variant="muted" className="text-[12px] text-neutral-500 dark:text-neutral-500 whitespace-nowrap">
-                        {formatHookObservationTime(row.observed_at, formatTime)}
-                      </Typography>
-                    </div>
-                    <Typography variant="muted" className="text-[12px] text-neutral-500 dark:text-neutral-500">
-                      {row.origin_kind.replace(/_/g, ' ')}
-                      {row.client_context ? ` • ${row.client_context.replace(/_/g, ' ')}` : ''}
-                      {row.server_key ? ` • ${row.server_key}` : ''}
-                      {row.parsed_tool_name ? ` • ${row.parsed_tool_name}` : ''}
-                    </Typography>
-                  </div>
-                ))
-              )}
             </Section>
 
             {/* ── Display ────────────────────────────────────────────────── */}

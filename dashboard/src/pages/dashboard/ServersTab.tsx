@@ -182,9 +182,17 @@ function formatInstalledAt(value: string | null): string {
 // Protection badge (shared between list + card)
 // ---------------------------------------------------------------------------
 
-function ProtectionBadge({ isProtected }: { isProtected: boolean }) {
+function ProtectionBadge({
+  isProtected,
+  protectedTooltip = "This server's tool calls follow your current Consentry policy.",
+  unprotectedTooltip = "This server's tool calls are not being checked against your Consentry policy.",
+}: {
+  isProtected: boolean;
+  protectedTooltip?: string;
+  unprotectedTooltip?: string;
+}) {
   return isProtected ? (
-    <Tooltip content="This server's tool calls follow your current Consentry policy.">
+    <Tooltip content={protectedTooltip}>
       <button
         type="button"
         className="inline-flex items-center gap-1.5 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-neutral-700 dark:focus-visible:ring-offset-neutral-950"
@@ -200,7 +208,7 @@ function ProtectionBadge({ isProtected }: { isProtected: boolean }) {
       </button>
     </Tooltip>
   ) : (
-    <Tooltip content="This server's tool calls are not being checked against your Consentry policy.">
+    <Tooltip content={unprotectedTooltip}>
       <button
         type="button"
         className="inline-flex items-center gap-1.5 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-neutral-700 dark:focus-visible:ring-offset-neutral-950"
@@ -744,12 +752,10 @@ function ExtensionDetailPanel({
       <span className="text-[26px] font-normal tracking-tight text-neutral-900 dark:text-neutral-100 leading-none">
         {extension.displayName}
       </span>
-      <Typography
-        variant="muted"
-        className={`text-[13px] ${extension.enabled ? "text-sage-600 dark:text-sage-400" : "text-amber-600 dark:text-amber-400"}`}
-      >
-        {extension.enabled ? "Enabled" : "Disabled"}
-      </Typography>
+      <ProtectionBadge
+        isProtected={false}
+        unprotectedTooltip="Consentry can detect this extension, but it does not currently intercept or review the extension's tool calls."
+      />
     </div>
   );
 
@@ -788,6 +794,19 @@ function ExtensionDetailPanel({
               className="text-[12px] text-neutral-600 dark:text-neutral-400"
             >
               {formatLabel(extension.source)}
+            </Typography>
+
+            <Typography
+              variant="muted"
+              className="text-[12px] text-neutral-400 dark:text-neutral-600 whitespace-nowrap"
+            >
+              Status
+            </Typography>
+            <Typography
+              variant="muted"
+              className="text-[12px] text-neutral-600 dark:text-neutral-400"
+            >
+              {extension.enabled ? "Enabled" : "Disabled"}
             </Typography>
 
             <Typography
@@ -852,11 +871,23 @@ function ExtensionDetailPanel({
             </Typography>
           </div>
           {sortedTools.length === 0 ? (
-            <EmptyState
-              icon={Package}
-              title="No tools found"
-              description="This extension has not reported any tools yet."
-            />
+            <div className="relative overflow-hidden rounded-[20px] border border-neutral-200/80 bg-neutral-50/60 dark:border-neutral-800 dark:bg-neutral-900/40">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 top-0 h-32 opacity-70 [background-size:20px_20px] [background-image:radial-gradient(#c9c1b966_1px,transparent_1px)] dark:[background-image:radial-gradient(#404040_1px,transparent_1px)]"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-[linear-gradient(to_bottom,rgba(250,250,249,0.2),rgba(250,250,249,0.92))] dark:bg-[linear-gradient(to_bottom,rgba(23,23,23,0.12),rgba(23,23,23,0.92))]"
+              />
+              <EmptyState
+                icon={Package}
+                size="lg"
+                title="No tools found"
+                description="This extension has not reported any tools yet."
+                className="relative pt-24 pb-8"
+              />
+            </div>
           ) : (
             <div>
               {sortedTools.map((tool, i) => (
@@ -897,8 +928,6 @@ function ExtensionCard({
   extension: ExtensionEntry;
   onClick: () => void;
 }) {
-  const scopeCount = extension.allowedDirectories?.length ?? 0;
-
   return (
     <Card
       hover
@@ -929,29 +958,12 @@ function ExtensionCard({
       </div>
       <div className="mt-4 pt-3 border-t border-neutral-100 dark:border-neutral-800 space-y-2">
         <div className="flex items-center justify-between">
-          <Typography
-            variant="muted"
-            size="sm"
-            className={`text-xs ${extension.enabled ? "text-sage-600 dark:text-sage-400" : "text-amber-600 dark:text-amber-400"}`}
-          >
-            {extension.enabled ? "Enabled" : "Disabled"}
-          </Typography>
+          <ProtectionBadge
+            isProtected={false}
+            unprotectedTooltip="Consentry can detect this extension, but it does not currently intercept or review the extension's tool calls."
+          />
           <Typography variant="muted" size="sm" className="text-xs">
             {extension.tools.length} {extension.tools.length === 1 ? "tool" : "tools"}
-          </Typography>
-        </div>
-        <div className="flex items-center justify-between">
-          <Typography variant="muted" size="sm" className="text-xs">
-            {extension.observedCallCount > 0
-              ? `${extension.observedCallCount.toLocaleString()} observed call${extension.observedCallCount === 1 ? "" : "s"}`
-              : "No observed calls"}
-          </Typography>
-          <Typography variant="muted" size="sm" className="text-xs">
-            {scopeCount > 0
-              ? `${scopeCount} allowed ${scopeCount === 1 ? "directory" : "directories"}`
-              : extension.settingsPresent
-                ? "Settings captured"
-                : "No settings file"}
           </Typography>
         </div>
       </div>
@@ -1104,7 +1116,7 @@ const ServersTab = forwardRef(function ServersTab(
           <Divider className="mb-8" />
           <SectionHeader
             title="Installed extensions"
-            description="These are discovered from Claude's extension registry and per-extension settings. This surface is separate from local MCP servers and remote connectors."
+            description="Discovered from Claude’s extension registry and settings. Consentry can detect these extensions, but does not currently intercept their tool calls."
             ruled={false}
           />
           <div className="grid grid-cols-2 gap-3">
@@ -1125,7 +1137,7 @@ const ServersTab = forwardRef(function ServersTab(
           <Divider className="mb-8" />
           <SectionHeader
             title="Remote connectors"
-            description="These connectors reach web services through Claude Code. Consentry can review each tool call before it runs."
+            description="These connectors reach web services through Claude Code. Consentry evaluates supported connector tool calls before they run, but coverage depends on the surface Claude exposes."
             ruled={false}
           />
           <div className="grid grid-cols-2 gap-3">
