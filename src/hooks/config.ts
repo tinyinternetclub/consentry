@@ -76,10 +76,16 @@ export interface IntentAnalysisConfig {
   timeoutMs?: number;
 }
 
+export interface OnboardingConfig {
+  completed: boolean;
+  completedAt?: string;
+}
+
 export interface ConsentryConfig {
   hooks?: HooksConfig;
   intentAnalysis?: IntentAnalysisConfig;
   autoWrap?: boolean;
+  onboarding?: OnboardingConfig;
 }
 
 // ─── Reader / Writer ──────────────────────────────────────────────────────

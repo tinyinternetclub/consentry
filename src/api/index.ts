@@ -1495,6 +1495,9 @@ export function startApi(options?: { port?: number }): ReturnType<express.Expres
     if (patch.intentAnalysis !== undefined) {
       updated.intentAnalysis = patch.intentAnalysis ?? undefined;
     }
+    if (patch.onboarding !== undefined) {
+      updated.onboarding = patch.onboarding ?? undefined;
+    }
     saveConsentryConfig(updated);
     res.json(updated);
   });

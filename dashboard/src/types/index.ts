@@ -118,6 +118,15 @@ export interface ConsentRequest {
   policy_decision_details?: PolicyDecisionDetails | null;
 }
 
+export interface OnboardingConfig {
+  completed: boolean;
+  completedAt?: string;
+}
+
+export interface AppConfig {
+  onboarding?: OnboardingConfig;
+}
+
 export type VerbosityMode = 'minimal' | 'standard' | 'detailed';
 export type PolicyPreset = 'strict' | 'balanced' | 'yolo';
 export type TriggerSource = 'manual' | 'scheduled' | 'auto';

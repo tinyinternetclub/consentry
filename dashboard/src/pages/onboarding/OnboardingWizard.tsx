@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { api } from "../../lib/api";
 import WelcomeStep from "./steps/WelcomeStep";
 import ImportConfigStep from "./steps/ImportConfigStep";
 import PresetStep from "./steps/PresetStep";
@@ -22,6 +23,7 @@ const CONTENT_ANIMATION_MS = 220;
 const FOOTER_VARIANT_ANIMATION_MS = 700;
 const DASHBOARD_HANDOFF_FLAG = "consentry_dashboard_handoff";
 const DASHBOARD_HANDOFF_MS = 1560;
+const ONBOARDED_STORAGE_KEY = "consentry_onboarded";
 
 export default function OnboardingWizard() {
   const navigate = useNavigate();
@@ -59,11 +61,22 @@ export default function OnboardingWizard() {
     changeStep(Math.max(0, currentStep - 1));
   };
 
-  const handleComplete = () => {
+  const handleComplete = async () => {
     if (completing) return;
     setCompleting(true);
-    localStorage.setItem("consentry_onboarded", "true");
+    localStorage.setItem(ONBOARDED_STORAGE_KEY, "true");
     sessionStorage.setItem(DASHBOARD_HANDOFF_FLAG, "true");
+    try {
+      await api.put("/config", {
+        onboarding: {
+          completed: true,
+          completedAt: new Date().toISOString(),
+        },
+      });
+    } catch {
+      // Keep the local fallback so the user can still get into the dashboard
+      // if the backend update fails transiently.
+    }
     window.setTimeout(() => {
       navigate("/dashboard");
     }, DASHBOARD_HANDOFF_MS);
