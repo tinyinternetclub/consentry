@@ -85,7 +85,7 @@ export default function DropdownMenu({
           align="end"
           collisionPadding={12}
           className={cn(
-            "z-[80] min-w-[220px] max-w-[calc(100vw-24px)] overflow-hidden rounded-lg border border-neutral-200 bg-white p-1.5 shadow-[0_24px_60px_rgba(15,23,42,0.16)] outline-none dark:border-neutral-700 dark:bg-neutral-900",
+            "z-[400] min-w-[220px] max-w-[calc(100vw-24px)] overflow-hidden rounded-lg border border-neutral-200 bg-white p-1.5 outline-none dark:border-neutral-700 dark:bg-neutral-900",
             contentClassName,
           )}
         >

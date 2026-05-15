@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react";
-import { Check, Shield, ShieldAlert, Zap } from "lucide-react";
+import { Check, Shield, ShieldAlert, ShieldOff } from "lucide-react";
 import SectionHeader from "../../components/ui/SectionHeader";
 
 type PresetKey = "strict" | "balanced" | "yolo";
@@ -40,7 +40,7 @@ const PRESET_CARDS: PresetCard[] = [
     label: "YOLO",
     description:
       "Minimal enforcement. Passes almost everything through. Best for local, trusted environments.",
-    icon: Zap,
+    icon: ShieldOff,
   },
 ];
 

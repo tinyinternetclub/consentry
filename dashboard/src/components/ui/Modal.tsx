@@ -50,7 +50,7 @@ export default function Modal({ open, onClose, title, children, size = 'md' }: M
             <X className="w-4 h-4" strokeWidth={1.5} />
           </button>
         </div>
-        <div className="overflow-y-auto p-5 scrollbar-thin">{children}</div>
+        <div className="overflow-y-auto scrollbar-thin p-5">{children}</div>
       </div>
     </div>
   );

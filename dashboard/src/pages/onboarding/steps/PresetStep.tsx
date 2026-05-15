@@ -1,4 +1,4 @@
-import { ShieldAlert, ShieldCheck, Zap } from "lucide-react";
+import { ShieldAlert, ShieldCheck, ShieldOff } from "lucide-react";
 import type { OnboardingState } from "../OnboardingWizard";
 import type { PolicyPreset } from "../../../types";
 import StepContainer from "../../../components/ui/StepContainer";
@@ -36,7 +36,7 @@ const presets: {
   {
     id: "yolo",
     label: "YOLO",
-    icon: Zap,
+    icon: ShieldOff,
     description: "Minimal friction. Only blocks truly dangerous operations.",
     detail:
       "Only truly critical actions — modifying system settings, installing software, reaching unknown servers — require approval. Everything else goes through.",

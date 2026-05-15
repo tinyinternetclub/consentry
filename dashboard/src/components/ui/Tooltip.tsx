@@ -73,9 +73,9 @@ export default function Tooltip({ content, children, className }: TooltipProps) 
             ref={refs.setFloating}
             style={floatingStyles}
             className={cn(
-              'z-[140] w-56 max-w-[calc(100vw-24px)] rounded-lg',
+              'z-[140] w-56 max-w-[calc(100vw-24px)] rounded-lg overflow-hidden',
               'bg-neutral-900 px-2.5 py-2 text-[11px] leading-relaxed text-white shadow-lg',
-              'dark:bg-neutral-100 dark:text-neutral-900',
+              'dark:border dark:border-neutral-200/20 dark:bg-neutral-950 dark:text-neutral-100',
               className,
             )}
             {...getFloatingProps()}
@@ -86,7 +86,7 @@ export default function Tooltip({ content, children, className }: TooltipProps) 
               context={context}
               width={10}
               height={6}
-              className="fill-neutral-900 dark:fill-neutral-100"
+              className="fill-neutral-900 dark:fill-neutral-950"
             />
           </div>
         </FloatingPortal>

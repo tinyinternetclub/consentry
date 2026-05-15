@@ -1,10 +1,9 @@
 import { useState, useEffect, useCallback } from "react";
-import { Check, ChevronDown } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { Typography } from "../../components/ui/Typography";
 import Toggle from "../../components/ui/Toggle";
 import Panel from "../../components/ui/Panel";
 import Button from "../../components/ui/Button";
-import { THEMES, usePalette } from "../../context/PaletteContext";
 import { useTimeFormat } from "../../context/TimeFormatContext";
 import InfoTooltip from "../../components/ui/InfoTooltip";
 import { api } from "../../lib/api";

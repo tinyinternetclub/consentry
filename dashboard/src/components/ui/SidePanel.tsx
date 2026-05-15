@@ -47,7 +47,7 @@ export default function SidePanel({ open, onClose, title, hideClose, children, f
           )}
         </div>
         <div className="h-px bg-neutral-200 dark:bg-neutral-700/80 flex-shrink-0" />
-        <div className="flex-1 overflow-y-auto px-8 py-5">
+        <div className="flex-1 overflow-y-auto scrollbar-thin px-8 py-5">
           {children}
         </div>
         {footer && (

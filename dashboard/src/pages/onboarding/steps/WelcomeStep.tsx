@@ -112,7 +112,7 @@ function PolicyPreview() {
   }, [items.length]);
 
   return (
-    <div className="w-full pt-2 pb-6 px-2">
+    <div className="w-full pt-2 px-2">
       <div className="mx-auto flex max-w-3xl flex-col items-center md:flex-row md:items-stretch md:justify-between">
         {items.map((item, index) => (
           <Fragment key={item.title}>
@@ -125,12 +125,12 @@ function PolicyPreview() {
                   const isConsentry = index === 1;
 
                   const baseClasses = isConsentry
-                    ? "bg-neutral-900 text-white ring-neutral-900 dark:bg-white dark:text-neutral-950 dark:ring-white/20"
-                    : "bg-white text-neutral-400 ring-neutral-300/90 dark:bg-neutral-950 dark:text-neutral-100 dark:ring-white/10";
+                    ? "bg-neutral-900 text-white ring-neutral-900 dark:bg-white dark:text-neutral-950 dark:ring-white/20 dark:opacity-75"
+                    : "bg-white text-neutral-400 ring-neutral-300/90 dark:bg-neutral-950 dark:text-neutral-100 dark:ring-white/10 dark:opacity-75";
 
                   const activeClasses = isConsentry
-                    ? "scale-[1.02] ring-1 ring-[#4A7D72]/75 dark:ring-white/25"
-                    : "scale-[1.02] text-neutral-700 ring-1 ring-neutral-300/80 dark:text-neutral-50 dark:ring-white/20";
+                    ? "scale-[1.02] ring-1 ring-sage-200 dark:ring-sage-300/35 dark:opacity-90"
+                    : "scale-[1.02] text-neutral-700 ring-1 ring-neutral-300/80 dark:text-neutral-50 dark:ring-white/20 dark:opacity-90";
 
                   return (
                     <div
@@ -172,7 +172,7 @@ function PolicyPreview() {
               <div
                 className={`relative z-0 flex h-10 w-full items-center justify-center transition-colors duration-500 md:mt-[44px] md:h-auto md:flex-1 md:-mx-2 ${
                   activeStep === index
-                    ? "text-neutral-700/90 dark:text-neutral-300/90"
+                    ? "text-neutral-900 dark:text-neutral-100"
                     : "text-neutral-400/80 dark:text-neutral-500/80"
                 }`}
               >
@@ -182,6 +182,18 @@ function PolicyPreview() {
                   viewBox="0 0 24 40"
                   fill="none"
                 >
+                  <defs>
+                    <marker
+                      id={`policy-arrow-mobile-${index}`}
+                      markerWidth="8"
+                      markerHeight="8"
+                      refX="5"
+                      refY="4"
+                      orient="auto-start-reverse"
+                    >
+                      <path d="M 0,1.5 L 5,4 L 0,6.5 Z" fill="currentColor" />
+                    </marker>
+                  </defs>
                   <path
                     d="M 12 0 L 12 34"
                     className={`animate-dash-flow transition-[stroke-width,opacity] duration-500 ${
@@ -191,7 +203,7 @@ function PolicyPreview() {
                     strokeWidth={activeStep === index ? "1.9" : "1.5"}
                     strokeDasharray="4 6"
                     strokeLinecap="round"
-                    markerEnd="url(#policy-arrow-shared)"
+                    markerEnd={`url(#policy-arrow-mobile-${index})`}
                   />
                 </svg>
                 {/* Desktop: Horizontal Arrow */}
@@ -200,6 +212,22 @@ function PolicyPreview() {
                   viewBox="0 0 80 24"
                   fill="none"
                 >
+                  <defs>
+                    <marker
+                      id={`policy-arrow-desktop-${index}`}
+                      markerWidth="8"
+                      markerHeight="8"
+                      refX="5"
+                      refY="4"
+                      orient="auto-start-reverse"
+                    >
+                      <path
+                        d="M 0,1.5 L 5,4 L 0,6.5 Z"
+                        fill="currentColor"
+                        transform="translate(1 0)"
+                      />
+                    </marker>
+                  </defs>
                   <path
                     d="M 0 12 L 74 12"
                     className={`animate-dash-flow transition-[stroke-width,opacity] duration-500 ${
@@ -209,7 +237,7 @@ function PolicyPreview() {
                     strokeWidth={activeStep === index ? "1.9" : "1.5"}
                     strokeDasharray="4 6"
                     strokeLinecap="round"
-                    markerEnd="url(#policy-arrow-shared)"
+                    markerEnd={`url(#policy-arrow-desktop-${index})`}
                   />
                 </svg>
               </div>
@@ -217,22 +245,6 @@ function PolicyPreview() {
           </Fragment>
         ))}
       </div>
-
-      {/* Shared Arrow Marker Definition */}
-      <svg className="absolute h-0 w-0" aria-hidden="true">
-        <defs>
-          <marker
-            id="policy-arrow-shared"
-            markerWidth="8"
-            markerHeight="8"
-            refX="5"
-            refY="4"
-            orient="auto-start-reverse"
-          >
-            <path d="M 0,1.5 L 5,4 L 0,6.5 Z" fill="currentColor" />
-          </marker>
-        </defs>
-      </svg>
     </div>
   );
 }
@@ -375,7 +387,7 @@ function ApprovalPreview() {
 
 function ActivityPreview() {
   return (
-    <div className="space-y-4 bg">
+    <div className="space-y-4">
       <div className="grid gap-3 md:grid-cols-3 md:items-stretch">
         <div className="rounded-[4px] bg-emerald-50/70 p-4 text-center dark:bg-emerald-950/30">
           <CheckCircle2
@@ -693,7 +705,7 @@ export default function WelcomeStep() {
             </Typography>
             <Typography
               variant="body"
-              className="max-w-xl leading-normal text-neutral-600 dark:text-neutral-300"
+              className="max-w-xl leading-normal text-neutral-500 dark:text-neutral-300"
             >
               Consentry checks requests to local tools and remote connectors
               against your policy, then pauses only the ones that need your
@@ -747,7 +759,7 @@ export default function WelcomeStep() {
 
         <div className="space-y-4">
           <div className="space-y-4">
-            <div className="rounded-lg bg-[url('/bg-red.png')] bg-cover bg-center bg-no-repeat p-5 dark:bg-[linear-gradient(rgba(10,10,10,0.82),rgba(10,10,10,0.82)),url('/bg-red.png')]">
+            <div className="rounded-[4px] bg-[url('/bg-red.png')] bg-cover bg-center bg-no-repeat p-5 dark:bg-[linear-gradient(rgba(10,10,10,0.82),rgba(10,10,10,0.82)),url('/bg-red.png')]">
               <div
                 className="relative overflow-hidden transition-[height] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
                 style={
@@ -774,7 +786,7 @@ export default function WelcomeStep() {
                         <button
                           type="button"
                           onClick={handleTogglePause}
-                          className="inline-flex min-h-7 min-w-[120px] items-center justify-center gap-1 rounded-full bg-neutral-100 px-2 py-1 text-[10px] font-medium uppercase tracking-wider text-neutral-500 transition-colors hover:bg-neutral-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800"
+                          className="inline-flex min-h-7 min-w-[120px] items-center justify-center gap-1 rounded-[4px] bg-neutral-100 px-2 py-1 text-[10px] font-medium uppercase tracking-wider text-neutral-500 transition-colors hover:bg-neutral-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800"
                           aria-pressed={isPaused}
                           aria-label={
                             isPaused ? "Resume carousel" : "Pause carousel"
@@ -792,7 +804,7 @@ export default function WelcomeStep() {
                         <Typography
                           variant="small"
                           uppercase
-                          className="text-[10px] tracking-wider text-neutral-400 dark:text-neutral-500"
+                          className="text-[10px] tracking-wider text-neutral-500 dark:text-neutral-500"
                         >
                           {visibleDetailTopic.eyebrow}
                         </Typography>
@@ -800,10 +812,10 @@ export default function WelcomeStep() {
                       <p className="-ml-8 sm:ml-0 mt-2 text-[17px] font-normal leading-snug text-neutral-950 dark:text-neutral-100">
                         {visibleDetailTopic.title}
                       </p>
-                      <p className="-ml-8 sm:ml-0 mt-3 max-w-[54ch] text-[13px] leading-[1.55] text-neutral-600 dark:text-neutral-300">
+                      <p className="-ml-8 sm:ml-0 mt-3 max-w-[54ch] text-[13px] leading-[1.55] text-neutral-700 dark:text-neutral-300">
                         {visibleDetailTopic.summary}
                       </p>
-                      <p className="-ml-8 sm:ml-0 mt-5 max-w-[56ch] border-t border-dotted border-neutral-200 pb-2 pt-5 text-[12px] leading-[1.6] text-neutral-500 dark:border-neutral-800 dark:text-neutral-400">
+                      <p className="-ml-8 sm:ml-0 mt-5 max-w-[56ch] border-t border-dotted border-neutral-200 pb-2 pt-5 text-[12px] leading-[1.6] text-neutral-600 dark:border-neutral-800 dark:text-neutral-400">
                         {visibleDetailTopic.proof}
                       </p>
                     </div>
@@ -845,7 +857,7 @@ export default function WelcomeStep() {
                 </div>
               </div>
 
-              <div className="mt-5 flex gap-2">
+              <div className="mt-5 flex gap-1.5 sm:gap-2">
                 {topics.map((topic, index) => {
                   const active = index === activeTopic;
                   return (
@@ -854,12 +866,12 @@ export default function WelcomeStep() {
                       type="button"
                       aria-label={`Show ${topic.title}`}
                       onClick={() => goToTopic(index)}
-                      className="group -my-2 flex h-6 flex-1 items-center rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 sm:px-[38px]"
+                      className="group -my-2 flex h-6 flex-1 items-center rounded-sm px-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 sm:px-1"
                     >
                       <span className="block h-0.5 w-full rounded-full bg-neutral-100 transition-colors group-hover:bg-neutral-200 dark:bg-neutral-800 dark:group-hover:bg-neutral-700">
                         <span
                           key={active ? `${topic.title}-active` : topic.title}
-                          className={`block h-full rounded-full bg-neutral-900 dark:bg-neutral-100 ${
+                          className={`block h-full rounded-[4px] bg-neutral-900 dark:bg-neutral-100 ${
                             active
                               ? `animate-[carousel-progress_var(--carousel-duration)_linear]${isPaused ? " [animation-play-state:paused]" : ""}`
                               : index < activeTopic
@@ -881,7 +893,7 @@ export default function WelcomeStep() {
               </div>
             </div>
 
-            <div className="rounded-lg bg-neutral-50/95 p-5 pb-10 dark:bg-neutral-950/95 dark:ring-1 dark:ring-white/5">
+            <div className="rounded-[4px] bg-neutral-100/95 p-5 pb-10 dark:bg-[linear-gradient(rgba(10,10,10,0.84),rgba(10,10,10,0.84)),url('/bg-gray.png')] dark:bg-cover dark:bg-center dark:bg-no-repeat dark:ring-1 dark:ring-white/5">
               <div>
                 <div className="mb-5">
                   <div className="flex items-start gap-4">
@@ -923,12 +935,12 @@ export default function WelcomeStep() {
                 </div>
               </div>
 
-              <div className="mt-4 flex items-start gap-2 pl-9 pt-4 ">
+              <div className="mt-4 flex items-start gap-2 pl-9 pt-4 justify-center">
                 <ShieldCheck
                   className="mt-0.5 h-4 w-4 flex-shrink-0 text-neutral-900 dark:text-neutral-100"
                   strokeWidth={1.6}
                 />
-                <p className="pt-[2px] text-[12px] leading-[1.45] text-neutral-900 dark:text-neutral-200">
+                <p className="pt-[2px] text-[12px] leading-[1.45] text-neutral-900 dark:text-neutral-200 ">
                   {currentTopic.outcome}
                 </p>
               </div>
@@ -939,11 +951,11 @@ export default function WelcomeStep() {
 
       <Divider />
 
-      <div className="grid grid-cols-1 gap-6 sm:grid-cols-3 sm:gap-0 md:py-6">
+      <div className="grid grid-cols-1 gap-6 sm:grid-cols-3 sm:gap-0 md:pt-2">
         <div className="mx-auto md:flex md:items-center md:justify-center">
           <CircularBadge />
         </div>
-        <div className="flex flex-col justify-center gap-3 sm:col-span-2 sm:px-6">
+        <div className="flex flex-col justify-center gap-3 sm:col-span-2 px-6 sm:px-0">
           <Typography
             variant="body"
             size="default"

@@ -7,9 +7,9 @@ import {
   Globe,
   RotateCcw,
   ShieldAlert,
-  Shield,
+  ShieldCheck,
+  ShieldOff,
   Terminal,
-  Zap,
 } from "lucide-react";
 import { api } from "../../lib/api";
 import Divider from "../../components/ui/Divider";
@@ -134,6 +134,7 @@ const PRESET_CARDS: {
   key: PresetKey;
   icon: React.ElementType;
   label: string;
+  badge?: string;
   bullets: string[];
 }[] = [
   {
@@ -148,8 +149,9 @@ const PRESET_CARDS: {
   },
   {
     key: "balanced",
-    icon: Shield,
+    icon: ShieldCheck,
     label: "Balanced",
+    badge: "Recommended",
     bullets: [
       "Project-focused access",
       "Risky commands blocked",
@@ -158,7 +160,7 @@ const PRESET_CARDS: {
   },
   {
     key: "yolo",
-    icon: Zap,
+    icon: ShieldOff,
     label: "YOLO",
     bullets: [
       "Very few safeguards",
@@ -188,7 +190,6 @@ function inferSourcePreset(policy: PolicyState): PresetKey | null {
 }
 
 // ─── Reusable primitives ──────────────────────────────────────────────────────
-
 
 function SegmentedControl<T extends string>({
   options,
@@ -294,7 +295,7 @@ function ScopeSection({
   const [open, setOpen] = useState(defaultOpen ?? false);
 
   return (
-    <div className="border-b border-neutral-100 dark:border-neutral-800 last:border-b-0">
+    <div>
       <button
         onClick={() => setOpen((o) => !o)}
         className="w-full flex items-start justify-between py-4 text-left gap-4"
@@ -391,40 +392,10 @@ function ScopeRowSplit({
   );
 }
 
-
-function ScopeGroup({
-  title,
-  description,
-  children,
-  defaultOpen = false,
-}: {
-  title: string;
-  description: string;
-  children: React.ReactNode;
-  defaultOpen?: boolean;
-}) {
-  const [open, setOpen] = useState(defaultOpen);
-
+function ScopeGroup({ children }: { children: React.ReactNode }) {
   return (
     <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 overflow-hidden">
-      <button
-        onClick={() => setOpen((prev) => !prev)}
-        className="flex w-full items-start justify-between gap-4 px-5 py-4 text-left"
-      >
-        <div className="space-y-1">
-          <p className="text-[12px] font-medium uppercase tracking-wider text-neutral-500 dark:text-neutral-500">
-            {title}
-          </p>
-          <p className="text-[12px] text-neutral-500 dark:text-neutral-500">
-            {description}
-          </p>
-        </div>
-        <ChevronDown
-          className={`mt-0.5 h-4 w-4 shrink-0 text-neutral-500 transition-transform duration-200 ${open ? "rotate-180" : ""}`}
-          strokeWidth={1.5}
-        />
-      </button>
-      {open && children}
+      {children}
     </div>
   );
 }
@@ -438,13 +409,14 @@ export default function PolicyTab() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
-  const [scopeKey, setScopeKey] = useState(0);
 
   useEffect(() => {
     api
       .get<PolicyState>("/policy")
       .then((p) => {
-        const rawDraft = window.sessionStorage.getItem(POLICY_DRAFT_STORAGE_KEY);
+        const rawDraft = window.sessionStorage.getItem(
+          POLICY_DRAFT_STORAGE_KEY,
+        );
         let draft: PolicyState | null = null;
 
         if (rawDraft) {
@@ -469,7 +441,6 @@ export default function PolicyTab() {
   }, []);
 
   const applyPreset = useCallback((key: PresetKey) => {
-    setScopeKey((k) => k + 1);
     setPolicy((prev) =>
       prev ? { ...prev, ...PRESET_CORE[key], policy_id: key } : null,
     );
@@ -529,7 +500,6 @@ export default function PolicyTab() {
     setSaveError(null);
     try {
       const reset = await api.del<PolicyState>("/policy");
-      setScopeKey((k) => k + 1);
       setPolicy(reset);
       setSavedPolicy(reset);
       window.sessionStorage.removeItem(POLICY_DRAFT_STORAGE_KEY);
@@ -588,7 +558,8 @@ export default function PolicyTab() {
         : PRESET_LABELS[savedActivePreset];
   const sourceLabel = sourcePreset ? PRESET_LABELS[sourcePreset] : null;
   const showPresetStatus =
-    sourcePreset !== null && (hasCustomChanges || activePreset !== sourcePreset);
+    sourcePreset !== null &&
+    (hasCustomChanges || activePreset !== sourcePreset);
 
   const fsSummary =
     policy.filesystem.mode === "project_only" ? "Project only" : "Unrestricted";
@@ -632,16 +603,21 @@ export default function PolicyTab() {
       {/* ── Protection level ─────────────────────────────────────────────── */}
       <section className="space-y-5">
         <div>
-          <Typography variant="small" uppercase className="mb-1 tracking-wider">
+          <Typography
+            variant="small"
+            uppercase
+            className="mb-1 tracking-wider pb-4"
+          >
             Protection level
           </Typography>
           <Typography variant="muted" size="sm">
-            This sets the default guardrails for files, internet access, and shell commands.
+            This sets the default guardrails for files, internet access, and
+            shell commands.
           </Typography>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          {PRESET_CARDS.map(({ key, icon: Icon, label, bullets }) => {
+        <div className="grid grid-cols-1 gap-3 min-[540px]:grid-cols-2 md:grid-cols-3">
+          {PRESET_CARDS.map(({ key, icon: Icon, label, badge, bullets }) => {
             const active = presetSelection === key;
             const modified = hasCustomChanges && sourcePreset === key;
 
@@ -649,42 +625,76 @@ export default function PolicyTab() {
               <button
                 key={key}
                 onClick={() => applyPreset(key)}
-                className={`relative flex flex-col text-left rounded-xl border p-4 transition-all duration-200 bg-white dark:bg-neutral-900 ${
+                className={`relative flex min-w-0 flex-col overflow-hidden text-left rounded-2xl border p-5 transition-all duration-200 ${
                   active
-                    ? "border-neutral-400 dark:border-neutral-500 shadow-sm"
-                    : "border-neutral-200 dark:border-neutral-800 hover:border-neutral-300 dark:hover:border-neutral-700 hover:shadow-sm"
+                    ? "border-sage-300 bg-sage-50 dark:border-sage-600 dark:bg-sage-900/30"
+                    : "border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-900 hover:border-neutral-300 dark:hover:border-neutral-700 hover:shadow-sm "
                 } cursor-pointer`}
               >
+                {active && (
+                  <>
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-x-0 top-0 h-28 opacity-70 [background-size:18px_18px] [background-image:radial-gradient(rgba(21,128,61,0.12)_1px,transparent_1px)] dark:opacity-80 dark:[background-image:radial-gradient(rgba(167,243,208,0.18)_1px,transparent_1px)]"
+                    />
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 hidden dark:block dark:bg-[linear-gradient(180deg,rgba(6,78,59,0.34),rgba(6,95,70,0.18)_34%,rgba(10,10,10,0.18))]"
+                    />
+                  </>
+                )}
                 {active && !modified && (
-                  <span className="absolute top-3 right-3 w-4 h-4 rounded-full bg-neutral-800 dark:bg-neutral-200 flex items-center justify-center">
+                  <span className="absolute top-3 right-3 z-10 flex h-[18px] w-[18px] items-center justify-center rounded-full bg-neutral-900 dark:bg-sage-200">
                     <Check
-                      className="w-2.5 h-2.5 text-white dark:text-neutral-900"
+                      className="h-[10px] w-[10px] text-white dark:text-neutral-900"
                       strokeWidth={3}
                     />
                   </span>
                 )}
                 {modified && (
-                  <span className="absolute top-3 right-3 rounded-full border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-neutral-600 dark:text-neutral-300">
+                  <span className="absolute top-4 right-4 z-10 rounded-full border border-sage-200 dark:border-sage-700 bg-white/90 dark:bg-sage-950/80 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-sage-700 dark:text-sage-300">
                     Modified
                   </span>
                 )}
-                <Icon
-                  className={`w-4 h-4 mb-3 ${active ? "text-neutral-700 dark:text-neutral-300" : "text-neutral-500 dark:text-neutral-600"}`}
-                  strokeWidth={1.5}
-                />
-                <p
-                  className={`text-[13px] font-medium mb-1.5 ${active ? "text-neutral-900 dark:text-neutral-100" : "text-neutral-500 dark:text-neutral-500"}`}
-                >
-                  {label}
-                </p>
-                <ul className="space-y-1 text-[11px] text-neutral-500 dark:text-neutral-600 leading-relaxed">
-                  {bullets.map((bullet) => (
-                    <li key={bullet} className="flex items-start gap-1.5">
-                      <span className="mt-[0.45rem] h-1 w-1 shrink-0 rounded-full bg-current opacity-70" />
-                      <span>{bullet}</span>
-                    </li>
-                  ))}
-                </ul>
+                <div className="relative z-[1] flex h-full flex-col gap-4">
+                  <div className="flex items-center gap-4">
+                    <div
+                      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
+                        active
+                          ? "bg-sage-200 text-sage-700 dark:bg-sage-800 dark:text-sage-100"
+                          : "bg-neutral-100 text-neutral-500 dark:bg-neutral-800 dark:text-neutral-400"
+                      }`}
+                    >
+                      <Icon className="w-5 h-5" strokeWidth={1.5} />
+                    </div>
+                    <div className="min-w-0 flex-1 pr-10">
+                      <div className="flex items-center gap-2">
+                        <p className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
+                          {label}
+                        </p>
+                        {badge && (
+                          <span className="text-[10px] font-semibold uppercase tracking-wider text-sage-600 dark:text-sage-400 bg-sage-100 dark:bg-sage-950/50 px-1.5 py-0.5 rounded">
+                            {badge}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                  <ul
+                    className={`space-y-1 text-[11px] leading-relaxed ${
+                      active
+                        ? "text-neutral-700 dark:text-sage-100/80"
+                        : "text-neutral-500 dark:text-neutral-600"
+                    }`}
+                  >
+                    {bullets.map((bullet) => (
+                      <li key={bullet} className="flex items-start gap-1.5">
+                        <span className="mt-[0.45rem] h-1 w-1 shrink-0 rounded-full bg-current opacity-70 " />
+                        <span>{bullet}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               </button>
             );
           })}
@@ -761,305 +771,325 @@ export default function PolicyTab() {
           ruled={false}
         />
 
-        <div
-          key={scopeKey}
-          style={{ animation: "policyFadeIn 180ms ease-out" }}
-          className="space-y-4 pt-3"
-        >
-          <ScopeGroup
-            title="Common settings"
-            description="The controls most people actually need."
-            defaultOpen
-          >
-            <div className="px-5 divide-y divide-neutral-100 dark:divide-neutral-800">
-              <ScopeSection
-                title="Files & directories"
-                summary={fsSummary}
-                description="Choose which files agents can work with."
-                icon={Folder}
+        <div className="space-y-4 pt-2">
+          <div className="space-y-3">
+            <div>
+              <Typography
+                variant="small"
+                uppercase
+                className="mb-1 tracking-wider pb-4"
               >
-                <div className="space-y-3">
-                  <Panel
-                    title="Access rules"
-                    hint="Choose where agents can work, then add a few extra safeguards."
-                  >
-                    <div className="space-y-1">
-                      <ScopeRowSplit
-                        label="Access mode"
-                        hint="Project only keeps agents inside the current project."
-                      >
-                        <SegmentedControl
-                          options={["project_only", "unrestricted"] as const}
-                          value={policy.filesystem.mode}
-                          onChange={(v) =>
-                            patch("filesystem", {
-                              ...policy.filesystem,
-                              mode: v,
-                            })
-                          }
-                          labels={{
-                            project_only: "Project only",
-                            unrestricted: "Unrestricted",
-                          }}
-                        />
-                      </ScopeRowSplit>
-                      <ScopeRow
-                        label="Hide dotfiles"
-                        hint="Blocks hidden files and folders like .env and .git."
-                      >
-                        <Toggle
-                          enabled={policy.filesystem.block_hidden}
-                          onChange={(v) =>
-                            patch("filesystem", {
-                              ...policy.filesystem,
-                              block_hidden: v,
-                            })
-                          }
-                        />
-                      </ScopeRow>
-                    </div>
-                  </Panel>
+                Common settings
+              </Typography>
+              <Typography variant="muted" size="sm">
+                Configure how agents work with files, network requests, and
+                shell commands.
+              </Typography>
+            </div>
+            <ScopeGroup>
+              <div className="px-5 divide-y divide-neutral-100 dark:divide-neutral-800">
+                <ScopeSection
+                  title="Files & directories"
+                  summary={fsSummary}
+                  description="Choose which files agents can work with."
+                  icon={Folder}
+                >
+                  <div className="space-y-3">
+                    <Panel
+                      title="Access rules"
+                      hint="Choose where agents can work, then add a few extra safeguards."
+                    >
+                      <div className="space-y-1">
+                        <ScopeRowSplit
+                          label="Access mode"
+                          hint="Project only keeps agents inside the current project."
+                        >
+                          <SegmentedControl
+                            options={["project_only", "unrestricted"] as const}
+                            value={policy.filesystem.mode}
+                            onChange={(v) =>
+                              patch("filesystem", {
+                                ...policy.filesystem,
+                                mode: v,
+                              })
+                            }
+                            labels={{
+                              project_only: "Project only",
+                              unrestricted: "Unrestricted",
+                            }}
+                          />
+                        </ScopeRowSplit>
+                        <ScopeRow
+                          label="Hide dotfiles"
+                          hint="Blocks hidden files and folders like .env and .git."
+                        >
+                          <Toggle
+                            enabled={policy.filesystem.block_hidden}
+                            onChange={(v) =>
+                              patch("filesystem", {
+                                ...policy.filesystem,
+                                block_hidden: v,
+                              })
+                            }
+                          />
+                        </ScopeRow>
+                      </div>
+                    </Panel>
 
+                    <Panel
+                      title="Always blocked paths"
+                      hint="Agents cannot access these paths, even if you allow wider file access."
+                    >
+                      <div className="space-y-1.5 pb-1">
+                        <p className="text-[13px] text-neutral-700 dark:text-neutral-300">
+                          Restricted paths
+                        </p>
+                        <p className="text-[11px] text-neutral-500 dark:text-neutral-600">
+                          Enter one path per line. Paths that start with ~ use
+                          your home folder.
+                        </p>
+                        <ListEditor
+                          value={policy.filesystem.restricted_paths}
+                          onChange={(v) =>
+                            patch("filesystem", {
+                              ...policy.filesystem,
+                              restricted_paths: v,
+                            })
+                          }
+                          placeholder={"~/.ssh\n~/.aws\n~/.gnupg"}
+                        />
+                      </div>
+                    </Panel>
+                  </div>
+                </ScopeSection>
+
+                <ScopeSection
+                  title="Network access"
+                  summary={netSummary}
+                  description="Choose whether agents can reach the internet."
+                  icon={Globe}
+                >
                   <Panel
-                    title="Always blocked paths"
-                    hint="Agents cannot access these paths, even if you allow wider file access."
+                    title="Connection rules"
+                    hint="Turn this on only if agents need to reach websites or APIs outside this project."
                   >
-                    <div className="space-y-1.5 pb-1">
-                      <p className="text-[13px] text-neutral-700 dark:text-neutral-300">
-                        Restricted paths
-                      </p>
-                      <p className="text-[11px] text-neutral-500 dark:text-neutral-600">
-                        Enter one path per line. Paths that start with ~ use your home folder.
-                      </p>
-                      <ListEditor
-                        value={policy.filesystem.restricted_paths}
+                    <ScopeRow
+                      label="Allow internet access"
+                      hint="When off, agents cannot make outside requests."
+                    >
+                      <Toggle
+                        enabled={policy.network.enabled}
                         onChange={(v) =>
-                          patch("filesystem", {
-                            ...policy.filesystem,
-                            restricted_paths: v,
-                          })
+                          patch("network", { ...policy.network, enabled: v })
                         }
-                        placeholder={"~/.ssh\n~/.aws\n~/.gnupg"}
                       />
-                    </div>
+                    </ScopeRow>
                   </Panel>
-                </div>
-              </ScopeSection>
+                  {policy.network.enabled && (
+                    <div className="pt-3">
+                      <Panel
+                        title="Allowed destinations"
+                        hint="Leave this empty to allow any site, or list the domains agents can reach."
+                      >
+                        <div className="space-y-1.5 pb-1">
+                          <p className="text-[13px] text-neutral-700 dark:text-neutral-300">
+                            Allowed domains
+                          </p>
+                          <p className="text-[11px] text-neutral-500 dark:text-neutral-600">
+                            Leave blank to allow any domain.
+                          </p>
+                          <p className="text-[11px] text-neutral-400 dark:text-neutral-600">
+                            Examples: api.github.com, *.anthropic.com
+                          </p>
+                          <ListEditor
+                            value={policy.network.allowed_domains}
+                            onChange={(v) =>
+                              patch("network", {
+                                ...policy.network,
+                                allowed_domains: v,
+                              })
+                            }
+                            placeholder={"Type one domain per line"}
+                          />
+                        </div>
+                      </Panel>
+                    </div>
+                  )}
+                </ScopeSection>
 
-              <ScopeSection
-                title="Network access"
-                summary={netSummary}
-                description="Choose whether agents can reach the internet."
-                icon={Globe}
+                <ScopeSection
+                  title="Shell commands"
+                  summary={shellSummary}
+                  description="Choose whether agents can run terminal commands."
+                  icon={Terminal}
+                >
+                  <Panel
+                    title="Command access"
+                    hint="Turn this on only if agents need to run commands in your terminal."
+                  >
+                    <ScopeRow
+                      label="Allow shell commands"
+                      hint="Turn this off to block terminal access entirely."
+                    >
+                      <Toggle
+                        enabled={policy.shell.enabled}
+                        onChange={(v) =>
+                          patch("shell", { ...policy.shell, enabled: v })
+                        }
+                      />
+                    </ScopeRow>
+                  </Panel>
+                  {policy.shell.enabled && (
+                    <div className="pt-3">
+                      <Panel
+                        title="Blocked commands"
+                        hint="These commands are always blocked, even when shell access is on."
+                      >
+                        <div className="space-y-1.5 pb-1">
+                          <p className="text-[13px] text-neutral-700 dark:text-neutral-300">
+                            Blocked commands
+                          </p>
+                          <p className="text-[11px] text-neutral-500 dark:text-neutral-600">
+                            One command per line.
+                          </p>
+                          <ListEditor
+                            value={policy.shell.blocked_commands}
+                            onChange={(v) =>
+                              patch("shell", {
+                                ...policy.shell,
+                                blocked_commands: v,
+                              })
+                            }
+                            placeholder={"git push\nrm -rf /"}
+                          />
+                        </div>
+                      </Panel>
+                    </div>
+                  )}
+                </ScopeSection>
+              </div>
+            </ScopeGroup>
+          </div>
+
+          <div className="space-y-3">
+            <div className="pt-5">
+              <Typography
+                variant="small"
+                uppercase
+                className="mb-1 tracking-wider pb-4"
               >
-                <Panel
-                  title="Connection rules"
-                  hint="Turn this on only if agents need to reach websites or APIs outside this project."
+                Advanced settings
+              </Typography>
+              <Typography variant="muted" size="sm">
+                Use these when you want tighter control over publish actions,
+                persistence, unknown tools, or error handling.
+              </Typography>
+            </div>
+            <ScopeGroup>
+              <div className="px-5 divide-y divide-neutral-100 dark:divide-neutral-800">
+                <ScopeSection
+                  title="High-risk operations"
+                  summary={riskySummary}
+                  description="Block actions with bigger consequences."
+                  icon={AlertTriangle}
                 >
                   <ScopeRow
-                    label="Allow internet access"
-                    hint="When off, agents cannot make outside requests."
+                    label="Block publish actions"
+                    hint="Stops agents from deploying or publishing to external services."
                   >
                     <Toggle
-                      enabled={policy.network.enabled}
+                      enabled={policy.dangerous_operations.block_publish}
                       onChange={(v) =>
-                        patch("network", { ...policy.network, enabled: v })
+                        patch("dangerous_operations", {
+                          ...policy.dangerous_operations,
+                          block_publish: v,
+                        })
                       }
                     />
                   </ScopeRow>
-                </Panel>
-                {policy.network.enabled && (
-                  <div className="pt-3">
-                    <Panel
-                      title="Allowed destinations"
-                      hint="Leave this empty to allow any site, or list the domains agents can reach."
-                    >
-                      <div className="space-y-1.5 pb-1">
-                      <p className="text-[13px] text-neutral-700 dark:text-neutral-300">
-                        Allowed domains
-                      </p>
-                      <p className="text-[11px] text-neutral-500 dark:text-neutral-600">
-                        Leave blank to allow any domain.
-                      </p>
-                      <p className="text-[11px] text-neutral-400 dark:text-neutral-600">
-                        Examples: api.github.com, *.anthropic.com
-                      </p>
-                        <ListEditor
-                          value={policy.network.allowed_domains}
-                          onChange={(v) =>
-                            patch("network", {
-                              ...policy.network,
-                              allowed_domains: v,
-                            })
-                          }
-                          placeholder={"Type one domain per line"}
-                        />
-                      </div>
-                    </Panel>
-                  </div>
-                )}
-              </ScopeSection>
-
-              <ScopeSection
-                title="Shell commands"
-                summary={shellSummary}
-                description="Choose whether agents can run terminal commands."
-                icon={Terminal}
-              >
-                <Panel
-                  title="Command access"
-                  hint="Turn this on only if agents need to run commands in your terminal."
-                >
                   <ScopeRow
-                    label="Allow shell commands"
-                    hint="Turn this off to block terminal access entirely."
+                    label="Block cloud commands"
+                    hint="Stops AWS, GCP, Azure, and similar CLI tools."
                   >
                     <Toggle
-                      enabled={policy.shell.enabled}
+                      enabled={policy.dangerous_operations.block_cloud_cli}
                       onChange={(v) =>
-                        patch("shell", { ...policy.shell, enabled: v })
+                        patch("dangerous_operations", {
+                          ...policy.dangerous_operations,
+                          block_cloud_cli: v,
+                        })
                       }
                     />
                   </ScopeRow>
-                </Panel>
-                {policy.shell.enabled && (
-                  <div className="pt-3">
-                    <Panel
-                      title="Blocked commands"
-                      hint="These commands are always blocked, even when shell access is on."
-                    >
-                      <div className="space-y-1.5 pb-1">
-                      <p className="text-[13px] text-neutral-700 dark:text-neutral-300">
-                        Blocked commands
-                      </p>
-                      <p className="text-[11px] text-neutral-500 dark:text-neutral-600">
-                        One command per line.
-                      </p>
-                        <ListEditor
-                          value={policy.shell.blocked_commands}
-                          onChange={(v) =>
-                            patch("shell", {
-                              ...policy.shell,
-                              blocked_commands: v,
-                            })
-                          }
-                          placeholder={"git push\nrm -rf /"}
-                        />
-                      </div>
-                    </Panel>
-                  </div>
-                )}
-              </ScopeSection>
-            </div>
-          </ScopeGroup>
+                  <ScopeRow
+                    label="Block scheduled tasks"
+                    hint="Stops agents from setting up recurring background jobs."
+                  >
+                    <Toggle
+                      enabled={policy.persistence.block_cron}
+                      onChange={(v) =>
+                        patch("persistence", {
+                          ...policy.persistence,
+                          block_cron: v,
+                        })
+                      }
+                    />
+                  </ScopeRow>
+                  <ScopeRow
+                    label="Block launch agents"
+                    hint="Stops agents from installing login-time background processes on macOS."
+                  >
+                    <Toggle
+                      enabled={policy.persistence.block_launch_agents}
+                      onChange={(v) =>
+                        patch("persistence", {
+                          ...policy.persistence,
+                          block_launch_agents: v,
+                        })
+                      }
+                    />
+                  </ScopeRow>
+                </ScopeSection>
 
-          <ScopeGroup
-            title="Advanced settings"
-            description="Extra safeguards for higher-risk actions."
-          >
-            <div className="px-5 divide-y divide-neutral-100 dark:divide-neutral-800">
-              <ScopeSection
-                title="High-risk operations"
-                summary={riskySummary}
-                description="Block actions with bigger consequences."
-                icon={AlertTriangle}
-              >
-                <ScopeRow
-                  label="Block publish actions"
-                  hint="Stops agents from deploying or publishing to external services."
+                <ScopeSection
+                  title="Unknown tools"
+                  summary={unknownSummary}
+                  description="Choose what happens when Consentry cannot tell what kind of action a request is trying to take."
                 >
-                  <Toggle
-                    enabled={policy.dangerous_operations.block_publish}
-                    onChange={(v) =>
-                      patch("dangerous_operations", {
-                        ...policy.dangerous_operations,
-                        block_publish: v,
-                      })
-                    }
-                  />
-                </ScopeRow>
-                <ScopeRow
-                  label="Block cloud commands"
-                  hint="Stops AWS, GCP, Azure, and similar CLI tools."
-                >
-                  <Toggle
-                    enabled={policy.dangerous_operations.block_cloud_cli}
-                    onChange={(v) =>
-                      patch("dangerous_operations", {
-                        ...policy.dangerous_operations,
-                        block_cloud_cli: v,
-                      })
-                    }
-                  />
-                </ScopeRow>
-                <ScopeRow
-                  label="Block scheduled tasks"
-                  hint="Stops agents from setting up recurring background jobs."
-                >
-                  <Toggle
-                    enabled={policy.persistence.block_cron}
-                    onChange={(v) =>
-                      patch("persistence", {
-                        ...policy.persistence,
-                        block_cron: v,
-                      })
-                    }
-                  />
-                </ScopeRow>
-                <ScopeRow
-                  label="Block launch agents"
-                  hint="Stops agents from installing login-time background processes on macOS."
-                >
-                  <Toggle
-                    enabled={policy.persistence.block_launch_agents}
-                    onChange={(v) =>
-                      patch("persistence", {
-                        ...policy.persistence,
-                        block_launch_agents: v,
-                      })
-                    }
-                  />
-                </ScopeRow>
-              </ScopeSection>
+                  <ScopeRow
+                    label="If Consentry is not sure what kind of action this is"
+                    hint="Block stops it. Flag pauses it and asks for approval. Allow lets it run."
+                  >
+                    <SegmentedControl
+                      options={["block", "flag", "allow"] as const}
+                      value={policy.unknown_arguments.behavior}
+                      onChange={(v) =>
+                        patch("unknown_arguments", { behavior: v })
+                      }
+                    />
+                  </ScopeRow>
+                </ScopeSection>
 
-              <ScopeSection
-                title="Unknown tools"
-                summary={unknownSummary}
-                description="Choose what happens when Consentry cannot tell what kind of action a request is trying to take."
-              >
-                <ScopeRow
-                  label="If Consentry is not sure what kind of action this is"
-                  hint="Block stops it. Flag pauses it and asks for approval. Allow lets it run."
+                <ScopeSection
+                  title="On error"
+                  summary={failSummary}
+                  description="Choose what happens when Consentry cannot decide whether a request is safe."
                 >
-                  <SegmentedControl
-                    options={["block", "flag", "allow"] as const}
-                    value={policy.unknown_arguments.behavior}
-                    onChange={(v) =>
-                      patch("unknown_arguments", { behavior: v })
-                    }
-                  />
-                </ScopeRow>
-              </ScopeSection>
-
-              <ScopeSection
-                title="On error"
-                summary={failSummary}
-                description="Choose what happens when Consentry cannot decide whether a request is safe."
-              >
-                <ScopeRow
-                  label="If Consentry cannot decide"
-                  hint="Block is safer. Allow keeps the agent moving."
-                >
-                  <SegmentedControl
-                    options={["fail_closed", "fail_open"] as const}
-                    value={policy.failure_behavior}
-                    onChange={(v) => patch("failure_behavior", v)}
-                    labels={{ fail_closed: "Block", fail_open: "Allow" }}
-                  />
-                </ScopeRow>
-              </ScopeSection>
-            </div>
-          </ScopeGroup>
+                  <ScopeRow
+                    label="If Consentry cannot decide"
+                    hint="Block is safer. Allow keeps the agent moving."
+                  >
+                    <SegmentedControl
+                      options={["fail_closed", "fail_open"] as const}
+                      value={policy.failure_behavior}
+                      onChange={(v) => patch("failure_behavior", v)}
+                      labels={{ fail_closed: "Block", fail_open: "Allow" }}
+                    />
+                  </ScopeRow>
+                </ScopeSection>
+              </div>
+            </ScopeGroup>
+          </div>
         </div>
       </section>
 
@@ -1077,7 +1107,9 @@ export default function PolicyTab() {
                       Unsaved policy draft
                     </p>
                     <p className="text-[12px] text-neutral-500 dark:text-neutral-500">
-                      Your edits are cached locally for now. Your current protection stays in place until you save and apply this draft.
+                      Your edits are cached locally for now. Your current
+                      protection stays in place until you save and apply this
+                      draft.
                     </p>
                     {saveError && (
                       <p className="text-[12px] text-red-500">{saveError}</p>
@@ -1106,13 +1138,6 @@ export default function PolicyTab() {
           </div>
         </>
       )}
-
-      <style>{`
-        @keyframes policyFadeIn {
-          from { opacity: 0; transform: translateY(5px); }
-          to   { opacity: 1; transform: translateY(0); }
-        }
-      `}</style>
     </div>
   );
 }
