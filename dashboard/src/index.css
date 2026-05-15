@@ -148,3 +148,29 @@ body {
 .animate-dash-flow {
   animation: dash-flow 1.4s linear infinite;
 }
+
+@keyframes onboarding-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.onboarding-reveal {
+  opacity: 0;
+  animation: onboarding-rise-in 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation-delay: var(--reveal-delay, 0ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-dash-flow,
+  .onboarding-reveal {
+    animation: none !important;
+    opacity: 1;
+    transform: none;
+  }
+}

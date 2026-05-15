@@ -10,7 +10,10 @@ interface Props {
 export default function ReadyStep({ state }: Props) {
   return (
     <StepContainer>
-      <div className="text-center space-y-3 min-w-full">
+      <div
+        className="text-center space-y-3 min-w-full onboarding-reveal"
+        style={{ ["--reveal-delay" as string]: "40ms" }}
+      >
         <div className="relative mx-auto flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl bg-[url('/bg-dots.png')] bg-[length:255px_auto] bg-center dark:bg-[linear-gradient(rgba(10,10,10,0.76),rgba(10,10,10,0.76)),url('/bg-dots.png')] dark:bg-[length:255px_auto]">
           <CheckCircle2
             className="relative z-10 h-8 w-8 text-white"
@@ -23,7 +26,10 @@ export default function ReadyStep({ state }: Props) {
         </Typography>
       </div>
 
-      <div className="rounded-xl border border-neutral-200 bg-white divide-y divide-neutral-100 dark:border-neutral-800 dark:bg-neutral-950 dark:divide-neutral-800">
+      <div
+        className="rounded-xl border border-neutral-200 bg-white divide-y divide-neutral-100 dark:border-neutral-800 dark:bg-neutral-950 dark:divide-neutral-800 onboarding-reveal"
+        style={{ ["--reveal-delay" as string]: "120ms" }}
+      >
         <div className="px-5 py-4 flex items-start gap-3">
           <Monitor
             className="mt-0.5 h-6 w-6 text-neutral-400 dark:text-neutral-300"
@@ -66,7 +72,12 @@ export default function ReadyStep({ state }: Props) {
         </div>
       </div>
 
-      <Typography variant="muted" size="sm" className="text-center">
+      <Typography
+        variant="muted"
+        size="sm"
+        className="text-center onboarding-reveal"
+        style={{ ["--reveal-delay" as string]: "180ms" }}
+      >
         Everything here can be changed from the dashboard.
       </Typography>
     </StepContainer>

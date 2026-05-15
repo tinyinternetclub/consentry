@@ -46,7 +46,10 @@ const presets: {
 export default function PresetStep({ state, setState }: Props) {
   return (
     <StepContainer>
-      <div>
+      <div
+        className="onboarding-reveal"
+        style={{ ["--reveal-delay" as string]: "40ms" }}
+      >
         <Typography variant="h2">Choose Policy Preset</Typography>
         <Typography variant="muted" className="mt-1">
           Pick a starting point. You can adjust individual rules from the
@@ -54,7 +57,10 @@ export default function PresetStep({ state, setState }: Props) {
         </Typography>
       </div>
 
-      <div className="grid gap-4">
+      <div
+        className="grid gap-4 onboarding-reveal"
+        style={{ ["--reveal-delay" as string]: "120ms" }}
+      >
         {presets.map((p) => (
           <SelectableCard
             key={p.id}
