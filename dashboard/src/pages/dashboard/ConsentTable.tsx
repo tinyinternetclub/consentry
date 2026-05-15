@@ -238,7 +238,7 @@ export default function ConsentTable({ rows, onRowClick, onResolved }: ConsentTa
         {canScrollRight && (
           <div className="pointer-events-none absolute inset-y-0 right-0 z-20 w-16 bg-gradient-to-r from-transparent to-neutral-50 dark:to-neutral-950" />
         )}
-        <div ref={scrollRef} className="overflow-x-auto">
+        <div ref={scrollRef} className="overflow-x-auto scrollbar-thin">
         <table className="min-w-full border-collapse table-auto">
           <thead>
             <tr className="border-b border-neutral-200 dark:border-neutral-800">

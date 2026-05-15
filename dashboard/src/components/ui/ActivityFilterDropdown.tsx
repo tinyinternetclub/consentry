@@ -139,7 +139,7 @@ export default function ActivityFilterDropdown({
           align="start"
           collisionPadding={12}
           onCloseAutoFocus={() => setQuery("")}
-          className="z-[80] min-w-[240px] max-w-[320px] overflow-hidden rounded-[4px] border border-neutral-200 bg-white p-1.5 shadow-[0_24px_60px_rgba(15,23,42,0.16)] outline-none dark:border-neutral-700 dark:bg-neutral-900"
+          className="z-[80] min-w-[240px] max-w-[320px] overflow-hidden rounded-[4px] border border-neutral-200 bg-white p-1.5 outline-none dark:border-neutral-700 dark:bg-neutral-900"
         >
           {showSearch && (
             <div className="px-1 pb-2">

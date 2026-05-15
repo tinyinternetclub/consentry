@@ -1,4 +1,4 @@
-import { useState, useRef, useLayoutEffect, useCallback, useMemo } from "react";
+import { useState, useRef, useLayoutEffect, useCallback, useMemo, useEffect } from "react";
 import { Activity, Binoculars, ClipboardList, Palmtree, Server } from "lucide-react";
 import StatsCard from "../../components/ui/StatsCard";
 import Button from "../../components/ui/Button";
@@ -45,6 +45,8 @@ function formatLocalSqlDateTime(date: Date) {
 }
 
 function apiEventToRow(e: ApiEvent): EventRow {
+  const policyDecision = derivePolicyDecision(e);
+  const outcome = deriveOutcome(e);
   return {
     id: e.id,
     timestamp: e.timestamp,
@@ -73,12 +75,44 @@ function apiEventToRow(e: ApiEvent): EventRow {
     resolvedAt: e.consent_resolved_at ?? undefined,
     status: e.decision ?? undefined,
     resolution: e.resolution ?? undefined,
+    policyDecision,
+    outcome,
     declaredIntent: e.declared_intent ?? undefined,
     declaredIntentTypes: parseDeclaredIntentTypes(e.declared_intent_types),
     intentMatch: e.intent_match ?? undefined,
     intentMatchReason: e.intent_match_reason ?? undefined,
     intentAnalysisTier: e.intent_analysis_tier ?? undefined,
   };
+}
+
+function derivePolicyDecision(e: ApiEvent): string | undefined {
+  const status = (e.decision ?? "").toLowerCase();
+  if (status === "allow" || status === "allowed") return "allowed";
+  if (status === "blocked" || status === "block") return "blocked";
+  if (
+    status === "require_consent" ||
+    status === "requires_consent" ||
+    status === "pending" ||
+    status === "allowed_once" ||
+    status === "allowed_session"
+  ) {
+    return "require_consent";
+  }
+  return e.decision ?? undefined;
+}
+
+function deriveOutcome(e: ApiEvent): string | null {
+  const policyDecision = derivePolicyDecision(e);
+  if (policyDecision === "allowed") return "allowed";
+  if (policyDecision === "blocked") return "blocked";
+  if (policyDecision !== "require_consent") return null;
+
+  const resolution = (e.resolution ?? "pending").toLowerCase();
+  if (resolution === "allow_once") return "approved";
+  if (resolution === "allow_session") return "approved_session";
+  if (resolution === "deny") return "denied";
+  if (resolution === "expired") return "expired";
+  return "pending";
 }
 
 function parseDeclaredIntentTypes(raw: unknown): string[] | undefined {
@@ -200,8 +234,8 @@ export default function Dashboard() {
     const d = new Date(Date.now() - 48 * 60 * 60 * 1000);
     return formatLocalSqlDateTime(d);
   }, []);
-  const { events: todaysEvents } = useAllEvents({ dateFrom: todayMidnight });
-  const { events: recentEvents } = useAllEvents({ dateFrom: fortyEightHoursAgo });
+  const { events: todaysEvents, refetch: refetchTodaysEvents } = useAllEvents({ dateFrom: todayMidnight });
+  const { events: recentEvents, refetch: refetchRecentEvents } = useAllEvents({ dateFrom: fortyEightHoursAgo });
   const {
     requests: pendingRequests,
     loading: pendingLoading,
@@ -232,7 +266,7 @@ export default function Dashboard() {
     updateFilters: updateActivityFilters,
     clearFilters: clearActivityFilters,
   } = useActivityFilters();
-  const { events: filteredActivityEvents, total: filteredActivityTotal } = useActivityEvents(activityFilters);
+  const { events: filteredActivityEvents, total: filteredActivityTotal, refetch: refetchFilteredActivityEvents } = useActivityEvents(activityFilters);
   const { metadata: eventMetadata } = useEventMetadata();
   const filterOptions = useMemo(() => ({
     Agent: eventMetadata.agents,
@@ -264,7 +298,10 @@ export default function Dashboard() {
       setDetailRow(null);
     }
     await refetchPendingRequests(false);
-  }, [detailRow?.id, refetchPendingRequests]);
+    refetchTodaysEvents(false);
+    refetchRecentEvents(false);
+    refetchFilteredActivityEvents(false);
+  }, [detailRow?.id, refetchFilteredActivityEvents, refetchPendingRequests, refetchRecentEvents, refetchTodaysEvents]);
   const [prevTab, setPrevTab] = useState(0);
   const [animating, setAnimating] = useState(false);
   const [indicator, setIndicator] = useState<TabIndicatorState>({
@@ -272,20 +309,61 @@ export default function Dashboard() {
     width: 0,
   });
   const navRef = useRef<HTMLDivElement>(null);
+  const tabScrollRef = useRef<HTMLDivElement>(null);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
-  // Update indicator position when active tab changes or on mount
-  useLayoutEffect(() => {
+  const [canScrollTabsRight, setCanScrollTabsRight] = useState(false);
+  const updateIndicator = useCallback(() => {
     const btn = tabRefs.current[activeTab];
-    if (btn) {
-      const nav = navRef.current;
-      const navLeft = nav ? nav.getBoundingClientRect().left : 0;
-      const btnRect = btn.getBoundingClientRect();
-      setIndicator({
-        left: btnRect.left - navLeft + (nav?.scrollLeft ?? 0),
-        width: btnRect.width,
-      });
-    }
+    const nav = navRef.current;
+    if (!btn || !nav) return;
+
+    const navLeft = nav.getBoundingClientRect().left;
+    const btnRect = btn.getBoundingClientRect();
+    setIndicator({
+      left: btnRect.left - navLeft + nav.scrollLeft,
+      width: btnRect.width,
+    });
   }, [activeTab]);
+
+  // Re-measure when the active tab changes and whenever layout shifts.
+  useLayoutEffect(() => {
+    updateIndicator();
+  }, [updateIndicator]);
+
+  useEffect(() => {
+    const nav = navRef.current;
+    const btn = tabRefs.current[activeTab];
+    if (!nav || !btn) return;
+
+    const handleResize = () => updateIndicator();
+    const resizeObserver = new ResizeObserver(handleResize);
+    resizeObserver.observe(nav);
+    resizeObserver.observe(btn);
+    window.addEventListener("resize", handleResize);
+
+    return () => {
+      resizeObserver.disconnect();
+      window.removeEventListener("resize", handleResize);
+    };
+  }, [activeTab, updateIndicator]);
+  useEffect(() => {
+    const node = tabScrollRef.current;
+    if (!node) return;
+
+    const updateScrollState = () => {
+      setCanScrollTabsRight(node.scrollLeft + node.clientWidth < node.scrollWidth - 1);
+    };
+
+    updateScrollState();
+    const resizeObserver = new ResizeObserver(updateScrollState);
+    resizeObserver.observe(node);
+    node.addEventListener("scroll", updateScrollState);
+
+    return () => {
+      resizeObserver.disconnect();
+      node.removeEventListener("scroll", updateScrollState);
+    };
+  }, []);
   const handleTabChange = (i: number) => {
     if (i === activeTab || animating) return;
     setPrevTab(activeTab);
@@ -424,7 +502,7 @@ export default function Dashboard() {
         <Divider className="mb-10" />
         <SectionHeader
           title="All activity"
-          description="All reviewed tool calls recorded by Consentry, including both policy decisions and approval request outcomes."
+          description="All tool calls reviewed by Consentry, including the policy decision and resolution for each."
           ruled={false}
         />
         <EventTable
@@ -453,53 +531,59 @@ export default function Dashboard() {
   ];
   const direction = activeTab > prevTab ? 1 : -1;
   const tabBar = (
-    <div className="z-10 overflow-x-auto scrollbar-thin pr-2">
-      <nav
-        ref={navRef}
-        className="relative flex items-end gap-7"
-        style={{ minWidth: "max-content" }}
-      >
-        <Divider className="absolute bottom-0 left-0 right-0" />
-        {/* Sliding indicator */}
-        <span
-          className="absolute bottom-0 h-[2px] bg-neutral-900 dark:bg-neutral-100 transition-all duration-200 ease-out"
-          style={{ left: indicator.left, width: indicator.width }}
-        />
-        {TABS.map((label, i) => (
-          <button
-            key={label}
-            ref={(el) => {
-              tabRefs.current[i] = el;
-            }}
-            onClick={() => handleTabChange(i)}
-            className={`relative pb-2.5 transition-colors font-normal leading-tight tracking-tight text-[22px] min-[400px]:text-[25px] sm:text-[28px]
+    <div className="relative z-10 pr-2">
+      {canScrollTabsRight && (
+        <div className="pointer-events-none absolute inset-y-0 right-0 z-20 w-16 bg-gradient-to-r from-transparent to-neutral-50 dark:to-neutral-950" />
+      )}
+      <div ref={tabScrollRef} className="overflow-x-auto scrollbar-thin">
+        <nav
+          ref={navRef}
+          className="relative flex items-end gap-7"
+          style={{ minWidth: "max-content" }}
+        >
+          <Divider className="absolute bottom-0 left-0 right-0" />
+          <span
+            className="absolute bottom-0 h-[2px] bg-neutral-900 dark:bg-neutral-100 transition-all duration-200 ease-out"
+            style={{ left: indicator.left, width: indicator.width }}
+          />
+          {TABS.map((label, i) => (
+            <button
+              key={label}
+              ref={(el) => {
+                tabRefs.current[i] = el;
+              }}
+              onClick={() => handleTabChange(i)}
+              className={`relative pb-2.5 transition-colors font-normal leading-tight tracking-tight text-[22px] min-[400px]:text-[25px] sm:text-[28px]
             ${
               i === activeTab
                 ? "text-neutral-900 dark:text-neutral-100"
                 : "text-neutral-500 hover:text-neutral-700 dark:hover:text-neutral-300"
             }`}
-          >
-            {label}
-          </button>
-        ))}
-      </nav>
+            >
+              {label}
+            </button>
+          ))}
+        </nav>
+      </div>
     </div>
   );
 
   // Settings "tab bar" - single tab version matching the multi-tab style
   const settingsTabBar = (
-    <div className="z-10 overflow-x-auto scrollbar-thin pr-2">
-      <nav
-        className="relative flex items-end gap-7"
-        style={{ minWidth: "max-content" }}
-      >
-        <Divider className="absolute bottom-0 left-0 right-0" />
-        <span
-          className="relative pb-2.5 font-normal leading-tight tracking-tight text-[22px] min-[400px]:text-[25px] sm:text-[28px] text-neutral-900 dark:text-neutral-100 cursor-default select-none"
+    <div className="z-10 pr-2">
+      <div className="overflow-x-auto scrollbar-thin">
+        <nav
+          className="relative flex items-end gap-7"
+          style={{ minWidth: "max-content" }}
         >
-          Settings
-        </span>
-      </nav>
+          <Divider className="absolute bottom-0 left-0 right-0" />
+          <span
+            className="relative pb-2.5 font-normal leading-tight tracking-tight text-[22px] min-[400px]:text-[25px] sm:text-[28px] text-neutral-900 dark:text-neutral-100 cursor-default select-none"
+          >
+            Settings
+          </span>
+        </nav>
+      </div>
     </div>
   );
 

@@ -16,6 +16,7 @@ import DateRangeDropdown from "../../components/ui/DateRangeDropdown";
 import { useEvents } from "../../hooks/useEvents";
 import { Typography } from "../../components/ui/Typography";
 import { usePalette } from "../../context/PaletteContext";
+import { useTheme } from "../../context/ThemeContext";
 import { cn } from "../../lib/utils";
 
 function ChartSkeleton() {
@@ -47,12 +48,22 @@ export default function ActivityChart({
 }: ActivityChartProps) {
   const { data, loading, error } = useEvents({ dateFrom, dateTo });
   const { theme } = usePalette();
+  const { resolvedTheme } = useTheme();
+  const chartColors =
+    resolvedTheme === "dark"
+      ? {
+          allowed: "#7EA89E",
+          consented: "#3F7EA9",
+          blocked: "#BE7B29",
+          expired: "#7D9BB7",
+        }
+      : theme.chart;
 
   const chartConfig = {
-    allowed:   { label: "Allowed by policy",   color: theme.chart.allowed },
-    approvalFlow: { label: "Approval requested", color: theme.chart.consented },
-    blocked:   { label: "Blocked by policy",   color: theme.chart.blocked },
-    expired:   { label: "Expired",   color: theme.chart.expired },
+    allowed:   { label: "Allowed by policy",   color: chartColors.allowed },
+    approvalFlow: { label: "Approval requested", color: chartColors.consented },
+    blocked:   { label: "Blocked by policy",   color: chartColors.blocked },
+    expired:   { label: "Expired",   color: chartColors.expired },
   } satisfies ChartConfig;
 
   const controls = onDateRangeChange ? (
@@ -73,7 +84,10 @@ export default function ActivityChart({
   return (
     <div>
       {controls}
-      <ChartContainer config={chartConfig} className="h-[220px] w-full">
+      <ChartContainer
+        config={chartConfig}
+        className="h-[220px] w-full rounded-lg border border-neutral-200 bg-white/70 px-3 py-2 dark:border-neutral-800 dark:bg-neutral-950/70"
+      >
         <BarChart
           data={data}
           margin={{ top: 16, right: 8, left: 0, bottom: 8 }}
@@ -110,13 +124,13 @@ export default function ActivityChart({
                   "bg-white/90 dark:bg-neutral-900/90 backdrop-blur-md border border-neutral-200/80 dark:border-neutral-700/60 grid min-w-[10rem] items-start gap-1.5 rounded-lg px-2.5 py-1.5 text-xs shadow-xl"
                 )}
               >
-                <div className="font-medium">{props.label}</div>
+                <div className="font-medium text-neutral-900 dark:text-neutral-100">{props.label}</div>
                 <div className="grid gap-1.5">
                   {[
-                    ["allowed", chartConfig.allowed.label, theme.chart.allowed],
-                    ["approvalFlow", chartConfig.approvalFlow.label, theme.chart.consented],
-                    ["blocked", chartConfig.blocked.label, theme.chart.blocked],
-                    ["expired", chartConfig.expired.label, theme.chart.expired],
+                    ["allowed", chartConfig.allowed.label, chartColors.allowed],
+                    ["approvalFlow", chartConfig.approvalFlow.label, chartColors.consented],
+                    ["blocked", chartConfig.blocked.label, chartColors.blocked],
+                    ["expired", chartConfig.expired.label, chartColors.expired],
                   ].map(([key, label, color]) => {
                     const datum = props.payload?.[0]?.payload as
                       | Record<string, number | string>
@@ -134,11 +148,11 @@ export default function ActivityChart({
                             className="h-2.5 w-2.5 shrink-0 rounded-[2px]"
                             style={{ backgroundColor: String(color) }}
                           />
-                          <span className="min-w-0 text-muted-foreground">
+                          <span className="min-w-0 text-neutral-500 dark:text-neutral-400">
                             {label}
                           </span>
                         </div>
-                        <span className="shrink-0 font-mono font-medium tabular-nums text-foreground">
+                        <span className="shrink-0 font-mono font-medium tabular-nums text-neutral-900 dark:text-neutral-100">
                           {value.toLocaleString()}
                         </span>
                       </div>

@@ -19,7 +19,7 @@ function formatDate(value: string) {
 }
 
 export function formatDateRangeLabel(dateFrom: string, dateTo: string) {
-  if (!dateFrom && !dateTo) return "Date Range";
+  if (!dateFrom && !dateTo) return "All time";
   if (dateFrom && dateTo) return `${formatDate(dateFrom)} - ${formatDate(dateTo)}`;
   if (dateFrom) return `From ${formatDate(dateFrom)}`;
   return `Until ${formatDate(dateTo)}`;
@@ -75,10 +75,10 @@ export default function DateRangeDropdown({
         type="button"
         onClick={() => setOpen((value) => !value)}
         className={cn(
-          "flex w-full items-center justify-between gap-3 rounded-[4px] border px-3 py-2 text-left text-[12px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-neutral-700 dark:focus-visible:ring-offset-neutral-950",
+          "flex h-11 w-full items-center justify-between gap-3 border-0 border-b bg-transparent px-0 py-2 text-left text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-0",
           isActive
-            ? "border-neutral-400 bg-white text-neutral-700 hover:border-neutral-400 dark:border-neutral-600 dark:bg-neutral-900 dark:text-neutral-200 dark:hover:border-neutral-500"
-            : "border-neutral-200 bg-transparent text-neutral-500 hover:border-neutral-300 hover:bg-neutral-50 hover:text-neutral-700 dark:border-neutral-800 dark:text-neutral-400 dark:hover:border-neutral-700 dark:hover:bg-neutral-900/70 dark:hover:text-neutral-300",
+            ? "border-neutral-400 text-neutral-700 hover:border-neutral-400 dark:border-neutral-600 dark:text-neutral-200 dark:hover:border-neutral-500"
+            : "border-neutral-200 text-neutral-500 hover:border-neutral-300 hover:text-neutral-700 dark:border-neutral-800 dark:text-neutral-400 dark:hover:border-neutral-700 dark:hover:text-neutral-300",
         )}
       >
         <span
@@ -92,7 +92,7 @@ export default function DateRangeDropdown({
         </span>
         <CalendarRange
           className={cn(
-            "mr-[4px] h-4 w-4 flex-shrink-0",
+            "mr-[3px] h-4 w-4 flex-shrink-0",
             isActive ? "text-neutral-500 dark:text-neutral-300" : "text-neutral-400",
           )}
           strokeWidth={1.6}
@@ -100,7 +100,7 @@ export default function DateRangeDropdown({
       </button>
 
       {open ? (
-        <div className="absolute right-0 top-full z-20 mt-2 w-[240px] max-w-full rounded-xl border border-neutral-200 bg-white p-3 shadow-lg dark:border-neutral-800 dark:bg-neutral-950">
+        <div className="absolute right-0 top-full z-20 mt-2 w-[240px] max-w-full rounded-[4px] border border-neutral-200 bg-white p-3 dark:border-neutral-800 dark:bg-neutral-950">
           <div className="space-y-3">
             <div className="flex flex-wrap gap-2">
               {[
@@ -138,7 +138,7 @@ export default function DateRangeDropdown({
                 type="date"
                 value={dateFrom}
                 onChange={(e) => onChange({ dateFrom: e.target.value, dateTo })}
-                className="w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 text-[14px] text-neutral-700 focus:outline-none focus:ring-1 focus:ring-neutral-400 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300"
+                className="w-full rounded-[4px] border border-neutral-200 bg-white px-3 py-2 text-[14px] text-neutral-700 focus:outline-none focus:ring-1 focus:ring-neutral-400 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300"
               />
             </div>
             <div>
@@ -149,7 +149,7 @@ export default function DateRangeDropdown({
                 type="date"
                 value={dateTo}
                 onChange={(e) => onChange({ dateFrom, dateTo: e.target.value })}
-                className="w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 text-[14px] text-neutral-700 focus:outline-none focus:ring-1 focus:ring-neutral-400 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300"
+                className="w-full rounded-[4px] border border-neutral-200 bg-white px-3 py-2 text-[14px] text-neutral-700 focus:outline-none focus:ring-1 focus:ring-neutral-400 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300"
               />
             </div>
             {(dateFrom || dateTo) ? (

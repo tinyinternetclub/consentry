@@ -54,6 +54,8 @@ export interface EventRow {
   resolvedAt?: string;
   status?: string;
   resolution?: string;
+  policyDecision?: string;
+  outcome?: string | null;
   declaredIntent?: string;
   declaredIntentTypes?: string[];
   intentMatch?: string;
@@ -131,7 +133,7 @@ const STATUS_MAP: Record<string, { label: string; className: string }> = {
   },
   // Still being evaluated or awaiting consent
   pending: {
-    label: "Pending review",
+    label: "Approval requested",
     className: "text-neutral-600 dark:text-neutral-400 bg-neutral-100 dark:bg-neutral-800",
   },
   // Policy hard-block
@@ -151,9 +153,13 @@ function StatusBadge({ status }: { status: string }) {
 }
 
 export const RESOLUTION_MAP: Record<string, string> = {
+  allowed: "Allowed",
+  approved: "Approved",
+  approved_session: "Approved for session",
   allow_once: "Approved",
   allow_session: "Approved for session",
   deny: "Denied",
+  denied: "Denied",
   blocked: "Blocked",
   pending: "Pending",
   expired: "Expired",
@@ -165,10 +171,14 @@ function formatResolution(resolution: string): string {
   return RESOLUTION_MAP[resolution] ?? formatLabel(resolution);
 }
 
-function ResolutionLabel({ resolution }: { resolution: string }) {
+function PolicyDecisionLabel({ decision }: { decision: string }) {
+  return <StatusBadge status={decision} />;
+}
+
+function OutcomeLabel({ outcome }: { outcome: string }) {
   return (
-    <Badge variant="status" status={resolution} className="-translate-y-[1px] rounded-full">
-      {formatResolution(resolution)}
+    <Badge variant="status" status={outcome} className="-translate-y-[1px] rounded-full">
+      {formatResolution(outcome)}
     </Badge>
   );
 }
@@ -507,14 +517,14 @@ export default function EventTable({
         {canScrollRight && (
           <div className="pointer-events-none absolute inset-y-0 right-0 z-20 w-16 bg-gradient-to-r from-transparent to-neutral-50 dark:to-neutral-950" />
         )}
-        <div ref={scrollRef} className="max-h-[720px] overflow-auto">
+        <div ref={scrollRef} className="max-h-[720px] overflow-auto scrollbar-thin">
           <table className="min-w-full border-collapse table-auto">
             <thead>
               <tr
                 className={cn(
                   "sticky top-0 z-10 shadow-[inset_0_-1px_0_0_rgb(229_229_229)] dark:shadow-[inset_0_-1px_0_0_rgb(38_38_38)]",
                   headerElevated
-                    ? "bg-white dark:bg-neutral-950"
+                    ? "bg-[#F7F7F7] dark:bg-neutral-950"
                     : "bg-transparent",
                 )}
               >
@@ -545,7 +555,7 @@ export default function EventTable({
                   {...thProps("resolution")}
                   className={`${thBase} w-px pr-4 pt-3 cursor-pointer hover:text-neutral-700 dark:hover:text-neutral-300`}
                 >
-                  Outcome
+                  Resolution
                   {showSortIndicators ? (
                     <SortChevron active={controlledFilters.sortBy === "resolution"} dir={controlledFilters.sortDir} />
                   ) : null}
@@ -600,7 +610,7 @@ export default function EventTable({
                   {...thProps("status")}
                   className={`${thBase} w-px px-4 pt-3 text-right cursor-pointer hover:text-neutral-700 dark:hover:text-neutral-300`}
                 >
-                  Approval
+                  Policy Decision
                   {showSortIndicators ? (
                     <SortChevron active={controlledFilters.sortBy === "status"} dir={controlledFilters.sortDir} />
                   ) : null}
@@ -652,8 +662,8 @@ export default function EventTable({
                     </div>
                   </td>
                   <td className="py-3 pr-4 align-middle whitespace-nowrap">
-                    {row.resolution ? (
-                      <ResolutionLabel resolution={row.resolution} />
+                    {row.outcome ? (
+                      <OutcomeLabel outcome={row.outcome} />
                     ) : (
                       <span className="text-xs text-neutral-400">—</span>
                     )}
@@ -700,8 +710,8 @@ export default function EventTable({
                     <RiskBadge risk={row.risk} />
                   </td>
                   <td className="px-4 py-3 align-middle whitespace-nowrap text-right">
-                    {row.status ? (
-                      <StatusBadge status={row.status} />
+                    {row.policyDecision ? (
+                      <PolicyDecisionLabel decision={row.policyDecision} />
                     ) : (
                       <span className="text-xs text-neutral-400">—</span>
                     )}

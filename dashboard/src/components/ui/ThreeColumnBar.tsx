@@ -15,13 +15,13 @@ interface ThreeColumnBarProps {
 
 export default function ThreeColumnBar({ columns, className = '', columnPadding = 'py-8' }: ThreeColumnBarProps) {
   const colClass = [
-    `${columnPadding} pr-6`,
-    `${columnPadding} sm:px-6 sm:border-l border-t sm:border-t-0 border-neutral-200 dark:border-neutral-800 pt-8 sm:pt-0`,
-    `${columnPadding} sm:px-6 sm:border-l border-t sm:border-t-0 border-neutral-200 dark:border-neutral-800 pt-8 sm:pt-0`,
+    `${columnPadding} pr-2 sm:pr-6`,
+    `${columnPadding} pl-4 pr-2 sm:pl-6 sm:pr-6 border-l border-neutral-200 dark:border-neutral-800`,
+    `${columnPadding} pl-4 pr-2 sm:pl-6 sm:pr-6 border-l border-neutral-200 dark:border-neutral-800`,
   ];
 
   return (
-    <div className={cn('grid grid-cols-1 sm:grid-cols-3 py-8 gap-8 sm:gap-0', className)}>
+    <div className={cn('grid grid-cols-3 py-8 gap-0', className)}>
       {columns.map((col, i) => (
         <div key={i} className={colClass[i]}>
           {col.content}

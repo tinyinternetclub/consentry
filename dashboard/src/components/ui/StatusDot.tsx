@@ -3,9 +3,18 @@ import { usePalette } from '../../context/PaletteContext';
 type DotKey = 'allow' | 'allowSession' | 'deny' | 'pending' | 'completed';
 
 const STATUS_KEY_MAP: Record<string, DotKey> = {
+  allow:         'allow',
+  allowed:       'allow',
   allow_once:    'allow',
   allow_session: 'allowSession',
   active:        'allow',
+  approved:      'allow',
+  approved_session: 'allowSession',
+  require_consent: 'pending',
+  requires_consent: 'pending',
+  allowed_once:  'pending',
+  allowed_session: 'pending',
+  blocked:       'deny',
   deny:          'deny',
   denied:        'deny',
   errored:       'deny',

@@ -83,42 +83,17 @@ export interface DailyBucket {
   expired: number;
 }
 
+interface EventSummaryRow {
+  date: string; // "2026-05-14"
+  allowed: number;
+  blocked: number;
+  approvalFlow: number;
+  expired: number;
+}
+
 function formatDay(iso: string): string {
   const d = new Date(iso);
   return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-}
-
-function bucketByDay(events: ApiEvent[]): DailyBucket[] {
-  const map = new Map<string, DailyBucket>();
-
-  for (const e of events) {
-    const day = formatDay(e.timestamp);
-    if (!map.has(day)) {
-      map.set(day, {
-        date: day,
-        allowed: 0,
-        blocked: 0,
-        approvalFlow: 0,
-        expired: 0,
-      });
-    }
-    const bucket = map.get(day)!;
-    if (e.resolution === "deny") bucket.blocked++;
-    else if (e.resolution === "allow_once" || e.resolution === "allow_session") {
-      // Consent-gated approvals are shown as part of the approval flow.
-      if (e.consent_id) bucket.approvalFlow++;
-      else bucket.allowed++;
-    } else if (e.resolution === "pending") {
-      bucket.approvalFlow++;
-    } else if (e.resolution === "expired") {
-      bucket.expired++;
-    } else {
-      bucket.allowed++;
-    }
-  }
-
-  // Return chronological order (events arrive DESC, so reverse)
-  return Array.from(map.values()).reverse();
 }
 
 interface UseEventsResult {
@@ -132,6 +107,7 @@ interface UseAllEventsResult {
   total: number;
   loading: boolean;
   error: string | null;
+  refetch: (showLoading?: boolean) => void;
 }
 
 export interface EventsMetadata {
@@ -225,7 +201,7 @@ export function useAllEvents(params?: EventQueryParams): UseAllEventsResult {
 
   useLiveRefresh(() => fetchEvents(false));
 
-  return { events, total, loading, error };
+  return { events, total, loading, error, refetch: fetchEvents };
 }
 
 export function useEvents(params?: { dateFrom?: string; dateTo?: string }): UseEventsResult {
@@ -234,7 +210,7 @@ export function useEvents(params?: { dateFrom?: string; dateTo?: string }): UseE
   const [error, setError] = useState<string | null>(null);
 
   const fetchEventBuckets = useCallback((showLoading = false) => {
-    const url = new URL("/api/events", window.location.origin);
+    const url = new URL("/api/events/summary", window.location.origin);
     if (params?.dateFrom) url.searchParams.set("date_from", params.dateFrom);
     if (params?.dateTo) url.searchParams.set("date_to", params.dateTo);
 
@@ -244,10 +220,13 @@ export function useEvents(params?: { dateFrom?: string; dateTo?: string }): UseE
     fetch(url.toString())
       .then((r) => {
         if (!r.ok) throw new Error(`${r.status} ${r.statusText}`);
-        return r.json() as Promise<ApiEvent[]>;
+        return r.json() as Promise<EventSummaryRow[]>;
       })
-      .then((events) => {
-        setData(bucketByDay(events));
+      .then((rows) => {
+        setData(rows.map((row) => ({
+          ...row,
+          date: formatDay(`${row.date}T00:00:00`),
+        })));
         setLoading(false);
       })
       .catch((err: Error) => {
