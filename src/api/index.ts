@@ -689,7 +689,7 @@ const STATUS_SORT_SQL = `
     WHEN de.decision IN ('allow', 'allowed') THEN 'Allowed'
     WHEN de.decision IN ('require_consent', 'requires_consent', 'allowed_once', 'allowed_session') THEN 'Approval requested'
     WHEN de.decision = 'blocked' THEN 'Blocked'
-    WHEN de.decision = 'pending' THEN 'Pending review'
+    WHEN de.decision = 'pending' THEN 'Approval requested'
     ELSE COALESCE(de.decision, '')
   END
 `;
@@ -779,7 +779,7 @@ export function listEvents(query: Record<string, string>) {
     .prepare(
       `SELECT
          de.id, de.session_id, de.agent_id,
-         s.agent_name, s.trigger_source,
+         de.agent_name AS decision_agent_name, s.agent_name, s.trigger_source,
          de.server_id, de.surface_kind, de.surface_label, sv.name AS server_name, tm.connector_name, de.tool_name,
          de.risk_category, de.risk_level, de.tool_domain, de.operation_type,
          de.target_type, de.target_scope, de.classification_confidence,
@@ -788,25 +788,27 @@ export function listEvents(query: Record<string, string>) {
          de.decision, de.timestamp, de.human_summary,
          de.declared_intent, de.declared_intent_types, de.intent_match, de.intent_match_reason,
          de.intent_analysis_tier, de.tool_args_json,
-         ${getEffectiveConsentStatusCase("cr")} AS consent_status, cr.scope AS consent_scope,
+         ${getEffectiveConsentStatusCase("cr")} AS consent_status, cr.status AS consent_status_raw,
+         cr.scope AS consent_scope, cr.resolved_by AS consent_resolved_by,
          cr.resolved_at AS consent_resolved_at, cr.expires_at AS consent_expires_at
        FROM decision_events de
        LEFT JOIN sessions s ON de.session_id = s.id
        LEFT JOIN servers sv ON de.server_id = sv.id
        LEFT JOIN tool_metadata tm ON tm.tool_name = de.tool_name AND tm.connector_id = de.server_id
-       LEFT JOIN (
-         SELECT session_id, tool_name, status, scope, resolved_at, expires_at
-         FROM consent_records
-         GROUP BY session_id, tool_name
-         HAVING created_at = MAX(created_at)
-       ) cr ON cr.session_id = de.session_id AND cr.tool_name = de.tool_name
+       LEFT JOIN consent_records cr ON cr.id = de.consent_id
        ${where ? `${where} AND` : "WHERE"} ${buildMainActivityInclusionClause("de.surface_kind", "de.tool_name")}
        ORDER BY ${orderBy} ${sortDir}
        LIMIT ? OFFSET ?`,
     )
     .all(...params, ...excludedSurfaceKindParams(), ...excludedToolNameParams(), resolvedLimit, Math.max(offset, 0)) as Record<string, unknown>[];
 
-  const toResolution = (d: string | null, consentStatus: string | null, consentScope: string | null) => {
+  const toResolution = (
+    d: string | null,
+    consentStatus: string | null,
+    consentStatusRaw: string | null,
+    consentScope: string | null,
+    consentResolvedBy: string | null,
+  ) => {
     if (d === "allow" || d === "allowed" || d === "allowed_once") return "allow_once";
     if (d === "allowed_session") return "allow_session";
     if (d === "blocked") return "blocked";
@@ -817,7 +819,19 @@ export function listEvents(query: Record<string, string>) {
         return consentScope === "session" ? "allow_session" : "allow_once";
       }
       if (consentStatus === "denied") return "deny";
-      if (consentStatus === "expired") return "expired";
+      if (consentStatus === "expired") {
+        // Once-scoped approvals are consumed after a successful retry by flipping
+        // the consent record to expired. Preserve the human outcome in the event
+        // history instead of showing that consumed token lifecycle state.
+        if (
+          consentStatusRaw === "expired" &&
+          consentResolvedBy !== null &&
+          consentResolvedBy !== "system"
+        ) {
+          return consentScope === "session" ? "allow_session" : "allow_once";
+        }
+        return "expired";
+      }
       return "pending";
     }
     return null;
@@ -833,8 +847,14 @@ export function listEvents(query: Record<string, string>) {
       e.policy_rule_triggered as string | null | undefined,
       e.human_summary as string | null | undefined,
     ),
-    resolution: toResolution(e.decision as string | null, e.consent_status as string | null, e.consent_scope as string | null),
-    agent_name: (e.agent_name as string) || (e.agent_id as string) || "Unknown",
+    resolution: toResolution(
+      e.decision as string | null,
+      e.consent_status as string | null,
+      e.consent_status_raw as string | null,
+      e.consent_scope as string | null,
+      e.consent_resolved_by as string | null,
+    ),
+    agent_name: (e.decision_agent_name as string) || (e.agent_name as string) || (e.agent_id as string) || "Unknown",
     trigger_source: toTrigger(e.trigger_source as string | null),
   }));
 
@@ -842,6 +862,95 @@ export function listEvents(query: Record<string, string>) {
     total: total.count ?? 0,
     events,
   };
+}
+
+export function summarizeEventsByDay(query: Record<string, string>) {
+  refreshDb();
+  expireStaleConsentRequests();
+  const { where, params } = buildEventFilters(query);
+
+  const rows = getDb()
+    .prepare(
+      `SELECT
+         date(de.timestamp, 'localtime') AS bucket_date,
+         SUM(CASE
+           WHEN de.decision = 'blocked'
+             OR (
+               (de.decision = 'require_consent' OR de.decision = 'pending' OR de.decision IS NULL)
+               AND ${getEffectiveConsentStatusCase("cr")} = 'denied'
+             )
+           THEN 1
+           ELSE 0
+         END) AS blocked,
+         SUM(CASE
+           WHEN (
+             de.decision IN ('allowed_once', 'allowed_session')
+             AND de.consent_id IS NOT NULL
+           ) OR (
+             (de.decision = 'require_consent' OR de.decision = 'pending' OR de.decision IS NULL)
+             AND (
+               ${getEffectiveConsentStatusCase("cr")} IS NULL
+               OR ${getEffectiveConsentStatusCase("cr")} = 'pending'
+               OR ${getEffectiveConsentStatusCase("cr")} = 'approved'
+             )
+           )
+           THEN 1
+           ELSE 0
+         END) AS approvalFlow,
+         SUM(CASE
+           WHEN (
+             de.decision = 'require_consent'
+             OR de.decision = 'pending'
+             OR de.decision IS NULL
+           ) AND ${getEffectiveConsentStatusCase("cr")} = 'expired'
+           THEN 1
+           ELSE 0
+         END) AS expired,
+         SUM(CASE
+           WHEN de.decision = 'blocked'
+             OR (
+               (de.decision = 'require_consent' OR de.decision = 'pending' OR de.decision IS NULL)
+               AND ${getEffectiveConsentStatusCase("cr")} IN ('denied', 'expired')
+             )
+             OR (
+               de.decision IN ('allowed_once', 'allowed_session')
+               AND de.consent_id IS NOT NULL
+             )
+             OR (
+               (de.decision = 'require_consent' OR de.decision = 'pending' OR de.decision IS NULL)
+               AND (
+                 ${getEffectiveConsentStatusCase("cr")} IS NULL
+                 OR ${getEffectiveConsentStatusCase("cr")} = 'pending'
+                 OR ${getEffectiveConsentStatusCase("cr")} = 'approved'
+               )
+             )
+           THEN 0
+           ELSE 1
+         END) AS allowed
+       FROM decision_events de
+       LEFT JOIN sessions s ON de.session_id = s.id
+       LEFT JOIN servers sv ON de.server_id = sv.id
+       LEFT JOIN tool_metadata tm ON tm.tool_name = de.tool_name AND tm.connector_id = de.server_id
+       LEFT JOIN consent_records cr ON cr.id = de.consent_id
+       ${where ? `${where} AND` : "WHERE"} ${buildMainActivityInclusionClause("de.surface_kind", "de.tool_name")}
+       GROUP BY bucket_date
+       ORDER BY bucket_date ASC`,
+    )
+    .all(...params, ...excludedSurfaceKindParams(), ...excludedToolNameParams()) as Array<{
+      bucket_date: string;
+      allowed: number;
+      blocked: number;
+      approvalFlow: number;
+      expired: number;
+    }>;
+
+  return rows.map((row) => ({
+    date: row.bucket_date,
+    allowed: Number(row.allowed ?? 0),
+    blocked: Number(row.blocked ?? 0),
+    approvalFlow: Number(row.approvalFlow ?? 0),
+    expired: Number(row.expired ?? 0),
+  }));
 }
 
 export function startApi(options?: { port?: number }): ReturnType<express.Express["listen"]> {
@@ -1260,6 +1369,11 @@ export function startApi(options?: { port?: number }): ReturnType<express.Expres
     const result = listEvents(query);
     res.setHeader("X-Total-Count", String(result.total));
     res.json(result.events);
+  });
+
+  app.get("/api/events/summary", (req, res) => {
+    const query = req.query as Record<string, string>;
+    res.json(summarizeEventsByDay(query));
   });
 
   // ─── Intent analysis connection test ─────────────────────────────────────

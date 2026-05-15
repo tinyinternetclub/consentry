@@ -235,6 +235,8 @@ function expireConsentRecord(id: string): void {
 // Writes a decision event row and one decision_event_rules row per evaluated rule.
 function logDecisionEvent(
   sessionId: string | null,
+  agentId: string | null,
+  agentName: string | null,
   serverId: string,
   toolName: string,
   toolArgs: Record<string, unknown>,
@@ -256,15 +258,17 @@ function logDecisionEvent(
 
     db.prepare(
       `INSERT INTO decision_events
-        (id, session_id, server_id, tool_name, tool_args_json, human_summary, risk_category, risk_level,
+        (id, session_id, agent_id, agent_name, server_id, tool_name, tool_args_json, human_summary, risk_category, risk_level,
          tool_domain, operation_type, target_type, target_scope, classification_confidence,
          risk_subtype, subtype_confidence, policy_rule_triggered, decision, task_id, declared_intent_type,
          declared_intent_types, declared_intent, intent_match, intent_match_reason,
          intent_analysis_tier, timestamp)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))`,
     ).run(
       eventId,
       sessionId,
+      agentId,
+      agentName,
       serverId,
       toolName,
       JSON.stringify(toolArgs),
@@ -354,6 +358,7 @@ export async function startProxy(command: string, args: string[], agentName?: st
   const child = spawn(command, args, { stdio: ["pipe", "pipe", "pipe"] });
   const serverId = computeServerId(command, args);
   let sessionId: string | null = null;
+  let resolvedAgentId: string | null = null;
   let resolvedAgentName: string | null = null;
   let intentContext: IntentContext = emptyIntentContext();
   const bounceCounters: BounceMap = new Map();
@@ -397,6 +402,7 @@ export async function startProxy(command: string, args: string[], agentName?: st
 
         sessionId = crypto.randomUUID();
         activeSessionId = sessionId;
+        resolvedAgentId = agentId;
         try {
           getDb()
             .prepare(
@@ -472,7 +478,7 @@ export async function startProxy(command: string, args: string[], agentName?: st
               riskLevel: "low",
               allRules: [],
             };
-            logDecisionEvent(sessionId, serverId, toolName, toolArgs, approvedResult, intentContext);
+            logDecisionEvent(sessionId, resolvedAgentId, resolvedAgentName, serverId, toolName, toolArgs, approvedResult, intentContext);
             runPreForwardHooks({ toolName, toolArgs, sessionId, serverId, agentName: resolvedAgentName }).then((hookResult) => {
               if (!hookResult.proceed) {
                 process.stdout.write(buildToolErrorResult(requestId, `[Consentry] Blocked by hook: ${hookResult.reason}`));
@@ -610,7 +616,7 @@ export async function startProxy(command: string, args: string[], agentName?: st
         // Capture intent before auto-clear — needed for consent record below
         const consumedIntent = intentContext;
 
-        const decisionEventId = logDecisionEvent(sessionId, serverId, toolName, toolArgs, result, consumedIntent, intentAnalysis);
+        const decisionEventId = logDecisionEvent(sessionId, resolvedAgentId, resolvedAgentName, serverId, toolName, toolArgs, result, consumedIntent, intentAnalysis);
 
         // Auto-clear: reset intent context after consumption so stale intent
         // doesn't attach to subsequent unrelated tool calls

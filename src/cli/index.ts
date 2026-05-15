@@ -814,6 +814,38 @@ if (subcommand === 'wrap') {
   const clientContext = input?.hook_event_name === 'PreToolUse' || input?.transcript_path
     ? 'claude_code'
     : 'unknown';
+  const existingSession = sessionId
+    ? db.prepare(
+        `SELECT agent_id, agent_name
+         FROM sessions
+         WHERE id = ?
+         LIMIT 1`
+      ).get(sessionId) as { agent_id: string | null; agent_name: string | null } | undefined
+    : undefined;
+  const fallbackAgentName = clientContext === 'claude_code' ? 'claude-code' : clientContext.replace(/_/g, '-');
+  const resolvedAgentName = existingSession?.agent_name ?? fallbackAgentName;
+  const resolvedAgentId = existingSession?.agent_id ?? crypto
+    .createHash('sha256')
+    .update(resolvedAgentName)
+    .digest('hex')
+    .slice(0, 16);
+
+  if (sessionId) {
+    db.prepare(`
+      INSERT INTO sessions (id, agent_id, agent_name, project_path, start_time)
+      VALUES (?, ?, ?, ?, datetime('now'))
+      ON CONFLICT(id) DO UPDATE SET
+        agent_id = COALESCE(sessions.agent_id, excluded.agent_id),
+        agent_name = COALESCE(sessions.agent_name, excluded.agent_name),
+        project_path = COALESCE(sessions.project_path, excluded.project_path)
+    `).run(
+      sessionId,
+      resolvedAgentId,
+      resolvedAgentName,
+      process.cwd(),
+    );
+    db.save();
+  }
 
   const parsed = typeof rawToolName === 'string'
     ? resolveHookToolIdentifier(rawToolName, toolInput ?? {})
@@ -1007,12 +1039,14 @@ if (subcommand === 'wrap') {
 
   db.prepare(
     `INSERT INTO decision_events
-      (id, session_id, server_id, surface_kind, surface_label, tool_name, tool_args_json, human_summary,
+      (id, session_id, agent_id, agent_name, server_id, surface_kind, surface_label, tool_name, tool_args_json, human_summary,
        risk_category, risk_level, policy_rule_triggered, decision, timestamp)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))`
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))`
   ).run(
     eventId,
     sessionId ?? null,
+    resolvedAgentId,
+    resolvedAgentName,
     serverId,
     surfaceKind,
     surfaceLabel,
@@ -1109,8 +1143,8 @@ if (subcommand === 'wrap') {
   db.prepare(`
     INSERT INTO consent_records
       (id, session_id, server_id, surface_kind, surface_label, tool_name, tool_args_hash, execution_summary, human_summary,
-       risk_category, risk_level, risk_subtype, subtype_confidence, status, created_at, expires_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', datetime('now'), ${computePendingConsentExpiresAtSql()})
+       risk_category, risk_level, risk_subtype, subtype_confidence, status, agent_name, created_at, expires_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, datetime('now'), ${computePendingConsentExpiresAtSql()})
   `).run(
     consentId,
     sessionId ?? null,
@@ -1125,7 +1159,12 @@ if (subcommand === 'wrap') {
     evaluation.riskLevel,
     subtypeRow?.risk_subtype ?? null,
     subtypeRow?.subtype_confidence ?? null,
+    resolvedAgentName,
     String(process.env.CONSENTRY_PENDING_CONSENT_TTL_HOURS ?? 5),
+  );
+  db.prepare(`UPDATE decision_events SET consent_id = ? WHERE id = ?`).run(
+    consentId,
+    eventId,
   );
   db.save();
 

@@ -62,6 +62,7 @@ const SCHEMA = `
     id                   TEXT PRIMARY KEY,
     session_id           TEXT,
     agent_id             TEXT,
+    agent_name           TEXT,
     server_id            TEXT,
     surface_kind         TEXT,
     surface_label        TEXT,
@@ -184,6 +185,7 @@ const MIGRATIONS = [
 
   // Step 11: intent fields — nullable, advisory only (never influence enforcement)
   `ALTER TABLE decision_events ADD COLUMN task_id TEXT`,
+  `ALTER TABLE decision_events ADD COLUMN agent_name TEXT`,
   `ALTER TABLE decision_events ADD COLUMN declared_intent_type TEXT`,
   `ALTER TABLE decision_events ADD COLUMN declared_intent_types TEXT`,
   `ALTER TABLE decision_events ADD COLUMN declared_intent TEXT`,
@@ -236,6 +238,36 @@ const MIGRATIONS = [
    )`,
   `CREATE UNIQUE INDEX IF NOT EXISTS tool_annotations_unique
    ON tool_annotations(server_id, tool_name, argument_name)`,
+  `UPDATE decision_events
+   SET agent_name = (
+     SELECT s.agent_name
+     FROM sessions s
+     WHERE s.id = decision_events.session_id
+   )
+   WHERE (agent_name IS NULL OR TRIM(agent_name) = '')
+     AND session_id IS NOT NULL
+     AND EXISTS (
+       SELECT 1
+       FROM sessions s
+       WHERE s.id = decision_events.session_id
+         AND s.agent_name IS NOT NULL
+         AND TRIM(s.agent_name) != ''
+     )`,
+  `UPDATE decision_events
+   SET agent_id = (
+     SELECT s.agent_id
+     FROM sessions s
+     WHERE s.id = decision_events.session_id
+   )
+   WHERE (agent_id IS NULL OR TRIM(agent_id) = '')
+     AND session_id IS NOT NULL
+     AND EXISTS (
+       SELECT 1
+       FROM sessions s
+       WHERE s.id = decision_events.session_id
+         AND s.agent_id IS NOT NULL
+         AND TRIM(s.agent_id) != ''
+     )`,
   `DELETE FROM decision_event_rules
    WHERE rowid NOT IN (
      SELECT MAX(rowid)
