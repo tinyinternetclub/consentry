@@ -48,13 +48,13 @@ const variantDefaults: Record<
   h2: {
     as: "h2",
     className:
-      "font-normal text-neutral-900 dark:text-neutral-100 break-all text-[15px] sm:text-xl pb-2",
+      "font-normal text-neutral-900 dark:text-neutral-100 break-all text-[14px] min-[400px]:text-[15px] sm:text-xl pb-2",
     allowedWeights: ["light", "normal", "medium", "semibold"],
   },
   h3: {
     as: "h3",
     className:
-      "font-normal text-neutral-900 dark:text-neutral-100 leading break-all md:break-normal text-[15px]",
+      "font-normal text-neutral-900 dark:text-neutral-100 leading break-all md:break-normal text-[14px] min-[400px]:text-[15px]",
     allowedWeights: ["normal", "medium", "semibold"],
   },
   lead: {

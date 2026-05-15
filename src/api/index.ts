@@ -630,35 +630,59 @@ function buildEventFilters(query: Record<string, string>) {
 
   if (resolution) {
     const values = parseList(resolution);
-    const decisionMap: Record<string, string[]> = {
-      allow_once: ["allowed", "allowed_once"],
-      allow_session: ["allowed_session"],
-      deny: ["blocked"],
-      blocked: ["blocked"],
-    };
-    const includePending = values.includes("pending");
-    const includeExpired = values.includes("expired");
-    const mappedValues = values
-      .filter((value) => value !== "pending" && value !== "expired")
-      .flatMap((value) => decisionMap[value] ?? [value]);
     const resolutionClauses: string[] = [];
 
-    if (mappedValues.length > 0) {
-      resolutionClauses.push(`de.decision IN (${mappedValues.map(() => "?").join(",")})`);
-      params.push(...mappedValues);
-    }
-    if (includePending) {
-      resolutionClauses.push(`(
-        de.decision IS NULL
-        OR de.decision = 'pending'
-        OR (de.decision = 'require_consent' AND ${getEffectiveConsentStatusCase("cr")} = 'pending')
-      )`);
-    }
-    if (includeExpired) {
-      resolutionClauses.push(`(
-        de.decision = 'require_consent'
-        AND ${getEffectiveConsentStatusCase("cr")} = 'expired'
-      )`);
+    for (const value of values) {
+      switch (value) {
+        case "allowed":
+          resolutionClauses.push(`de.decision IN ('allow', 'allowed')`);
+          break;
+        case "approved":
+        case "allow_once":
+          resolutionClauses.push(`(
+            de.decision = 'allowed_once'
+            OR (
+              (de.decision IN ('require_consent', 'pending') OR de.decision IS NULL)
+              AND ${getEffectiveConsentStatusCase("cr")} = 'approved'
+              AND COALESCE(cr.scope, 'once') != 'session'
+            )
+          )`);
+          break;
+        case "approved_session":
+        case "allow_session":
+          resolutionClauses.push(`(
+            de.decision = 'allowed_session'
+            OR (
+              (de.decision IN ('require_consent', 'pending') OR de.decision IS NULL)
+              AND ${getEffectiveConsentStatusCase("cr")} = 'approved'
+              AND cr.scope = 'session'
+            )
+          )`);
+          break;
+        case "denied":
+        case "deny":
+          resolutionClauses.push(`(
+            (de.decision IN ('require_consent', 'pending') OR de.decision IS NULL)
+            AND ${getEffectiveConsentStatusCase("cr")} = 'denied'
+          )`);
+          break;
+        case "blocked":
+          resolutionClauses.push(`de.decision = 'blocked'`);
+          break;
+        case "pending":
+          resolutionClauses.push(`(
+            de.decision IS NULL
+            OR de.decision = 'pending'
+            OR (de.decision = 'require_consent' AND ${getEffectiveConsentStatusCase("cr")} = 'pending')
+          )`);
+          break;
+        case "expired":
+          resolutionClauses.push(`(
+            de.decision = 'require_consent'
+            AND ${getEffectiveConsentStatusCase("cr")} = 'expired'
+          )`);
+          break;
+      }
     }
 
     if (resolutionClauses.length > 0) {
@@ -675,8 +699,10 @@ function buildEventFilters(query: Record<string, string>) {
 function getEventOrderBy(sortBy: string | undefined): string {
   const orderByMap: Record<string, string> = {
     timestamp: "de.timestamp",
+    agent: "COALESCE(NULLIF(TRIM(de.agent_name), ''), NULLIF(TRIM(s.agent_name), ''), de.agent_id, '') COLLATE NOCASE",
     server: "COALESCE(de.surface_label, sv.name, tm.connector_name, de.server_id, '')",
     tool: "de.tool_name",
+    category: "COALESCE(de.risk_category, '') COLLATE NOCASE",
     risk: "CASE de.risk_level WHEN 'low' THEN 1 WHEN 'medium' THEN 2 WHEN 'high' THEN 3 ELSE 0 END",
     status: STATUS_SORT_SQL,
     resolution: RESOLUTION_SORT_SQL,
@@ -1083,6 +1109,11 @@ export function startApi(options?: { port?: number }): ReturnType<express.Expres
     res.json(sessions);
   });
 
+  app.get("/api/events/summary", (req, res) => {
+    const query = req.query as Record<string, string>;
+    res.json(summarizeEventsByDay(query));
+  });
+
   // Returns all decision events for a given session, each with a nested rules array
   app.get("/api/events/:session_id", (req, res) => {
     const { session_id } = req.params;
@@ -1369,11 +1400,6 @@ export function startApi(options?: { port?: number }): ReturnType<express.Expres
     const result = listEvents(query);
     res.setHeader("X-Total-Count", String(result.total));
     res.json(result.events);
-  });
-
-  app.get("/api/events/summary", (req, res) => {
-    const query = req.query as Record<string, string>;
-    res.json(summarizeEventsByDay(query));
   });
 
   // ─── Intent analysis connection test ─────────────────────────────────────

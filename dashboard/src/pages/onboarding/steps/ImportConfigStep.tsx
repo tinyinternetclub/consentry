@@ -3,6 +3,7 @@ import { Monitor, Terminal, Server, Puzzle, Globe } from "lucide-react";
 import type { OnboardingState } from "../OnboardingWizard";
 import StepContainer from "../../../components/ui/StepContainer";
 import SelectableCard from "../../../components/ui/SelectableCard";
+import SectionHeader from "../../../components/ui/SectionHeader";
 import { Typography } from "../../../components/ui/Typography";
 import { useServers } from "../../../hooks/useServers";
 import { useConnectors } from "../../../hooks/useConnectors";
@@ -195,12 +196,11 @@ export default function ImportConfigStep({ state }: Props) {
         className="onboarding-reveal"
         style={{ ["--reveal-delay" as string]: "40ms" }}
       >
-        <Typography variant="h2">Connect Your AI Client</Typography>
-        <Typography variant="muted" size="default" className="mt-1">
-          Consentry detects and configures the integration surfaces it can see
-          in Claude Desktop and Claude Code. This step shows what Consentry can
-          actively review and what it can only surface for reference.
-        </Typography>
+        <SectionHeader
+          title="Connect Your AI Client"
+          description="Consentry detects and configures the integration surfaces it can see in Claude Desktop and Claude Code."
+          ruled={false}
+        />
       </div>
 
       <div

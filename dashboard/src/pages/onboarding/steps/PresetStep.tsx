@@ -3,7 +3,7 @@ import type { OnboardingState } from "../OnboardingWizard";
 import type { PolicyPreset } from "../../../types";
 import StepContainer from "../../../components/ui/StepContainer";
 import SelectableCard from "../../../components/ui/SelectableCard";
-import { Typography } from "../../../components/ui/Typography";
+import SectionHeader from "../../../components/ui/SectionHeader";
 
 interface Props {
   state: OnboardingState;
@@ -50,11 +50,11 @@ export default function PresetStep({ state, setState }: Props) {
         className="onboarding-reveal"
         style={{ ["--reveal-delay" as string]: "40ms" }}
       >
-        <Typography variant="h2">Choose Policy Preset</Typography>
-        <Typography variant="muted" className="mt-1">
-          Pick a starting point. You can adjust individual rules from the
-          dashboard at any time.
-        </Typography>
+        <SectionHeader
+          title="Choose Policy Preset"
+          description="Pick a starting point. You can adjust individual rules from the dashboard at any time."
+          ruled={false}
+        />
       </div>
 
       <div

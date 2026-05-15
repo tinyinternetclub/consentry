@@ -6,6 +6,7 @@ import { cn } from "../../lib/utils";
 interface ActivityFilterOption {
   label: string;
   value: string;
+  icon?: React.ReactNode;
 }
 
 interface ActivityFilterGroup {
@@ -52,6 +53,7 @@ export default function ActivityFilterDropdown({
   className,
   triggerClassName,
 }: ActivityFilterDropdownProps) {
+  const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const groupedOptions = groups?.flatMap((group) => group.options) ?? options;
   const selectedValues = Array.isArray(value) ? value : value ? [value] : [];
@@ -102,7 +104,7 @@ export default function ActivityFilterDropdown({
   }
 
   return (
-    <DropdownMenu.Root modal={false}>
+    <DropdownMenu.Root modal={false} open={open} onOpenChange={setOpen}>
       <DropdownMenu.Trigger asChild>
         <button
           type="button"
@@ -135,11 +137,12 @@ export default function ActivityFilterDropdown({
 
       <DropdownMenu.Portal>
         <DropdownMenu.Content
+          forceMount
           sideOffset={6}
           align="start"
           collisionPadding={12}
           onCloseAutoFocus={() => setQuery("")}
-          className="z-[80] min-w-[240px] max-w-[320px] overflow-hidden rounded-[4px] border border-neutral-200 bg-white p-1.5 outline-none dark:border-neutral-700 dark:bg-neutral-900"
+          className="dropdown-surface-motion z-[80] min-w-[240px] max-w-[320px] overflow-hidden rounded-[4px] border border-neutral-200 bg-white p-1.5 outline-none dark:border-neutral-700 dark:bg-neutral-900"
         >
           {showSearch && (
             <div className="px-1 pb-2">
@@ -214,7 +217,14 @@ export default function ActivityFilterDropdown({
                     }}
                     className={itemClassName}
                   >
-                    <span>{option.label}</span>
+                    <span className="inline-flex items-center gap-2">
+                      {option.icon ? (
+                        <span className="text-neutral-500 dark:text-neutral-400">
+                          {option.icon}
+                        </span>
+                      ) : null}
+                      <span>{option.label}</span>
+                    </span>
                     {isSelected && (
                       <span className="absolute right-3 flex items-center text-neutral-500 dark:text-neutral-400">
                         <Check className="h-3.5 w-3.5" strokeWidth={1.75} />

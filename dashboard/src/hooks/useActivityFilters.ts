@@ -10,7 +10,7 @@ export interface ActivityFilters {
   resolution: string[];
   dateFrom: string;
   dateTo: string;
-  sortBy: "timestamp" | "server" | "tool" | "risk" | "status" | "resolution";
+  sortBy: "timestamp" | "agent" | "server" | "tool" | "category" | "risk" | "status" | "resolution";
   sortDir: "asc" | "desc";
   page: number;
   perPage: 10 | 20 | 50;
@@ -63,14 +63,33 @@ function normalizeMultiValue(value: string | null): string[] {
   return value.split(",").map((part) => part.trim()).filter(Boolean);
 }
 
+function normalizeResolutionValues(value: string | null): string[] {
+  const legacyValueMap: Record<string, string> = {
+    "Allowed": "allowed",
+    "Approved": "approved",
+    "Approved for session": "approved_session",
+    "Denied": "denied",
+    "Blocked": "blocked",
+    "Pending": "pending",
+    "Expired": "expired",
+    allow_once: "approved",
+    allow_session: "approved_session",
+    deny: "denied",
+  };
+
+  return normalizeMultiValue(value).map((entry) => legacyValueMap[entry] ?? entry);
+}
+
 function normalizeText(value: string | null): string {
   return value?.trim() ?? "";
 }
 
 function normalizeSortBy(value: string | null): ActivityFilters["sortBy"] {
   switch (value) {
+    case "agent":
     case "server":
     case "tool":
+    case "category":
     case "risk":
     case "status":
     case "resolution":
@@ -120,7 +139,7 @@ export function useActivityFilters() {
     agent: normalizeNullable(searchParams.get(PARAM_KEYS.agent)),
     server: normalizeNullable(searchParams.get(PARAM_KEYS.server)),
     category: normalizeMultiValue(searchParams.get(PARAM_KEYS.category)),
-    resolution: normalizeMultiValue(searchParams.get(PARAM_KEYS.resolution)),
+    resolution: normalizeResolutionValues(searchParams.get(PARAM_KEYS.resolution)),
     dateFrom: normalizeText(searchParams.get(PARAM_KEYS.dateFrom)),
     dateTo: normalizeText(searchParams.get(PARAM_KEYS.dateTo)),
     sortBy: normalizeSortBy(searchParams.get(PARAM_KEYS.sortBy)),

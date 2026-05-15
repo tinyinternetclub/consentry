@@ -1,22 +1,24 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   ChevronUp,
-  Sailboat,
   Search,
+  Sailboat,
   X,
 } from "lucide-react";
 import { cn, formatLabel, formatServerName, isServerId, parseDashboardTimestamp } from "../../lib/utils";
 import { useTimeFormat } from "../../context/TimeFormatContext";
-import RiskBadge, { RiskLevel } from "./RiskBadge";
+import RiskBadge, { RiskLevel, RISK_LEVEL_ICONS } from "./RiskBadge";
 import Badge from "./Badge";
 import ActivityFilterDropdown from "./ActivityFilterDropdown";
 import DateRangeDropdown, { formatDateRangeLabel } from "./DateRangeDropdown";
 import EmptyState from "./EmptyState";
 import { Typography } from "./Typography";
 import type { ActivityFilterOptions, ActivityFilters } from "../../hooks/useActivityFilters";
+import RiskCategoryBadge from "./RiskCategoryBadge";
+import { getDecisionRiskCategoryIcon } from "./riskCategoryIcons";
 
 export interface EventRow {
   id?: string;
@@ -85,10 +87,13 @@ interface EventTableProps {
 }
 
 const CATEGORY_NONE_VALUE = "__none__";
-const CATEGORY_UNKNOWN_VALUES = new Set(["unknown"]);
 
 function SortChevron({ active, dir }: { active: boolean; dir: SortDir }) {
-  const cls = `inline w-3 h-3 ml-0.5 transition-opacity ${active ? "opacity-80" : "opacity-30"}`;
+  const cls = `h-3 w-3 shrink-0 transition-colors ${
+    active
+      ? "text-neutral-700 dark:text-neutral-200"
+      : "text-neutral-500 dark:text-neutral-400"
+  }`;
   return dir === "asc" && active
     ? <ChevronUp className={cls} strokeWidth={1.5} />
     : <ChevronDown className={cls} strokeWidth={1.5} />;
@@ -97,6 +102,21 @@ function SortChevron({ active, dir }: { active: boolean; dir: SortDir }) {
 const PER_PAGE_OPTIONS = [10, 20, 50] as const;
 
 const thBase = "pb-3 pr-4 text-left whitespace-nowrap tracking-wide select-none";
+
+function HeaderLabel({
+  label,
+  chevron,
+}: {
+  label: string;
+  chevron?: React.ReactNode;
+}) {
+  return (
+    <span className="inline-flex items-center gap-1.5 text-[10px]">
+      <span>{label}</span>
+      {chevron}
+    </span>
+  );
+}
 
 function formatTimestamp(timestamp: string, timestampValue: string | undefined, formatTime: (date: Date) => string) {
   const parsed = parseDashboardTimestamp(timestampValue ?? timestamp);
@@ -146,7 +166,7 @@ const STATUS_MAP: Record<string, { label: string; className: string }> = {
 function StatusBadge({ status }: { status: string }) {
   const entry = STATUS_MAP[status] ?? { label: formatLabel(status) };
   return (
-    <Badge variant="status" status={status} className="-translate-y-[1px] rounded-full">
+    <Badge variant="status" status={status} className="rounded-md">
       {entry.label}
     </Badge>
   );
@@ -165,10 +185,59 @@ export const RESOLUTION_MAP: Record<string, string> = {
   expired: "Expired",
 };
 
-export const RESOLUTION_LABELS = Object.values(RESOLUTION_MAP);
+export const RESOLUTION_OPTIONS = [
+  { value: "allowed", label: "Allowed" },
+  { value: "approved", label: "Approved" },
+  { value: "approved_session", label: "Approved for session" },
+  { value: "denied", label: "Denied" },
+  { value: "blocked", label: "Blocked" },
+  { value: "pending", label: "Pending" },
+  { value: "expired", label: "Expired" },
+] as const;
 
 function formatResolution(resolution: string): string {
   return RESOLUTION_MAP[resolution] ?? formatLabel(resolution);
+}
+
+function compareText(a: string | undefined, b: string | undefined) {
+  return (a ?? "").localeCompare(b ?? "", undefined, { sensitivity: "base" });
+}
+
+function getRiskRank(risk: RiskLevel) {
+  if (risk === "critical") return 4;
+  if (risk === "high") return 3;
+  if (risk === "medium") return 2;
+  return 1;
+}
+
+function compareEventRows(a: EventRow, b: EventRow, sortBy: SortCol) {
+  switch (sortBy) {
+    case "timestamp":
+      return parseDashboardTimestamp(a.timestampValue ?? a.timestamp).getTime()
+        - parseDashboardTimestamp(b.timestampValue ?? b.timestamp).getTime();
+    case "agent":
+      return compareText(a.agent, b.agent);
+    case "server":
+      return compareText(a.server, b.server);
+    case "tool":
+      return compareText(a.tool, b.tool);
+    case "category":
+      return compareText(a.category, b.category);
+    case "risk":
+      return getRiskRank(a.risk) - getRiskRank(b.risk);
+    case "status":
+      return compareText(
+        a.policyDecision ? STATUS_MAP[a.policyDecision]?.label ?? formatLabel(a.policyDecision) : "",
+        b.policyDecision ? STATUS_MAP[b.policyDecision]?.label ?? formatLabel(b.policyDecision) : "",
+      );
+    case "resolution":
+      return compareText(
+        a.outcome ? formatResolution(a.outcome) : "",
+        b.outcome ? formatResolution(b.outcome) : "",
+      );
+    default:
+      return 0;
+  }
 }
 
 function PolicyDecisionLabel({ decision }: { decision: string }) {
@@ -177,7 +246,7 @@ function PolicyDecisionLabel({ decision }: { decision: string }) {
 
 function OutcomeLabel({ outcome }: { outcome: string }) {
   return (
-    <Badge variant="status" status={outcome} className="-translate-y-[1px] rounded-full">
+    <Badge variant="status" status={outcome} className="rounded-md">
       {formatResolution(outcome)}
     </Badge>
   );
@@ -202,6 +271,10 @@ export default function EventTable({
   const scrollRef = useRef<HTMLDivElement>(null);
   const [headerElevated, setHeaderElevated] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
+  const [localSortBy, setLocalSortBy] = useState<SortCol>("timestamp");
+  const [localSortDir, setLocalSortDir] = useState<SortDir>("desc");
+  const [localPage, setLocalPage] = useState(1);
+  const [localPerPage, setLocalPerPage] = useState<(typeof PER_PAGE_OPTIONS)[number]>(10);
   const controlledFilters: ActivityFilters = filters ?? {
     search: "",
     level: [],
@@ -216,6 +289,11 @@ export default function EventTable({
     page: 1,
     perPage: 10,
   };
+  const isControlled = Boolean(filters && onFiltersChange);
+  const activeSortBy = isControlled ? controlledFilters.sortBy : localSortBy;
+  const activeSortDir = isControlled ? controlledFilters.sortDir : localSortDir;
+  const activePage = isControlled ? controlledFilters.page : localPage;
+  const activePerPage = isControlled ? controlledFilters.perPage : localPerPage;
 
   // Filters
   useEffect(() => {
@@ -247,55 +325,82 @@ export default function EventTable({
     controlledFilters.dateFrom !== "" ||
     controlledFilters.dateTo !== "";
 
-  function handleSortClick(col: SortCol) {
-    if (controlledFilters.sortBy === col) {
-      onFiltersChange?.({
-        sortDir: controlledFilters.sortDir === "asc" ? "desc" : "asc",
-        page: 1,
-      });
-    } else {
-      onFiltersChange?.({
-        sortBy: col,
-        sortDir: col === "timestamp" ? "desc" : "asc",
-        page: 1,
-      });
+  useEffect(() => {
+    if (!isControlled) {
+      setLocalPage(1);
     }
+  }, [isControlled, rows]);
+
+  function handleSortClick(col: SortCol) {
+    if (isControlled) {
+      if (controlledFilters.sortBy === col) {
+        onFiltersChange?.({
+          sortDir: controlledFilters.sortDir === "asc" ? "desc" : "asc",
+          page: 1,
+        });
+      } else {
+        onFiltersChange?.({
+          sortBy: col,
+          sortDir: col === "timestamp" ? "desc" : "asc",
+          page: 1,
+        });
+      }
+      return;
+    }
+
+    if (activeSortBy === col) {
+      setLocalSortDir((current) => (current === "asc" ? "desc" : "asc"));
+    } else {
+      setLocalSortBy(col);
+      setLocalSortDir(col === "timestamp" ? "desc" : "asc");
+    }
+    setLocalPage(1);
   }
 
   const hasRowsWithoutCategory = rows.some((row) => !row.category);
   const categoryOptions = (filterOptions.Categories ?? []).map((option) => ({
     label: formatLabel(option),
     value: option,
+    icon: (() => {
+      const Icon = getDecisionRiskCategoryIcon(option);
+      return Icon ? <Icon size={14} strokeWidth={1.75} aria-hidden="true" /> : undefined;
+    })(),
   }));
-  const knownCategoryOptions = categoryOptions.filter(
-    (option) => !CATEGORY_UNKNOWN_VALUES.has(option.value.toLowerCase()),
-  );
-  const unknownCategoryOptions = categoryOptions.filter((option) =>
-    CATEGORY_UNKNOWN_VALUES.has(option.value.toLowerCase()),
-  );
-  const categoryGroups = [
-    knownCategoryOptions.length > 0
-      ? { label: "Defined Categories", options: knownCategoryOptions }
-      : null,
-    hasRowsWithoutCategory
-      ? {
+  const categoryFilterOptions = hasRowsWithoutCategory
+    ? [
+        ...categoryOptions,
+        {
           label: "None",
-          options: [{ label: "None", value: CATEGORY_NONE_VALUE }],
-        }
-      : null,
-    unknownCategoryOptions.length > 0
-      ? { label: "Unknown", options: unknownCategoryOptions }
-      : null,
-  ].filter((group): group is { label: string; options: { label: string; value: string }[] } => group !== null);
+          value: CATEGORY_NONE_VALUE,
+          icon: (() => {
+            const Icon = getDecisionRiskCategoryIcon("none");
+            return Icon ? <Icon size={14} strokeWidth={1.75} aria-hidden="true" /> : undefined;
+          })(),
+        },
+      ]
+    : categoryOptions;
+
+  const sortedRows = useMemo(() => {
+    if (isControlled) return rows;
+
+    return [...rows].sort((a, b) => {
+      const comparison = compareEventRows(a, b, activeSortBy);
+      return activeSortDir === "asc" ? comparison : -comparison;
+    });
+  }, [activeSortBy, activeSortDir, isControlled, rows]);
 
   const totalVisibleRows = totalRows ?? rows.length;
-  const totalPages = paginate ? Math.max(1, Math.ceil(totalVisibleRows / controlledFilters.perPage)) : 1;
-  const clampedPage = Math.min(controlledFilters.page, totalPages);
-  const displayRows = rows;
+  const totalPages = paginate ? Math.max(1, Math.ceil(totalVisibleRows / activePerPage)) : 1;
+  const clampedPage = Math.min(activePage, totalPages);
+  const displayRows = useMemo(() => {
+    if (!paginate || isControlled) return sortedRows;
+    const start = (clampedPage - 1) * activePerPage;
+    return sortedRows.slice(start, start + activePerPage);
+  }, [activePerPage, clampedPage, isControlled, paginate, sortedRows]);
 
-  const startIdx = totalVisibleRows === 0 ? 0 : paginate ? (clampedPage - 1) * controlledFilters.perPage + 1 : 1;
+  const startIdx = totalVisibleRows === 0 ? 0 : paginate ? (clampedPage - 1) * activePerPage + 1 : 1;
   const endIdx = paginate
-    ? Math.min(clampedPage * controlledFilters.perPage, totalVisibleRows)
+    ? Math.min(clampedPage * activePerPage, totalVisibleRows)
     : totalVisibleRows;
   const activeFilterCount = [
     controlledFilters.search.trim() !== "",
@@ -319,6 +424,23 @@ export default function EventTable({
     };
   }
 
+  function handlePerPageChange(value: (typeof PER_PAGE_OPTIONS)[number]) {
+    if (isControlled) {
+      onFiltersChange?.({ perPage: value, page: 1 });
+      return;
+    }
+    setLocalPerPage(value);
+    setLocalPage(1);
+  }
+
+  function handlePageChange(nextPage: number) {
+    if (isControlled) {
+      onFiltersChange?.({ page: nextPage });
+      return;
+    }
+    setLocalPage(nextPage);
+  }
+
   const filterChips = [
     ...controlledFilters.level.map((value) => ({
       key: `level-${value}`,
@@ -338,7 +460,7 @@ export default function EventTable({
     })),
     ...controlledFilters.resolution.map((value) => ({
       key: `resolution-${value}`,
-      label: `Outcome: ${value}`,
+      label: `Outcome: ${formatResolution(value)}`,
       onRemove: () => onFiltersChange?.({
         resolution: controlledFilters.resolution.filter((entry) => entry !== value),
         page: 1,
@@ -436,8 +558,7 @@ export default function EventTable({
                     placeholder="Category"
                     anyLabel="Any category"
                     multiSelect
-                    options={categoryOptions}
-                    groups={categoryGroups}
+                    options={categoryFilterOptions}
                     value={controlledFilters.category}
                     onChange={(value) => {
                       onFiltersChange?.({ category: value as string[], page: 1 });
@@ -453,6 +574,10 @@ export default function EventTable({
                     options={filterOptions.Level.map((o) => ({
                       label: o,
                       value: o,
+                      icon: (() => {
+                        const Icon = RISK_LEVEL_ICONS[o.toLowerCase() as RiskLevel];
+                        return Icon ? <Icon size={14} strokeWidth={1.75} aria-hidden="true" /> : undefined;
+                      })(),
                     }))}
                     value={controlledFilters.level}
                     onChange={(value) => {
@@ -466,9 +591,9 @@ export default function EventTable({
                     placeholder="Outcome"
                     anyLabel="Any outcome"
                     multiSelect
-                    options={filterOptions.Resolution.map((o) => ({
-                      label: o,
-                      value: o,
+                    options={filterOptions.Resolution.map((value) => ({
+                      label: formatResolution(value),
+                      value,
                     }))}
                     value={controlledFilters.resolution}
                     onChange={(value) => {
@@ -535,18 +660,26 @@ export default function EventTable({
                   {...thProps("timestamp")}
                   className={`${thBase} w-px px-4 pt-3 cursor-pointer hover:text-neutral-700 dark:hover:text-neutral-300`}
                 >
-                  Timestamp
-                  {showSortIndicators ? (
-                    <SortChevron active={controlledFilters.sortBy === "timestamp"} dir={controlledFilters.sortDir} />
-                  ) : null}
+                  <HeaderLabel
+                    label="Timestamp"
+                    chevron={showSortIndicators ? (
+                      <SortChevron active={activeSortBy === "timestamp"} dir={activeSortDir} />
+                    ) : null}
+                  />
                 </Typography>
                 <Typography
                   variant="small"
                   uppercase
                   as="th"
-                  className={`${thBase} w-px pr-4 pt-3`}
+                  {...thProps("agent")}
+                  className={`${thBase} w-px pr-4 pt-3 cursor-pointer hover:text-neutral-700 dark:hover:text-neutral-300`}
                 >
-                  Agent
+                  <HeaderLabel
+                    label="Agent"
+                    chevron={showSortIndicators ? (
+                      <SortChevron active={activeSortBy === "agent"} dir={activeSortDir} />
+                    ) : null}
+                  />
                 </Typography>
                 <Typography
                   variant="small"
@@ -555,10 +688,12 @@ export default function EventTable({
                   {...thProps("resolution")}
                   className={`${thBase} w-px pr-4 pt-3 cursor-pointer hover:text-neutral-700 dark:hover:text-neutral-300`}
                 >
-                  Resolution
-                  {showSortIndicators ? (
-                    <SortChevron active={controlledFilters.sortBy === "resolution"} dir={controlledFilters.sortDir} />
-                  ) : null}
+                  <HeaderLabel
+                    label="Resolution"
+                    chevron={showSortIndicators ? (
+                      <SortChevron active={activeSortBy === "resolution"} dir={activeSortDir} />
+                    ) : null}
+                  />
                 </Typography>
                 <Typography
                   variant="small"
@@ -567,10 +702,12 @@ export default function EventTable({
                   {...thProps("server")}
                   className={`${thBase} w-px pt-3 cursor-pointer hover:text-neutral-700 dark:hover:text-neutral-300`}
                 >
-                  Server
-                  {showSortIndicators ? (
-                    <SortChevron active={controlledFilters.sortBy === "server"} dir={controlledFilters.sortDir} />
-                  ) : null}
+                  <HeaderLabel
+                    label="Server"
+                    chevron={showSortIndicators ? (
+                      <SortChevron active={activeSortBy === "server"} dir={activeSortDir} />
+                    ) : null}
+                  />
                 </Typography>
                 <Typography
                   variant="small"
@@ -578,18 +715,26 @@ export default function EventTable({
                   as="th"
                   {...thProps("tool")}
                 >
-                  Tool
-                  {showSortIndicators ? (
-                    <SortChevron active={controlledFilters.sortBy === "tool"} dir={controlledFilters.sortDir} />
-                  ) : null}
+                  <HeaderLabel
+                    label="Tool"
+                    chevron={showSortIndicators ? (
+                      <SortChevron active={activeSortBy === "tool"} dir={activeSortDir} />
+                    ) : null}
+                  />
                 </Typography>
                 <Typography
                   variant="small"
                   uppercase
                   as="th"
-                  className={`${thBase} w-px pr-4 pt-3`}
+                  {...thProps("category")}
+                  className={`${thBase} w-px pr-4 pt-3 cursor-pointer hover:text-neutral-700 dark:hover:text-neutral-300`}
                 >
-                  Category
+                  <HeaderLabel
+                    label="Category"
+                    chevron={showSortIndicators ? (
+                      <SortChevron active={activeSortBy === "category"} dir={activeSortDir} />
+                    ) : null}
+                  />
                 </Typography>
                 <Typography
                   variant="small"
@@ -598,10 +743,12 @@ export default function EventTable({
                   {...thProps("risk")}
                   className={`${thBase} w-px px-4 pt-3 cursor-pointer hover:text-neutral-700 dark:hover:text-neutral-300`}
                 >
-                  Risk
-                  {showSortIndicators ? (
-                    <SortChevron active={controlledFilters.sortBy === "risk"} dir={controlledFilters.sortDir} />
-                  ) : null}
+                  <HeaderLabel
+                    label="Risk"
+                    chevron={showSortIndicators ? (
+                      <SortChevron active={activeSortBy === "risk"} dir={activeSortDir} />
+                    ) : null}
+                  />
                 </Typography>
                 <Typography
                   variant="small"
@@ -610,10 +757,12 @@ export default function EventTable({
                   {...thProps("status")}
                   className={`${thBase} w-px px-4 pt-3 text-right cursor-pointer hover:text-neutral-700 dark:hover:text-neutral-300`}
                 >
-                  Policy Decision
-                  {showSortIndicators ? (
-                    <SortChevron active={controlledFilters.sortBy === "status"} dir={controlledFilters.sortDir} />
-                  ) : null}
+                  <HeaderLabel
+                    label="Policy Decision"
+                    chevron={showSortIndicators ? (
+                      <SortChevron active={activeSortBy === "status"} dir={activeSortDir} />
+                    ) : null}
+                  />
                 </Typography>
               </tr>
             </thead>
@@ -699,9 +848,7 @@ export default function EventTable({
                   </td>
                   <td className="py-3 pr-4 align-middle whitespace-nowrap">
                     {row.category ? (
-                      <Badge variant="neutral" className="rounded-full px-2.5 py-1">
-                        {formatLabel(row.category)}
-                      </Badge>
+                      <RiskCategoryBadge category={row.category} />
                     ) : (
                       <span className="text-xs text-neutral-400">—</span>
                     )}
@@ -739,11 +886,11 @@ export default function EventTable({
                 {PER_PAGE_OPTIONS.map((n) => (
                   <button
                     key={n}
-                      onClick={() => {
-                      onFiltersChange?.({ perPage: n, page: 1 });
+                    onClick={() => {
+                      handlePerPageChange(n);
                     }}
                     className={`px-1.5 py-0.5 rounded transition-colors ${
-                      controlledFilters.perPage === n
+                      activePerPage === n
                         ? "text-neutral-900 dark:text-neutral-100 font-medium"
                         : "hover:text-neutral-600 dark:hover:text-neutral-300"
                     }`}
@@ -757,10 +904,10 @@ export default function EventTable({
           <div className="flex items-center gap-3">
             {paginate && totalVisibleRows > 0 && (
               <span className="text-xs text-neutral-400 dark:text-neutral-600">
-                Viewing {startIdx}–{endIdx} of {totalRows} Events
+                Viewing {startIdx}–{endIdx} of {totalVisibleRows} results
               </span>
             )}
-            {!paginate && footerRight && (
+            {footerRight && (
               <div className="text-xs text-neutral-600 dark:text-neutral-400 text-right">
                 {footerRight}
               </div>
@@ -772,14 +919,14 @@ export default function EventTable({
                 </span>
                 <button
                   disabled={clampedPage <= 1}
-                  onClick={() => onFiltersChange?.({ page: clampedPage - 1 })}
+                  onClick={() => handlePageChange(clampedPage - 1)}
                   className="p-1 rounded text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-300 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
                 >
                   <ChevronLeft className="w-3.5 h-3.5" strokeWidth={1.5} />
                 </button>
                 <button
                   disabled={clampedPage >= totalPages}
-                  onClick={() => onFiltersChange?.({ page: clampedPage + 1 })}
+                  onClick={() => handlePageChange(clampedPage + 1)}
                   className="p-1 rounded text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-300 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
                 >
                   <ChevronRight className="w-3.5 h-3.5" strokeWidth={1.5} />

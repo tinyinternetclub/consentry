@@ -49,7 +49,7 @@ export default function Badge({ children, variant = 'neutral', level, status, cl
 
   return (
     <span
-      className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium ring-1 ring-inset ${colorClasses} ${className}`}
+      className={`inline-flex min-h-6 items-center rounded-[4px] px-2.5 py-1 text-xs leading-none font-medium ring-1 ring-inset ${colorClasses} ${className}`}
       title={title}
     >
       {children}

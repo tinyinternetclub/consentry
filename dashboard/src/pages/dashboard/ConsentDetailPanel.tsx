@@ -618,52 +618,85 @@ export default function ConsentDetailPanel({
     [executionSummary],
   );
   const { formatTime } = useTimeFormat();
+  const activeRow = row ?? ({
+    id: "",
+    timestamp: "",
+    timestampValue: "",
+    server: "",
+    connector: "",
+    tool: "",
+    risk: "low",
+    summary: "",
+    reason: "",
+    executionSummary: "",
+    toolDomain: undefined,
+    operationType: undefined,
+    targetType: undefined,
+    targetScope: undefined,
+    classificationConfidence: undefined,
+    riskSubtype: undefined,
+    subtypeConfidence: undefined,
+    policyRuleTriggered: undefined,
+    consentId: undefined,
+    resolvedAt: undefined,
+    status: "pending",
+    resolution: undefined,
+    riskCategory: "unknown",
+    agent: undefined,
+    triggerSource: undefined,
+    declaredIntent: undefined,
+    declaredIntentTypes: undefined,
+    intentMatch: undefined,
+    intentMatchReason: undefined,
+    intentAnalysisTier: undefined,
+    policyDecisionDetails: undefined,
+    policyRules: [],
+    serverSource: undefined,
+  } satisfies ConsentRow);
 
-  if (!row) return null;
-
-  const status = (row.status ?? "pending").toLowerCase();
+  const status = (activeRow.status ?? "pending").toLowerCase();
   const isPending = status === "pending";
-  const intentState = normalizeIntentMatch(row.intentMatch);
-  const connector = row.connector ?? row.server ?? "—";
-  const sourceLabel = deriveSourceLabel(row);
+  const intentState = normalizeIntentMatch(activeRow.intentMatch);
+  const connector = activeRow.connector ?? activeRow.server ?? "—";
+  const sourceLabel = deriveSourceLabel(activeRow);
   const targetValue = findTargetValue(executionSummary) ?? primaryArg?.value ?? null;
   const summaryTarget = quoteTarget(targetValue);
   const detailTarget = quoteTarget(targetValue) ?? "—";
   const effectiveRiskCategory =
-    row.riskCategory && row.riskCategory !== "unknown"
-      ? row.riskCategory
-      : row.toolDomain === "filesystem"
+    activeRow.riskCategory && activeRow.riskCategory !== "unknown"
+      ? activeRow.riskCategory
+      : activeRow.toolDomain === "filesystem"
         ? "filesystem_path"
-        : row.toolDomain === "network"
+        : activeRow.toolDomain === "network"
           ? "network_target"
-          : row.toolDomain === "shell"
+          : activeRow.toolDomain === "shell"
             ? "shell_command"
-            : row.toolDomain === "persistence"
+            : activeRow.toolDomain === "persistence"
               ? "persistence_schedule"
-              : row.riskCategory;
+              : activeRow.riskCategory;
   const categoryValue =
     effectiveRiskCategory && effectiveRiskCategory !== "unknown"
       ? formatLabel(effectiveRiskCategory)
-      : row.toolDomain
-        ? cap(formatToolDomain(row.toolDomain))
+      : activeRow.toolDomain
+        ? cap(formatToolDomain(activeRow.toolDomain))
         : "—";
-  const declaredAction = formatIntentType(row.declaredIntentTypes?.[0]);
+  const declaredAction = formatIntentType(activeRow.declaredIntentTypes?.[0]);
   const policyHint = policyGuidance({
-    status: row.status,
-    resolution: row.resolution,
-    rule: row.policyRuleTriggered,
+    status: activeRow.status,
+    resolution: activeRow.resolution,
+    rule: activeRow.policyRuleTriggered,
     riskCategory: effectiveRiskCategory,
-    toolDomain: row.toolDomain,
-    decisionDetails: row.policyDecisionDetails,
+    toolDomain: activeRow.toolDomain,
+    decisionDetails: activeRow.policyDecisionDetails,
   });
-  const visiblePolicyRules = (row.policyRules ?? []).filter((rule) => {
+  const visiblePolicyRules = (activeRow.policyRules ?? []).filter((rule) => {
     const reason = normalizePolicyText(rule.reason);
     return reason && reason !== normalizePolicyText(policyHint);
   });
-  const normalizedRiskTypes = row.riskCategory && row.riskCategory !== "unknown"
-    ? [formatRiskType(row.riskCategory)]
-    : row.toolDomain
-      ? [`${formatToolDomain(row.toolDomain)}${row.operationType ? ` ${formatIntentType(row.operationType)}` : ""}`]
+  const normalizedRiskTypes = activeRow.riskCategory && activeRow.riskCategory !== "unknown"
+    ? [formatRiskType(activeRow.riskCategory)]
+    : activeRow.toolDomain
+      ? [`${formatToolDomain(activeRow.toolDomain)}${activeRow.operationType ? ` ${formatIntentType(activeRow.operationType)}` : ""}`]
       : [];
   const riskPhrase =
     normalizedRiskTypes.length > 0
@@ -673,12 +706,12 @@ export default function ConsentDetailPanel({
     normalizedRiskTypes.length === 1 ? "Risk detected" : "Risks detected";
 
   const detailFields: [string, string][] = [
-    ["Id", row.id],
+    ["Id", activeRow.id],
     ["Category", categoryValue !== "—" ? categoryValue : undefined],
-    ["Severity", row.risk ? cap(row.risk) : undefined],
+    ["Severity", activeRow.risk ? cap(activeRow.risk) : undefined],
     ["Connector", connector !== "—" ? connector : undefined],
     ["Source", sourceLabel],
-    ["Reason", row.reason],
+    ["Reason", activeRow.reason],
   ].filter((field): field is [string, string] => !!field[1]);
 
   function formatStatusTimestamp(value?: string) {
@@ -694,22 +727,22 @@ export default function ConsentDetailPanel({
 
   const statusCopy = buildStatusCopy({
     kind,
-    status: row.status,
-    resolution: row.resolution ?? status,
-    submittedAt: formatStatusTimestamp(row.timestampValue ?? row.timestamp),
-    resolvedAt: row.resolvedAt ? formatStatusTimestamp(row.resolvedAt) : null,
+    status: activeRow.status,
+    resolution: activeRow.resolution ?? status,
+    submittedAt: formatStatusTimestamp(activeRow.timestampValue ?? activeRow.timestamp),
+    resolvedAt: activeRow.resolvedAt ? formatStatusTimestamp(activeRow.resolvedAt) : null,
   });
 
   const handleResolve = async (
     action: "approve_once" | "approve_session" | "deny",
   ) => {
-    if (!row.id || submitting) return;
+    if (!activeRow.id || submitting) return;
     setSubmitting(action);
     try {
       if (action === "deny") {
-        await api.post(`/consent/${row.id}/deny`);
+        await api.post(`/consent/${activeRow.id}/deny`);
       } else {
-        await api.post(`/consent/${row.id}/approve`, {
+        await api.post(`/consent/${activeRow.id}/approve`, {
           scope: action === "approve_session" ? "session" : "once",
         });
       }
@@ -756,7 +789,9 @@ export default function ConsentDetailPanel({
   ) : null;
 
   return (
-    <SidePanel open={!!row} onClose={onClose} title={row.tool} footer={footer}>
+    <SidePanel open={!!row} onClose={onClose} title={row?.tool ?? ""} footer={footer}>
+      {row ? (
+        <>
       <section>
         <Typography variant="small" uppercase className="mb-4">
           Summary
@@ -995,6 +1030,8 @@ export default function ConsentDetailPanel({
             </div>
           ) : null}
         </section>
+      ) : null}
+        </>
       ) : null}
     </SidePanel>
   );

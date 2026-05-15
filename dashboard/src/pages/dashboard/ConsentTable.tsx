@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useMemo } from "react";
-import { ChevronDown, Umbrella } from "lucide-react";
+import { ChevronDown, Clock3, Sailboat, ScanSearch, ShieldAlert, Umbrella } from "lucide-react";
 import { useTimeFormat } from "../../context/TimeFormatContext";
 import { formatServerName, parseDashboardTimestamp } from "../../lib/utils";
 import Divider from "../../components/ui/Divider";
@@ -71,19 +71,45 @@ const RESOLUTION_OPTIONS = [
   { label: "Approve for session", value: "approve_session" },
   { label: "Deny", value: "deny" },
 ];
+const PER_PAGE_OPTIONS = [10, 20, 50] as const;
 
-function SortChevron() {
+type SortKey = "timestamp" | "server" | "tool" | "risk";
+type SortDir = "asc" | "desc";
+
+function SortChevron({ active, dir }: { active: boolean; dir: SortDir }) {
   return (
-    <ChevronDown className="inline w-3 h-3 ml-0.5 opacity-50" strokeWidth={1.5} />
+    <ChevronDown
+      className={`inline h-3 w-3 ml-0.5 transition-transform ${active ? "opacity-80" : "opacity-30"} ${active && dir === "asc" ? "rotate-180" : ""}`}
+      strokeWidth={1.5}
+    />
   );
 }
 
 const thBase = "px-4 pb-3 pt-3 text-left whitespace-nowrap tracking-wide select-none";
 
+function HeaderLabel({
+  icon: Icon,
+  label,
+}: {
+  icon: React.ElementType;
+  label: string;
+}) {
+  return (
+    <span className="inline-flex items-center gap-1.5 text-[10px]">
+      <Icon className="h-3 w-3 text-neutral-400 dark:text-neutral-500" strokeWidth={1.75} aria-hidden="true" />
+      <span>{label}</span>
+    </span>
+  );
+}
+
 function formatTimestamp(timestamp: string, timestampValue: string | undefined, formatTime: (date: Date) => string) {
   const parsed = parseDashboardTimestamp(timestampValue ?? timestamp);
   if (Number.isNaN(parsed.getTime())) return timestamp;
   return `${parsed.toLocaleDateString("en-US", { month: "short", day: "numeric" })}, ${formatTime(parsed)}`;
+}
+
+function getRowKey(row: ConsentRow, index: number) {
+  return row.id ?? `${row.timestampValue ?? row.timestamp}-${row.tool}-${index}`;
 }
 
 interface ConsentTableProps {
@@ -94,11 +120,14 @@ interface ConsentTableProps {
 
 export default function ConsentTable({ rows, onRowClick, onResolved }: ConsentTableProps) {
   const { formatTime } = useTimeFormat();
+  const [sortBy, setSortBy] = useState<SortKey>("timestamp");
+  const [sortDir, setSortDir] = useState<SortDir>("desc");
+  const [page, setPage] = useState(1);
+  const [perPage, setPerPage] = useState<(typeof PER_PAGE_OPTIONS)[number]>(10);
   const rowKeys = useMemo(
     () =>
       rows.map(
-        (row, index) =>
-          row.id ?? `${row.timestampValue ?? row.timestamp}-${row.tool}-${index}`,
+        (row, index) => getRowKey(row, index),
       ),
     [rows],
   );
@@ -111,6 +140,51 @@ export default function ConsentTable({ rows, onRowClick, onResolved }: ConsentTa
   const scrollRef = useRef<HTMLDivElement>(null);
   const [canScrollRight, setCanScrollRight] = useState(false);
   const previousRowKeysRef = useRef<string[]>(rowKeys);
+
+  useEffect(() => {
+    setPage(1);
+  }, [rows]);
+
+  const sortedRows = useMemo(() => {
+    const rankedRisk = (risk: RiskLevel) => {
+      if (risk === "critical") return 4;
+      if (risk === "high") return 3;
+      if (risk === "medium") return 2;
+      return 1;
+    };
+
+    return rows
+      .map((row, index) => ({ row, rowKey: rowKeys[index] }))
+      .sort((a, b) => {
+      let comparison = 0;
+      switch (sortBy) {
+        case "timestamp":
+          comparison =
+            parseDashboardTimestamp(a.row.timestampValue ?? a.row.timestamp).getTime()
+            - parseDashboardTimestamp(b.row.timestampValue ?? b.row.timestamp).getTime();
+          break;
+        case "server":
+          comparison = (a.row.server ?? "").localeCompare(b.row.server ?? "", undefined, { sensitivity: "base" });
+          break;
+        case "tool":
+          comparison = a.row.tool.localeCompare(b.row.tool, undefined, { sensitivity: "base" });
+          break;
+        case "risk":
+          comparison = rankedRisk(a.row.risk) - rankedRisk(b.row.risk);
+          break;
+      }
+      return sortDir === "asc" ? comparison : -comparison;
+    });
+  }, [rowKeys, rows, sortBy, sortDir]);
+
+  const totalPages = Math.max(1, Math.ceil(sortedRows.length / perPage));
+  const clampedPage = Math.min(page, totalPages);
+  const displayRows = useMemo(() => {
+    const start = (clampedPage - 1) * perPage;
+    return sortedRows.slice(start, start + perPage);
+  }, [clampedPage, perPage, sortedRows]);
+  const startIdx = sortedRows.length === 0 ? 0 : (clampedPage - 1) * perPage + 1;
+  const endIdx = Math.min(clampedPage * perPage, sortedRows.length);
 
   const allChecked = checked.size === rows.length;
   const someChecked = checked.size > 0 && checked.size < rows.length;
@@ -232,6 +306,16 @@ export default function ConsentTable({ rows, onRowClick, onResolved }: ConsentTa
     }
   };
 
+  const toggleSort = (key: SortKey) => {
+    if (sortBy === key) {
+      setSortDir((current) => (current === "asc" ? "desc" : "asc"));
+    } else {
+      setSortBy(key);
+      setSortDir(key === "timestamp" ? "desc" : "asc");
+    }
+    setPage(1);
+  };
+
   return (
     <div>
       <div className="relative">
@@ -251,32 +335,32 @@ export default function ConsentTable({ rows, onRowClick, onResolved }: ConsentTa
                   className="h-3.5 w-3.5 rounded-sm border-neutral-300 dark:border-neutral-600 accent-neutral-900 dark:accent-neutral-100 cursor-pointer"
                 />
               </th>
-              <Typography variant="small" uppercase as="th" className={`${thBase} w-px`}>
-                Timestamp <SortChevron />
+              <Typography variant="small" uppercase as="th" onClick={() => toggleSort("timestamp")} className={`${thBase} w-px cursor-pointer hover:text-neutral-700 dark:hover:text-neutral-300`}>
+                <HeaderLabel icon={Clock3} label="Timestamp" /> <SortChevron active={sortBy === "timestamp"} dir={sortDir} />
               </Typography>
-              <Typography variant="small" uppercase as="th" className={`${thBase} w-px`}>
-                Server <SortChevron />
+              <Typography variant="small" uppercase as="th" onClick={() => toggleSort("server")} className={`${thBase} w-px cursor-pointer hover:text-neutral-700 dark:hover:text-neutral-300`}>
+                <HeaderLabel icon={Sailboat} label="Server" /> <SortChevron active={sortBy === "server"} dir={sortDir} />
               </Typography>
-              <Typography variant="small" uppercase as="th" className={thBase}>
-                Tool <SortChevron />
+              <Typography variant="small" uppercase as="th" onClick={() => toggleSort("tool")} className={`${thBase} cursor-pointer hover:text-neutral-700 dark:hover:text-neutral-300`}>
+                <HeaderLabel icon={ScanSearch} label="Tool" /> <SortChevron active={sortBy === "tool"} dir={sortDir} />
               </Typography>
-              <Typography variant="small" uppercase as="th" className={`${thBase} w-px text-right`}>
-                Risk <SortChevron />
+              <Typography variant="small" uppercase as="th" onClick={() => toggleSort("risk")} className={`${thBase} w-px text-right cursor-pointer hover:text-neutral-700 dark:hover:text-neutral-300`}>
+                <HeaderLabel icon={ShieldAlert} label="Risk" /> <SortChevron active={sortBy === "risk"} dir={sortDir} />
               </Typography>
             </tr>
           </thead>
           <tbody>
-            {rows.map((row, i) => (
+            {displayRows.map(({ row, rowKey }, i) => (
               <tr
-                key={rowKeys[i]}
+                key={rowKey}
                 onClick={() => onRowClick?.(row)}
-                className={`hover:bg-neutral-50 dark:hover:bg-neutral-900/40 transition-colors cursor-pointer${i < rows.length - 1 ? " border-b border-neutral-100 dark:border-neutral-800/60" : ""}`}
+                className={`hover:bg-neutral-50 dark:hover:bg-neutral-900/40 transition-colors cursor-pointer${i < displayRows.length - 1 ? " border-b border-neutral-100 dark:border-neutral-800/60" : ""}`}
               >
                 <td className="px-4 py-3 align-middle">
                   <input
                     type="checkbox"
-                    checked={checked.has(rowKeys[i])}
-                    onChange={() => toggleRow(rowKeys[i])}
+                    checked={checked.has(rowKey)}
+                    onChange={() => toggleRow(rowKey)}
                     onClick={(e) => e.stopPropagation()}
                     className="h-3.5 w-3.5 rounded-sm border-neutral-300 dark:border-neutral-600 accent-neutral-900 dark:accent-neutral-100 cursor-pointer"
                   />
@@ -310,11 +394,50 @@ export default function ConsentTable({ rows, onRowClick, onResolved }: ConsentTa
 
       <Divider />
 
-      <div className="mt-3 flex items-center justify-between gap-3 px-4">
-        <Typography variant="muted" size="sm">
-          {checked.size} of {rows.length} selected
-        </Typography>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-3 px-4">
+        <div className="flex flex-wrap items-center gap-3 text-xs text-neutral-400 dark:text-neutral-600">
+          <div className="flex items-center gap-1.5">
+            <span>Show</span>
+            {PER_PAGE_OPTIONS.map((value) => (
+              <button
+                key={value}
+                onClick={() => {
+                  setPerPage(value);
+                  setPage(1);
+                }}
+                className={`px-1.5 py-0.5 rounded transition-colors ${
+                  perPage === value
+                    ? "font-medium text-neutral-900 dark:text-neutral-100"
+                    : "hover:text-neutral-600 dark:hover:text-neutral-300"
+                }`}
+              >
+                {value}
+              </button>
+            ))}
+          </div>
+          {sortedRows.length > 0 && <span>Viewing {startIdx}–{endIdx} of {sortedRows.length} results</span>}
+          <span>{checked.size} of {rows.length} selected</span>
+        </div>
         <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-neutral-400 dark:text-neutral-600">
+              Page {clampedPage} of {totalPages}
+            </span>
+            <button
+              disabled={clampedPage <= 1}
+              onClick={() => setPage((current) => Math.max(1, current - 1))}
+              className="p-1 rounded text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-300 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+            >
+              <ChevronDown className="h-3.5 w-3.5 rotate-90" strokeWidth={1.5} />
+            </button>
+            <button
+              disabled={clampedPage >= totalPages}
+              onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
+              className="p-1 rounded text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-300 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+            >
+              <ChevronDown className="h-3.5 w-3.5 -rotate-90" strokeWidth={1.5} />
+            </button>
+          </div>
           <DropdownMenu
             value={resolution}
             options={RESOLUTION_OPTIONS}

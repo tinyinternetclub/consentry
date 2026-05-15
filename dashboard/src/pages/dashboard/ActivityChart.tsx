@@ -82,7 +82,7 @@ export default function ActivityChart({
   if (error) return <div>{controls}<ChartError message={error} /></div>;
 
   return (
-    <div>
+    <div className="-mt-3">
       {controls}
       <ChartContainer
         config={chartConfig}

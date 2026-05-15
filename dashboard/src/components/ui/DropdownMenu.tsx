@@ -1,4 +1,4 @@
-import { type ElementType, type ReactNode } from "react";
+import { useState, type ElementType, type ReactNode } from "react";
 import * as RadixDropdownMenu from "@radix-ui/react-dropdown-menu";
 import { Check, ChevronDown } from "lucide-react";
 import { cn } from "../../lib/utils";
@@ -48,13 +48,14 @@ export default function DropdownMenu({
   triggerContent,
   triggerClassName,
 }: DropdownMenuProps) {
+  const [open, setOpen] = useState(false);
   const selectedLabel =
     value !== null
       ? (options.find((option) => option.value === value)?.label ?? value)
       : (placeholder ?? "Select");
 
   return (
-    <RadixDropdownMenu.Root modal={false}>
+    <RadixDropdownMenu.Root modal={false} open={open} onOpenChange={setOpen}>
       <RadixDropdownMenu.Trigger asChild>
         <button
           type="button"
@@ -81,11 +82,12 @@ export default function DropdownMenu({
 
       <RadixDropdownMenu.Portal>
         <RadixDropdownMenu.Content
+          forceMount
           sideOffset={6}
           align="end"
           collisionPadding={12}
           className={cn(
-            "z-[400] min-w-[220px] max-w-[calc(100vw-24px)] overflow-hidden rounded-lg border border-neutral-200 bg-white p-1.5 outline-none dark:border-neutral-700 dark:bg-neutral-900",
+            "dropdown-surface-motion z-[400] min-w-[220px] max-w-[calc(100vw-24px)] overflow-hidden rounded-lg border border-neutral-200 bg-white p-1.5 outline-none dark:border-neutral-700 dark:bg-neutral-900",
             contentClassName,
           )}
         >

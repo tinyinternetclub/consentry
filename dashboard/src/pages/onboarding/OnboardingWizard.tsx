@@ -20,6 +20,8 @@ const getFooterVariantForStep = (step: number) =>
   step === 0 || step === steps.length - 1 ? "full-width" : "split";
 const CONTENT_ANIMATION_MS = 220;
 const FOOTER_VARIANT_ANIMATION_MS = 700;
+const DASHBOARD_HANDOFF_FLAG = "consentry_dashboard_handoff";
+const DASHBOARD_HANDOFF_MS = 1560;
 
 export default function OnboardingWizard() {
   const navigate = useNavigate();
@@ -27,6 +29,7 @@ export default function OnboardingWizard() {
   const [prevStep, setPrevStep] = useState(0);
   const [contentAnimating, setContentAnimating] = useState(false);
   const [footerAnimating, setFooterAnimating] = useState(false);
+  const [completing, setCompleting] = useState(false);
   const [state, setState] = useState<OnboardingState>({
     clients: ["claude-desktop", "claude-code"],
     preset: "balanced",
@@ -57,8 +60,13 @@ export default function OnboardingWizard() {
   };
 
   const handleComplete = () => {
+    if (completing) return;
+    setCompleting(true);
     localStorage.setItem("consentry_onboarded", "true");
-    navigate("/dashboard");
+    sessionStorage.setItem(DASHBOARD_HANDOFF_FLAG, "true");
+    window.setTimeout(() => {
+      navigate("/dashboard");
+    }, DASHBOARD_HANDOFF_MS);
   };
 
   const getNextLabel = () => {
@@ -111,7 +119,7 @@ export default function OnboardingWizard() {
   );
 
   return (
-    <>
+    <div className={completing ? "onboarding-handoff-out" : undefined}>
       <AppHeader
         mode={"onboarding"}
         onSettingsOpen={() => setSettingsOpen(true)}
@@ -146,8 +154,26 @@ export default function OnboardingWizard() {
             from { opacity: 0; transform: translateX(-24px); }
             to   { opacity: 1; transform: translateX(0); }
           }
+          @keyframes onboardingHandoffOut {
+            0% {
+              opacity: 1;
+              filter: blur(0px);
+              transform: scale(1);
+            }
+            100% {
+              opacity: 0.18;
+              filter: blur(22px);
+              transform: scale(0.985);
+            }
+          }
+          .onboarding-handoff-out {
+            animation: onboardingHandoffOut ${DASHBOARD_HANDOFF_MS}ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            transform-origin: center top;
+            pointer-events: none;
+            will-change: opacity, filter, transform;
+          }
         `}</style>
       </PageShell>
-    </>
+    </div>
   );
 }

@@ -1,7 +1,13 @@
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import Layout from './components/layout/Layout';
-import OnboardingWizard from './pages/onboarding/OnboardingWizard';
-import Dashboard from './pages/dashboard/Dashboard';
+
+const Layout = lazy(() => import('./components/layout/Layout'));
+const OnboardingWizard = lazy(() => import('./pages/onboarding/OnboardingWizard'));
+const Dashboard = lazy(() => import('./pages/dashboard/Dashboard'));
+
+function RouteFallback() {
+  return <div className="min-h-screen bg-white dark:bg-neutral-950" />;
+}
 
 
 function App() {
@@ -9,18 +15,20 @@ function App() {
 
   return (
     <BrowserRouter>
-      <Routes>
-        <Route path="/onboarding" element={<OnboardingWizard />} />
-        <Route
-          path="/"
-          element={isOnboarded ? <Navigate to="/dashboard" replace /> : <Navigate to="/onboarding" replace />}
-        />
-        <Route path="/dashboard" element={<Dashboard />} />
-        <Route element={<Layout />}>
+      <Suspense fallback={<RouteFallback />}>
+        <Routes>
+          <Route path="/onboarding" element={<OnboardingWizard />} />
+          <Route
+            path="/"
+            element={isOnboarded ? <Navigate to="/dashboard" replace /> : <Navigate to="/onboarding" replace />}
+          />
+          <Route path="/dashboard" element={<Dashboard />} />
+          <Route element={<Layout />}>
 
-        </Route>
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
+          </Route>
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </Suspense>
     </BrowserRouter>
   );
 }

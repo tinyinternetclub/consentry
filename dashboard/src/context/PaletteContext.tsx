@@ -54,7 +54,7 @@ export const THEMES: ColorTheme[] = [
     status: {
       allow:        'bg-[#E5F5F1] text-sage-700 ring-[#B8DCD3]/80 dark:bg-[#16352f] dark:text-[#d9f3ec] dark:ring-[#6fae9f]/45',
       allowSession: 'bg-sage-100 text-sage-600 ring-sage-400/20 dark:bg-[#193a34] dark:text-[#d9f3ec] dark:ring-[#6fae9f]/45',
-      deny:         'bg-[#FDECEC] text-[#B54747] ring-[#E9A3A3]/70 dark:bg-[#412020] dark:text-[#FFD7D7] dark:ring-[#D26A6A]/45',
+      deny:         'bg-[#F7E6DE] text-[#A95532] ring-[#D7A489]/65 dark:bg-[#3D241A] dark:text-[#F5D2C1] dark:ring-[#C47A55]/45',
       pending:      'bg-[#DCEBFA] text-[#2F6FA8] ring-[#7FAAD1]/40 dark:bg-[#1C3043] dark:text-[#D7EAFE] dark:ring-[#5F8FBF]/45',
       completed:    'bg-neutral-100 text-neutral-400 ring-neutral-300/20 dark:bg-neutral-800 dark:text-neutral-100 dark:ring-neutral-500/45',
       expired:      'bg-neutral-100 text-neutral-500 ring-neutral-400/20 dark:bg-transparent dark:text-neutral-200 dark:ring-neutral-500/45',
@@ -64,7 +64,7 @@ export const THEMES: ColorTheme[] = [
     dot: {
       allow:        'bg-sage-400',
       allowSession: 'bg-sage-500',
-      deny:         'bg-red-400',
+      deny:         'bg-[#C76F43]',
       pending:      'bg-sky-400',
       completed:    'bg-neutral-300',
       expired:      'bg-neutral-300',

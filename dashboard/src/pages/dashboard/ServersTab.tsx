@@ -253,9 +253,7 @@ function ServerDetailPanel({
     }
   }, [server, onWrap, onClose]);
 
-  if (!server) return null;
-
-  const sortedTools = [...server.tools].sort((a, b) => {
+  const sortedTools = [...(server?.tools ?? [])].sort((a, b) => {
     if (sort === "alpha") return a.name.localeCompare(b.name);
     return RISK_ORDER.indexOf(a.riskLevel) - RISK_ORDER.indexOf(b.riskLevel);
   });
@@ -263,14 +261,15 @@ function ServerDetailPanel({
   const panelTitle = (
     <div className="flex items-center justify-between w-full">
       <Typography variant="h1" as="span" className="leading-none">
-        {formatServerName(server.name)}
+        {server ? formatServerName(server.name) : ""}
       </Typography>
-      <ProtectionBadge isProtected={server.protected} />
+      <ProtectionBadge isProtected={server?.protected ?? false} />
     </div>
   );
 
   return (
     <SidePanel open={!!server} onClose={onClose} title={panelTitle} hideClose>
+      {server ? (
       <div className="space-y-6">
         {/* Description + meta — key-value grid */}
         <div className="space-y-3">
@@ -425,6 +424,7 @@ function ServerDetailPanel({
           )}
         </div>
       </div>
+      ) : null}
     </SidePanel>
   );
 }
@@ -466,9 +466,7 @@ function ConnectorDetailPanel({
 }) {
   const [sort, setSort] = useState<SortMode>("risk");
 
-  if (!connector) return null;
-
-  const sortedTools = [...connector.tools].sort((a, b) => {
+  const sortedTools = [...(connector?.tools ?? [])].sort((a, b) => {
     const aLevel = riskLevelFromCatalog(a.riskType, a.riskSubtype);
     const bLevel = riskLevelFromCatalog(b.riskType, b.riskSubtype);
     if (sort === "alpha") return a.name.localeCompare(b.name);
@@ -478,9 +476,9 @@ function ConnectorDetailPanel({
   const panelTitle = (
     <div className="flex items-center justify-between w-full">
       <span className="text-[26px] font-normal tracking-tight text-neutral-900 dark:text-neutral-100 leading-none">
-        {connector.displayName}
+        {connector?.displayName ?? ""}
       </span>
-      <ProtectionBadge isProtected={connector.hookActive} />
+      <ProtectionBadge isProtected={connector?.hookActive ?? false} />
     </div>
   );
 
@@ -491,6 +489,7 @@ function ConnectorDetailPanel({
       title={panelTitle}
       hideClose
     >
+      {connector ? (
       <div className="space-y-6">
         {/* Description + meta */}
         <div className="space-y-3">
@@ -598,6 +597,7 @@ function ConnectorDetailPanel({
           </div>
         </div>
       </div>
+      ) : null}
     </SidePanel>
   );
 }
@@ -743,14 +743,12 @@ function ExtensionDetailPanel({
   extension: ExtensionEntry | null;
   onClose: () => void;
 }) {
-  if (!extension) return null;
-
-  const sortedTools = [...extension.tools].sort((a, b) => a.name.localeCompare(b.name));
+  const sortedTools = [...(extension?.tools ?? [])].sort((a, b) => a.name.localeCompare(b.name));
 
   const panelTitle = (
     <div className="flex items-center justify-between w-full">
       <span className="text-[26px] font-normal tracking-tight text-neutral-900 dark:text-neutral-100 leading-none">
-        {extension.displayName}
+        {extension?.displayName ?? ""}
       </span>
       <ProtectionBadge
         isProtected={false}
@@ -761,6 +759,7 @@ function ExtensionDetailPanel({
 
   return (
     <SidePanel open={!!extension} onClose={onClose} title={panelTitle} hideClose>
+      {extension ? (
       <div className="space-y-6">
         <div className="space-y-3">
           <Typography
@@ -917,6 +916,7 @@ function ExtensionDetailPanel({
           )}
         </div>
       </div>
+      ) : null}
     </SidePanel>
   );
 }
@@ -1056,8 +1056,8 @@ const ServersTab = forwardRef(function ServersTab(
       {/* Stats */}
       <section>
         <ThreeColumnBar
+          outerPadding="py-0"
           columnPadding="py-0"
-          className="py-0"
           columns={[
             {
               content: (
@@ -1092,7 +1092,7 @@ const ServersTab = forwardRef(function ServersTab(
 
       {/* Local server cards */}
       <section>
-        <Divider className="mb-8" />
+        <Divider className="mb-10" />
         <SectionHeader
           title="Local servers"
           description="These servers run on your machine. With protection on, Consentry reviews their tool calls using your current policy."
@@ -1113,7 +1113,7 @@ const ServersTab = forwardRef(function ServersTab(
       {/* Installed extension cards */}
       {extensions.length > 0 && (
         <section>
-          <Divider className="mb-8" />
+          <Divider className="mb-10" />
           <SectionHeader
             title="Installed extensions"
             description="Discovered from Claude’s extension registry and settings. Consentry can detect these extensions, but does not currently intercept their tool calls."
@@ -1134,7 +1134,7 @@ const ServersTab = forwardRef(function ServersTab(
       {/* Remote connector cards */}
       {connectors.length > 0 && (
         <section>
-          <Divider className="mb-8" />
+          <Divider className="mb-10" />
           <SectionHeader
             title="Remote connectors"
             description="These connectors reach web services through Claude Code. Consentry evaluates supported connector tool calls before they run, but coverage depends on the surface Claude exposes."

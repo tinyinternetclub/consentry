@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 
@@ -12,6 +12,10 @@ interface SidePanelProps {
 }
 
 export default function SidePanel({ open, onClose, title, hideClose, children, footer }: SidePanelProps) {
+  const [isRendered, setIsRendered] = useState(open);
+  const [isVisible, setIsVisible] = useState(false);
+  const exitDurationMs = 280;
+
   useEffect(() => {
     if (!open) return;
     const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
@@ -19,16 +23,34 @@ export default function SidePanel({ open, onClose, title, hideClose, children, f
     return () => document.removeEventListener('keydown', handler);
   }, [open, onClose]);
 
+  useEffect(() => {
+    if (open) {
+      setIsRendered(true);
+      const frame = requestAnimationFrame(() => setIsVisible(true));
+      return () => cancelAnimationFrame(frame);
+    }
+
+    setIsVisible(false);
+    const timeout = window.setTimeout(() => setIsRendered(false), exitDurationMs);
+    return () => window.clearTimeout(timeout);
+  }, [open]);
+
   if (typeof document === 'undefined') return null;
+  if (!isRendered) return null;
 
   return createPortal((
     <>
       <div
-        className={`fixed inset-0 z-[300] bg-black/20 backdrop-blur-sm transition-opacity duration-300 ${open ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}
+        className={`fixed inset-0 z-[300] bg-black/20 backdrop-blur-sm transition-opacity duration-300 ${isVisible ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}
         onClick={onClose}
       />
       <div
-        className={`fixed inset-y-0 right-0 z-[310] w-[480px] max-w-[90vw] flex flex-col border-l border-neutral-200 bg-neutral-50 shadow-2xl transition-transform duration-300 ease-out dark:border-neutral-800 dark:bg-[#161616] dark:shadow-[0_0_0_1px_rgba(255,255,255,0.03),-24px_0_64px_rgba(0,0,0,0.55)] ${open ? 'translate-x-0' : 'translate-x-full'}`}
+        className="fixed inset-y-0 right-0 z-[310] w-[480px] max-w-[90vw] flex flex-col bg-neutral-50 shadow-2xl will-change-transform dark:bg-[#161616] dark:shadow-[0_0_0_1px_rgba(255,255,255,0.03),-24px_0_64px_rgba(0,0,0,0.55)]"
+        style={{
+          animation: open
+            ? 'side-panel-enter 380ms cubic-bezier(0.16, 1, 0.3, 1) both'
+            : 'side-panel-exit 280ms cubic-bezier(0.55, 0.02, 0.78, 0.2) both',
+        }}
       >
         <div className="flex items-start justify-between px-8 py-5 flex-shrink-0">
           {typeof title === 'string' ? (

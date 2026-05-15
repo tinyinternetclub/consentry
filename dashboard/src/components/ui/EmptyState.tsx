@@ -16,10 +16,12 @@ function isComponent(icon: ElementType | ReactNode): icon is ElementType {
 export default function EmptyState({ icon, title, description, action, size = 'default', className = '' }: EmptyStateProps) {
   if (size === 'lg') {
     return (
-      <div className={`-mt-4 pt-6 pb-7 flex flex-col items-center gap-2 ${className}`}>
-        {isComponent(icon)
-          ? (() => { const Icon = icon as ElementType; return <Icon className="h-[72px] w-[72px] text-neutral-300 dark:text-neutral-700" strokeWidth={0.4} aria-hidden="true" />; })()
-          : icon}
+      <div className={`-mt-4 pt-6 pb-4 flex flex-col items-center gap-2 ${className}`}>
+        <div className="empty-state-illustration">
+          {isComponent(icon)
+            ? (() => { const Icon = icon as ElementType; return <Icon className="h-[72px] w-[72px] text-neutral-300 dark:text-neutral-700" strokeWidth={0.4} aria-hidden="true" />; })()
+            : icon}
+        </div>
         <div className="text-center">
           <p className="text-[14px] font-medium text-neutral-500 dark:text-neutral-400">
             {title}
@@ -39,7 +41,7 @@ export default function EmptyState({ icon, title, description, action, size = 'd
 
   return (
     <div className={`flex flex-col items-center justify-center py-16 px-4 ${className}`}>
-      <div className="w-12 h-12 rounded-xl bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center mb-4">
+      <div className="empty-state-illustration w-12 h-12 rounded-xl bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center mb-4">
         {renderedIcon}
       </div>
       <h3 className="text-sm font-semibold text-neutral-900 dark:text-neutral-100 mb-1">{title}</h3>

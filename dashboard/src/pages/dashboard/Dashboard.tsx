@@ -8,7 +8,7 @@ import AppHeader from "../../components/layout/AppHeader";
 import SectionHeader from "../../components/ui/SectionHeader";
 import EventTable, {
   EventRow,
-  RESOLUTION_LABELS,
+  RESOLUTION_OPTIONS,
   RISK_LEVEL_LABELS,
 } from "../../components/ui/EventTable";
 import ConsentTable, { ConsentRow } from "./ConsentTable";
@@ -273,7 +273,7 @@ export default function Dashboard() {
     Server: eventMetadata.servers,
     Categories: eventMetadata.categories,
     Level: [...RISK_LEVEL_LABELS],
-    Resolution: [...RESOLUTION_LABELS],
+    Resolution: RESOLUTION_OPTIONS.map((option) => option.value),
   }), [eventMetadata]);
   const filteredActivityRows = useMemo(
     () => filteredActivityEvents.map(apiEventToRow),
@@ -376,8 +376,8 @@ export default function Dashboard() {
     <div key="home" className="space-y-10">
       <section>
         <ThreeColumnBar
+          outerPadding="py-0"
           columnPadding="py-0"
-          className="py-0"
           columns={[
             {
               content: (
@@ -403,7 +403,7 @@ export default function Dashboard() {
         />
       </section>
       <section className="font-normal">
-        <Divider className="mb-8" />
+        <Divider className="mb-10" />
         <SectionHeader
           title="Pending approvals"
           description="Actions waiting for your review."
@@ -431,7 +431,7 @@ export default function Dashboard() {
         )}
       </section>
       <section>
-        <Divider className="mb-8" />
+        <Divider className="mb-10" />
         <SectionHeader
           title="Recent calls"
           description="Recent tool activity from the past 48 hours."
@@ -448,8 +448,8 @@ export default function Dashboard() {
           <EventTable
             rows={recentRows}
             onRowClick={setSelectedEventRow}
-            showSortIndicators={false}
             showFooter
+            paginate
             footerRight={
               <Button variant="ghost" size="sm" onClick={() => handleTabChange(1)}>
                 View all
@@ -494,7 +494,7 @@ export default function Dashboard() {
             rows={elevatedRows}
             onRowClick={setSelectedEventRow}
             showFooter
-            footerRight={`Viewing 1–${elevatedRows.length} of ${elevatedRows.length} Events`}
+            paginate
           />
         )}
       </section>
@@ -588,7 +588,7 @@ export default function Dashboard() {
   );
 
   return (
-    <>
+    <div>
       <AppHeader
         mode={settingsOpen ? "settings" : "dashboard"}
         onSettingsOpen={() => setSettingsOpen(true)}
@@ -633,6 +633,6 @@ export default function Dashboard() {
         connector={selectedConnector}
         onClose={() => setSelectedConnector(null)}
       />
-    </>
+    </div>
   );
 }

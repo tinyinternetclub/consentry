@@ -49,7 +49,9 @@ export default function DateRangeDropdown({
   onChange,
   className,
 }: DateRangeDropdownProps) {
+  const exitDurationMs = 180;
   const [open, setOpen] = useState(false);
+  const [isRendered, setIsRendered] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const isActive = open || Boolean(dateFrom || dateTo);
 
@@ -67,6 +69,16 @@ export default function DateRangeDropdown({
 
     document.addEventListener("mousedown", onMouseDown);
     return () => document.removeEventListener("mousedown", onMouseDown);
+  }, [open]);
+
+  useEffect(() => {
+    if (open) {
+      setIsRendered(true);
+      return;
+    }
+
+    const timeout = window.setTimeout(() => setIsRendered(false), exitDurationMs);
+    return () => window.clearTimeout(timeout);
   }, [open]);
 
   return (
@@ -99,8 +111,16 @@ export default function DateRangeDropdown({
         />
       </button>
 
-      {open ? (
-        <div className="absolute right-0 top-full z-20 mt-2 w-[240px] max-w-full rounded-[4px] border border-neutral-200 bg-white p-3 dark:border-neutral-800 dark:bg-neutral-950">
+      {isRendered ? (
+        <div
+          className="absolute right-0 top-full z-20 mt-2 w-[240px] max-w-full rounded-[4px] border border-neutral-200 bg-white p-3 will-change-transform dark:border-neutral-800 dark:bg-neutral-950"
+          style={{
+            animation: open
+              ? "dropdown-enter 240ms cubic-bezier(0.16, 1, 0.3, 1) both"
+              : "dropdown-exit 180ms cubic-bezier(0.55, 0.02, 0.78, 0.2) both",
+            transformOrigin: "top right",
+          }}
+        >
           <div className="space-y-3">
             <div className="flex flex-wrap gap-2">
               {[

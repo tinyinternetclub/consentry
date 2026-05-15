@@ -606,7 +606,7 @@ export default function PolicyTab() {
           <Typography
             variant="small"
             uppercase
-            className="mb-1 tracking-wider pb-4"
+            className="mb-1 tracking-wider pb-2"
           >
             Protection level
           </Typography>
@@ -625,7 +625,7 @@ export default function PolicyTab() {
               <button
                 key={key}
                 onClick={() => applyPreset(key)}
-                className={`relative flex min-w-0 flex-col overflow-hidden text-left rounded-2xl border p-5 transition-all duration-200 ${
+                className={`relative flex min-w-0 flex-col overflow-hidden text-left rounded-2xl border p-[18px] transition-all duration-200 ${
                   active
                     ? "border-sage-300 bg-sage-50 dark:border-sage-600 dark:bg-sage-900/30"
                     : "border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-900 hover:border-neutral-300 dark:hover:border-neutral-700 hover:shadow-sm "
@@ -643,14 +643,6 @@ export default function PolicyTab() {
                     />
                   </>
                 )}
-                {active && !modified && (
-                  <span className="absolute top-3 right-3 z-10 flex h-[18px] w-[18px] items-center justify-center rounded-full bg-neutral-900 dark:bg-sage-200">
-                    <Check
-                      className="h-[10px] w-[10px] text-white dark:text-neutral-900"
-                      strokeWidth={3}
-                    />
-                  </span>
-                )}
                 {modified && (
                   <span className="absolute top-4 right-4 z-10 rounded-full border border-sage-200 dark:border-sage-700 bg-white/90 dark:bg-sage-950/80 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-sage-700 dark:text-sage-300">
                     Modified
@@ -659,21 +651,31 @@ export default function PolicyTab() {
                 <div className="relative z-[1] flex h-full flex-col gap-4">
                   <div className="flex items-center gap-4">
                     <div
-                      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
+                      className={`relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl overflow-visible ${
                         active
                           ? "bg-sage-200 text-sage-700 dark:bg-sage-800 dark:text-sage-100"
                           : "bg-neutral-100 text-neutral-500 dark:bg-neutral-800 dark:text-neutral-400"
                       }`}
                     >
                       <Icon className="w-5 h-5" strokeWidth={1.5} />
+                      {active && !modified && (
+                        <span className="absolute -right-[6px] -top-[6px] z-10 flex h-[18px] w-[18px] items-center justify-center rounded-full bg-neutral-900 shadow-sm dark:bg-sage-200">
+                          <Check
+                            className="h-[9px] w-[9px] text-white dark:text-neutral-900"
+                            strokeWidth={3}
+                          />
+                        </span>
+                      )}
                     </div>
-                    <div className="min-w-0 flex-1 pr-10">
-                      <div className="flex items-center gap-2">
+                    <div
+                      className="min-w-0 flex-1 pr-10"
+                    >
+                      <div className="flex flex-wrap items-center gap-1">
                         <p className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
                           {label}
                         </p>
                         {badge && (
-                          <span className="text-[10px] font-semibold uppercase tracking-wider text-sage-600 dark:text-sage-400 bg-sage-100 dark:bg-sage-950/50 px-1.5 py-0.5 rounded">
+                          <span className="rounded px-1 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-sage-600 dark:text-sage-400 bg-sage-100 dark:bg-sage-950/50">
                             {badge}
                           </span>
                         )}
@@ -764,7 +766,7 @@ export default function PolicyTab() {
 
       {/* ── Scope configuration ──────────────────────────────────────────── */}
       <section className="space-y-8">
-        <Divider />
+        <Divider className="mb-10" />
         <SectionHeader
           title="Scope"
           description="Choose what agents can access. Open advanced settings only if something needs special handling."
@@ -777,11 +779,11 @@ export default function PolicyTab() {
               <Typography
                 variant="small"
                 uppercase
-                className="mb-1 tracking-wider pb-4"
+                className="mb-1 tracking-wider pb-2"
               >
                 Common settings
               </Typography>
-              <Typography variant="muted" size="sm">
+              <Typography variant="muted" size="sm" className="pb-2">
                 Configure how agents work with files, network requests, and
                 shell commands.
               </Typography>
@@ -972,15 +974,15 @@ export default function PolicyTab() {
           </div>
 
           <div className="space-y-3">
-            <div className="pt-5">
+            <div className="pt-6">
               <Typography
                 variant="small"
                 uppercase
-                className="mb-1 tracking-wider pb-4"
+                className="mb-1 tracking-wider pb-2"
               >
                 Advanced settings
               </Typography>
-              <Typography variant="muted" size="sm">
+              <Typography variant="muted" size="sm" className="pb-2">
                 Use these when you want tighter control over publish actions,
                 persistence, unknown tools, or error handling.
               </Typography>

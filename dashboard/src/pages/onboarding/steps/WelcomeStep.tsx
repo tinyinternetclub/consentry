@@ -694,7 +694,7 @@ export default function WelcomeStep() {
   return (
     <StepContainer>
       <div className="flex flex-col gap-8 pb-0 sm:grid sm:grid-cols-3 sm:gap-0 sm:items-start pt-2">
-        <div className="order-2 space-y-5 sm:order-1 sm:col-span-2 sm:pr-6 ">
+        <div className="order-2 space-y-5 sm:order-1 sm:col-span-2 sm:pr-6">
           <div className="space-y-4">
             <Typography
               variant="hero"
@@ -717,7 +717,7 @@ export default function WelcomeStep() {
           <ShieldCheckIcon className="mx-auto max-w-[255px]" />
         </div>
 
-        <div className="order-3 pt-10 sm:col-span-3 pb-6">
+        <div className="order-3 sm:pt-10 sm:col-span-3 pb-2">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
             {[
               "Set policy once",
@@ -741,12 +741,12 @@ export default function WelcomeStep() {
 
       <Divider />
 
-      <section className="space-y-12 pt-2 pb-8">
+      <section className="space-y-12 pt-6 pb-8">
         <div className="grid grid-cols-1 gap-4 md:grid-cols-[1fr_1px_1.5fr] md:items-stretch">
           <Typography
             variant="h2"
             weight="light"
-            className="pb-0 text-2xl break-normal md:pr-6"
+            className="pb-0 text-[22px] min-[400px]:text-2xl break-normal md:pr-6"
           >
             How it works
           </Typography>
@@ -786,7 +786,7 @@ export default function WelcomeStep() {
                         <button
                           type="button"
                           onClick={handleTogglePause}
-                          className="inline-flex min-h-7 min-w-[120px] items-center justify-center gap-1 rounded-[4px] bg-neutral-100 px-2 py-1 text-[10px] font-medium uppercase tracking-wider text-neutral-500 transition-colors hover:bg-neutral-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800"
+                          className="inline-flex min-h-7 min-w-[120px] items-center justify-center gap-1 rounded-[4px] border border-neutral-200 bg-white px-2 py-1 text-[10px] font-medium uppercase tracking-wider text-neutral-500 transition-colors hover:border-neutral-300 hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:border-neutral-600 dark:hover:bg-neutral-800"
                           aria-pressed={isPaused}
                           aria-label={
                             isPaused ? "Resume carousel" : "Pause carousel"
