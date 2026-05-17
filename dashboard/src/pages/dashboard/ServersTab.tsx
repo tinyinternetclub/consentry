@@ -1100,24 +1100,22 @@ const ServersTab = forwardRef(function ServersTab(
           ruled={false}
         />
         {servers.length === 0 ? (
-          <div className="rounded-[20px] border border-neutral-200/80 bg-neutral-50/60 dark:border-neutral-800 dark:bg-neutral-900/40">
-            <EmptyState
-              icon={MonitorCog}
-              size="lg"
-              title="No local MCP servers found"
-              description="Add servers to Claude Desktop through its settings, then run `consentry init` to bring them under Consentry's protection."
-              action={(
-                <a
-                  href="https://support.anthropic.com/en/articles/11176164-about-custom-integrations-using-remote-mcp"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-sm text-neutral-600 underline underline-offset-4 transition-colors hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100"
-                >
-                  Claude Desktop setup docs
-                </a>
-              )}
-            />
-          </div>
+          <EmptyState
+            icon={MonitorCog}
+            size="lg"
+            title="No local MCP servers found"
+            description="Add servers to Claude Desktop through its settings, then run `consentry init` to bring them under Consentry's protection."
+            action={(
+              <a
+                href="https://support.anthropic.com/en/articles/11176164-about-custom-integrations-using-remote-mcp"
+                target="_blank"
+                rel="noreferrer"
+                className="text-sm text-neutral-600 underline underline-offset-4 transition-colors hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100"
+              >
+                Claude Desktop setup docs
+              </a>
+            )}
+          />
         ) : (
           <div className="grid grid-cols-2 gap-3">
             {servers.map((server) => (
@@ -1162,10 +1160,12 @@ const ServersTab = forwardRef(function ServersTab(
           ruled={false}
         />
         <div className="space-y-6">
-          <div className="rounded-2xl border border-neutral-200/80 bg-white/70 px-5 py-5 dark:border-neutral-800 dark:bg-neutral-950/60">
-            <Typography variant="small" uppercase className="mb-2">
-              Your connected connectors
-            </Typography>
+          <div>
+            {connectors.length > 0 && (
+              <Typography variant="small" uppercase className="mb-2">
+                Your connected connectors
+              </Typography>
+            )}
             {connectors.length === 0 ? (
               <EmptyState
                 icon={Globe}
@@ -1184,14 +1184,6 @@ const ServersTab = forwardRef(function ServersTab(
                 ))}
               </div>
             )}
-          </div>
-          <div className="rounded-2xl border border-dashed border-neutral-200/80 bg-neutral-50/60 px-5 py-5 dark:border-neutral-800 dark:bg-neutral-900/30">
-            <Typography variant="small" uppercase className="mb-2">
-              Available connectors Consentry supports
-            </Typography>
-            <Typography variant="muted" className="leading-relaxed">
-              Consentry ships with a local catalog for common connector surfaces like Gmail, Google Calendar, Slack, Notion, Figma, Canva, and more. Those entries describe what Consentry can recognize, not necessarily what you have already connected.
-            </Typography>
           </div>
         </div>
       </section>

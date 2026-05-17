@@ -80,21 +80,20 @@ export default function ActivityChart({
     </div>
   ) : null;
 
-  if (loading) return <div>{controls}<ChartSkeleton /></div>;
-  if (error) return <div>{controls}<ChartError message={error} /></div>;
-  if (!loading && data.length === 0) {
+  const hasActivity = data.some(
+    (d) => d.allowed + d.blocked + d.approvalFlow + d.expired > 0,
+  );
+
+  if (loading) return <ChartSkeleton />;
+  if (error) return <ChartError message={error} />;
+  if (!hasActivity) {
     return (
-      <div>
-        {controls}
-        <div className="flex min-h-[220px] items-center justify-center rounded-lg border border-neutral-200 bg-white/70 dark:border-neutral-800 dark:bg-neutral-950/70">
-          <EmptyState
-            icon={BarChart2}
-            title="No activity yet"
-            description="Once Claude starts using tools through Consentry, you'll see a summary here."
-            className="py-10"
-          />
-        </div>
-      </div>
+      <EmptyState
+        size="lg"
+        icon={<BarChart2 className="h-24 w-24 text-neutral-300 dark:text-neutral-700" strokeWidth={1} aria-hidden="true" />}
+        title="No activity yet"
+        description="Once Claude starts using tools through Consentry, you'll see a summary here."
+      />
     );
   }
 

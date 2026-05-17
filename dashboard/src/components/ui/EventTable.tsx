@@ -638,11 +638,11 @@ export default function EventTable({
         </div>
       )}
 
-      <div className="relative overflow-hidden rounded-xl border border-neutral-200/80 dark:border-neutral-800/80">
+      <div className={cn("relative overflow-hidden rounded-xl", displayRows.length > 0 && "border border-neutral-200/80 dark:border-neutral-800/80")}>
         {canScrollRight && (
           <div className="pointer-events-none absolute inset-y-0 right-0 z-20 w-16 bg-gradient-to-r from-transparent to-neutral-50 dark:to-neutral-950" />
         )}
-        <div ref={scrollRef} className="max-h-[720px] overflow-auto scrollbar-thin">
+        <div ref={scrollRef} className={cn("max-h-[720px] overflow-auto scrollbar-thin", displayRows.length === 0 && "hidden")}>
           <table className="min-w-full border-collapse table-auto">
             <thead>
               <tr
@@ -849,24 +849,22 @@ export default function EventTable({
           </table>
         </div>
         {displayRows.length === 0 && (
-          <div className="flex min-h-[280px] items-center justify-center border-t border-neutral-200/80 bg-white/70 dark:border-neutral-800/80 dark:bg-neutral-950/60">
-            <EmptyState
-              icon={Sailboat}
-              size="lg"
-              title={hasActiveFilter ? "No matching events" : "No events yet"}
-              description={
-                hasActiveFilter
-                  ? "Try clearing your filters to see all events."
-                  : "Events will appear here once your agents start making tool calls."
-              }
-            />
-          </div>
+          <EmptyState
+            icon={Sailboat}
+            size="lg"
+            title={hasActiveFilter ? "No matching events" : "No events yet"}
+            description={
+              hasActiveFilter
+                ? "Try clearing your filters to see all events."
+                : "Events will appear here once your agents start making tool calls."
+            }
+          />
         )}
       </div>
 
-      <div className="h-px bg-neutral-200 dark:bg-neutral-800 mt-0" />
+      {displayRows.length > 0 && <div className="h-px bg-neutral-200 dark:bg-neutral-800 mt-0" />}
 
-      {showFooter && (
+      {showFooter && displayRows.length > 0 && (
         <div className="mt-3 flex items-center justify-between gap-4 flex-wrap px-4">
           <div className="flex items-center gap-2">
             {footerLeft && !showFilterBar && (
