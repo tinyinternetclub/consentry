@@ -11,7 +11,7 @@ function RouteFallback() {
   return <div className="min-h-screen bg-white dark:bg-neutral-950" />;
 }
 
-const LEGACY_ONBOARDED_KEY = 'consentry_onboarded';
+const DASHBOARD_HANDOFF_FLAG = 'consentry_dashboard_handoff';
 
 function isOnboarded(config: AppConfig | null) {
   return config?.onboarding?.completed === true;
@@ -23,28 +23,16 @@ function App() {
 
   useEffect(() => {
     let cancelled = false;
-    const legacyOnboarded = localStorage.getItem(LEGACY_ONBOARDED_KEY) === 'true';
+    const dashboardHandoff = sessionStorage.getItem(DASHBOARD_HANDOFF_FLAG) === 'true';
 
     async function loadConfig() {
       try {
         const serverConfig = await api.get<AppConfig>('/config');
         if (cancelled) return;
-
-        if (!serverConfig.onboarding?.completed && legacyOnboarded) {
-          const migrated = await api.put<AppConfig>('/config', {
-            onboarding: {
-              completed: true,
-              completedAt: new Date().toISOString(),
-            },
-          });
-          if (cancelled) return;
-          setConfig(migrated);
-        } else {
-          setConfig(serverConfig);
-        }
+        setConfig(serverConfig);
       } catch {
         if (!cancelled) {
-          setConfig(legacyOnboarded ? { onboarding: { completed: true } } : {});
+          setConfig(dashboardHandoff ? { onboarding: { completed: true } } : {});
         }
       } finally {
         if (!cancelled) setLoading(false);

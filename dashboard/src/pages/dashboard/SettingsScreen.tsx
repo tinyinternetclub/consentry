@@ -444,89 +444,11 @@ export default function SettingsScreen() {
         </Row>
       </Section>
 
-      {/* ── Auto-start (macOS only) ────────────────────────────────── */}
-      {isMacOS && (
-        <Section title="Auto-start">
-          <div className="py-3">
-            <Typography variant="muted" className="leading-relaxed">
-              When enabled, Consentry starts automatically each time you log in.
-            </Typography>
-          </div>
-          <Row
-            label="Status"
-            tooltip="Whether the Consentry LaunchAgent is installed to auto-start at login."
-          >
-            {launchAgentInstalled ? (
-              <span className="inline-flex items-center gap-1.5 text-[13px] text-emerald-600 dark:text-emerald-400">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
-                Enabled
-              </span>
-            ) : (
-              <span className="inline-flex items-center gap-1.5 text-[13px] text-neutral-400 dark:text-neutral-600">
-                <span className="w-1.5 h-1.5 rounded-full bg-neutral-300 dark:bg-neutral-600" />
-                Disabled
-              </span>
-            )}
-          </Row>
-          <div className="py-3">
-            <Button
-              variant={launchAgentInstalled ? "outline" : "primary"}
-              size="sm"
-              onClick={() => {
-                if (launchAgentInstalled) {
-                  disableLaunchAgent();
-                } else {
-                  enableLaunchAgent();
-                }
-              }}
-              disabled={launchAgentLoading}
-            >
-              {launchAgentLoading
-                ? "Saving…"
-                : launchAgentInstalled
-                  ? "Disable auto-start"
-                  : "Enable auto-start"}
-            </Button>
-          </div>
-        </Section>
-      )}
-
-      {/* ── Daemon ─────────────────────────────────────────────────── */}
-      <Section title="Daemon">
-        <Row
-          label="Auto-wrap new servers"
-          tooltip="Automatically wraps any new MCP servers added to your Claude Desktop config with the Consentry proxy."
-        >
-          <Toggle enabled={autoWrap} onChange={saveAutoWrap} />
-        </Row>
-        <Row
-          label="Daemon status"
-          tooltip="The daemon watches your Claude Desktop config for new servers and keeps them wrapped."
-        >
-          {daemonActive === null ? (
-            <span className="text-[13px] text-neutral-400 dark:text-neutral-600">
-              Checking…
-            </span>
-          ) : daemonActive ? (
-            <span className="inline-flex items-center gap-1.5 text-[13px] text-neutral-500 dark:text-neutral-400">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
-              Running
-            </span>
-          ) : (
-            <span className="inline-flex items-center gap-1.5 text-[13px] text-neutral-400 dark:text-neutral-600">
-              <span className="w-1.5 h-1.5 rounded-full bg-neutral-300 dark:bg-neutral-600" />
-              Not running
-            </span>
-          )}
-        </Row>
-      </Section>
-
       {/* ── Intent Analysis ────────────────────────────────────────── */}
       <Section title="Intent Analysis">
         <div className="py-3">
           <Typography variant="muted" className="leading-relaxed">
-            Use AI to classify tool calls that Consentry cannot confidently
-            categorize on its own.
+            Intent analysis helps Consentry classify unknown tools when they are not already covered by the built-in catalog. If you point it at Ollama, the analysis stays on your machine, so nothing leaves your device. Each unknown tool is classified once and then cached for future calls.
           </Typography>
         </div>
         <Row
@@ -595,6 +517,7 @@ export default function SettingsScreen() {
                       setBaseUrl(v);
                       setValidationErrors((e) => ({ ...e, baseUrl: "" }));
                     }}
+                    placeholder="http://localhost:11434/v1"
                     error={validationErrors.baseUrl}
                   />
                 </Row>

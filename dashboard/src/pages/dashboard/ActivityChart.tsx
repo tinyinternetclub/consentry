@@ -18,6 +18,8 @@ import { Typography } from "../../components/ui/Typography";
 import { usePalette } from "../../context/PaletteContext";
 import { useTheme } from "../../context/ThemeContext";
 import { cn } from "../../lib/utils";
+import EmptyState from "../../components/ui/EmptyState";
+import { BarChart2 } from "lucide-react";
 
 function ChartSkeleton() {
   return (
@@ -80,6 +82,21 @@ export default function ActivityChart({
 
   if (loading) return <div>{controls}<ChartSkeleton /></div>;
   if (error) return <div>{controls}<ChartError message={error} /></div>;
+  if (!loading && data.length === 0) {
+    return (
+      <div>
+        {controls}
+        <div className="flex min-h-[220px] items-center justify-center rounded-lg border border-neutral-200 bg-white/70 dark:border-neutral-800 dark:bg-neutral-950/70">
+          <EmptyState
+            icon={BarChart2}
+            title="No activity yet"
+            description="Once Claude starts using tools through Consentry, you'll see a summary here."
+            className="py-10"
+          />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="-mt-3">
