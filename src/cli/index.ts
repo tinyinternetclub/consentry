@@ -27,6 +27,7 @@ import {
   getEffectiveConsentStatusCase,
   initDatabase,
 } from '../db/index.js';
+import { computeServerId } from '../utils/index.js';
 import type { ReconcileServerRowsResult } from '../config/index.js';
 
 const API_BASE = 'http://localhost:9100';
@@ -130,12 +131,46 @@ if (subcommand === 'wrap') {
 // ─── consentry list ───────────────────────────────────────────────────────────
 
 } else if (subcommand === 'list') {
+  const verbose = argv.includes('--verbose') || argv.includes('-v');
+  const toolsIndex = argv.indexOf('--tools');
+  const toolsServerName = toolsIndex !== -1 ? argv[toolsIndex + 1] : null;
+
   const servers = listClaudeDesktopServers();
   const names = Object.keys(servers);
 
-  if (names.length === 0) {
+  if (toolsServerName) {
+    if (!names.includes(toolsServerName)) {
+      console.error(`Server "${toolsServerName}" not found. Available: ${names.join(', ')}`);
+      process.exit(1);
+    }
+    await initDatabase();
+    const { getDb } = await import('../db/index.js');
+    const db = getDb();
+    const entry = servers[toolsServerName];
+    const wrapped = isWrapped(entry);
+    const cmd = wrapped ? unwrappedCommand(entry)! : entry.command;
+    const cmdArgs = wrapped ? unwrappedArgs(entry) : (entry.args ?? []);
+    const serverId = computeServerId(cmd, cmdArgs);
+    const tools = db.prepare(
+      `SELECT DISTINCT tool_name, risk_type, risk_subtype FROM tool_annotations WHERE server_id = ? ORDER BY tool_name`
+    ).all(serverId) as Array<{ tool_name: string; risk_type: string | null; risk_subtype: string | null }>;
+    if (tools.length === 0) {
+      console.log(`\n  No tool data for "${toolsServerName}" yet. Run the server once to populate annotations.\n`);
+    } else {
+      console.log(`\n  Tools for "${toolsServerName}" (${tools.length}):\n`);
+      for (const t of tools) {
+        const risk = t.risk_type ?? 'unknown';
+        const sub = t.risk_subtype ? ` / ${t.risk_subtype}` : '';
+        console.log(`    ${t.tool_name.padEnd(30)} ${risk}${sub}`);
+      }
+      console.log('');
+    }
+  } else if (names.length === 0) {
     console.log('No servers configured.');
   } else {
+    if (verbose) await initDatabase();
+    const db = verbose ? (await import('../db/index.js')).getDb() : null;
+
     console.log(`\nConfigured servers (${names.length}):\n`);
     for (const name of names) {
       const entry = servers[name];
@@ -151,6 +186,26 @@ if (subcommand === 'wrap') {
       console.log(`  ${name}`);
       console.log(`    Command: ${displayCmd}`);
       console.log(`    Status:  ${status}`);
+
+      if (verbose && db) {
+        const cmd = underlying ?? entry.command;
+        const cmdArgs = underlying ? underlyingArgs : (entry.args ?? []);
+        const serverId = computeServerId(cmd, cmdArgs);
+        const riskCounts = db.prepare(
+          `SELECT risk_type, COUNT(*) as count FROM tool_annotations WHERE server_id = ? GROUP BY risk_type`
+        ).all(serverId) as Array<{ risk_type: string | null; count: number }>;
+        const totalTools = riskCounts.reduce((sum, r) => sum + r.count, 0);
+        const callCount = (db.prepare(
+          `SELECT COUNT(*) as count FROM decision_events WHERE server_id = ? AND date(timestamp, 'localtime') = date('now', 'localtime')`
+        ).get(serverId) as { count: number })?.count ?? 0;
+        if (totalTools > 0) {
+          const riskSummary = riskCounts.map(r => `${r.count} ${r.risk_type ?? 'unknown'}`).join(', ');
+          console.log(`    Tools:   ${totalTools} (${riskSummary})`);
+        }
+        if (callCount > 0) {
+          console.log(`    Today:   ${callCount} call${callCount === 1 ? '' : 's'}`);
+        }
+      }
     }
     console.log('');
   }
@@ -338,6 +393,105 @@ if (subcommand === 'wrap') {
       console.log('');
     }
   }
+
+// ─── consentry activity ──────────────────────────────────────────────────────
+
+} else if (subcommand === 'activity') {
+  const sinceIndex = argv.indexOf('--since');
+  const sinceDuration = sinceIndex !== -1 ? argv[sinceIndex + 1] : '24h';
+  const agentIndex = argv.indexOf('--agent');
+  const agentFilter = agentIndex !== -1 ? argv[agentIndex + 1] : undefined;
+  const serverIndex = argv.indexOf('--server');
+  const serverFilter = serverIndex !== -1 ? argv[serverIndex + 1] : undefined;
+  const resolutionIndex = argv.indexOf('--resolution');
+  const resolutionFilter = resolutionIndex !== -1 ? argv[resolutionIndex + 1] : undefined;
+  const jsonOutput = argv.includes('--json');
+
+  function parseDuration(input: string): string {
+    const match = input.match(/^(\d+)(h|d)$/);
+    if (!match) {
+      console.error(`Invalid duration: "${input}". Use format like 24h, 48h, 7d`);
+      process.exit(1);
+    }
+    const value = parseInt(match[1], 10);
+    const unit = match[2];
+    const ms = unit === 'h' ? value * 3600_000 : value * 86400_000;
+    return new Date(Date.now() - ms).toISOString();
+  }
+
+  const sinceIso = parseDuration(sinceDuration);
+  const queryParams = new URLSearchParams({ date_from: sinceIso, limit: '50', sort_by: 'timestamp', sort_dir: 'desc' });
+  if (agentFilter) queryParams.set('agent_name', agentFilter);
+  if (serverFilter) queryParams.set('server_name', serverFilter);
+  if (resolutionFilter) queryParams.set('resolution', resolutionFilter);
+
+  const res = await apiFetch(`${API_BASE}/api/events?${queryParams}`);
+
+  let events: Array<Record<string, unknown>> = [];
+
+  if (!res) {
+    await initDatabase();
+    const { getDb } = await import('../db/index.js');
+    const db = getDb();
+    const conditions: string[] = ['timestamp >= ?'];
+    const params: unknown[] = [sinceIso];
+    if (agentFilter) { conditions.push('agent_name = ?'); params.push(agentFilter); }
+    if (serverFilter) { conditions.push("server_id IN (SELECT id FROM servers WHERE name = ?)"); params.push(serverFilter); }
+    if (resolutionFilter) {
+      const mapped = resolutionFilter === 'allow' ? 'allowed' : resolutionFilter === 'block' ? 'blocked' : resolutionFilter;
+      conditions.push('decision = ?'); params.push(mapped);
+    }
+    events = db.prepare(
+      `SELECT tool_name, agent_name, decision, timestamp, risk_level, server_id
+       FROM decision_events
+       WHERE ${conditions.join(' AND ')}
+       ORDER BY timestamp DESC LIMIT 50`
+    ).all(...params) as Array<Record<string, unknown>>;
+  } else if (!res.ok) {
+    console.error(`Error: ${res.status} ${res.statusText}`);
+    process.exit(1);
+  } else {
+    const body = await res.json() as { events: Array<Record<string, unknown>> };
+    events = body.events ?? [];
+  }
+
+  if (jsonOutput) {
+    console.log(JSON.stringify(events, null, 2));
+    process.exit(0);
+  }
+
+  const allowed = events.filter(e => {
+    const r = (e.resolution as string) ?? (e.decision as string) ?? '';
+    return r.startsWith('allow') || r === 'allowed' || r === 'allowed_once' || r === 'allowed_session';
+  }).length;
+  const blocked = events.filter(e => {
+    const r = (e.resolution as string) ?? (e.decision as string) ?? '';
+    return r === 'blocked' || r === 'deny' || r === 'denied';
+  }).length;
+  const pending = events.filter(e => {
+    const r = (e.resolution as string) ?? (e.decision as string) ?? '';
+    return r === 'pending' || r === 'require_consent';
+  }).length;
+
+  console.log(`\nLast ${sinceDuration}: ${allowed} allowed · ${blocked} blocked · ${pending} pending\n`);
+
+  if (events.length === 0) {
+    console.log('  No activity in this period.');
+  } else {
+    console.log('  TIME        STATUS  TOOL                           AGENT');
+    for (const e of events) {
+      const ts = new Date(e.timestamp as string);
+      const time = ts.toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      const resolution = (e.resolution as string) ?? (e.decision as string) ?? 'pending';
+      let icon = '⏳';
+      if (resolution.startsWith('allow') || resolution === 'allowed' || resolution === 'allowed_once' || resolution === 'allowed_session') icon = '✓';
+      else if (resolution === 'blocked' || resolution === 'deny' || resolution === 'denied') icon = '✗';
+      const tool = ((e.tool_name as string) ?? 'unknown').slice(0, 30).padEnd(30);
+      const agent = (e.agent_name as string) ?? 'unknown';
+      console.log(`  ${time}    ${icon}       ${tool} ${agent}`);
+    }
+  }
+  console.log('');
 
 // ─── consentry approve <id> [--scope once|session] ───────────────────────────
 
@@ -1189,7 +1343,7 @@ if (subcommand === 'wrap') {
   console.error('');
   console.error('Usage:');
   console.error('  consentry init                              Wrap all existing MCP servers');
-  console.error('  consentry list                              List configured servers');
+  console.error('  consentry list [-v|--verbose] [--tools <name>]  List configured servers');
   console.error('  consentry serve                             Start the dashboard API on :9100 (no proxy)');
   console.error('  consentry repair                            Reconcile configured server IDs in the DB');
   console.error('  consentry daemon                            Watch config, auto-wrap new servers');
@@ -1198,6 +1352,7 @@ if (subcommand === 'wrap') {
   console.error('  consentry wrap -- <command> [args...]       Start proxy for one server');
   console.error('  consentry hook                              Claude Code PreToolUse hook handler');
   console.error('  consentry pending                           List pending consent requests');
+  console.error('  consentry activity [--since 24h] [--agent X] [--server X] [--resolution allow|block|pending] [--json]');
   console.error('  consentry approve <id> [--scope once|session]');
   console.error('  consentry deny <id>');
   console.error('  consentry policy                            Show active policy');

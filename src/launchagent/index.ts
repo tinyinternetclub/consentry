@@ -19,8 +19,18 @@ export const LAUNCH_AGENT_PATH = path.join(
  * Generate the LaunchAgent plist content.
  * Runs `consentry serve` which starts both the API and daemon.
  */
+const ALLOWED_BIN_PREFIXES = ['/usr/local/bin/', '/opt/homebrew/bin/', '/usr/bin/'];
+
+function resolveConsentryBin(): string {
+  try {
+    const resolved = execSync("which consentry", { encoding: "utf8" }).trim();
+    if (ALLOWED_BIN_PREFIXES.some(p => resolved.startsWith(p))) return resolved;
+  } catch { /* fall through */ }
+  return 'consentry';
+}
+
 export function launchAgentPlist(): string {
-  const bin = execSync("which consentry", { encoding: "utf8" }).trim();
+  const bin = resolveConsentryBin();
   return `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">

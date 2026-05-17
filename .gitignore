@@ -1,7 +1,7 @@
 node_modules/
 dist/
 *.js.map
-.DS_Store
+**/.DS_Store
 
 # Local database (user data, not part of the project)
 ~/.consentry/
@@ -18,6 +18,6 @@ dist/
 # Local working notes
 /docs/*
 consentry.db
-dashboard/storybook-static/
+storybook-static/
 dashboard/node_modules/
 .env

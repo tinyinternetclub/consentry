@@ -268,3 +268,11 @@ export function hashToolArgs(toolArgs: Record<string, unknown>): string {
   const stable = JSON.stringify(normalized, Object.keys(normalized).sort());
   return crypto.createHash("sha256").update(stable).digest("hex").slice(0, 16);
 }
+
+export function readJsonFile<T>(filePath: string, fallback: T): T {
+  try {
+    return JSON.parse(fs.readFileSync(filePath, "utf8")) as T;
+  } catch {
+    return fallback;
+  }
+}

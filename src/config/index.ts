@@ -298,8 +298,8 @@ function listConfiguredServers(): ConfiguredServer[] {
     for (const [name, entry] of Object.entries(listClaudeDesktopServers())) {
       pushServer(name, entry);
     }
-  } catch {
-    // Ignore missing/unreadable config and continue with any other sources.
+  } catch (err) {
+    process.stderr.write(`[consentry] failed to read Claude Desktop config for reconciliation: ${err instanceof Error ? err.message : err}\n`);
   }
 
   const openClawPath = detectOpenClawConfigPath();
@@ -311,8 +311,8 @@ function listConfiguredServers(): ConfiguredServer[] {
           pushServer(name, entry);
         }
       }
-    } catch {
-      // Ignore malformed OpenClaw config for reconciliation purposes.
+    } catch (err) {
+      process.stderr.write(`[consentry] failed to read OpenClaw config for reconciliation: ${err instanceof Error ? err.message : err}\n`);
     }
   }
 
@@ -454,6 +454,10 @@ export function deleteServerRecords(command: string, args: string[] = []): void 
 // ─── Client restart ────────────────────────────────────────────────────────────
 
 export async function promptClientRestart(clientName: string = 'Claude'): Promise<void> {
+  if (!/^[a-zA-Z0-9 ._-]+$/.test(clientName)) {
+    console.error(`Invalid client name: ${clientName}`);
+    return;
+  }
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
   const answer = await new Promise<string>((resolve) => {
     rl.question(`\nRestart ${clientName} now? (y/n) `, resolve);

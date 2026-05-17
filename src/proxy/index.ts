@@ -94,7 +94,8 @@ function createLineParser(onMessage: (msg: unknown) => void | Promise<void>) {
       if (line.trim() === "") continue;
       try {
         onMessage(JSON.parse(line));
-      } catch {
+      } catch (err) {
+        process.stderr.write(`[consentry] JSON parse error in message line: ${err instanceof Error ? err.message : err}\n`);
         process.stdout.write(line + "\n");
       }
     }
@@ -351,6 +352,9 @@ function loadIntentApiConfig(): IntentApiConfig | null {
 }
 
 export async function startProxy(command: string, args: string[], agentName?: string): Promise<void> {
+  process.on("unhandledRejection", (reason) => {
+    process.stderr.write(`[consentry] unhandled rejection: ${reason}\n`);
+  });
   await initDatabase();
   try { backfillLayeredRiskFields(); } catch { /* non-critical startup backfill */ }
   loadHooks();

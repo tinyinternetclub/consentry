@@ -30,7 +30,7 @@ import {
   saveConsentryConfig,
   type ConsentryConfig,
 } from "../hooks/config.js";
-import { humanizeServerKey } from "../utils/index.js";
+import { humanizeServerKey, readJsonFile } from "../utils/index.js";
 import { backfillLayeredRiskFields } from "../risk-model/index.js";
 
 /** Returns true if `consentry hook` is wired into ~/.claude/settings.json PreToolUse hooks. */
@@ -171,14 +171,8 @@ function slugifyToolFragment(value: string): string {
 function readInstalledExtensionManifest(id: string): {
   tools?: { name?: string; description?: string }[];
 } | null {
-  try {
-    const manifestPath = path.join(getClaudeExtensionInstallPath(id), "manifest.json");
-    return JSON.parse(fs.readFileSync(manifestPath, "utf8")) as {
-      tools?: { name?: string; description?: string }[];
-    };
-  } catch {
-    return null;
-  }
+  const manifestPath = path.join(getClaudeExtensionInstallPath(id), "manifest.json");
+  return readJsonFile<{ tools?: { name?: string; description?: string }[] } | null>(manifestPath, null);
 }
 
 function extractToolsFromBuiltFile(filePath: string): ApiExtensionTool[] {
@@ -199,7 +193,8 @@ function extractToolsFromBuiltFile(filePath: string): ApiExtensionTool[] {
     }
 
     return [...byName.values()];
-  } catch {
+  } catch (err) {
+    process.stderr.write(`[consentry] failed to extract tools from built file: ${err instanceof Error ? err.message : err}\n`);
     return [];
   }
 }
@@ -258,7 +253,8 @@ function listInstalledExtensionToolNames(): string[] {
       if (manifestName) names.add(`use_${slugifyToolFragment(manifestName)}`);
     }
     return [...names];
-  } catch {
+  } catch (err) {
+    process.stderr.write(`[consentry] failed to list extension tool names: ${err instanceof Error ? err.message : err}\n`);
     return [];
   }
 }
@@ -492,7 +488,8 @@ function listInstalledExtensions(): ApiExtension[] {
         };
       })
       .sort((a, b) => a.displayName.localeCompare(b.displayName));
-  } catch {
+  } catch (err) {
+    process.stderr.write(`[consentry] failed to list installed extensions: ${err instanceof Error ? err.message : err}\n`);
     return [];
   }
 }
@@ -779,6 +776,38 @@ export function getEventsMetadata() {
   };
 }
 
+export function toResolution(
+  decision: string | null,
+  consentStatus: string | null,
+  consentStatusRaw: string | null,
+  consentScope: string | null,
+  consentResolvedBy: string | null,
+): string | null {
+  if (decision === "allow" || decision === "allowed" || decision === "allowed_once") return "allow_once";
+  if (decision === "allowed_session") return "allow_session";
+  if (decision === "blocked") return "blocked";
+  if (decision === "require_consent" || decision === "pending" || !decision) {
+    if (!consentStatus) return "pending";
+    if (consentStatus === "pending") return "pending";
+    if (consentStatus === "approved") {
+      return consentScope === "session" ? "allow_session" : "allow_once";
+    }
+    if (consentStatus === "denied") return "deny";
+    if (consentStatus === "expired") {
+      if (
+        consentStatusRaw === "expired" &&
+        consentResolvedBy !== null &&
+        consentResolvedBy !== "system"
+      ) {
+        return consentScope === "session" ? "allow_session" : "allow_once";
+      }
+      return "expired";
+    }
+    return "pending";
+  }
+  return null;
+}
+
 export function listEvents(query: Record<string, string>) {
   refreshDb();
   expireStaleConsentRequests();
@@ -828,40 +857,6 @@ export function listEvents(query: Record<string, string>) {
     )
     .all(...params, ...excludedSurfaceKindParams(), ...excludedToolNameParams(), resolvedLimit, Math.max(offset, 0)) as Record<string, unknown>[];
 
-  const toResolution = (
-    d: string | null,
-    consentStatus: string | null,
-    consentStatusRaw: string | null,
-    consentScope: string | null,
-    consentResolvedBy: string | null,
-  ) => {
-    if (d === "allow" || d === "allowed" || d === "allowed_once") return "allow_once";
-    if (d === "allowed_session") return "allow_session";
-    if (d === "blocked") return "blocked";
-    if (d === "require_consent" || d === "pending" || !d) {
-      if (!consentStatus) return "pending";
-      if (consentStatus === "pending") return "pending";
-      if (consentStatus === "approved") {
-        return consentScope === "session" ? "allow_session" : "allow_once";
-      }
-      if (consentStatus === "denied") return "deny";
-      if (consentStatus === "expired") {
-        // Once-scoped approvals are consumed after a successful retry by flipping
-        // the consent record to expired. Preserve the human outcome in the event
-        // history instead of showing that consumed token lifecycle state.
-        if (
-          consentStatusRaw === "expired" &&
-          consentResolvedBy !== null &&
-          consentResolvedBy !== "system"
-        ) {
-          return consentScope === "session" ? "allow_session" : "allow_once";
-        }
-        return "expired";
-      }
-      return "pending";
-    }
-    return null;
-  };
 
   const toTrigger = (t: string | null) =>
     t === "autonomous" ? "auto" : (t ?? "manual");
@@ -1337,14 +1332,13 @@ export function startApi(options?: { port?: number }): ReturnType<express.Expres
 
     let command = "consentry hook";
     try {
-      command = execSync("which consentry", { encoding: "utf8" }).trim() + " hook";
+      const resolved = execSync("which consentry", { encoding: "utf8" }).trim();
+      const allowed = ['/usr/local/bin/', '/opt/homebrew/bin/', '/usr/bin/'];
+      if (allowed.some(p => resolved.startsWith(p))) command = resolved + " hook";
     } catch { /* not in PATH — fall back to bare name */ }
 
     const settingsPath = path.join(os.homedir(), ".claude", "settings.json");
-    let settings: Record<string, unknown> = {};
-    try {
-      settings = JSON.parse(fs.readFileSync(settingsPath, "utf8")) as Record<string, unknown>;
-    } catch { /* file missing or invalid — start fresh */ }
+    let settings: Record<string, unknown> = readJsonFile(settingsPath, {} as Record<string, unknown>);
 
     if (!settings.hooks || typeof settings.hooks !== "object") settings.hooks = {};
     const hooks = settings.hooks as Record<string, unknown>;
@@ -1512,7 +1506,12 @@ export function startApi(options?: { port?: number }): ReturnType<express.Expres
   );
 
   function launchAgentPlist(): string {
-    const bin = execSync("which consentry", { encoding: "utf8" }).trim();
+    let bin = 'consentry';
+    try {
+      const resolved = execSync("which consentry", { encoding: "utf8" }).trim();
+      const allowed = ['/usr/local/bin/', '/opt/homebrew/bin/', '/usr/bin/'];
+      if (allowed.some(p => resolved.startsWith(p))) bin = resolved;
+    } catch { /* fall through */ }
     return `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
