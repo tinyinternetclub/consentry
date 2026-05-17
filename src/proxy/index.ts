@@ -80,13 +80,20 @@ const CONSENTRY_CONTEXT_TOOL = {
   },
 };
 
-// MCP messages are newline-delimited JSON. This parser buffers incoming data
-// and fires onMessage once per complete line.
+const MAX_LINE_BUFFER_BYTES = 50 * 1024 * 1024; // 50 MB safety cap
+
 function createLineParser(onMessage: (msg: unknown) => void | Promise<void>) {
   let buffer = "";
 
   return (data: Buffer) => {
     buffer += data.toString();
+
+    if (buffer.length > MAX_LINE_BUFFER_BYTES) {
+      process.stderr.write(`[consentry] line buffer exceeded ${MAX_LINE_BUFFER_BYTES} bytes — dropping\n`);
+      buffer = "";
+      return;
+    }
+
     const lines = buffer.split("\n");
     buffer = lines.pop() ?? "";
 
@@ -117,8 +124,6 @@ function lookupConsent(
   toolArgsHash: string,
 ): ConsentRecord | null {
   try {
-    refreshDb();
-    expireStaleConsentRequests();
     const row = getDb()
       .prepare(
         `SELECT id, ${getEffectiveConsentStatusCase()} as status, scope
@@ -136,16 +141,11 @@ function lookupConsent(
   }
 }
 
-// Checks if there's a prior denied or expired consent for this tool+args.
-// Used for context messaging — so the agent can tell the user "your previous
-// request was denied, but a new one has been created."
 function lookupPriorConsentStatus(
   toolName: string,
   toolArgsHash: string,
 ): "denied" | "expired" | null {
   try {
-    refreshDb();
-    expireStaleConsentRequests();
     const row = getDb()
       .prepare(
         `SELECT status
@@ -380,6 +380,10 @@ export async function startProxy(command: string, args: string[], agentName?: st
   process.on("SIGTERM", () => { endSession(); process.exit(0); });
   process.on("SIGINT",  () => { endSession(); process.exit(0); });
 
+  child.stdin.on("error", (err) => {
+    process.stderr.write(`[consentry] child stdin error: ${err.message}\n`);
+  });
+
   child.on("close", (code) => {
     endSession();
     process.exit(code ?? 0);
@@ -464,8 +468,10 @@ export async function startProxy(command: string, args: string[], agentName?: st
         }
 
         // 1. Check for an existing consent record before evaluating policy
-        // Re-read DB from disk so we see approvals from CLI/API in other processes
+        // Re-read DB from disk so we see approvals from CLI/API in other processes.
+        // Single refresh + expiry pass for both lookupConsent and lookupPriorConsentStatus.
         refreshDb();
+        expireStaleConsentRequests();
         const consent = lookupConsent(toolName, toolArgsHash);
         if (consent) {
           process.stderr.write(`[consentry]   consent found: id=${consent.id} status=${consent.status} scope=${consent.scope}\n`);

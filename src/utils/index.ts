@@ -259,13 +259,14 @@ export function resolveHookToolIdentifier(
 }
 
 export function hashToolArgs(toolArgs: Record<string, unknown>): string {
+  const sortedKeys = Object.keys(toolArgs).sort();
   const normalized: Record<string, unknown> = {};
-  for (const key of Object.keys(toolArgs).sort()) {
+  for (const key of sortedKeys) {
     const val = toolArgs[key];
     normalized[key] =
       typeof val === "string" && looksLikePath(val) ? normalizePath(val) : val;
   }
-  const stable = JSON.stringify(normalized, Object.keys(normalized).sort());
+  const stable = JSON.stringify(normalized, sortedKeys);
   return crypto.createHash("sha256").update(stable).digest("hex").slice(0, 16);
 }
 

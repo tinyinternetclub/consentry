@@ -949,9 +949,15 @@ if (subcommand === 'wrap') {
   await initDatabase();
   reconcileServerRowsOnStartup();
 
-  // Read hook input from stdin
+  const MAX_HOOK_INPUT_BYTES = 10 * 1024 * 1024; // 10 MB
   const chunks: Buffer[] = [];
+  let totalBytes = 0;
   for await (const chunk of process.stdin) {
+    totalBytes += (chunk as Buffer).length;
+    if (totalBytes > MAX_HOOK_INPUT_BYTES) {
+      process.stderr.write(`[consentry] hook input exceeded ${MAX_HOOK_INPUT_BYTES} bytes — rejecting\n`);
+      process.exit(1);
+    }
     chunks.push(chunk as Buffer);
   }
   const rawInput = Buffer.concat(chunks).toString('utf-8');

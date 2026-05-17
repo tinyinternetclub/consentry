@@ -576,7 +576,12 @@ export function computePendingConsentExpiresAtSql(): string {
   return `datetime('now', '+' || ? || ' hours')`;
 }
 
+const VALID_SQL_ALIASES = /^[a-zA-Z_][a-zA-Z0-9_]*$/;
+
 export function getEffectiveConsentStatusCase(alias = "consent_records"): string {
+  if (!VALID_SQL_ALIASES.test(alias)) {
+    throw new Error(`Invalid SQL alias: ${JSON.stringify(alias)}`);
+  }
   return `CASE
     WHEN ${alias}.status = 'pending'
       AND ${alias}.expires_at IS NOT NULL

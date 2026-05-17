@@ -18,6 +18,16 @@ export type SubtypeConfidence = "high" | "medium" | "low";
 // Verb → subtype mapping, ordered by specificity.
 // High-confidence verbs are unambiguous in virtually all MCP servers.
 // Medium-confidence verbs usually mean this subtype but have edge cases.
+const verbRegexCache = new Map<string, RegExp>();
+function getVerbRegex(verb: string): RegExp {
+  let re = verbRegexCache.get(verb);
+  if (!re) {
+    re = new RegExp(`\\b${verb}\\b`);
+    verbRegexCache.set(verb, re);
+  }
+  return re;
+}
+
 const VERB_SUBTYPES: { subtype: RiskSubtype; confidence: SubtypeConfidence; verbs: string[] }[] = [
   // DELETE — most specific, check first
   {
@@ -90,24 +100,17 @@ export function classifyToolSubtype(
   const name = toolName.toLowerCase().replace(/[_-]/g, " ");
   const desc = toolDescription.toLowerCase();
 
-  // Check tool name first (higher weight)
   for (const group of VERB_SUBTYPES) {
     for (const verb of group.verbs) {
-      // Match verb as a whole word in the tool name
-      // e.g. "read" matches "read_file" and "read file" but not "already"
-      const wordBoundary = new RegExp(`\\b${verb}\\b`);
-      if (wordBoundary.test(name)) {
+      if (getVerbRegex(verb).test(name)) {
         return { subtype: group.subtype, confidence: group.confidence };
       }
     }
   }
 
-  // Fall back to description
   for (const group of VERB_SUBTYPES) {
     for (const verb of group.verbs) {
-      const wordBoundary = new RegExp(`\\b${verb}\\b`);
-      if (wordBoundary.test(desc)) {
-        // Description matches are one tier lower confidence
+      if (getVerbRegex(verb).test(desc)) {
         const lowerConfidence: SubtypeConfidence =
           group.confidence === "high" ? "medium" : "low";
         return { subtype: group.subtype, confidence: lowerConfidence };
@@ -149,12 +152,12 @@ export function classifyArgument(
   const name = argName.toLowerCase();
   const desc = description.toLowerCase();
 
-  for (let { risk, signals } of riskTypes) {
+  for (const { risk, signals } of riskTypes) {
     if (signals.some((signal: string) => name.includes(signal))) {
       return { riskType: risk, confidence: "high" } as Classification;
     }
   }
-  for (let { risk, signals } of riskTypes) {
+  for (const { risk, signals } of riskTypes) {
     if (signals.some((signal: string) => desc.includes(signal))) {
       return { riskType: risk, confidence: "low" } as Classification;
     }
@@ -184,11 +187,14 @@ function storeAnnotations(rows: AnnotationRow[], source: string = 'heuristic'): 
   if (rows.length === 0) return;
   const db = getDb();
 
+  const validSources = ['heuristic', 'manual', 'catalog', 'ai'];
+  const safeSource = validSources.includes(source) ? source : 'heuristic';
+
   const insert = db.prepare(`
     INSERT OR REPLACE INTO tool_annotations
       (id, server_id, tool_name, argument_name, risk_type, confidence, risk_subtype, subtype_confidence, source, created_at, updated_at)
     VALUES
-      (@id, @serverId, @toolName, @argName, @riskType, @confidence, @riskSubtype, @subtypeConfidence, '${source}', datetime('now'), datetime('now'))
+      (@id, @serverId, @toolName, @argName, @riskType, @confidence, @riskSubtype, @subtypeConfidence, '${safeSource}', datetime('now'), datetime('now'))
   `);
 
   const insertMany = db.transaction(

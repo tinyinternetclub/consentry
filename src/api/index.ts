@@ -291,7 +291,7 @@ function riskLevelFromMetadata(
 function listLocalServers(): ApiLocalServer[] {
   refreshDb();
   const db = getDb();
-  const rows = getDb()
+  const rows = db
     .prepare(
       `SELECT
          s.id, s.name, s.command, s.args,
@@ -368,22 +368,49 @@ function listLocalServers(): ApiLocalServer[] {
 
 function listRemoteConnectors(): ApiConnector[] {
   const hookActive = isHookRegistered();
-  return CONNECTOR_MANIFEST.map(({ id, displayName, description, tools }) => ({
-    id,
-    displayName,
-    description,
-    type: "remote" as const,
-    hookActive,
-    tools: tools.map((name) => {
-      const entry = lookupCatalog(name);
-      return {
-        name,
-        riskType: entry?.riskType ?? "unknown",
-        riskSubtype: entry?.riskSubtype ?? "unknown",
-        description: entry?.description ?? "",
-      };
-    }),
-  }));
+  const observedConnectorIds = getObservedRemoteConnectorIds();
+
+  return CONNECTOR_MANIFEST
+    .filter(({ id }) => observedConnectorIds.has(id))
+    .map(({ id, displayName, description, tools }) => ({
+      id,
+      displayName,
+      description,
+      type: "remote" as const,
+      hookActive,
+      tools: tools.map((name) => {
+        const entry = lookupCatalog(name);
+        return {
+          name,
+          riskType: entry?.riskType ?? "unknown",
+          riskSubtype: entry?.riskSubtype ?? "unknown",
+          description: entry?.description ?? "",
+        };
+      }),
+    }));
+}
+
+function getObservedRemoteConnectorIds(): Set<string> {
+  refreshDb();
+  const rows = getDb()
+    .prepare(
+      `SELECT DISTINCT parsed_tool_name
+       FROM hook_observations
+       WHERE surface_kind = 'remote_connector'
+         AND parsed_tool_name IS NOT NULL
+         AND TRIM(parsed_tool_name) != ''`,
+    )
+    .all() as { parsed_tool_name: string | null }[];
+
+  const connectorIds = new Set<string>();
+  for (const row of rows) {
+    const toolName = row.parsed_tool_name?.trim();
+    if (!toolName) continue;
+    const connector = lookupConnectorByTool(toolName);
+    if (connector) connectorIds.add(connector.id);
+  }
+
+  return connectorIds;
 }
 
 function getObservedCallCountsByResolvedName(): Map<string, number> {
@@ -1334,7 +1361,9 @@ export function startApi(options?: { port?: number }): ReturnType<express.Expres
     try {
       const resolved = execSync("which consentry", { encoding: "utf8" }).trim();
       const allowed = ['/usr/local/bin/', '/opt/homebrew/bin/', '/usr/bin/'];
-      if (allowed.some(p => resolved.startsWith(p))) command = resolved + " hook";
+      if (allowed.some(p => resolved.startsWith(p)) && /^[a-zA-Z0-9/_.-]+$/.test(resolved)) {
+        command = resolved + " hook";
+      }
     } catch { /* not in PATH — fall back to bare name */ }
 
     const settingsPath = path.join(os.homedir(), ".claude", "settings.json");
@@ -1348,7 +1377,7 @@ export function startApi(options?: { port?: number }): ReturnType<express.Expres
       hooks: [{ type: "command", command, timeout: 10 }],
     });
 
-    const tmp = settingsPath + ".tmp";
+    const tmp = `${settingsPath}.${process.pid}.tmp`;
     fs.writeFileSync(tmp, JSON.stringify(settings, null, 2) + "\n", "utf8");
     fs.renameSync(tmp, settingsPath);
 
@@ -1505,12 +1534,18 @@ export function startApi(options?: { port?: number }): ReturnType<express.Expres
     "com.consentry.daemon.plist",
   );
 
+  function escapeXml(s: string): string {
+    return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
   function launchAgentPlist(): string {
     let bin = 'consentry';
     try {
       const resolved = execSync("which consentry", { encoding: "utf8" }).trim();
       const allowed = ['/usr/local/bin/', '/opt/homebrew/bin/', '/usr/bin/'];
-      if (allowed.some(p => resolved.startsWith(p))) bin = resolved;
+      if (allowed.some(p => resolved.startsWith(p)) && /^[a-zA-Z0-9/_.-]+$/.test(resolved)) {
+        bin = resolved;
+      }
     } catch { /* fall through */ }
     return `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -1520,7 +1555,7 @@ export function startApi(options?: { port?: number }): ReturnType<express.Expres
   <string>com.consentry.daemon</string>
   <key>ProgramArguments</key>
   <array>
-    <string>${bin}</string>
+    <string>${escapeXml(bin)}</string>
     <string>daemon</string>
   </array>
   <key>RunAtLoad</key>
@@ -1528,9 +1563,9 @@ export function startApi(options?: { port?: number }): ReturnType<express.Expres
   <key>KeepAlive</key>
   <false/>
   <key>StandardOutPath</key>
-  <string>${path.join(os.homedir(), ".consentry", "daemon.log")}</string>
+  <string>${escapeXml(path.join(os.homedir(), ".consentry", "daemon.log"))}</string>
   <key>StandardErrorPath</key>
-  <string>${path.join(os.homedir(), ".consentry", "daemon.err")}</string>
+  <string>${escapeXml(path.join(os.homedir(), ".consentry", "daemon.err"))}</string>
 </dict>
 </plist>
 `;

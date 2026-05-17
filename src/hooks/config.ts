@@ -107,5 +107,7 @@ export function loadConsentryConfig(): ConsentryConfig {
 export function saveConsentryConfig(config: ConsentryConfig): void {
   const dir = path.dirname(CONSENTRY_CONFIG_PATH);
   if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(CONSENTRY_CONFIG_PATH, JSON.stringify(config, null, 2) + "\n", "utf8");
+  const tmp = `${CONSENTRY_CONFIG_PATH}.${process.pid}.tmp`;
+  fs.writeFileSync(tmp, JSON.stringify(config, null, 2) + "\n", "utf8");
+  fs.renameSync(tmp, CONSENTRY_CONFIG_PATH);
 }

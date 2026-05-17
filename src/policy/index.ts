@@ -6,10 +6,9 @@ import { DEFAULT_POLICY } from './types.js';
 import type { RiskType } from '../annotations/index.js';
 import { deriveLayeredRiskClassification } from '../risk-model/index.js';
 
-// Resolves ~ to the actual home directory
 function expandPath(p: string): string {
-  if (p.startsWith('~/')) return nodePath.join(os.homedir(), p.slice(2));
-  return p;
+  if (p.startsWith('~/')) return nodePath.resolve(os.homedir(), p.slice(2));
+  return nodePath.resolve(p);
 }
 
 // Reduces boilerplate — every evaluation returns one of these
