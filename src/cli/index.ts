@@ -1108,22 +1108,6 @@ if (subcommand === 'wrap') {
     );
 
     annotateFromToolCall(serverId, toolName, toolInput ?? {}, catalogEntry);
-    evaluation = catalogEntry.riskType === 'none'
-      ? {
-          decision: 'allow',
-          reason: 'Cataloged sandboxed connector action allowed automatically',
-          ruleTriggered: 'catalog_allow',
-          riskCategory: 'none',
-          riskLevel: 'low',
-          allRules: [{
-            decision: 'allow',
-            reason: 'Cataloged sandboxed connector action allowed automatically',
-            ruleTriggered: 'catalog_allow',
-            riskCategory: 'none',
-            riskLevel: 'low',
-          }],
-        }
-      : null;
   } else {
     // Just-in-time annotation: classify this tool from its name + argument keys
     annotateFromToolCall(serverId, toolName, toolInput ?? {});

@@ -251,15 +251,9 @@ function buildToolAnnotationRows(
 // Called by the proxy whenever a tools/list response is intercepted.
 // Stores one annotation row per argument of each tool.
 export function handleToolsList(
-  serverCommand: string,
+  serverId: string,
   tools: Tool[],
 ): void {
-  const serverId = crypto
-    .createHash("sha256")
-    .update(serverCommand)
-    .digest("hex")
-    .slice(0, 16);
-
   const rows: AnnotationRow[] = [];
 
   for (const tool of tools) {
@@ -384,6 +378,21 @@ export function annotateFromToolCall(
   const argKeys = Object.keys(toolInput);
 
   if (catalogOverride) {
+    db.prepare(`
+      INSERT OR REPLACE INTO tool_metadata
+        (tool_name, connector_id, connector_name, description, parameters_json,
+         risk_type, risk_subtype, risk_confidence, classified_by, model_used,
+         created_at, updated_at)
+      VALUES (?, ?, NULL, ?, NULL, ?, ?, ?, 'catalog', NULL, datetime('now'), datetime('now'))
+    `).run(
+      toolName,
+      serverId,
+      catalogOverride.description,
+      catalogOverride.riskType,
+      catalogOverride.riskSubtype,
+      catalogOverride.confidence,
+    );
+
     // Catalog hit — use the hardcoded classification for all arguments
     const rows: AnnotationRow[] = argKeys.map(argName => ({
       id: crypto.randomUUID(),

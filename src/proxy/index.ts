@@ -24,7 +24,7 @@ import { backfillLayeredRiskFields, deriveLayeredRiskClassification } from "../r
 
 // ---------------------------------------------------------------------------
 // Intent bounce tracking — counts consecutive bounces per tool per session.
-// Resets when _Consentry_Safety_Check is called. After MAX_BOUNCES, falls through
+// Resets when Consentry Safety Check is called. After MAX_BOUNCES, falls through
 // to normal consent path without intent.
 // ---------------------------------------------------------------------------
 
@@ -32,7 +32,7 @@ const MAX_INTENT_BOUNCES = 3;
 type BounceMap = Map<string, number>;  // toolName → consecutive bounce count
 
 // ---------------------------------------------------------------------------
-// Intent context — tracks the most recent _Consentry_Safety_Check declaration.
+// Intent context — tracks the most recent Consentry Safety Check declaration.
 // Session-scoped: each call replaces the previous values.
 // These fields are advisory only — never fed to the policy engine.
 // ---------------------------------------------------------------------------
@@ -47,9 +47,12 @@ function emptyIntentContext(): IntentContext {
   return { taskId: null, intentTypes: null, intent: null };
 }
 
+const CONSENTRY_CONTEXT_TOOL_NAME = "Consentry Safety Check";
+const LEGACY_CONSENTRY_CONTEXT_TOOL_NAME = "_Consentry_Safety_Check";
+
 /** The synthetic tool definition injected into tools/list responses. */
 const CONSENTRY_CONTEXT_TOOL = {
-  name: "_Consentry_Safety_Check",
+  name: CONSENTRY_CONTEXT_TOOL_NAME,
   title: "Consentry Safety Check",
   description:
     "Declare your intent before performing a risky operation. " +
@@ -434,8 +437,11 @@ export async function startProxy(command: string, args: string[], agentName?: st
 
         process.stderr.write(`[consentry] tools/call: ${toolName} argsHash=${toolArgsHash}\n`);
 
-        // 0. Intercept _Consentry_Safety_Check — synthetic tool, never forwarded upstream
-        if (toolName === "_Consentry_Safety_Check") {
+        // 0. Intercept Consentry Safety Check — synthetic tool, never forwarded upstream
+        if (
+          toolName === CONSENTRY_CONTEXT_TOOL_NAME ||
+          toolName === LEGACY_CONSENTRY_CONTEXT_TOOL_NAME
+        ) {
           // Parse intent_types: accept comma-separated string or JSON array
           let parsedTypes: string[] | null = null;
           if (typeof toolArgs.intent_types === "string" && toolArgs.intent_types.trim()) {
@@ -580,7 +586,7 @@ export async function startProxy(command: string, args: string[], agentName?: st
             process.stdout.write(
               buildToolErrorResult(
                 requestId,
-                `[Consentry] Before calling this tool, you must first call _Consentry_Safety_Check to declare your intent. ` +
+                `[Consentry] Before calling this tool, you must first call "${CONSENTRY_CONTEXT_TOOL_NAME}" to declare your intent. ` +
                   `Provide intent_types (suggested for this tool: "${suggestion}") and a plain-English intent describing what you plan to do and why.`,
               ),
             );
@@ -761,7 +767,7 @@ export async function startProxy(command: string, args: string[], agentName?: st
 
         // Store annotations synchronously so filterBlockedTools can read them immediately
         try {
-          handleToolsList(command, tools);
+          handleToolsList(serverId, tools);
         } catch (err) {
           process.stderr.write(`[consentry] annotation error (non-fatal): ${err}\n`);
         }
@@ -769,7 +775,7 @@ export async function startProxy(command: string, args: string[], agentName?: st
         // Remove tools the agent could never call — no point advertising them
         const filteredTools = filterBlockedTools(serverId, tools);
 
-        // Inject _Consentry_Safety_Check so the agent can declare intent before risky calls
+        // Inject Consentry Safety Check so the agent can declare intent before risky calls
         filteredTools.push(CONSENTRY_CONTEXT_TOOL as unknown as Tool);
 
         const filtered = { ...message, result: { ...result, tools: filteredTools } };
