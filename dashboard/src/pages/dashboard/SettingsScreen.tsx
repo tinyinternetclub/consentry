@@ -114,6 +114,21 @@ type IntentSettingsSnapshot = {
   model: string;
 };
 
+type SessionLimitSnapshot = {
+  enabled: boolean;
+  maxCallsPerSession: string;
+};
+
+type ServerSyncResult = {
+  wrapped: string[];
+  alreadyWrapped: string[];
+  restartRequired: boolean;
+};
+
+type ConfigUpdateResponse = Record<string, unknown> & {
+  autoWrapSyncResult?: ServerSyncResult;
+};
+
 const PROVIDER_DEFAULTS: Record<
   ProviderOption,
   { baseUrl: string; model: string; needsKey: boolean }
@@ -156,6 +171,10 @@ export default function SettingsScreen() {
   // ── Daemon state ──────────────────────────────────────────────────────────
   const [daemonActive, setDaemonActive] = useState<boolean | null>(null);
   const [autoWrap, setAutoWrap] = useState(true);
+  const [sessionLimitEnabled, setSessionLimitEnabled] = useState(false);
+  const [sessionLimit, setSessionLimit] = useState("200");
+  const [sessionLimitSnapshot, setSessionLimitSnapshot] =
+    useState<SessionLimitSnapshot | null>(null);
 
   // ── Intent Analysis state ─────────────────────────────────────────────────
   const [aiEnabled, setAiEnabled] = useState(false);
@@ -167,7 +186,7 @@ export default function SettingsScreen() {
     useState<IntentSettingsSnapshot | null>(null);
 
   // ── Intent save / test state ──────────────────────────────────────────────
-  type SaveState = "idle" | "saving" | "saved" | "error";
+type SaveState = "idle" | "saving" | "saved" | "error";
   type TestState = "idle" | "testing" | "ok" | "error";
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [testState, setTestState] = useState<TestState>("idle");
@@ -175,6 +194,12 @@ export default function SettingsScreen() {
   const [validationErrors, setValidationErrors] = useState<
     Record<string, string>
   >({});
+  const [sessionLimitError, setSessionLimitError] = useState<string | undefined>(
+    undefined,
+  );
+  const [sessionLimitSaveState, setSessionLimitSaveState] =
+    useState<SaveState>("idle");
+  const [serverSyncMessage, setServerSyncMessage] = useState<string | null>(null);
 
   // ── Load config on mount ──────────────────────────────────────────────────
   useEffect(() => {
@@ -190,6 +215,22 @@ export default function SettingsScreen() {
       .get<Record<string, unknown>>("/config")
       .then((cfg) => {
         if (typeof cfg.autoWrap === "boolean") setAutoWrap(cfg.autoWrap);
+        const hooks = cfg.hooks as Record<string, unknown> | undefined;
+        const sessionBudget = hooks?.sessionBudget as
+          | Record<string, unknown>
+          | undefined;
+        const nextSessionLimitEnabled = sessionBudget?.enabled === true;
+        const rawMax = sessionBudget?.maxCallsPerSession;
+        const nextSessionLimit =
+          typeof rawMax === "number" && Number.isFinite(rawMax) && rawMax > 0
+            ? String(rawMax)
+            : "200";
+        setSessionLimitEnabled(nextSessionLimitEnabled);
+        setSessionLimit(nextSessionLimit);
+        setSessionLimitSnapshot({
+          enabled: nextSessionLimitEnabled,
+          maxCallsPerSession: nextSessionLimit,
+        });
         const ia = cfg.intentAnalysis as Record<string, unknown> | undefined;
         if (ia) {
           setAiEnabled(true);
@@ -235,8 +276,65 @@ export default function SettingsScreen() {
   // ── Persist helpers ───────────────────────────────────────────────────────
   const saveAutoWrap = useCallback(async (val: boolean) => {
     setAutoWrap(val);
-    await api.put("/config", { autoWrap: val }).catch(() => {});
+    setServerSyncMessage(null);
+    try {
+      const response = await api.put<ConfigUpdateResponse>("/config", {
+        autoWrap: val,
+      });
+      const syncResult = response.autoWrapSyncResult;
+      if (val && syncResult) {
+        if (syncResult.wrapped.length > 0) {
+          setServerSyncMessage(
+            `Protected ${syncResult.wrapped.length} server${syncResult.wrapped.length === 1 ? "" : "s"}. Restart Claude Desktop to apply changes.`,
+          );
+        } else {
+          setServerSyncMessage("No unprotected Claude Desktop servers were found.");
+        }
+      }
+    } catch {
+      setServerSyncMessage("Could not update automatic protection settings.");
+    }
   }, []);
+
+  function validateSessionLimit(value: string): string | undefined {
+    const trimmed = value.trim();
+    if (!trimmed) return "Session limit is required";
+    if (!/^\d+$/.test(trimmed)) return "Enter a whole number";
+    const parsed = Number(trimmed);
+    if (parsed < 1) return "Must be at least 1";
+    return undefined;
+  }
+
+  const handleSaveSessionLimit = useCallback(async () => {
+    const error = validateSessionLimit(sessionLimit);
+    if (error) {
+      setSessionLimitError(error);
+      return;
+    }
+    setSessionLimitError(undefined);
+    setSessionLimitSaveState("saving");
+    const trimmed = sessionLimit.trim();
+    try {
+      await api.put("/config", {
+        hooks: {
+          sessionBudget: {
+            enabled: sessionLimitEnabled,
+            maxCallsPerSession: Number(trimmed),
+          },
+        },
+      });
+      setSessionLimit(trimmed);
+      setSessionLimitSnapshot({
+        enabled: sessionLimitEnabled,
+        maxCallsPerSession: trimmed,
+      });
+      setSessionLimitSaveState("saved");
+      setTimeout(() => setSessionLimitSaveState("idle"), 2000);
+    } catch {
+      setSessionLimitSaveState("error");
+      setTimeout(() => setSessionLimitSaveState("idle"), 3000);
+    }
+  }, [sessionLimit, sessionLimitEnabled]);
 
   function validateIntentFields(): Record<string, string> {
     const errs: Record<string, string> = {};
@@ -329,6 +427,11 @@ export default function SettingsScreen() {
       (provider === "ollama" ? "" : apiKey.trim()) !== intentSnapshot.apiKey ||
       model.trim() !== intentSnapshot.model);
 
+  const hasSessionLimitChanges =
+    sessionLimitSnapshot !== null &&
+    (sessionLimitEnabled !== sessionLimitSnapshot.enabled ||
+      sessionLimit.trim() !== sessionLimitSnapshot.maxCallsPerSession);
+
   return (
     <div className="space-y-10">
       {/* ── System ─────────────────────────────────────────────────── */}
@@ -417,8 +520,8 @@ export default function SettingsScreen() {
       {/* ── Daemon ─────────────────────────────────────────────────── */}
       <Section title="Daemon">
         <Row
-          label="Auto-wrap new servers"
-          tooltip="Automatically wraps any new MCP servers added to your Claude Desktop config with the Consentry proxy."
+          label="Automatically protect Claude Desktop servers"
+          tooltip="When enabled, Consentry watches your Claude Desktop config and wraps any detected MCP servers with the Consentry proxy."
         >
           <Toggle enabled={autoWrap} onChange={saveAutoWrap} />
         </Row>
@@ -442,36 +545,107 @@ export default function SettingsScreen() {
             </span>
           )}
         </Row>
+        <div className="py-3 space-y-2">
+          <Typography variant="muted" size="sm" className="leading-relaxed">
+            Consentry always watches for Claude Desktop server changes. When this setting is off, new servers still appear in the dashboard, but they stay unprotected until you protect them manually.
+          </Typography>
+          {serverSyncMessage && (
+            <Typography variant="muted" size="sm" className="leading-relaxed">
+              {serverSyncMessage}
+            </Typography>
+          )}
+        </div>
+      </Section>
+
+      <Section title="Safety">
+        <div className="py-3">
+          <Typography variant="muted" size="sm" className="leading-relaxed">
+            Set a per-session tool-call limit to cap how much work an agent can
+            do before Consentry pauses and asks for an extension.
+          </Typography>
+        </div>
+        <Row
+          label="Session limit"
+          tooltip="Caps total tool calls in a single session. This is the same limit used by the CLI budget command."
+        >
+          <Toggle
+            enabled={sessionLimitEnabled}
+            onChange={(v) => {
+              setSessionLimitEnabled(v);
+              setSessionLimitSaveState("idle");
+            }}
+          />
+        </Row>
+        {sessionLimitEnabled && (
+          <Row
+            label="Max tool calls"
+            tooltip="When the session reaches this many tool calls, Consentry blocks further calls until the limit is extended or the session restarts."
+          >
+            <SettingsInput
+              type="number"
+              value={sessionLimit}
+              onChange={(v) => {
+                setSessionLimit(v);
+                setSessionLimitError(undefined);
+                setSessionLimitSaveState("idle");
+              }}
+              placeholder="200"
+              error={sessionLimitError}
+            />
+          </Row>
+        )}
+        {(hasSessionLimitChanges || sessionLimitSaveState !== "idle") && (
+          <div className="py-3 flex items-center justify-between gap-3">
+            <Typography variant="muted" size="sm" className="leading-relaxed">
+              Changes apply to the current proxy as soon as you save.
+            </Typography>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={handleSaveSessionLimit}
+              disabled={sessionLimitSaveState === "saving"}
+            >
+              {sessionLimitSaveState === "saving"
+                ? "Saving…"
+                : sessionLimitSaveState === "saved"
+                  ? "Saved"
+                  : sessionLimitSaveState === "error"
+                    ? "Error"
+                    : "Save"}
+            </Button>
+          </div>
+        )}
       </Section>
 
       {/* ── Intent Analysis ────────────────────────────────────────── */}
       <Section title="Intent Analysis">
         <div className="py-3">
-          <Typography variant="muted" className="leading-relaxed">
-            Intent analysis helps Consentry classify unknown tools when they are not already covered by the built-in catalog. If you point it at Ollama, the analysis stays on your machine, so nothing leaves your device. Each unknown tool is classified once and then cached for future calls.
+          <Typography variant="muted" size="sm" className="leading-relaxed">
+            Intent analysis helps Consentry classify unknown tools when they are
+            not already covered by the built-in catalog.
           </Typography>
         </div>
-        <Row
-          label="AI risk classification"
-          tooltip="Uses an AI model to classify tool calls that Consentry doesn't recognize. Requires a compatible provider."
-        >
-          <Toggle
-            enabled={aiEnabled}
-            onChange={async (v) => {
-              setAiEnabled(v);
-              setTestState("idle");
-              setTestError(null);
-              setSaveState("idle");
-              if (!v) {
-                await api
-                  .put("/config", { intentAnalysis: null })
-                  .catch(() => {});
-              }
-            }}
-          />
-        </Row>
-        {aiEnabled && (
-          <>
+        <div>
+          <Row
+            label="Enable"
+            tooltip="Uses an AI model to classify tool calls that Consentry doesn't recognize. Requires a compatible provider."
+          >
+            <Toggle
+              enabled={aiEnabled}
+              onChange={async (v) => {
+                setAiEnabled(v);
+                setTestState("idle");
+                setTestError(null);
+                setSaveState("idle");
+                if (!v) {
+                  await api
+                    .put("/config", { intentAnalysis: null })
+                    .catch(() => {});
+                }
+              }}
+            />
+          </Row>
+          {aiEnabled && (
             <div className="pt-0 space-y-3">
               <Typography
                 variant="muted"
@@ -479,13 +653,15 @@ export default function SettingsScreen() {
                 className="leading-relaxed text-neutral-500 dark:text-neutral-600"
               >
                 Choose the model provider and connection details Consentry
-                should use for risk classification.
+                should use for intent analysis. With Ollama, the analysis stays
+                on your machine, so nothing leaves your device. Each unknown
+                tool is classified once and then cached for future calls.
               </Typography>
 
-              <div className="divide-y divide-neutral-100 dark:divide-neutral-800">
+              <div>
                 <Row
                   label="Provider"
-                  tooltip="The AI provider to use for risk classification."
+                  tooltip="The AI provider to use for intent analysis."
                 >
                   <div className="relative w-full sm:w-auto ">
                     <select
@@ -609,8 +785,8 @@ export default function SettingsScreen() {
                 </Panel>
               )}
             </div>
-          </>
-        )}
+          )}
+        </div>
       </Section>
 
       {/* ── About ─────────────────────────────────────────────────── */}

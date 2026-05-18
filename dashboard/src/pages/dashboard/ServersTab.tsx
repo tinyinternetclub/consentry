@@ -1,6 +1,7 @@
 import {
   useState,
   useCallback,
+  useEffect,
   forwardRef,
   useImperativeHandle,
   type ForwardedRef,
@@ -26,7 +27,6 @@ import {
   Layers,
   Palette,
   Puzzle,
-  MonitorCog,
 } from "lucide-react";
 import type { ElementType } from "react";
 import { Typography } from "../../components/ui/Typography";
@@ -54,6 +54,14 @@ import { useExtensions, type ExtensionEntry } from "../../hooks/useExtensions";
 type Source = "registry" | "manual" | "auto-detected";
 type ClassifiedBy = "catalog" | "ai" | "heuristic";
 type SortMode = "risk" | "alpha";
+
+interface DashboardStatus {
+  daemonActive: boolean;
+}
+
+interface DashboardConfig {
+  autoWrap?: boolean;
+}
 
 interface ServerTool {
   name: string;
@@ -881,7 +889,6 @@ function ExtensionDetailPanel({
                 className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-[linear-gradient(to_bottom,rgba(250,250,249,0.2),rgba(250,250,249,0.92))] dark:bg-[linear-gradient(to_bottom,rgba(23,23,23,0.12),rgba(23,23,23,0.92))]"
               />
               <EmptyState
-                icon={Package}
                 size="lg"
                 title="No tools found"
                 description="This extension has not reported any tools yet."
@@ -1000,10 +1007,38 @@ const ServersTab = forwardRef(function ServersTab(
     loading: extensionsLoading,
     error: extensionsError,
   } = useExtensions();
+  const [daemonActive, setDaemonActive] = useState<boolean | null>(null);
+  const [autoWrapEnabled, setAutoWrapEnabled] = useState(true);
   const [restartPending, setRestartPending] = useState(false);
   const [selectedExtension, setSelectedExtension] = useState<ExtensionEntry | null>(null);
 
   useImperativeHandle(ref, () => ({ reload }), [reload]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    void api
+      .get<DashboardStatus>("/status")
+      .then((status) => {
+        if (!cancelled) setDaemonActive(status.daemonActive);
+      })
+      .catch(() => {
+        if (!cancelled) setDaemonActive(null);
+      });
+
+    void api
+      .get<DashboardConfig>("/config")
+      .then((config) => {
+        if (!cancelled && typeof config.autoWrap === "boolean") {
+          setAutoWrapEnabled(config.autoWrap);
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const loading = serversLoading || connectorsLoading || extensionsLoading;
   const error = serversError ?? connectorsError ?? extensionsError;
@@ -1037,6 +1072,20 @@ const ServersTab = forwardRef(function ServersTab(
       </div>
     );
   }
+
+  const unprotectedServers = servers.filter((server) => !server.protected).length;
+  const localServersEmptyStateDescription = autoWrapEnabled
+    ? "Add servers in Claude Desktop and Consentry will detect and protect them automatically."
+    : "Add servers in Claude Desktop and they will appear here automatically with protection off until you choose to protect them.";
+  const automaticProtectionStatus = autoWrapEnabled ? "ON" : "OFF";
+  const localServersHelperText =
+    daemonActive === false
+      ? "Consentry is not currently watching Claude Desktop, so new server changes may not appear until the daemon is running again."
+      : autoWrapEnabled
+        ? "Automatic protection is on. Newly detected Claude Desktop servers will be wrapped for you."
+        : unprotectedServers > 0
+          ? `${unprotectedServers} detected server${unprotectedServers === 1 ? "" : "s"} ${unprotectedServers === 1 ? "is" : "are"} currently unprotected. Open a server card to protect it manually.`
+          : "Automatic protection is off. Newly detected Claude Desktop servers will still appear here, but they will stay unprotected until you protect them manually.";
 
   return (
     <div className="space-y-10">
@@ -1099,22 +1148,35 @@ const ServersTab = forwardRef(function ServersTab(
           description="These servers run on your machine. With protection on, Consentry reviews their tool calls using your current policy."
           ruled={false}
         />
+        <div className="mb-6 flex items-center justify-end">
+          <Tooltip content={`${localServersHelperText} This can be adjusted in Settings.`}>
+            <div className="inline-flex items-center gap-2 text-right">
+              <Typography
+                variant="small"
+                uppercase
+                className="text-[10px] text-neutral-400 dark:text-neutral-600"
+              >
+                Automatic protection:
+              </Typography>
+              <Typography
+                variant="small"
+                uppercase
+                className={
+                  autoWrapEnabled
+                    ? "rounded-[4px] border border-sage-200 bg-sage-50 px-1.5 py-0.5 text-[10px] text-sage-700 dark:border-sage-800 dark:bg-sage-950/60 dark:text-sage-300"
+                    : "text-[10px] text-amber-600 dark:text-amber-400"
+                }
+              >
+                {automaticProtectionStatus}
+              </Typography>
+            </div>
+          </Tooltip>
+        </div>
         {servers.length === 0 ? (
           <EmptyState
-            icon={MonitorCog}
             size="lg"
             title="No local MCP servers found"
-            description="Add servers to Claude Desktop through its settings, then run `consentry init` to bring them under Consentry's protection."
-            action={(
-              <a
-                href="https://support.anthropic.com/en/articles/11176164-about-custom-integrations-using-remote-mcp"
-                target="_blank"
-                rel="noreferrer"
-                className="text-sm text-neutral-600 underline underline-offset-4 transition-colors hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100"
-              >
-                Claude Desktop setup docs
-              </a>
-            )}
+            description={localServersEmptyStateDescription}
           />
         ) : (
           <div className="grid grid-cols-2 gap-3">
@@ -1168,7 +1230,6 @@ const ServersTab = forwardRef(function ServersTab(
             )}
             {connectors.length === 0 ? (
               <EmptyState
-                icon={Globe}
                 size="lg"
                 title="No remote connectors detected"
                 description="Connect a service through Claude.ai and Consentry will automatically monitor it."

@@ -87,7 +87,7 @@ export default function DateRangeDropdown({
         type="button"
         onClick={() => setOpen((value) => !value)}
         className={cn(
-          "flex h-11 w-full items-center justify-between gap-3 border-0 border-b bg-transparent px-0 py-2 text-left text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-0",
+          "flex h-9 w-full items-center justify-between gap-3 border-0 border-b bg-transparent px-0 py-2 text-left text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-0",
           isActive
             ? "border-neutral-400 text-neutral-700 hover:border-neutral-400 dark:border-neutral-600 dark:text-neutral-200 dark:hover:border-neutral-500"
             : "border-neutral-200 text-neutral-500 hover:border-neutral-300 hover:text-neutral-700 dark:border-neutral-800 dark:text-neutral-400 dark:hover:border-neutral-700 dark:hover:text-neutral-300",

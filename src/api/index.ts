@@ -10,7 +10,7 @@ import {
   getEffectiveConsentStatusCase,
   refreshDb,
 } from "../db/index.js";
-import { getSessionBudgetController } from "../hooks/loader.js";
+import { getSessionBudgetController, loadHooks } from "../hooks/loader.js";
 import { getActiveSessionId } from "../proxy/index.js";
 import {
   listClaudeDesktopServers,
@@ -20,6 +20,7 @@ import {
   unwrappedArgs,
   addClaudeDesktopServer,
   isDaemonActive,
+  syncClaudeDesktopServers,
   type McpServerEntry,
 } from "../config/index.js";
 import { CONNECTOR_MANIFEST, lookupCatalog, lookupConnectorByTool } from "../catalog/index.js";
@@ -1266,6 +1267,19 @@ export function startApi(options?: { port?: number }): ReturnType<express.Expres
     res.json({ protected: true, restartRequired: true });
   });
 
+  app.post("/api/servers/sync", (_req, res) => {
+    try {
+      const result = syncClaudeDesktopServers();
+      res.json({
+        wrapped: result.wrapped,
+        alreadyWrapped: result.alreadyWrapped,
+        restartRequired: result.wrapped.length > 0,
+      });
+    } catch {
+      res.status(503).json({ error: "Could not read Claude Desktop config" });
+    }
+  });
+
   // Unwrap a server from the Consentry proxy
   app.post("/api/servers/:name/unwrap", (req, res) => {
     const { name } = req.params;
@@ -1514,6 +1528,27 @@ export function startApi(options?: { port?: number }): ReturnType<express.Expres
     const patch = req.body as Partial<ConsentryConfig>;
     const current = loadConsentryConfig();
     const updated: ConsentryConfig = { ...current, ...patch };
+    if (patch.hooks !== undefined) {
+      updated.hooks = {
+        ...(current.hooks ?? {}),
+        ...(patch.hooks ?? {}),
+      };
+      if (patch.hooks?.sessionBudget !== undefined) {
+        updated.hooks.sessionBudget = patch.hooks.sessionBudget ?? undefined;
+      }
+      if (patch.hooks?.rateLimiter !== undefined) {
+        updated.hooks.rateLimiter = patch.hooks.rateLimiter ?? undefined;
+      }
+      if (patch.hooks?.loopDetector !== undefined) {
+        updated.hooks.loopDetector = patch.hooks.loopDetector ?? undefined;
+      }
+      if (patch.hooks?.auditWebhook !== undefined) {
+        updated.hooks.auditWebhook = patch.hooks.auditWebhook ?? undefined;
+      }
+      if (patch.hooks?.dryRun !== undefined) {
+        updated.hooks.dryRun = patch.hooks.dryRun ?? undefined;
+      }
+    }
     // Deep-merge intentAnalysis if present in patch
     if (patch.intentAnalysis !== undefined) {
       updated.intentAnalysis = patch.intentAnalysis ?? undefined;
@@ -1522,7 +1557,19 @@ export function startApi(options?: { port?: number }): ReturnType<express.Expres
       updated.onboarding = patch.onboarding ?? undefined;
     }
     saveConsentryConfig(updated);
-    res.json(updated);
+    loadHooks();
+    let autoWrapSyncResult:
+      | { wrapped: string[]; alreadyWrapped: string[]; restartRequired: boolean }
+      | undefined;
+    if (patch.autoWrap === true && current.autoWrap !== true) {
+      const result = syncClaudeDesktopServers();
+      autoWrapSyncResult = {
+        wrapped: result.wrapped,
+        alreadyWrapped: result.alreadyWrapped,
+        restartRequired: result.wrapped.length > 0,
+      };
+    }
+    res.json(autoWrapSyncResult ? { ...updated, autoWrapSyncResult } : updated);
   });
 
   // ─── LaunchAgent (macOS only) ──────────────────────────────────────────────

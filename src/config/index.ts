@@ -4,6 +4,7 @@ import path from 'path';
 import readline from 'readline';
 import { spawnSync } from 'child_process';
 import { getDb } from '../db/index.js';
+import { loadConsentryConfig } from '../hooks/config.js';
 
 // ─── Config file locations ─────────────────────────────────────────────────────
 
@@ -117,40 +118,65 @@ export interface WrapResult {
   alreadyWrapped: string[];
 }
 
+function syncClaudeDesktopServersInternal(
+  config: ClaudeDesktopConfig,
+  options?: { autoWrap?: boolean; persist?: boolean },
+): WrapResult {
+  const autoWrap = options?.autoWrap ?? true;
+  const persist = options?.persist ?? true;
+  const servers = config.mcpServers ?? {};
+  const wrapped: string[] = [];
+  const alreadyWrapped: string[] = [];
+  let changed = false;
+
+  for (const [name, entry] of Object.entries(servers)) {
+    const wrappedEntry = isWrapped(entry);
+    if (wrappedEntry) {
+      alreadyWrapped.push(name);
+    }
+
+    const command = wrappedEntry ? unwrappedCommand(entry) : entry.command;
+    if (!command) continue;
+
+    const args = wrappedEntry ? unwrappedArgs(entry) : (entry.args ?? []);
+    upsertServerRow({
+      name,
+      command,
+      args,
+      source: 'auto-detected',
+    });
+
+    if (!wrappedEntry && autoWrap) {
+      servers[name] = wrapEntry(entry); // no agentName for Claude Desktop
+      wrapped.push(name);
+      changed = true;
+    }
+  }
+
+  if (persist && changed) {
+    config.mcpServers = servers;
+    writeJsonFile(CLAUDE_DESKTOP_CONFIG_PATH, config);
+  }
+
+  return { wrapped, alreadyWrapped };
+}
+
 export function wrapAllClaudeDesktop(): WrapResult {
   if (!fs.existsSync(CLAUDE_DESKTOP_CONFIG_PATH)) {
     throw new Error(`Claude Desktop config not found at: ${CLAUDE_DESKTOP_CONFIG_PATH}`);
   }
 
   const config = readJsonFile<ClaudeDesktopConfig>(CLAUDE_DESKTOP_CONFIG_PATH);
-  const servers = config.mcpServers ?? {};
-  const wrapped: string[] = [];
-  const alreadyWrapped: string[] = [];
+  return syncClaudeDesktopServersInternal(config, { autoWrap: true, persist: true });
+}
 
-  for (const [name, entry] of Object.entries(servers)) {
-    if (isWrapped(entry)) {
-      alreadyWrapped.push(name);
-    } else {
-      const wrappedEntry = wrapEntry(entry); // no agentName for Claude Desktop
-      servers[name] = wrappedEntry;
-      wrapped.push(name);
-
-      // Record in servers table
-      upsertServerRow({
-        name,
-        command: entry.command,
-        args: entry.args ?? [],
-        source: 'auto-detected',
-      });
-    }
+export function syncClaudeDesktopServers(autoWrap: boolean = true): WrapResult {
+  if (!fs.existsSync(CLAUDE_DESKTOP_CONFIG_PATH)) {
+    return { wrapped: [], alreadyWrapped: [] };
   }
 
-  if (wrapped.length > 0) {
-    config.mcpServers = servers;
-    writeJsonFile(CLAUDE_DESKTOP_CONFIG_PATH, config);
-  }
-
-  return { wrapped, alreadyWrapped };
+  const config = readJsonFile<ClaudeDesktopConfig>(CLAUDE_DESKTOP_CONFIG_PATH);
+  return syncClaudeDesktopServersInternal(config, { autoWrap, persist: true });
 }
 
 // ─── OpenClaw: init (wrap all existing) ───────────────────────────────────────
@@ -484,25 +510,13 @@ export async function promptClientRestart(clientName: string = 'Claude'): Promis
 
 function syncConfig(): void {
   try {
-    const servers = listClaudeDesktopServers();
-    let wroteAny = false;
-
-    for (const [name, entry] of Object.entries(servers)) {
-      if (!isWrapped(entry)) {
-        process.stderr.write(`[consentry daemon] new server detected: ${name} — wrapping\n`);
-        const wrapped = wrapEntry(entry);
-        addClaudeDesktopServer(name, wrapped);
-        upsertServerRow({
-          name,
-          command: entry.command,
-          args: entry.args ?? [],
-          source: 'auto-detected',
-        });
-        wroteAny = true;
-      }
+    const autoWrap = loadConsentryConfig().autoWrap ?? true;
+    const result = syncClaudeDesktopServers(autoWrap);
+    for (const name of result.wrapped) {
+      process.stderr.write(`[consentry daemon] new server detected: ${name} — wrapping\n`);
     }
 
-    if (wroteAny) {
+    if (result.wrapped.length > 0) {
       process.stderr.write(`[consentry daemon] config updated — restart Claude Desktop to apply\n`);
     }
   } catch (err) {
