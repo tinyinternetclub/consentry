@@ -75,7 +75,11 @@ const COMMAND_SIGNALS = ["command", "cmd", "script", "shell", "bash"];
 const SCHEDULE_SIGNALS = ["schedule", "cron", "interval"];
 const IDENTIFIER_SIGNALS = ["id", "name", "key", "slug"];
 const FILESYSTEM_TEXT_SIGNALS = ["note", "notes", "vault", "markdown", "file", "folder", "directory", "local"];
-const NETWORK_TEXT_SIGNALS = ["http", "https", "api", "remote", "server", "domain", "url"];
+const NETWORK_TEXT_SIGNALS = [
+  "http", "https", "api", "remote", "server", "domain", "url",
+  "gmail", "email", "calendar", "notion", "slack", "github", "figma",
+  "drive", "docs", "sheets", "jira", "confluence", "hubspot", "salesforce", "crm",
+];
 const SHELL_TEXT_SIGNALS = ["shell", "command", "bash", "script", "terminal"];
 const PERSISTENCE_TEXT_SIGNALS = ["schedule", "cron", "timer", "launch agent", "launchd"];
 const SEARCH_TEXT_SIGNALS = ["search", "find", "query", "match", "grep", "scan"];
