@@ -836,7 +836,17 @@ export function toResolution(
   return null;
 }
 
-export function listEvents(query: Record<string, string>) {
+export interface ListedEvent {
+  id: string;
+  resolution: string | null;
+  agent_name: string;
+  trigger_source: string;
+  server_name: string | null;
+  policy_decision_details: PolicyDecisionDetails | null;
+  [key: string]: unknown;
+}
+
+export function listEvents(query: Record<string, string>): { total: number; events: ListedEvent[] } {
   refreshDb();
   expireStaleConsentRequests();
   const { where, params } = buildEventFilters(query);
@@ -889,8 +899,9 @@ export function listEvents(query: Record<string, string>) {
   const toTrigger = (t: string | null) =>
     t === "autonomous" ? "auto" : (t ?? "manual");
 
-  const events = rows.map((e) => ({
+  const events = rows.map((e): ListedEvent => ({
     ...e,
+    id: String(e.id ?? ""),
     server_name: resolveServerDisplayName(e),
     policy_decision_details: derivePolicyDecisionDetails(
       e.policy_rule_triggered as string | null | undefined,
