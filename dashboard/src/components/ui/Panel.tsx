@@ -9,7 +9,7 @@ interface PanelProps {
 
 export default function Panel({ title, hint, children, className }: PanelProps) {
   return (
-    <div className={`rounded-lg border border-neutral-200 dark:border-neutral-800 bg-neutral-50/60 dark:bg-neutral-900/40 px-4 pt-5 pb-4 ${className ?? ''}`}>
+    <div className={`rounded-[4px] border border-neutral-200 dark:border-neutral-800 bg-neutral-50/60 dark:bg-neutral-900/40 px-4 pt-5 pb-4 ${className ?? ''}`}>
       {(title || hint) && (
         <div className="mb-4 space-y-1.5 border-b border-neutral-200/80 dark:border-neutral-800/80 pb-4">
           {title && (

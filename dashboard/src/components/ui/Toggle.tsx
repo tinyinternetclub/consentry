@@ -27,7 +27,7 @@ export default function Toggle({ enabled, onChange, label, description, disabled
         style={enabled ? { focusRingColor: 'var(--palette-accent)' } as React.CSSProperties : undefined}
       >
         <span
-          className={`pointer-events-none inline-block mt-[1px] h-[14.5px] w-[14.5px] transform rounded-[4px] bg-white shadow ring-0 transition duration-200 ease-in-out ${
+          className={`pointer-events-none inline-block mt-[1px] h-[14.5px] w-[14.5px] transform rounded-[4px] bg-white ring-0 transition duration-200 ease-in-out ${
             enabled ? 'translate-x-[17px]' : 'translate-x-[2px]'
           }`}
         />

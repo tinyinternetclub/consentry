@@ -277,11 +277,64 @@ body {
 @keyframes policy-breathe {
   0%,
   100% {
-    box-shadow: 0 0 0 rgba(15, 23, 42, 0);
+    opacity: 0.96;
   }
   50% {
-    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.18);
+    opacity: 1;
   }
+}
+
+@keyframes policy-card-activate {
+  0% {
+    transform: translateY(0) scale(1);
+  }
+  55% {
+    transform: translateY(-2px) scale(1.008);
+  }
+  100% {
+    transform: translateY(-1px) scale(1.004);
+  }
+}
+
+@keyframes policy-card-settle {
+  0% {
+    transform: scale(0.996);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes policy-card-accent-in {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.policy-card-motion {
+  transition:
+    border-color 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform, border-color, background-color;
+}
+
+.policy-card-motion[data-active="true"] {
+  animation: policy-card-activate 360ms cubic-bezier(0.16, 1, 0.3, 1);
+  transform: translateY(-1px) scale(1.004);
+}
+
+.policy-card-motion[data-active="false"] {
+  animation: policy-card-settle 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.policy-card-accent {
+  animation: policy-card-accent-in 280ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @keyframes dash-flow {
@@ -318,6 +371,8 @@ body {
   .animate-dash-flow,
   .onboarding-reveal,
   .empty-state-illustration,
+  .policy-card-motion,
+  .policy-card-accent,
   .dropdown-surface-motion[data-state="open"],
   .dropdown-surface-motion[data-state="closed"] {
     animation: none !important;

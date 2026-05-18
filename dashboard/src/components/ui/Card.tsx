@@ -10,7 +10,7 @@ export default function Card({ children, className = '', padding = true, hover =
   return (
     <div
       onClick={onClick}
-      className={`bg-white rounded-lg border border-neutral-200 ${padding ? 'p-5' : ''} ${hover ? 'hover:border-neutral-300 transition-all duration-200 cursor-pointer' : ''} ${className}`}
+      className={`bg-white rounded-[4px] border border-neutral-200 ${padding ? 'p-5' : ''} ${hover ? 'hover:border-neutral-300 transition-all duration-200 cursor-pointer' : ''} ${className}`}
     >
       {children}
     </div>

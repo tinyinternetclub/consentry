@@ -502,7 +502,7 @@ export default function EventTable({
                       onFiltersChange?.({ page: 1 });
                     }}
                     placeholder="Search tools, agents, or servers"
-                    className="h-11 w-full border-0 border-b border-neutral-200 bg-transparent px-0 pr-7 text-[13px] text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-400 focus:outline-none focus:ring-0 dark:border-neutral-800 dark:text-neutral-100"
+                    className="h-9 w-full border-0 border-b border-neutral-200 bg-transparent px-0 pr-7 text-[13px] text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-400 focus:outline-none focus:ring-0 dark:border-neutral-800 dark:text-neutral-100"
                   />
                 </div>
                 <div className="w-full md:w-[240px]">
@@ -637,7 +637,7 @@ export default function EventTable({
         </div>
       )}
 
-      <div className={cn("relative overflow-hidden rounded-xl", displayRows.length > 0 && "border border-neutral-200/80 dark:border-neutral-800/80")}>
+      <div className={cn("relative overflow-hidden rounded-[4px]", displayRows.length > 0 && "border border-neutral-200/80 dark:border-neutral-800/80")}>
         {canScrollRight && (
           <div className="pointer-events-none absolute inset-y-0 right-0 z-20 w-16 bg-gradient-to-r from-transparent to-neutral-50 dark:to-neutral-950" />
         )}

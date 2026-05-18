@@ -55,7 +55,7 @@ export default function SelectableCard({
   return (
     <div
       className={cn(
-        "w-full rounded-md border transition-all duration-200",
+        "w-full rounded-[4px] border transition-all duration-200",
         !disabled && !readOnly && "cursor-pointer",
         readOnly && "cursor-default",
         borderClass,

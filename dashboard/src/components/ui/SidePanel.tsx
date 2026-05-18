@@ -45,7 +45,7 @@ export default function SidePanel({ open, onClose, title, hideClose, children, f
         onClick={onClose}
       />
       <div
-        className="fixed inset-y-0 right-0 z-[310] w-[480px] max-w-[90vw] flex flex-col bg-neutral-50 shadow-2xl will-change-transform dark:bg-[#161616] dark:shadow-[0_0_0_1px_rgba(255,255,255,0.03),-24px_0_64px_rgba(0,0,0,0.55)]"
+        className="fixed inset-y-0 right-0 z-[310] w-[480px] max-w-[90vw] flex flex-col bg-neutral-50 border-l border-neutral-200 will-change-transform dark:bg-[#161616] dark:border-neutral-800"
         style={{
           animation: open
             ? 'side-panel-enter 380ms cubic-bezier(0.16, 1, 0.3, 1) both'

@@ -189,6 +189,26 @@ function inferSourcePreset(policy: PolicyState): PresetKey | null {
   return detected === "custom" ? null : detected;
 }
 
+function normalizePolicyForComparison(policy: PolicyState) {
+  return {
+    filesystem: policy.filesystem,
+    network: policy.network,
+    shell: policy.shell,
+    dangerous_operations: policy.dangerous_operations,
+    persistence: policy.persistence,
+    unknown_arguments: policy.unknown_arguments,
+    failure_behavior: policy.failure_behavior,
+    verbosity_mode: policy.verbosity_mode,
+  };
+}
+
+function policiesMatch(policy: PolicyState, other: PolicyState) {
+  return (
+    JSON.stringify(normalizePolicyForComparison(policy)) ===
+    JSON.stringify(normalizePolicyForComparison(other))
+  );
+}
+
 // ─── Reusable primitives ──────────────────────────────────────────────────────
 
 function SegmentedControl<T extends string>({
@@ -394,7 +414,7 @@ function ScopeRowSplit({
 
 function ScopeGroup({ children }: { children: React.ReactNode }) {
   return (
-    <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 overflow-hidden">
+    <div className="rounded-[4px] border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 overflow-hidden">
       {children}
     </div>
   );
@@ -449,12 +469,12 @@ export default function PolicyTab() {
   const isDirty =
     policy !== null &&
     savedPolicy !== null &&
-    JSON.stringify(policy) !== JSON.stringify(savedPolicy);
+    !policiesMatch(policy, savedPolicy);
 
   useEffect(() => {
     if (!policy || !savedPolicy) return;
 
-    if (JSON.stringify(policy) === JSON.stringify(savedPolicy)) {
+    if (policiesMatch(policy, savedPolicy)) {
       window.sessionStorage.removeItem(POLICY_DRAFT_STORAGE_KEY);
       return;
     }
@@ -517,16 +537,16 @@ export default function PolicyTab() {
   if (loading) {
     return (
       <div className="space-y-8 animate-pulse">
-        <div className="h-16 rounded-lg bg-neutral-100 dark:bg-neutral-800 w-2/3" />
+        <div className="h-16 rounded-[4px] bg-neutral-100 dark:bg-neutral-800 w-2/3" />
         <div className="grid grid-cols-3 gap-3">
           {[0, 1, 2].map((i) => (
             <div
               key={i}
-              className="h-36 rounded-xl bg-neutral-100 dark:bg-neutral-800"
+              className="h-36 rounded-[4px] bg-neutral-100 dark:bg-neutral-800"
             />
           ))}
         </div>
-        <div className="h-64 rounded-xl bg-neutral-100 dark:bg-neutral-800" />
+        <div className="h-64 rounded-[4px] bg-neutral-100 dark:bg-neutral-800" />
       </div>
     );
   }
@@ -620,46 +640,54 @@ export default function PolicyTab() {
           {PRESET_CARDS.map(({ key, icon: Icon, label, badge, bullets }) => {
             const active = presetSelection === key;
             const modified = hasCustomChanges && sourcePreset === key;
+            const statusBadge = modified ? "Modified" : badge;
+            const statusBadgeClass = modified
+              ? "bg-white text-sage-700 dark:bg-neutral-950 dark:text-sage-300"
+              : "bg-sage-100 text-sage-600 dark:bg-sage-950/50 dark:text-sage-400";
 
             return (
               <button
                 key={key}
                 onClick={() => applyPreset(key)}
-                className={`relative flex min-w-0 flex-col overflow-hidden text-left rounded-2xl border p-[18px] transition-all duration-200 ${
+                data-active={active ? "true" : "false"}
+                className={`policy-card-motion relative flex min-w-0 flex-col overflow-hidden text-left rounded-[4px] border p-[18px] ${
                   active
                     ? "border-sage-300 bg-sage-50 dark:border-sage-600 dark:bg-sage-900/30"
-                    : "border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-900 hover:border-neutral-300 dark:hover:border-neutral-700 hover:shadow-sm "
+                    : "border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-900 hover:border-neutral-300 dark:hover:border-neutral-700"
                 } cursor-pointer`}
               >
                 {active && (
                   <>
                     <div
                       aria-hidden="true"
-                      className="pointer-events-none absolute inset-x-0 top-0 h-28 opacity-70 [background-size:18px_18px] [background-image:radial-gradient(rgba(21,128,61,0.12)_1px,transparent_1px)] dark:opacity-80 dark:[background-image:radial-gradient(rgba(167,243,208,0.18)_1px,transparent_1px)]"
+                      className="policy-card-accent pointer-events-none absolute inset-x-0 top-0 h-28 opacity-70 [background-size:18px_18px] [background-image:radial-gradient(rgba(21,128,61,0.12)_1px,transparent_1px)] dark:opacity-80 dark:[background-image:radial-gradient(rgba(167,243,208,0.18)_1px,transparent_1px)]"
                     />
                     <div
                       aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 hidden dark:block dark:bg-[linear-gradient(180deg,rgba(6,78,59,0.34),rgba(6,95,70,0.18)_34%,rgba(10,10,10,0.18))]"
+                      className="policy-card-accent pointer-events-none absolute inset-0 hidden dark:block dark:bg-[linear-gradient(180deg,rgba(6,78,59,0.34),rgba(6,95,70,0.18)_34%,rgba(10,10,10,0.18))]"
                     />
                   </>
                 )}
-                {modified && (
-                  <span className="absolute top-4 right-4 z-10 rounded-full border border-sage-200 dark:border-sage-700 bg-white/90 dark:bg-sage-950/80 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-sage-700 dark:text-sage-300">
-                    Modified
-                  </span>
-                )}
-                <div className="relative z-[1] flex h-full flex-col gap-4">
-                  <div className="flex items-center gap-4">
+                <div className="relative z-[1] flex h-full flex-col gap-3">
+                  <div className="relative flex flex-col gap-3">
+                    {statusBadge && (
+                      <span
+                        key={statusBadge}
+                        className={`policy-card-accent absolute right-0 top-0 rounded px-1 py-0.5 text-[9px] font-semibold uppercase tracking-wider ${statusBadgeClass}`}
+                      >
+                        {statusBadge}
+                      </span>
+                    )}
                     <div
-                      className={`relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl overflow-visible ${
+                      className={`relative flex h-11 w-11 shrink-0 items-center justify-center rounded-[4px] overflow-visible transition-[background-color,color,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                         active
-                          ? "bg-sage-200 text-sage-700 dark:bg-sage-800 dark:text-sage-100"
+                          ? "bg-sage-200 text-sage-700 dark:bg-sage-800 dark:text-sage-100 scale-[1.03]"
                           : "bg-neutral-100 text-neutral-500 dark:bg-neutral-800 dark:text-neutral-400"
                       }`}
                     >
                       <Icon className="w-5 h-5" strokeWidth={1.5} />
                       {active && !modified && (
-                        <span className="absolute -right-[6px] -top-[6px] z-10 flex h-[18px] w-[18px] items-center justify-center rounded-full bg-neutral-900 shadow-sm dark:bg-sage-200">
+                        <span className="policy-card-accent absolute -right-[6px] -top-[6px] z-10 flex h-[18px] w-[18px] items-center justify-center rounded-full bg-neutral-900 dark:bg-sage-200">
                           <Check
                             className="h-[9px] w-[9px] text-white dark:text-neutral-900"
                             strokeWidth={3}
@@ -667,21 +695,20 @@ export default function PolicyTab() {
                         </span>
                       )}
                     </div>
-                    <div
-                      className="min-w-0 flex-1 pr-10"
-                    >
-                      <div className="flex flex-wrap items-center gap-1">
-                        <p className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
-                          {label}
-                        </p>
-                        {badge && (
-                          <span className="rounded px-1 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-sage-600 dark:text-sage-400 bg-sage-100 dark:bg-sage-950/50">
-                            {badge}
-                          </span>
-                        )}
-                      </div>
+                    <div className="min-w-0 pr-10">
+                      <p className="text-sm font-semibold text-neutral-800 dark:text-neutral-100">
+                        {label}
+                      </p>
                     </div>
                   </div>
+                  <div
+                    aria-hidden="true"
+                    className={`policy-card-accent h-px w-full ${
+                      active
+                        ? "bg-sage-200/80 dark:bg-sage-700/70"
+                        : "bg-neutral-200 dark:bg-neutral-800"
+                    }`}
+                  />
                   <ul
                     className={`space-y-1 text-[11px] leading-relaxed ${
                       active
@@ -697,6 +724,8 @@ export default function PolicyTab() {
                     ))}
                   </ul>
                 </div>
+
+
               </button>
             );
           })}
@@ -709,7 +738,7 @@ export default function PolicyTab() {
         )}
 
         {showPresetStatus && (
-          <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50/80 dark:bg-neutral-900/60 px-4 py-3">
+          <div className="rounded-[4px] border border-neutral-200 dark:border-neutral-800 bg-neutral-50/80 dark:bg-neutral-900/60 px-4 py-3">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
               <div className="space-y-1.5">
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-neutral-500 dark:text-neutral-500">
@@ -1102,7 +1131,7 @@ export default function PolicyTab() {
 
           <div className="fixed inset-x-0 bottom-0 z-30">
             <div className="mx-auto w-full max-w-[1120px] px-6 pb-6">
-              <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white/95 dark:bg-neutral-950/95 backdrop-blur shadow-[0_-8px_30px_rgba(0,0,0,0.08)]">
+              <div className="rounded-[4px] border border-neutral-200 dark:border-neutral-800 bg-white/95 dark:bg-neutral-950/95 backdrop-blur">
                 <div className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
                   <div className="space-y-1">
                     <p className="text-[13px] font-medium text-neutral-900 dark:text-neutral-100">
@@ -1117,7 +1146,7 @@ export default function PolicyTab() {
                       <p className="text-[12px] text-red-500">{saveError}</p>
                     )}
                   </div>
-                  <div className="flex items-center gap-2 sm:shrink-0">
+                  <div className="flex w-full items-center justify-end gap-2 sm:w-auto sm:shrink-0">
                     <button
                       onClick={handleReset}
                       disabled={saving}

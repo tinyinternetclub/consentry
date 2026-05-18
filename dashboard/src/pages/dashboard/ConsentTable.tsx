@@ -240,7 +240,7 @@ export default function ConsentTable({ rows, onRowClick, onResolved }: ConsentTa
 
   if (rows.length === 0) {
     return (
-      <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-[linear-gradient(180deg,rgba(255,255,255,0.92),rgba(248,249,247,0.92))] dark:bg-[linear-gradient(180deg,rgba(23,23,23,0.92),rgba(20,24,21,0.92))] px-8 py-10">
+      <div className="rounded-[4px] border border-neutral-200 dark:border-neutral-800 bg-[linear-gradient(180deg,rgba(255,255,255,0.92),rgba(248,249,247,0.92))] dark:bg-[linear-gradient(180deg,rgba(23,23,23,0.92),rgba(20,24,21,0.92))] px-8 py-10">
         <div className="mx-auto flex max-w-md flex-col items-center text-center">
           <Umbrella
             className="h-28 w-28 text-neutral-300 dark:text-neutral-700"

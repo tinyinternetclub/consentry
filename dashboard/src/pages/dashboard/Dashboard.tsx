@@ -381,7 +381,7 @@ export default function Dashboard() {
           ruled={false}
         />
         {pendingLoading ? (
-          <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 flex items-center justify-center py-10">
+          <div className="rounded-[4px] border border-neutral-200 dark:border-neutral-800 flex items-center justify-center py-10">
             <span className="text-[13px] text-neutral-500 dark:text-neutral-400">
               Loading pending approvals…
             </span>
