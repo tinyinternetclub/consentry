@@ -1,5 +1,5 @@
 import { useState, useRef, useLayoutEffect, useCallback, useMemo, useEffect } from "react";
-import { Activity, Binoculars, ClipboardList, Palmtree, Server } from "lucide-react";
+import { Activity, ClipboardList, Server } from "lucide-react";
 import StatsCard from "../../components/ui/StatsCard";
 import Button from "../../components/ui/Button";
 import Divider from "../../components/ui/Divider";
@@ -184,35 +184,6 @@ function consentRequestToRow(req: ConsentRequest): ConsentRow {
       : [],
     policyRulesCount: (details.policy_rules_count as number) || 0,
   };
-}
-function ParasolIllustration() {
-  return (
-    <svg
-      viewBox="0 0 1122 1402"
-      className="h-24 w-auto text-neutral-300/80 dark:text-neutral-700/80"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      aria-hidden="true"
-    >
-      <g
-        stroke="currentColor"
-        strokeWidth="22"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <line x1="561" y1="259" x2="561" y2="302" />
-        <path d="M95 597 L561 302 L1027 597" />
-        <line x1="561" y1="302" x2="335" y2="597" />
-        <line x1="561" y1="302" x2="787" y2="597" />
-        <line x1="95" y1="597" x2="1027" y2="597" />
-        <path d="M95 597 L95 647 Q95 682 130 682 L291 682 Q326 682 326 647 L326 597" />
-        <path d="M356 597 L356 647 Q356 682 391 682 L731 682 Q766 682 766 647 L766 597" />
-        <path d="M796 597 L796 647 Q796 682 831 682 L992 682 Q1027 682 1027 647 L1027 597" />
-        <line x1="561" y1="682" x2="561" y2="1225" />
-        <line x1="442" y1="1225" x2="680" y2="1225" />
-      </g>
-    </svg>
-  );
 }
 
 interface TabIndicatorState {
@@ -418,7 +389,6 @@ export default function Dashboard() {
         ) : pendingRows.length === 0 ? (
           <EmptyState
             size="lg"
-            icon={Palmtree}
             title="No pending approvals"
             description="Nothing is waiting for your review right now."
           />
@@ -440,7 +410,6 @@ export default function Dashboard() {
         {recentRows.length === 0 ? (
           <EmptyState
             size="lg"
-            icon={<ParasolIllustration />}
             title="No recent calls"
             description="Tool activity from the last 48 hours will appear here."
           />
@@ -485,7 +454,6 @@ export default function Dashboard() {
         {elevatedRows.length === 0 ? (
           <EmptyState
             size="lg"
-            icon={Binoculars}
             title="No elevated risk events"
             description="Nothing higher-risk has shown up in the past 48 hours."
           />

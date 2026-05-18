@@ -5,7 +5,6 @@ import {
   ChevronRight,
   ChevronUp,
   Search,
-  Sailboat,
   X,
 } from "lucide-react";
 import { cn, formatLabel, formatServerName, isServerId, parseDashboardTimestamp } from "../../lib/utils";
@@ -850,7 +849,6 @@ export default function EventTable({
         </div>
         {displayRows.length === 0 && (
           <EmptyState
-            icon={Sailboat}
             size="lg"
             title={hasActiveFilter ? "No matching events" : "No events yet"}
             description={

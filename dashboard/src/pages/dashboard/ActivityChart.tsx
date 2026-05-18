@@ -1,10 +1,4 @@
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-} from "recharts";
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid } from "recharts";
 import {
   ChartContainer,
   ChartTooltip,
@@ -19,20 +13,29 @@ import { usePalette } from "../../context/PaletteContext";
 import { useTheme } from "../../context/ThemeContext";
 import { cn } from "../../lib/utils";
 import EmptyState from "../../components/ui/EmptyState";
-import { BarChart2 } from "lucide-react";
 
 function ChartSkeleton() {
   return (
-    <div className="w-full rounded-lg border border-neutral-200 dark:border-neutral-800 flex items-center justify-center" style={{ height: 220 }}>
-      <Typography variant="muted" size="sm">Loading…</Typography>
+    <div
+      className="w-full rounded-lg border border-neutral-200 dark:border-neutral-800 flex items-center justify-center"
+      style={{ height: 220 }}
+    >
+      <Typography variant="muted" size="sm">
+        Loading…
+      </Typography>
     </div>
   );
 }
 
 function ChartError({ message }: { message: string }) {
   return (
-    <div className="w-full rounded-lg border border-neutral-200 dark:border-neutral-800 flex items-center justify-center" style={{ height: 220 }}>
-      <Typography variant="muted" size="sm">Could not load data — {message}</Typography>
+    <div
+      className="w-full rounded-lg border border-neutral-200 dark:border-neutral-800 flex items-center justify-center"
+      style={{ height: 220 }}
+    >
+      <Typography variant="muted" size="sm">
+        Could not load data — {message}
+      </Typography>
     </div>
   );
 }
@@ -62,10 +65,10 @@ export default function ActivityChart({
       : theme.chart;
 
   const chartConfig = {
-    allowed:   { label: "Allowed by policy",   color: chartColors.allowed },
+    allowed: { label: "Allowed by policy", color: chartColors.allowed },
     approvalFlow: { label: "Approval requested", color: chartColors.consented },
-    blocked:   { label: "Blocked by policy",   color: chartColors.blocked },
-    expired:   { label: "Expired",   color: chartColors.expired },
+    blocked: { label: "Blocked by policy", color: chartColors.blocked },
+    expired: { label: "Expired", color: chartColors.expired },
   } satisfies ChartConfig;
 
   const controls = onDateRangeChange ? (
@@ -90,7 +93,6 @@ export default function ActivityChart({
     return (
       <EmptyState
         size="lg"
-        icon={<BarChart2 className="h-24 w-24 text-neutral-300 dark:text-neutral-700" strokeWidth={1} aria-hidden="true" />}
         title="No activity yet"
         description="Once Claude starts using tools through Consentry, you'll see a summary here."
       />
@@ -132,19 +134,29 @@ export default function ActivityChart({
             allowDecimals={false}
           />
           <ChartTooltip
-            cursor={{ fill: "currentColor", fillOpacity: 0.06, className: "text-neutral-900 dark:text-neutral-100" }}
+            cursor={{
+              fill: "currentColor",
+              fillOpacity: 0.06,
+              className: "text-neutral-900 dark:text-neutral-100",
+            }}
             content={(props) => (
               <div
                 className={cn(
                   !props.active && "hidden",
-                  "bg-white/90 dark:bg-neutral-900/90 backdrop-blur-md border border-neutral-200/80 dark:border-neutral-700/60 grid min-w-[10rem] items-start gap-1.5 rounded-lg px-2.5 py-1.5 text-xs shadow-xl"
+                  "bg-white/90 dark:bg-neutral-900/90 backdrop-blur-md border border-neutral-200/80 dark:border-neutral-700/60 grid min-w-[10rem] items-start gap-1.5 rounded-lg px-2.5 py-1.5 text-xs shadow-xl",
                 )}
               >
-                <div className="font-medium text-neutral-900 dark:text-neutral-100">{props.label}</div>
+                <div className="font-medium text-neutral-900 dark:text-neutral-100">
+                  {props.label}
+                </div>
                 <div className="grid gap-1.5">
                   {[
                     ["allowed", chartConfig.allowed.label, chartColors.allowed],
-                    ["approvalFlow", chartConfig.approvalFlow.label, chartColors.consented],
+                    [
+                      "approvalFlow",
+                      chartConfig.approvalFlow.label,
+                      chartColors.consented,
+                    ],
                     ["blocked", chartConfig.blocked.label, chartColors.blocked],
                     ["expired", chartConfig.expired.label, chartColors.expired],
                   ].map(([key, label, color]) => {
@@ -179,10 +191,28 @@ export default function ActivityChart({
             )}
           />
           <ChartLegend content={<ChartLegendContent />} />
-          <Bar dataKey="allowed" stackId="activity" fill="var(--color-allowed)" radius={[0, 0, 2, 2]} />
-          <Bar dataKey="approvalFlow" stackId="activity" fill="var(--color-approvalFlow)" />
-          <Bar dataKey="blocked" stackId="activity" fill="var(--color-blocked)" />
-          <Bar dataKey="expired" stackId="activity" fill="var(--color-expired)" radius={[2, 2, 0, 0]} />
+          <Bar
+            dataKey="allowed"
+            stackId="activity"
+            fill="var(--color-allowed)"
+            radius={[0, 0, 2, 2]}
+          />
+          <Bar
+            dataKey="approvalFlow"
+            stackId="activity"
+            fill="var(--color-approvalFlow)"
+          />
+          <Bar
+            dataKey="blocked"
+            stackId="activity"
+            fill="var(--color-blocked)"
+          />
+          <Bar
+            dataKey="expired"
+            stackId="activity"
+            fill="var(--color-expired)"
+            radius={[2, 2, 0, 0]}
+          />
         </BarChart>
       </ChartContainer>
     </div>

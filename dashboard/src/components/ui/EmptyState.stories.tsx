@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react";
-import { Inbox, Search, AlertCircle, Palmtree } from "lucide-react";
+import { Inbox, Search, AlertCircle } from "lucide-react";
 import EmptyState from "./EmptyState";
 import Button from "./Button";
 
@@ -57,7 +57,6 @@ export const Large: Story = {
   name: "Large (dashboard variant)",
   args: {
     size: "lg",
-    icon: Palmtree,
     title: "Nothing here yet",
     description: "Activity will appear here once your agents start making requests.",
   },

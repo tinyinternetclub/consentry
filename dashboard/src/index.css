@@ -40,11 +40,33 @@ body {
 @keyframes fade-in {
   from {
     opacity: 0;
-    transform: translateY(4px);
+    transform: translateY(4px) scale(0.9);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes empty-state-accent-in {
+  from {
+    opacity: 0;
+    transform: scaleY(0);
+  }
+  to {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+}
+
+@keyframes empty-state-branch-in {
+  from {
+    opacity: 0;
+    transform: scaleY(0);
+  }
+  to {
+    opacity: 1;
+    transform: scaleY(1);
   }
 }
 
@@ -75,6 +97,57 @@ body {
 .empty-state-illustration {
   opacity: 0;
   animation: fade-in 2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  transform-origin: center 72%;
+}
+
+.empty-state-illustration-main {
+  transform-origin: center 72%;
+}
+
+.empty-state-illustration-trunk {
+  transform-origin: center bottom;
+}
+
+.empty-state-illustration-branch {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: empty-state-branch-in 480ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.empty-state-illustration-branch-1 {
+  animation-delay: 120ms;
+}
+
+.empty-state-illustration-branch-2 {
+  animation-delay: 180ms;
+}
+
+.empty-state-illustration-branch-3 {
+  animation-delay: 240ms;
+}
+
+.empty-state-illustration-branch-4 {
+  animation-delay: 300ms;
+}
+
+.empty-state-illustration-branch-5 {
+  animation-delay: 360ms;
+}
+
+.empty-state-illustration-accent {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: empty-state-accent-in 600ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.empty-state-illustration-accent-first {
+  animation-delay: 320ms;
+}
+
+.empty-state-illustration-accent-second {
+  animation-delay: 430ms;
 }
 
 @keyframes carousel-enter {
