@@ -26,8 +26,9 @@ import {
   expireStaleConsentRequests,
   getEffectiveConsentStatusCase,
   initDatabase,
+  reconcileConsentReferences,
 } from '../db/index.js';
-import { computeServerId } from '../utils/index.js';
+import { computeServerId, humanizeServerKey, resolveRemoteConnectorDisplayName } from '../utils/index.js';
 import type { ReconcileServerRowsResult } from '../config/index.js';
 
 const API_BASE = 'http://localhost:9100';
@@ -91,6 +92,7 @@ if (subcommand === 'wrap') {
   const [command, ...args] = argv.slice(separatorIndex + 1);
   await initDatabase();
   reconcileServerRowsOnStartup();
+  try { reconcileConsentReferences(); } catch { /* non-critical startup reconciliation */ }
   startApi();
   await startProxy(command, args, agentName);
 
@@ -546,6 +548,7 @@ if (subcommand === 'wrap') {
     db.prepare(
       `UPDATE consent_records SET status = 'approved', scope = ?, resolved_by = 'cli', resolved_at = datetime('now') WHERE id = ?`
     ).run(scope, id);
+    reconcileConsentReferences({ consentId: id });
     db.save();
     console.log(`✅ Approved (${scope}): ${id}`);
   }
@@ -593,6 +596,7 @@ if (subcommand === 'wrap') {
     db.prepare(
       `UPDATE consent_records SET status = 'denied', resolved_by = 'cli', resolved_at = datetime('now') WHERE id = ?`
     ).run(id);
+    reconcileConsentReferences({ consentId: id });
     db.save();
     console.log(`🚫 Denied: ${id}`);
   }
@@ -971,6 +975,7 @@ if (subcommand === 'wrap') {
   const { getDb } = await import('../db/index.js');
   const { hashToolArgs, humanizeServerKey } = await import('../utils/index.js');
   const db = getDb();
+  const argsHash = hashToolArgs(toolInput ?? {});
   const clientContext = input?.hook_event_name === 'PreToolUse' || input?.transcript_path
     ? 'claude_code'
     : 'unknown';
@@ -1017,7 +1022,9 @@ if (subcommand === 'wrap') {
     : 'local_server';
   const surfaceLabel = !parsed ? null
     : parsed.originKind === 'mcp_remote'
-      ? (prelimConnector?.displayName ?? humanizeServerKey(parsed.serverKey))
+      ? (prelimConnector?.displayName
+          ?? resolveRemoteConnectorDisplayName(parsed.serverKey)
+          ?? humanizeServerKey(parsed.serverKey))
       : humanizeServerKey(parsed.serverKey);
   appendHookDebugLog({
     phase: 'parsed',
@@ -1174,50 +1181,62 @@ if (subcommand === 'wrap') {
 
   // Evaluate policy
   evaluation ??= evaluateToolCall(serverId, toolName, toolInput ?? {});
+  const resolvedEvaluation = evaluation;
 
-  // Log decision event for audit trail (matches proxy's logDecisionEvent format)
-  const eventId = crypto.randomUUID();
-  const policyStatus = evaluation.decision === 'allow' ? 'allowed'
-    : evaluation.decision === 'block' ? 'blocked' : 'pending';
-  const auditSummary = summarizeToolEvent({ name: toolName, arguments: toolInput, policyStatus });
+  function logHookDecisionEvent(params: {
+    decision: string;
+    consentId?: string | null;
+    policyStatus: 'allowed' | 'blocked' | 'pending';
+    ruleTriggered?: string;
+  }): { eventId: string; auditSummary: { sentence: string } } {
+    const eventId = crypto.randomUUID();
+    const auditSummary = summarizeToolEvent({
+      name: toolName,
+      arguments: toolInput,
+      policyStatus: params.policyStatus,
+    });
 
-  db.prepare(
-    `INSERT INTO decision_events
-      (id, session_id, agent_id, agent_name, server_id, surface_kind, surface_label, tool_name, tool_args_json, human_summary,
-       risk_category, risk_level, policy_rule_triggered, decision, timestamp)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))`
-  ).run(
-    eventId,
-    sessionId ?? null,
-    resolvedAgentId,
-    resolvedAgentName,
-    serverId,
-    surfaceKind,
-    surfaceLabel,
-    toolName,
-    JSON.stringify(toolInput ?? {}),
-    auditSummary.sentence,
-    evaluation.riskCategory,
-    evaluation.riskLevel,
-    evaluation.ruleTriggered,
-    policyStatus,
-  );
-
-  // Write one row per rule evaluated — matches proxy's decision_event_rules logging
-  for (const rule of evaluation.allRules) {
     db.prepare(
-      `INSERT INTO decision_event_rules (id, decision_event_id, rule_triggered, risk_category, risk_level, reason)
-       VALUES (?, ?, ?, ?, ?, ?)`
+      `INSERT INTO decision_events
+        (id, session_id, agent_id, agent_name, server_id, surface_kind, surface_label, tool_name, tool_args_hash, tool_args_json, human_summary,
+         risk_category, risk_level, policy_rule_triggered, consent_id, decision, timestamp)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))`
     ).run(
-      crypto.randomUUID(),
       eventId,
-      rule.ruleTriggered,
-      rule.riskCategory,
-      rule.riskLevel,
-      rule.reason,
+      sessionId ?? null,
+      resolvedAgentId,
+      resolvedAgentName,
+      serverId,
+      surfaceKind,
+      surfaceLabel,
+      toolName,
+      argsHash,
+      JSON.stringify(toolInput ?? {}),
+      auditSummary.sentence,
+      resolvedEvaluation.riskCategory,
+      resolvedEvaluation.riskLevel,
+      params.ruleTriggered ?? resolvedEvaluation.ruleTriggered,
+      params.consentId ?? null,
+      params.decision,
     );
+
+    for (const rule of resolvedEvaluation.allRules) {
+      db.prepare(
+        `INSERT INTO decision_event_rules (id, decision_event_id, rule_triggered, risk_category, risk_level, reason)
+         VALUES (?, ?, ?, ?, ?, ?)`
+      ).run(
+        crypto.randomUUID(),
+        eventId,
+        rule.ruleTriggered,
+        rule.riskCategory,
+        rule.riskLevel,
+        rule.reason,
+      );
+    }
+
+    db.save();
+    return { eventId, auditSummary };
   }
-  db.save();
 
   // Output explicit allow so Claude Code skips its own permission prompt
   const allowResponse = JSON.stringify({
@@ -1228,11 +1247,13 @@ if (subcommand === 'wrap') {
   });
 
   if (evaluation.decision === 'allow') {
+    logHookDecisionEvent({ decision: 'allowed', policyStatus: 'allowed' });
     process.stdout.write(allowResponse);
     process.exit(0);
   }
 
   if (evaluation.decision === 'block') {
+    const { auditSummary } = logHookDecisionEvent({ decision: 'blocked', policyStatus: 'blocked' });
     process.stdout.write(JSON.stringify({
       hookSpecificOutput: {
         hookEventName: 'PreToolUse',
@@ -1245,17 +1266,27 @@ if (subcommand === 'wrap') {
   }
 
   // require_consent — check for existing approval, or create a pending record
-  const argsHash = hashToolArgs(toolInput ?? {});
   expireStaleConsentRequests();
 
   const existing = db.prepare(`
     SELECT id, ${getEffectiveConsentStatusCase()} as status, scope FROM consent_records
     WHERE tool_name = ? AND tool_args_hash = ?
       AND status IN ('pending', 'approved')
+      AND (
+        status != 'approved'
+        OR COALESCE(scope, 'once') != 'session'
+        OR session_id = ?
+      )
     ORDER BY created_at DESC LIMIT 1
-  `).get(toolName, argsHash) as { id: string; status: string; scope: string } | undefined;
+  `).get(toolName, argsHash, sessionId ?? null) as { id: string; status: string; scope: string } | undefined;
 
   if (existing?.status === 'approved') {
+    logHookDecisionEvent({
+      decision: existing.scope === 'session' ? 'allowed_session' : 'allowed_once',
+      consentId: existing.id,
+      policyStatus: 'allowed',
+      ruleTriggered: 'consent_approved',
+    });
     if (existing.scope === 'once') {
       db.prepare(`UPDATE consent_records SET status = 'expired' WHERE id = ?`).run(existing.id);
       db.save();
@@ -1265,6 +1296,11 @@ if (subcommand === 'wrap') {
   }
 
   if (existing?.status === 'pending') {
+    logHookDecisionEvent({
+      decision: 'pending',
+      consentId: existing.id,
+      policyStatus: 'pending',
+    });
     process.stdout.write(JSON.stringify({
       hookSpecificOutput: {
         hookEventName: 'PreToolUse',
@@ -1283,14 +1319,20 @@ if (subcommand === 'wrap') {
   ).get(serverId, toolName) as { risk_subtype: string | null; subtype_confidence: string | null } | undefined;
 
   const consentId = crypto.randomUUID();
+  const { eventId, auditSummary } = logHookDecisionEvent({
+    decision: 'pending',
+    consentId,
+    policyStatus: 'pending',
+  });
 
   db.prepare(`
     INSERT INTO consent_records
-      (id, session_id, server_id, surface_kind, surface_label, tool_name, tool_args_hash, execution_summary, human_summary,
+      (id, decision_event_id, session_id, server_id, surface_kind, surface_label, tool_name, tool_args_hash, execution_summary, human_summary,
        risk_category, risk_level, risk_subtype, subtype_confidence, status, agent_name, created_at, expires_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, datetime('now'), ${computePendingConsentExpiresAtSql()})
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, datetime('now'), ${computePendingConsentExpiresAtSql()})
   `).run(
     consentId,
+    eventId,
     sessionId ?? null,
     serverId,
     surfaceKind,
@@ -1305,10 +1347,6 @@ if (subcommand === 'wrap') {
     subtypeRow?.subtype_confidence ?? null,
     resolvedAgentName,
     String(process.env.CONSENTRY_PENDING_CONSENT_TTL_HOURS ?? 5),
-  );
-  db.prepare(`UPDATE decision_events SET consent_id = ? WHERE id = ?`).run(
-    consentId,
-    eventId,
   );
   db.save();
 

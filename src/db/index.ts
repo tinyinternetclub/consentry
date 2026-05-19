@@ -3,6 +3,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import util from 'util';
+import { hashToolArgs } from '../utils/index.js';
 
 // All Consentry instances (one per wrapped MCP server) share this single database file.
 // sql.js runs SQLite in WASM — no native modules, works on any Node version.
@@ -67,6 +68,7 @@ const SCHEMA = `
     surface_kind         TEXT,
     surface_label        TEXT,
     tool_name            TEXT,
+    tool_args_hash       TEXT,
     tool_args_json       TEXT,
     human_summary        TEXT,     -- plain-English sentence from toolSummarizer
     risk_category        TEXT,     -- filesystem | network | publish | persistence | server
@@ -102,6 +104,7 @@ const SCHEMA = `
 
   CREATE TABLE IF NOT EXISTS consent_records (
     id                TEXT PRIMARY KEY,
+    decision_event_id TEXT,
     session_id        TEXT,
     server_id         TEXT,
     surface_kind      TEXT,
@@ -201,6 +204,7 @@ const MIGRATIONS = [
   `ALTER TABLE decision_events ADD COLUMN classification_confidence TEXT`,
   `ALTER TABLE decision_events ADD COLUMN surface_kind TEXT`,
   `ALTER TABLE decision_events ADD COLUMN surface_label TEXT`,
+  `ALTER TABLE decision_events ADD COLUMN tool_args_hash TEXT`,
 
   // Subtype detection: finer-grained action classification within a risk category
   `ALTER TABLE tool_annotations ADD COLUMN risk_subtype TEXT`,
@@ -224,6 +228,7 @@ const MIGRATIONS = [
   `ALTER TABLE consent_records ADD COLUMN expires_at DATETIME`,
   `ALTER TABLE consent_records ADD COLUMN surface_kind TEXT`,
   `ALTER TABLE consent_records ADD COLUMN surface_label TEXT`,
+  `ALTER TABLE consent_records ADD COLUMN decision_event_id TEXT`,
   `ALTER TABLE hook_observations ADD COLUMN surface_kind TEXT`,
   `ALTER TABLE hook_observations ADD COLUMN surface_label TEXT`,
   `ALTER TABLE hook_observations ADD COLUMN client_context TEXT`,
@@ -274,6 +279,10 @@ const MIGRATIONS = [
      FROM decision_event_rules
      GROUP BY decision_event_id, rule_triggered, risk_category, risk_level, reason
    )`,
+  `CREATE INDEX IF NOT EXISTS decision_events_tool_hash
+   ON decision_events(tool_name, tool_args_hash, session_id, timestamp)`,
+  `CREATE INDEX IF NOT EXISTS consent_records_decision_event_id
+   ON consent_records(decision_event_id)`,
 ];
 
 // ---------------------------------------------------------------------------
@@ -560,6 +569,279 @@ export function getDb(): WrappedDatabase {
 export function refreshDb(): void {
   if (!_db || !_sqlJs) return;
   _db.refresh();
+}
+
+function parseToolArgsObject(raw: unknown): Record<string, unknown> | null {
+  if (typeof raw !== 'string' || raw.trim() === '') return {};
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    return parsed as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+}
+
+type ConsentReferenceRepairResult = {
+  eventHashesBackfilled: number;
+  consentEventIdsBackfilled: number;
+  eventConsentIdsBackfilled: number;
+};
+
+type ReconcileConsentReferencesOptions = {
+  consentId?: string;
+};
+
+export function reconcileConsentReferences(
+  options: ReconcileConsentReferencesOptions = {},
+): ConsentReferenceRepairResult {
+  if (!_db) {
+    return {
+      eventHashesBackfilled: 0,
+      consentEventIdsBackfilled: 0,
+      eventConsentIdsBackfilled: 0,
+    };
+  }
+
+  refreshDb();
+  const db = getDb();
+  let eventHashesBackfilled = 0;
+  let consentEventIdsBackfilled = 0;
+  let eventConsentIdsBackfilled = 0;
+  const consentIdFilter = options.consentId?.trim() || null;
+
+  const eventHashRows = db.prepare(
+    `SELECT id, tool_args_json
+     FROM decision_events
+     WHERE tool_args_hash IS NULL OR TRIM(tool_args_hash) = ''`,
+  ).all() as Array<{ id: string; tool_args_json: string | null }>;
+
+  for (const row of eventHashRows) {
+    const parsedArgs = parseToolArgsObject(row.tool_args_json);
+    if (parsedArgs === null) continue;
+    const toolArgsHash = hashToolArgs(parsedArgs);
+    eventHashesBackfilled += db.prepare(
+      `UPDATE decision_events
+       SET tool_args_hash = ?
+       WHERE id = ?
+         AND (tool_args_hash IS NULL OR TRIM(tool_args_hash) = '')`,
+    ).run(toolArgsHash, row.id).changes;
+  }
+
+  const directConsentLinkChanges = consentIdFilter
+    ? db.prepare(
+        `UPDATE consent_records
+         SET decision_event_id = (
+           SELECT de.id
+           FROM decision_events de
+           WHERE de.consent_id = consent_records.id
+           ORDER BY de.timestamp DESC
+           LIMIT 1
+         )
+         WHERE id = ?
+           AND (decision_event_id IS NULL OR TRIM(decision_event_id) = '')
+           AND EXISTS (
+             SELECT 1
+             FROM decision_events de
+             WHERE de.consent_id = consent_records.id
+           )`,
+      ).run(consentIdFilter).changes
+    : db.prepare(
+        `UPDATE consent_records
+         SET decision_event_id = (
+           SELECT de.id
+           FROM decision_events de
+           WHERE de.consent_id = consent_records.id
+           ORDER BY de.timestamp DESC
+           LIMIT 1
+         )
+         WHERE (decision_event_id IS NULL OR TRIM(decision_event_id) = '')
+           AND EXISTS (
+             SELECT 1
+             FROM decision_events de
+             WHERE de.consent_id = consent_records.id
+           )`,
+      ).run().changes;
+  consentEventIdsBackfilled += directConsentLinkChanges;
+
+  type ConsentCandidate = {
+    id: string;
+    decision_event_id: string | null;
+    session_id: string | null;
+    server_id: string | null;
+    tool_name: string;
+    tool_args_hash: string | null;
+    created_at: string;
+  };
+  const consentRows = (consentIdFilter
+    ? db.prepare(
+        `SELECT id, decision_event_id, session_id, server_id, tool_name, tool_args_hash, created_at
+         FROM consent_records
+         WHERE id = ?`,
+      ).all(consentIdFilter)
+    : db.prepare(
+        `SELECT id, decision_event_id, session_id, server_id, tool_name, tool_args_hash, created_at
+         FROM consent_records
+         WHERE (decision_event_id IS NULL OR TRIM(decision_event_id) = '')
+            OR EXISTS (
+              SELECT 1
+              FROM decision_events de
+              WHERE de.id = consent_records.decision_event_id
+                AND COALESCE(de.consent_id, '') != consent_records.id
+            )`,
+      ).all()) as ConsentCandidate[];
+
+  for (const consent of consentRows) {
+    if (!consent.tool_args_hash || !consent.tool_name) continue;
+
+    const eventCandidates = db.prepare(
+      `SELECT id, session_id, server_id, consent_id, timestamp, tool_args_hash
+       FROM decision_events
+       WHERE tool_name = ?
+         AND tool_args_hash = ?
+         AND decision IN ('require_consent', 'pending')
+         AND timestamp <= ?
+       ORDER BY timestamp DESC
+       LIMIT 25`,
+    ).all(consent.tool_name, consent.tool_args_hash, consent.created_at) as Array<{
+      id: string;
+      session_id: string | null;
+      server_id: string | null;
+      consent_id: string | null;
+      timestamp: string;
+      tool_args_hash: string | null;
+    }>;
+
+    const match = eventCandidates.find((candidate) => {
+      if (consent.session_id && candidate.session_id !== consent.session_id) return false;
+      if (consent.server_id && candidate.server_id !== consent.server_id) return false;
+      return true;
+    });
+
+    if (!match) continue;
+
+    if (!consent.decision_event_id || consent.decision_event_id !== match.id) {
+      consentEventIdsBackfilled += db.prepare(
+        `UPDATE consent_records
+         SET decision_event_id = ?
+         WHERE id = ?
+           AND COALESCE(decision_event_id, '') != ?`,
+      ).run(match.id, consent.id, match.id).changes;
+    }
+
+    if (match.consent_id !== consent.id) {
+      eventConsentIdsBackfilled += db.prepare(
+        `UPDATE decision_events
+         SET consent_id = ?
+         WHERE id = ?
+           AND COALESCE(consent_id, '') != ?`,
+      ).run(consent.id, match.id, consent.id).changes;
+    }
+  }
+
+  type OrphanEvent = {
+    id: string;
+    session_id: string | null;
+    server_id: string | null;
+    tool_name: string;
+    tool_args_hash: string | null;
+    timestamp: string;
+  };
+  const orphanEvents = (consentIdFilter
+    ? db.prepare(
+        `SELECT de.id, de.session_id, de.server_id, de.tool_name, de.tool_args_hash, de.timestamp
+         FROM decision_events de
+         WHERE de.decision IN ('require_consent', 'pending')
+           AND (de.consent_id IS NULL OR TRIM(de.consent_id) = '')
+           AND EXISTS (
+             SELECT 1
+             FROM consent_records cr
+             WHERE cr.id = ?
+               AND cr.tool_name = de.tool_name
+               AND COALESCE(cr.tool_args_hash, '') = COALESCE(de.tool_args_hash, '')
+           )`,
+      ).all(consentIdFilter)
+    : db.prepare(
+        `SELECT de.id, de.session_id, de.server_id, de.tool_name, de.tool_args_hash, de.timestamp
+         FROM decision_events de
+         WHERE de.decision IN ('require_consent', 'pending')
+           AND (de.consent_id IS NULL OR TRIM(de.consent_id) = '')`,
+      ).all()) as OrphanEvent[];
+
+  for (const event of orphanEvents) {
+    if (!event.tool_args_hash || !event.tool_name) continue;
+    const matchingConsent = db.prepare(
+      `SELECT id
+       FROM consent_records
+       WHERE tool_name = ?
+         AND tool_args_hash = ?
+         AND created_at <= ?
+         AND (? IS NULL OR session_id = ?)
+         AND (? IS NULL OR server_id = ?)
+       ORDER BY created_at DESC
+       LIMIT 1`,
+    ).get(
+      event.tool_name,
+      event.tool_args_hash,
+      event.timestamp,
+      event.session_id,
+      event.session_id,
+      event.server_id,
+      event.server_id,
+    ) as { id: string } | undefined;
+
+    if (!matchingConsent?.id) continue;
+    eventConsentIdsBackfilled += db.prepare(
+      `UPDATE decision_events
+       SET consent_id = ?
+       WHERE id = ?
+         AND COALESCE(consent_id, '') != ?`,
+    ).run(matchingConsent.id, event.id, matchingConsent.id).changes;
+  }
+
+  const reverseEventLinkChanges = consentIdFilter
+    ? db.prepare(
+        `UPDATE decision_events
+         SET consent_id = (
+           SELECT cr.id
+           FROM consent_records cr
+           WHERE cr.decision_event_id = decision_events.id
+           ORDER BY cr.created_at DESC
+           LIMIT 1
+         )
+         WHERE decision IN ('require_consent', 'pending')
+           AND (consent_id IS NULL OR TRIM(consent_id) = '')
+           AND EXISTS (
+             SELECT 1
+             FROM consent_records cr
+             WHERE cr.id = ?
+               AND cr.decision_event_id = decision_events.id
+           )`,
+      ).run(consentIdFilter).changes
+    : db.prepare(
+        `UPDATE decision_events
+         SET consent_id = (
+           SELECT cr.id
+           FROM consent_records cr
+           WHERE cr.decision_event_id = decision_events.id
+           ORDER BY cr.created_at DESC
+           LIMIT 1
+         )
+         WHERE decision IN ('require_consent', 'pending')
+           AND (consent_id IS NULL OR TRIM(consent_id) = '')
+           AND EXISTS (
+             SELECT 1
+             FROM consent_records cr
+             WHERE cr.decision_event_id = decision_events.id
+           )`,
+      ).run().changes;
+  eventConsentIdsBackfilled += reverseEventLinkChanges;
+
+  return {
+    eventHashesBackfilled,
+    consentEventIdsBackfilled,
+    eventConsentIdsBackfilled,
+  };
 }
 
 function getPendingConsentTtlHours(): number {

@@ -8,6 +8,7 @@ import {
   expireStaleConsentRequests,
   getDb,
   getEffectiveConsentStatusCase,
+  reconcileConsentReferences,
   refreshDb,
 } from "../db/index.js";
 import { getSessionBudgetController, loadHooks } from "../hooks/loader.js";
@@ -31,7 +32,7 @@ import {
   saveConsentryConfig,
   type ConsentryConfig,
 } from "../hooks/config.js";
-import { humanizeServerKey, readJsonFile } from "../utils/index.js";
+import { humanizeServerKey, readJsonFile, resolveRemoteConnectorDisplayName } from "../utils/index.js";
 import { backfillLayeredRiskFields } from "../risk-model/index.js";
 
 /** Returns true if `consentry hook` is wired into ~/.claude/settings.json PreToolUse hooks. */
@@ -97,8 +98,17 @@ type ApiConnector = {
   displayName: string;
   description: string;
   type: "remote";
+  source: "cardamom_cache" | "activity";
+  evidence: string[];
   hookActive: boolean;
   tools: ApiConnectorTool[];
+};
+
+type ApiConnectorDebug = {
+  configuredConnectorIds: string[];
+  observedConnectorIds: string[];
+  mergedConnectorIds: string[];
+  cardamomConnectorIds: string[];
 };
 
 type ApiExtensionTool = {
@@ -369,26 +379,82 @@ function listLocalServers(): ApiLocalServer[] {
 
 function listRemoteConnectors(): ApiConnector[] {
   const hookActive = isHookRegistered();
+  const configuredConnectorIds = getConfiguredRemoteConnectorIds();
   const observedConnectorIds = getObservedRemoteConnectorIds();
+  const connectorIds = new Set<string>([
+    ...configuredConnectorIds,
+    ...observedConnectorIds,
+  ]);
 
-  return CONNECTOR_MANIFEST
-    .filter(({ id }) => observedConnectorIds.has(id))
-    .map(({ id, displayName, description, tools }) => ({
-      id,
-      displayName,
-      description,
-      type: "remote" as const,
-      hookActive,
-      tools: tools.map((name) => {
-        const entry = lookupCatalog(name);
-        return {
-          name,
-          riskType: entry?.riskType ?? "unknown",
-          riskSubtype: entry?.riskSubtype ?? "unknown",
-          description: entry?.description ?? "",
-        };
-      }),
-    }));
+  const known = CONNECTOR_MANIFEST
+    .filter(({ id }) => connectorIds.has(id))
+    .map(({ id, displayName, description, tools }) => {
+      const source = observedConnectorIds.has(id) ? "activity" as const : "cardamom_cache" as const;
+      const evidence = observedConnectorIds.has(id) ? ["activity"] : ["cardamom_cache"];
+
+      return {
+        id,
+        displayName,
+        description,
+        type: "remote" as const,
+        source,
+        evidence,
+        hookActive,
+        tools: tools.map((name) => {
+          const entry = lookupCatalog(name);
+          return {
+            name,
+            riskType: entry?.riskType ?? "unknown",
+            riskSubtype: entry?.riskSubtype ?? "unknown",
+            description: entry?.description ?? "",
+          };
+        }),
+      };
+    });
+
+  const knownIds = new Set(known.map((entry) => entry.id));
+  const unknown = [...connectorIds]
+    .filter((id) => !knownIds.has(id))
+    .map((id) => {
+      return {
+        id,
+        displayName: humanizeServerKey(id),
+        description: observedConnectorIds.has(id)
+          ? "Observed through Claude Code, but not yet mapped to a supported Consentry connector catalog entry."
+          : "Detected in Claude's cardamom integration state, but not yet mapped to a supported Consentry connector catalog entry.",
+        type: "remote" as const,
+        source: observedConnectorIds.has(id) ? "activity" as const : "cardamom_cache" as const,
+        evidence: observedConnectorIds.has(id) ? ["activity"] : ["cardamom_cache"],
+        hookActive,
+        tools: [] as ApiConnectorTool[],
+      };
+    });
+
+  return [...known, ...unknown];
+}
+
+function getRemoteConnectorDebug(): ApiConnectorDebug {
+  const cardamomConnectorIds = [...getConfiguredCardamomConnectorIds()].sort();
+  const configuredConnectorIds = [...cardamomConnectorIds].sort();
+  const observedConnectorIds = [...getObservedRemoteConnectorIds()].sort();
+  const mergedConnectorIds = [...new Set([
+    ...configuredConnectorIds,
+    ...observedConnectorIds,
+  ])].sort();
+
+  return {
+    configuredConnectorIds,
+    observedConnectorIds,
+    mergedConnectorIds,
+    cardamomConnectorIds,
+  };
+}
+
+function getConnectorEvidence(source: ApiConnector["source"]): string[] {
+  if (source === "activity") {
+    return ["activity"];
+  }
+  return ["cardamom_cache"];
 }
 
 function getObservedRemoteConnectorIds(): Set<string> {
@@ -412,6 +478,150 @@ function getObservedRemoteConnectorIds(): Set<string> {
   }
 
   return connectorIds;
+}
+
+function getConfiguredRemoteConnectorIds(): Set<string> {
+  return getConfiguredCardamomConnectorIds();
+}
+
+function getConfiguredCardamomConnectorIds(): Set<string> {
+  const sessionStoragePath = path.join(
+    os.homedir(),
+    "Library",
+    "Application Support",
+    "Claude",
+    "Session Storage",
+  );
+
+  let filenames: string[] = [];
+  try {
+    filenames = fs.readdirSync(sessionStoragePath);
+  } catch {
+    return new Set<string>();
+  }
+
+  let latestExpiry = -1;
+  let latestStatuses: Record<string, unknown> | null = null;
+
+  for (const filename of filenames) {
+    const filePath = path.join(sessionStoragePath, filename);
+    let stats: fs.Stats;
+    try {
+      stats = fs.statSync(filePath);
+    } catch {
+      continue;
+    }
+    if (!stats.isFile() || stats.size > 5 * 1024 * 1024) continue;
+
+    let raw: Buffer;
+    try {
+      raw = fs.readFileSync(filePath);
+    } catch {
+      continue;
+    }
+
+    for (const payload of extractCardamomIntegrationPayloads(raw)) {
+      try {
+        const parsed = JSON.parse(payload) as {
+          statuses?: Record<string, unknown>;
+          expiry?: number;
+        };
+        const expiry = Number(parsed.expiry ?? -1);
+        if (!parsed.statuses || Number.isNaN(expiry) || expiry < latestExpiry) continue;
+        latestExpiry = expiry;
+        latestStatuses = parsed.statuses;
+      } catch {
+        continue;
+      }
+    }
+  }
+
+  const connectorIds = new Set<string>();
+  for (const [id, value] of Object.entries(latestStatuses ?? {})) {
+    if (!value || typeof value !== "object") continue;
+    const status = value as {
+      isEnabled?: boolean;
+      isAuthenticated?: boolean;
+      isFetched?: boolean;
+      isAllowed?: boolean;
+    };
+    if (
+      status.isEnabled === true ||
+      status.isAuthenticated === true ||
+      status.isFetched === true ||
+      status.isAllowed === true
+    ) {
+      connectorIds.add(id);
+    }
+  }
+
+  return connectorIds;
+}
+
+function extractCardamomIntegrationPayloads(raw: Buffer): string[] {
+  const marker = "SSS-cardamom-integration-statuses";
+  const text = raw.toString("latin1").replace(/\u0000/g, "");
+  const payloads: string[] = [];
+  let fromIndex = 0;
+
+  while (fromIndex < text.length) {
+    const markerIndex = text.indexOf(marker, fromIndex);
+    if (markerIndex === -1) break;
+
+    const jsonStart = text.indexOf("{", markerIndex + marker.length);
+    if (jsonStart === -1) break;
+
+    const payload = extractBalancedJson(text, jsonStart);
+    if (payload) {
+      payloads.push(payload);
+      fromIndex = jsonStart + payload.length;
+    } else {
+      fromIndex = markerIndex + marker.length;
+    }
+  }
+
+  return payloads;
+}
+
+function extractBalancedJson(text: string, startIndex: number): string | null {
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+
+  for (let i = startIndex; i < text.length; i += 1) {
+    const ch = text[i];
+
+    if (escaped) {
+      escaped = false;
+      continue;
+    }
+
+    if (ch === "\\") {
+      if (inString) escaped = true;
+      continue;
+    }
+
+    if (ch === "\"") {
+      inString = !inString;
+      continue;
+    }
+
+    if (inString) continue;
+
+    if (ch === "{") {
+      depth += 1;
+      continue;
+    }
+
+    if (ch === "}") {
+      depth -= 1;
+      if (depth === 0) {
+        return text.slice(startIndex, i + 1);
+      }
+    }
+  }
+
+  return null;
 }
 
 function getObservedCallCountsByResolvedName(): Map<string, number> {
@@ -535,7 +745,6 @@ function resolveServerDisplayName(row: Record<string, unknown>): string | null {
   const surfaceLabel = typeof row.surface_label === "string" && row.surface_label.trim()
     ? row.surface_label.trim()
     : null;
-  if (surfaceLabel) return surfaceLabel;
 
   const joinedName = typeof row.server_name === "string" && row.server_name.trim()
     ? row.server_name.trim()
@@ -550,6 +759,11 @@ function resolveServerDisplayName(row: Record<string, unknown>): string | null {
   const toolName = typeof row.tool_name === "string" ? row.tool_name : null;
   const connector = toolName ? lookupConnectorByTool(toolName) : null;
   if (connector) return connector.displayName;
+
+  const remoteConnectorName = surfaceLabel ? resolveRemoteConnectorDisplayName(surfaceLabel) : null;
+  if (remoteConnectorName) return remoteConnectorName;
+
+  if (surfaceLabel) return surfaceLabel;
 
   const agentName = typeof row.agent_name === "string" ? row.agent_name : null;
   if (agentName?.startsWith("local-agent-mode-")) {
@@ -762,9 +976,24 @@ const RESOLUTION_SORT_SQL = `
   END
 `;
 
+function getConsentJoinSql(eventAlias = "de", consentAlias = "cr"): string {
+  return `LEFT JOIN consent_records ${consentAlias}
+    ON ${consentAlias}.id = COALESCE(
+      ${eventAlias}.consent_id,
+      (
+        SELECT cr_link.id
+        FROM consent_records cr_link
+        WHERE cr_link.decision_event_id = ${eventAlias}.id
+        ORDER BY cr_link.created_at DESC
+        LIMIT 1
+      )
+    )`;
+}
+
 export function getEventsMetadata() {
   refreshDb();
   expireStaleConsentRequests();
+  reconcileConsentReferences();
   const db = getDb();
 
   const agents = db.prepare(
@@ -849,6 +1078,7 @@ export interface ListedEvent {
 export function listEvents(query: Record<string, string>): { total: number; events: ListedEvent[] } {
   refreshDb();
   expireStaleConsentRequests();
+  reconcileConsentReferences();
   const { where, params } = buildEventFilters(query);
   const sortDir = query.sort_dir === "asc" ? "ASC" : "DESC";
   const limit = Number(query.limit);
@@ -864,6 +1094,7 @@ export function listEvents(query: Record<string, string>): { total: number; even
        LEFT JOIN sessions s ON de.session_id = s.id
        LEFT JOIN servers sv ON de.server_id = sv.id
        LEFT JOIN tool_metadata tm ON tm.tool_name = de.tool_name AND tm.connector_id = de.server_id
+       ${getConsentJoinSql("de", "cr")}
        ${where ? `${where} AND` : "WHERE"} ${buildMainActivityInclusionClause("de.surface_kind", "de.tool_name")}`,
     )
     .get(...params, ...excludedSurfaceKindParams(), ...excludedToolNameParams()) as { count: number };
@@ -888,7 +1119,7 @@ export function listEvents(query: Record<string, string>): { total: number; even
        LEFT JOIN sessions s ON de.session_id = s.id
        LEFT JOIN servers sv ON de.server_id = sv.id
        LEFT JOIN tool_metadata tm ON tm.tool_name = de.tool_name AND tm.connector_id = de.server_id
-       LEFT JOIN consent_records cr ON cr.id = de.consent_id
+       ${getConsentJoinSql("de", "cr")}
        ${where ? `${where} AND` : "WHERE"} ${buildMainActivityInclusionClause("de.surface_kind", "de.tool_name")}
        ORDER BY ${orderBy} ${sortDir}
        LIMIT ? OFFSET ?`,
@@ -927,6 +1158,7 @@ export function listEvents(query: Record<string, string>): { total: number; even
 export function summarizeEventsByDay(query: Record<string, string>) {
   refreshDb();
   expireStaleConsentRequests();
+  reconcileConsentReferences();
   const { where, params } = buildEventFilters(query);
 
   const rows = getDb()
@@ -991,7 +1223,7 @@ export function summarizeEventsByDay(query: Record<string, string>) {
        LEFT JOIN sessions s ON de.session_id = s.id
        LEFT JOIN servers sv ON de.server_id = sv.id
        LEFT JOIN tool_metadata tm ON tm.tool_name = de.tool_name AND tm.connector_id = de.server_id
-       LEFT JOIN consent_records cr ON cr.id = de.consent_id
+       ${getConsentJoinSql("de", "cr")}
        ${where ? `${where} AND` : "WHERE"} ${buildMainActivityInclusionClause("de.surface_kind", "de.tool_name")}
        GROUP BY bucket_date
        ORDER BY bucket_date ASC`,
@@ -1015,6 +1247,7 @@ export function summarizeEventsByDay(query: Record<string, string>) {
 
 export function startApi(options?: { port?: number }): ReturnType<express.Express["listen"]> {
   try { backfillLayeredRiskFields(); } catch { /* non-critical startup backfill */ }
+  try { reconcileConsentReferences(); } catch { /* non-critical startup reconciliation */ }
   const app = express();
   app.use(express.json());
   const apiPort = options?.port ?? DEFAULT_API_PORT;
@@ -1027,6 +1260,7 @@ export function startApi(options?: { port?: number }): ReturnType<express.Expres
   app.get("/api/consent/pending", (_req, res) => {
     refreshDb();
     expireStaleConsentRequests();
+    reconcileConsentReferences();
     const db = getDb();
     const records = db
       .prepare(
@@ -1044,10 +1278,11 @@ export function startApi(options?: { port?: number }): ReturnType<express.Expres
     const rules = db
       .prepare(
         `SELECT der.decision_event_id, der.rule_triggered, der.risk_category, der.risk_level, der.reason,
-                de.consent_id
+                COALESCE(de.consent_id, cr.id) AS consent_id
          FROM decision_event_rules der
          JOIN decision_events de ON de.id = der.decision_event_id
-         WHERE de.consent_id IN (${records.map(() => '?').join(',') || 'NULL'})`,
+         JOIN consent_records cr ON cr.decision_event_id = de.id
+         WHERE COALESCE(de.consent_id, cr.id) IN (${records.map(() => '?').join(',') || 'NULL'})`,
       )
       .all(...records.map((r) => r.id)) as {
         consent_id: string;
@@ -1109,6 +1344,7 @@ export function startApi(options?: { port?: number }): ReturnType<express.Expres
         .json({ error: "Consent record not found or already resolved" });
       return;
     }
+    reconcileConsentReferences({ consentId: id });
     res.json({ id, status: "approved", scope: resolvedScope });
   });
 
@@ -1132,6 +1368,7 @@ export function startApi(options?: { port?: number }): ReturnType<express.Expres
         .json({ error: "Consent record not found or already resolved" });
       return;
     }
+    reconcileConsentReferences({ consentId: id });
     res.json({ id, status: "denied" });
   });
 
@@ -1314,6 +1551,10 @@ export function startApi(options?: { port?: number }): ReturnType<express.Expres
   // Remote connectors from the hardcoded catalog, enriched with hook status
   app.get("/api/connectors", (_req, res) => {
     res.json(listRemoteConnectors());
+  });
+
+  app.get("/api/connectors/debug", (_req, res) => {
+    res.json(getRemoteConnectorDebug());
   });
 
   // Installed Claude extensions, enriched with per-extension settings when available

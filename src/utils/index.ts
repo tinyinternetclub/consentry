@@ -10,6 +10,13 @@ import fs from "fs";
 import path from "path";
 import os from "os";
 
+type RemoteConnectorNameCache = {
+  expiresAt: number;
+  names: Map<string, string>;
+};
+
+let remoteConnectorNameCache: RemoteConnectorNameCache | null = null;
+
 /**
  * Consistent server ID — SHA-256(command + args).slice(0, 16).
  * Used by the proxy, config, annotations, and anywhere a server needs
@@ -41,6 +48,109 @@ export function humanizeServerKey(serverKey: string): string {
     .split(/\s+/)
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
     .join(" ");
+}
+
+function getClaudeSessionRoots(): string[] {
+  return [
+    path.join(os.homedir(), "Library", "Application Support", "Claude", "local-agent-mode-sessions"),
+    path.join(os.homedir(), "Library", "Application Support", "Claude", "claude-code-sessions"),
+  ];
+}
+
+function collectJsonFiles(root: string, limit = 200): string[] {
+  const files: string[] = [];
+  const stack = [root];
+
+  while (stack.length > 0 && files.length < limit) {
+    const current = stack.pop();
+    if (!current) continue;
+
+    let entries: fs.Dirent[];
+    try {
+      entries = fs.readdirSync(current, { withFileTypes: true });
+    } catch {
+      continue;
+    }
+
+    for (const entry of entries) {
+      if (files.length >= limit) break;
+      const fullPath = path.join(current, entry.name);
+      if (entry.isDirectory()) {
+        stack.push(fullPath);
+        continue;
+      }
+      if (entry.isFile() && entry.name.endsWith(".json")) {
+        files.push(fullPath);
+      }
+    }
+  }
+
+  return files;
+}
+
+function loadRemoteConnectorNamesFromClaudeSessions(): Map<string, string> {
+  const now = Date.now();
+  if (remoteConnectorNameCache && remoteConnectorNameCache.expiresAt > now) {
+    return remoteConnectorNameCache.names;
+  }
+
+  const names = new Map<string, string>();
+
+  for (const root of getClaudeSessionRoots()) {
+    for (const filePath of collectJsonFiles(root)) {
+      let raw: string;
+      try {
+        raw = fs.readFileSync(filePath, "utf8");
+      } catch {
+        continue;
+      }
+
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(raw);
+      } catch {
+        continue;
+      }
+
+      const remoteServers = (parsed as {
+        remoteMcpServersConfig?: Array<{ uuid?: unknown; name?: unknown }>;
+      }).remoteMcpServersConfig;
+      if (!Array.isArray(remoteServers)) continue;
+
+      for (const server of remoteServers) {
+        const uuid = typeof server?.uuid === "string" ? server.uuid.trim() : "";
+        const name = typeof server?.name === "string" ? server.name.trim() : "";
+        const normalizedUuid = uuid.toLowerCase();
+        if (!normalizedUuid || !name || names.has(normalizedUuid)) continue;
+        names.set(normalizedUuid, name);
+      }
+    }
+  }
+
+  remoteConnectorNameCache = {
+    expiresAt: now + 10_000,
+    names,
+  };
+
+  return names;
+}
+
+export function resolveRemoteConnectorDisplayName(serverKey: string): string | null {
+  const normalizedKey = serverKey.trim().toLowerCase();
+  if (!normalizedKey) return null;
+
+  const candidateKeys = new Set<string>([normalizedKey]);
+  if (normalizedKey.includes(" ")) {
+    candidateKeys.add(normalizedKey.replace(/\s+/g, "-"));
+  }
+
+  const names = loadRemoteConnectorNamesFromClaudeSessions();
+  for (const candidateKey of candidateKeys) {
+    const mappedName = names.get(candidateKey);
+    if (mappedName?.trim()) return mappedName.trim();
+  }
+
+  return null;
 }
 
 /**

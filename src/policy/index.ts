@@ -33,6 +33,7 @@ const RULES = {
   FILESYSTEM_SEARCH_ALLOW: 'filesystem_search_allowed',
   FILESYSTEM_SEARCH_CONSENT: 'filesystem_search_require_consent',
   NETWORK_DISABLED: 'network_disabled',
+  NETWORK_ALLOW_ALL: 'network_allow_all',
   DOMAIN_NOT_ALLOWED: 'network_domain_not_allowed',
   DOMAIN_ALLOWED: 'network_domain_allowed',
   REMOTE_READ_ALLOW: 'remote_read_allowed',
@@ -133,6 +134,29 @@ function normalizeCommand(command: string): string {
   return command.toLowerCase().trim().replace(/\s+/g, ' ');
 }
 
+function normalizeNetworkTarget(argValue: unknown): string {
+  const rawValue = String(argValue ?? '').trim().toLowerCase();
+  if (!rawValue) return '';
+
+  const candidates = rawValue.includes('://')
+    ? [rawValue]
+    : rawValue.startsWith('//')
+      ? [`https:${rawValue}`]
+      : rawValue.includes('/')
+        ? [`https://${rawValue}`]
+        : [];
+
+  for (const candidate of candidates) {
+    try {
+      return new URL(candidate).hostname.toLowerCase();
+    } catch {
+      // Fall back to the raw value when URL parsing fails.
+    }
+  }
+
+  return rawValue.replace(/:\d+$/, '');
+}
+
 export function detectDangerousCommand(command: string): DangerousCommandType {
   const normalized = normalizeCommand(command);
 
@@ -141,6 +165,7 @@ export function detectDangerousCommand(command: string): DangerousCommandType {
     /^pnpm publish(?:\s|$)/,
     /^yarn npm publish(?:\s|$)/,
     /^yarn publish(?:\s|$)/,
+    /^bun publish(?:\s|$)/,
   ];
   if (publishPatterns.some((pattern) => pattern.test(normalized))) {
     return 'publish';
@@ -153,6 +178,10 @@ export function detectDangerousCommand(command: string): DangerousCommandType {
     /^gcloud projects delete(?:\s|$)/,
     /^gcloud storage rm(?:\s|$).*--recursive\b/,
     /^gcloud sql instances delete(?:\s|$)/,
+    /^az group delete(?:\s|$)/,
+    /^az storage blob delete-batch(?:\s|$)/,
+    /^az acr repository delete(?:\s|$)/,
+    /^az keyvault purge(?:\s|$)/,
   ];
   if (cloudDeletePatterns.some((pattern) => pattern.test(normalized))) {
     return 'cloud_delete';
@@ -176,8 +205,13 @@ function evaluateNetworkTargetArgument(argValue: unknown, policy: Policy): Polic
     return makeResult('block', 'Outbound network access is turned off by your policy', RULES.NETWORK_DISABLED, 'network_target', 'high');
   }
 
-  const domain = String(argValue ?? '').toLowerCase();
-  if (policy.network.allowed_domains.includes(domain)) {
+  if (policy.network.allowed_domains.length === 0) {
+    return makeResult('allow', 'Outbound network access is enabled for all domains', RULES.NETWORK_ALLOW_ALL, 'network_target', 'low');
+  }
+
+  const domain = normalizeNetworkTarget(argValue);
+  const allowedDomains = policy.network.allowed_domains.map((entry) => normalizeNetworkTarget(entry));
+  if (allowedDomains.includes(domain)) {
     return makeResult('allow', 'Domain is on your allowed list', RULES.DOMAIN_ALLOWED, 'network_target', 'low');
   }
 
@@ -232,6 +266,12 @@ function evaluateFilesystemAction(
   const isReadOnlyAction = classification.operationType === 'read' || classification.operationType === 'search';
   if (isReadOnlyAction) {
     if (classification.targetScope === 'outside_project') {
+      if (policy.filesystem.mode === 'unrestricted') {
+        if (classification.operationType === 'search') {
+          return makeResult('allow', 'Searching files outside your project is allowed by your policy', RULES.FILESYSTEM_SEARCH_ALLOW, 'filesystem_path', 'low');
+        }
+        return makeResult('allow', 'Reading files outside your project is allowed by your policy', RULES.FILESYSTEM_READ_ALLOW, 'filesystem_path', 'low');
+      }
       return makeResult('require_consent', 'This file is outside your project folder', RULES.OUTSIDE_PROJECT, 'filesystem_path', 'medium');
     }
     if (classification.operationType === 'search') {

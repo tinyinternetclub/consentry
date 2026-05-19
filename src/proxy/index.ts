@@ -8,6 +8,7 @@ import {
   getDb,
   getEffectiveConsentStatusCase,
   initDatabase,
+  reconcileConsentReferences,
   refreshDb,
 } from "../db/index.js";
 import type { PolicyResult, PolicyEvaluation } from "../policy/types.js";
@@ -125,6 +126,7 @@ interface ConsentRecord {
 function lookupConsent(
   toolName: string,
   toolArgsHash: string,
+  sessionId: string | null,
 ): ConsentRecord | null {
   try {
     const row = getDb()
@@ -133,9 +135,14 @@ function lookupConsent(
          FROM consent_records
          WHERE tool_name = ? AND tool_args_hash = ?
            AND status IN ('pending', 'approved')
+           AND (
+             status != 'approved'
+             OR COALESCE(scope, 'once') != 'session'
+             OR session_id = ?
+           )
          ORDER BY created_at DESC LIMIT 1`,
       )
-      .get(toolName, toolArgsHash) as unknown as ConsentRecord | null;
+      .get(toolName, toolArgsHash, sessionId) as unknown as ConsentRecord | null;
 
     if (!row || row.status === "expired") return null;
     return row;
@@ -169,6 +176,7 @@ function lookupPriorConsentStatus(
 
 // Writes a new pending consent record and returns its ID
 function createConsentRecord(
+  decisionEventId: string | null,
   sessionId: string | null,
   serverId: string,
   toolName: string,
@@ -193,15 +201,16 @@ function createConsentRecord(
   db
     .prepare(
       `INSERT INTO consent_records
-        (id, session_id, server_id, tool_name, tool_args_hash, execution_summary, human_summary,
+        (id, decision_event_id, session_id, server_id, tool_name, tool_args_hash, execution_summary, human_summary,
          risk_category, risk_level, tool_domain, operation_type, target_type, target_scope, classification_confidence,
          risk_subtype, subtype_confidence, status,
          agent_name, task_id, declared_intent_types, declared_intent,
          intent_match, intent_match_reason, intent_analysis_tier, created_at, expires_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?, datetime('now'), ${computePendingConsentExpiresAtSql()})`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?, datetime('now'), ${computePendingConsentExpiresAtSql()})`,
     )
     .run(
       id,
+      decisionEventId,
       sessionId,
       serverId,
       toolName,
@@ -251,6 +260,7 @@ function logDecisionEvent(
   try {
     const db = getDb();
     const eventId = crypto.randomUUID();
+    const toolArgsHash = hashToolArgs(toolArgs);
     const policyStatus = result.decision === "allow" ? "allowed" : result.decision === "block" ? "blocked" : "pending";
     const { sentence } = summarizeToolEvent({ name: toolName, arguments: toolArgs, policyStatus });
     const classification = deriveLayeredRiskClassification({
@@ -262,12 +272,12 @@ function logDecisionEvent(
 
     db.prepare(
       `INSERT INTO decision_events
-        (id, session_id, agent_id, agent_name, server_id, tool_name, tool_args_json, human_summary, risk_category, risk_level,
+        (id, session_id, agent_id, agent_name, server_id, tool_name, tool_args_hash, tool_args_json, human_summary, risk_category, risk_level,
          tool_domain, operation_type, target_type, target_scope, classification_confidence,
          risk_subtype, subtype_confidence, policy_rule_triggered, decision, task_id, declared_intent_type,
          declared_intent_types, declared_intent, intent_match, intent_match_reason,
          intent_analysis_tier, timestamp)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))`,
     ).run(
       eventId,
       sessionId,
@@ -275,6 +285,7 @@ function logDecisionEvent(
       agentName,
       serverId,
       toolName,
+      toolArgsHash,
       JSON.stringify(toolArgs),
       sentence,
       result.riskCategory,
@@ -360,6 +371,7 @@ export async function startProxy(command: string, args: string[], agentName?: st
   });
   await initDatabase();
   try { backfillLayeredRiskFields(); } catch { /* non-critical startup backfill */ }
+  try { reconcileConsentReferences(); } catch { /* non-critical startup reconciliation */ }
   loadHooks();
   const intentApiConfig = loadIntentApiConfig();
   const child = spawn(command, args, { stdio: ["pipe", "pipe", "pipe"] });
@@ -478,7 +490,7 @@ export async function startProxy(command: string, args: string[], agentName?: st
         // Single refresh + expiry pass for both lookupConsent and lookupPriorConsentStatus.
         refreshDb();
         expireStaleConsentRequests();
-        const consent = lookupConsent(toolName, toolArgsHash);
+        const consent = lookupConsent(toolName, toolArgsHash, sessionId);
         if (consent) {
           process.stderr.write(`[consentry]   consent found: id=${consent.id} status=${consent.status} scope=${consent.scope}\n`);
 
@@ -690,6 +702,7 @@ export async function startProxy(command: string, args: string[], agentName?: st
 
         if (result.decision === "require_consent") {
           const consentId = createConsentRecord(
+            decisionEventId,
             sessionId,
             serverId,
             toolName,
