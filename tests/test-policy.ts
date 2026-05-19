@@ -1,0 +1,383 @@
+import assert from "node:assert/strict";
+import { mkdtemp, rm } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import test, { after, beforeEach } from "node:test";
+
+let cleanupDir = "";
+let dbModule: typeof import("../src/db/index.js");
+let policyModule: typeof import("../src/policy/index.js");
+let annotationsModule: typeof import("../src/annotations/index.js");
+
+beforeEach(async () => {
+  if (!cleanupDir) {
+    cleanupDir = await mkdtemp(path.join(os.tmpdir(), "consentry-policy-test-"));
+    process.env.CONSENTRY_DB_PATH = path.join(cleanupDir, "consentry.db");
+    dbModule = await import("../src/db/index.js");
+    policyModule = await import("../src/policy/index.js");
+    annotationsModule = await import("../src/annotations/index.js");
+    await dbModule.initDatabase();
+  }
+
+  const db = dbModule.getDb();
+  db.exec(`
+    DELETE FROM tool_annotations;
+    DELETE FROM tool_metadata;
+    DELETE FROM decision_event_rules;
+    DELETE FROM decision_events;
+    DELETE FROM consent_records;
+    DELETE FROM servers;
+    DELETE FROM sessions;
+    DELETE FROM policies;
+  `);
+});
+
+after(async () => {
+  delete process.env.CONSENTRY_DB_PATH;
+  if (cleanupDir) {
+    await rm(cleanupDir, { recursive: true, force: true });
+  }
+});
+
+function policy(overrides: Partial<import("../src/policy/types.js").Policy> = {}) {
+  const base = structuredClone((policyModule as typeof import("../src/policy/index.js")).loadPolicy());
+  return { ...base, ...overrides };
+}
+
+function insertAnnotation(serverId: string, toolName: string, argName: string, riskType: string, riskSubtype: string, confidence = "high") {
+  const db = dbModule.getDb();
+  db.prepare(`
+    INSERT INTO tool_annotations
+      (id, server_id, tool_name, argument_name, risk_type, confidence, risk_subtype, subtype_confidence, source, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'manual', datetime('now'), datetime('now'))
+  `).run(`${toolName}-${argName}`, serverId, toolName, argName, riskType, confidence, riskSubtype, confidence);
+}
+
+test("allows project-local reads automatically", async () => {
+  const serverId = "srv-local-read";
+  insertAnnotation(serverId, "read_file", "path", "filesystem_path", "read");
+
+  const result = policyModule.evaluateToolCall(
+    serverId,
+    "read_file",
+    { path: path.join(process.cwd(), "src/policy/index.ts") },
+  );
+
+  assert.equal(result.decision, "allow");
+  assert.equal(result.ruleTriggered, "filesystem_read_allowed");
+});
+
+test("requires consent for reads outside the project", async () => {
+  const serverId = "srv-outside-read";
+  insertAnnotation(serverId, "read_file", "path", "filesystem_path", "read");
+
+  const result = policyModule.evaluateToolCall(
+    serverId,
+    "read_file",
+    { path: "/tmp/outside.txt" },
+  );
+
+  assert.equal(result.decision, "require_consent");
+  assert.equal(result.ruleTriggered, "filesystem_outside_project");
+});
+
+test("allows reads outside the project when filesystem access is unrestricted", async () => {
+  const serverId = "srv-outside-read-unrestricted";
+  insertAnnotation(serverId, "read_file", "path", "filesystem_path", "read");
+
+  const basePolicy = policy();
+  const result = policyModule.evaluateToolCall(
+    serverId,
+    "read_file",
+    { path: "/tmp/outside.txt" },
+    policy({
+      filesystem: {
+        ...basePolicy.filesystem,
+        mode: "unrestricted",
+      },
+    }),
+  );
+
+  assert.equal(result.decision, "allow");
+  assert.equal(result.ruleTriggered, "filesystem_read_allowed");
+});
+
+test("requires consent for local writes", async () => {
+  const serverId = "srv-write";
+  insertAnnotation(serverId, "write_file", "path", "filesystem_path", "write");
+
+  const result = policyModule.evaluateToolCall(
+    serverId,
+    "write_file",
+    { path: path.join(process.cwd(), "tmp.txt") },
+  );
+
+  assert.equal(result.decision, "require_consent");
+  assert.equal(result.ruleTriggered, "filesystem_require_consent");
+});
+
+test("blocks hidden paths", async () => {
+  const serverId = "srv-hidden";
+  insertAnnotation(serverId, "read_file", "path", "filesystem_path", "read");
+
+  const result = policyModule.evaluateToolCall(
+    serverId,
+    "read_file",
+    { path: path.join(process.cwd(), ".env") },
+  );
+
+  assert.equal(result.decision, "block");
+  assert.equal(result.ruleTriggered, "filesystem_hidden_file");
+});
+
+test("blocks restricted paths", async () => {
+  const serverId = "srv-restricted";
+  insertAnnotation(serverId, "read_file", "path", "filesystem_path", "read");
+
+  const result = policyModule.evaluateToolCall(
+    serverId,
+    "read_file",
+    { path: "~/.ssh/config" },
+  );
+
+  assert.equal(result.decision, "block");
+  assert.equal(result.ruleTriggered, "filesystem_restricted_path");
+});
+
+test("allows outbound network targets when network access is enabled for all domains", async () => {
+  const result = policyModule.evaluateArgument(
+    "network_target",
+    "https://api.example.com/v1/users",
+    policy({
+      network: {
+        enabled: true,
+        allowed_domains: [],
+      },
+    }),
+  );
+
+  assert.equal(result.decision, "allow");
+  assert.equal(result.ruleTriggered, "network_allow_all");
+});
+
+test("allows listed outbound domains after normalizing URL arguments", async () => {
+  const result = policyModule.evaluateArgument(
+    "network_target",
+    "https://api.example.com/v1/users",
+    policy({
+      network: {
+        enabled: true,
+        allowed_domains: ["api.example.com"],
+      },
+    }),
+  );
+
+  assert.equal(result.decision, "allow");
+  assert.equal(result.ruleTriggered, "network_domain_allowed");
+});
+
+test("blocks outbound domains that are not on the allowlist", async () => {
+  const result = policyModule.evaluateArgument(
+    "network_target",
+    "https://api.example.com/v1/users",
+    policy({
+      network: {
+        enabled: true,
+        allowed_domains: ["internal.example.com"],
+      },
+    }),
+  );
+
+  assert.equal(result.decision, "block");
+  assert.equal(result.ruleTriggered, "network_domain_not_allowed");
+});
+
+test("allows remote read-only catalog actions", async () => {
+  const serverId = "srv-remote-read";
+  annotationsModule.annotateFromToolCall(serverId, "gcal_list_events", {}, {
+    riskType: "none",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Lists calendar events within a specified time range.",
+  });
+
+  const result = policyModule.evaluateToolCall(serverId, "gcal_list_events", {});
+  assert.equal(result.decision, "allow");
+  assert.equal(result.ruleTriggered, "remote_read_allowed");
+});
+
+test("requires consent for remote write catalog actions", async () => {
+  const serverId = "srv-remote-write";
+  annotationsModule.annotateFromToolCall(serverId, "gcal_create_event", {}, {
+    riskType: "none",
+    riskSubtype: "write",
+    confidence: "high",
+    description: "Creates a calendar event in the user's Google Calendar.",
+  });
+
+  const result = policyModule.evaluateToolCall(serverId, "gcal_create_event", {});
+  assert.equal(result.decision, "require_consent");
+  assert.equal(result.ruleTriggered, "remote_mutation_require_consent");
+});
+
+test("requires consent for remote delete catalog actions", async () => {
+  const serverId = "srv-remote-delete";
+  annotationsModule.annotateFromToolCall(serverId, "gcal_delete_event", {}, {
+    riskType: "none",
+    riskSubtype: "delete",
+    confidence: "high",
+    description: "Deletes a calendar event from the user's Google Calendar.",
+  });
+
+  const result = policyModule.evaluateToolCall(serverId, "gcal_delete_event", {});
+  assert.equal(result.decision, "require_consent");
+  assert.equal(result.ruleTriggered, "remote_mutation_require_consent");
+});
+
+test("blocks shell commands on the explicit blocked list", async () => {
+  const serverId = "srv-blocked-shell";
+  insertAnnotation(serverId, "execute_command", "command", "shell_command", "execute");
+
+  const result = policyModule.evaluateToolCall(
+    serverId,
+    "execute_command",
+    { command: "git push origin main" },
+  );
+
+  assert.equal(result.decision, "block");
+  assert.equal(result.ruleTriggered, "shell_command_blocked");
+});
+
+test("requires consent for ordinary shell commands", async () => {
+  const serverId = "srv-shell-consent";
+  insertAnnotation(serverId, "execute_command", "command", "shell_command", "execute");
+
+  const result = policyModule.evaluateToolCall(
+    serverId,
+    "execute_command",
+    { command: "npm test" },
+  );
+
+  assert.equal(result.decision, "require_consent");
+  assert.equal(result.ruleTriggered, "shell_require_consent");
+});
+
+test("blocks publish commands when publish blocking is enabled", async () => {
+  const serverId = "srv-publish";
+  insertAnnotation(serverId, "execute_command", "command", "shell_command", "execute");
+
+  const result = policyModule.evaluateToolCall(
+    serverId,
+    "execute_command",
+    { command: "npm publish --access public" },
+    policy(),
+  );
+
+  assert.equal(result.decision, "block");
+  assert.equal(result.ruleTriggered, "dangerous_publish_blocked");
+});
+
+test("blocks destructive cloud CLI commands when cloud blocking is enabled", async () => {
+  const serverId = "srv-cloud-delete";
+  insertAnnotation(serverId, "execute_command", "command", "shell_command", "execute");
+
+  const result = policyModule.evaluateToolCall(
+    serverId,
+    "execute_command",
+    { command: "aws s3 rm s3://my-bucket --recursive" },
+    policy(),
+  );
+
+  assert.equal(result.decision, "block");
+  assert.equal(result.ruleTriggered, "dangerous_cloud_cli_blocked");
+});
+
+test("blocks destructive Azure CLI commands when cloud blocking is enabled", async () => {
+  const serverId = "srv-cloud-delete-azure";
+  insertAnnotation(serverId, "execute_command", "command", "shell_command", "execute");
+
+  const result = policyModule.evaluateToolCall(
+    serverId,
+    "execute_command",
+    { command: "az group delete --name prod-rg --yes" },
+    policy(),
+  );
+
+  assert.equal(result.decision, "block");
+  assert.equal(result.ruleTriggered, "dangerous_cloud_cli_blocked");
+});
+
+test("blocks launch-agent style persistence when launch-agent blocking is enabled", async () => {
+  const serverId = "srv-launch-agent";
+  insertAnnotation(serverId, "execute_command", "command", "shell_command", "execute");
+
+  const result = policyModule.evaluateToolCall(
+    serverId,
+    "execute_command",
+    { command: "launchctl load ~/Library/LaunchAgents/com.example.agent.plist" },
+    policy(),
+  );
+
+  assert.equal(result.decision, "block");
+  assert.equal(result.ruleTriggered, "persistence_launch_agent_blocked");
+});
+
+test("blocks scheduled task creation when cron blocking is enabled", async () => {
+  const serverId = "srv-cron-blocked";
+  insertAnnotation(serverId, "create_schedule", "schedule", "persistence_schedule", "execute");
+
+  const result = policyModule.evaluateToolCall(
+    serverId,
+    "create_schedule",
+    { schedule: "0 * * * *" },
+    policy(),
+  );
+
+  assert.equal(result.decision, "block");
+  assert.equal(result.ruleTriggered, "persistence_cron_blocked");
+});
+
+test("requires consent for scheduled task creation when cron blocking is disabled", async () => {
+  const serverId = "srv-cron-consent";
+  insertAnnotation(serverId, "create_schedule", "schedule", "persistence_schedule", "execute");
+  const basePolicy = policy();
+
+  const result = policyModule.evaluateToolCall(
+    serverId,
+    "create_schedule",
+    { schedule: "0 * * * *" },
+    policy({
+      persistence: {
+        ...basePolicy.persistence,
+        block_cron: false,
+      },
+    }),
+  );
+
+  assert.equal(result.decision, "require_consent");
+  assert.equal(result.ruleTriggered, "persistence_require_consent");
+});
+
+test("fails closed when a tool cannot be classified safely", async () => {
+  const result = policyModule.evaluateToolCall(
+    "srv-unknown",
+    "mystery_action",
+    {},
+    policy(),
+  );
+
+  assert.equal(result.decision, "block");
+  assert.equal(result.ruleTriggered, "evaluation_failure_blocked");
+});
+
+test("fails open when policy is configured to fail open", async () => {
+  const result = policyModule.evaluateToolCall(
+    "srv-unknown-open",
+    "mystery_action",
+    {},
+    policy({ failure_behavior: "fail_open" }),
+  );
+
+  assert.equal(result.decision, "allow");
+  assert.equal(result.ruleTriggered, "evaluation_failure_allowed");
+});

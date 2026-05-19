@@ -12,9 +12,6 @@ dist/
 # Claude Code local config
 .claude/*
 
-# Tests
-/tests
-
 # Local working notes
 /docs/*
 consentry.db
