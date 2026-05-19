@@ -1,4 +1,5 @@
 import { cn } from "../../lib/utils";
+import IconDetailRow from "./IconDetailRow";
 
 interface SelectableCardProps {
   type: "checkbox" | "radio";
@@ -73,38 +74,25 @@ export default function SelectableCard({
         className="sr-only"
       />
       <div className="p-5 space-y-4">
-        <div className="flex items-start gap-4">
-          <div
-            className={cn(
-              "w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0",
-              iconBgClass,
-            )}
-          >
-            <Icon className="w-5 h-5" strokeWidth={iconStrokeWidth} />
-          </div>
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2">
-              <h3 className="text-sm font-semibold text-neutral-900 dark:text-neutral-100 ">
-                {title}
-              </h3>
-              {badge && (
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-sage-600 dark:text-sage-400 bg-sage-100 dark:bg-sage-950/50 px-1.5 py-0.5 rounded">
-                  {badge}
-                </span>
-              )}
-            </div>
-            {description && (
-              <div className="text-xs text-neutral-500 dark:text-neutral-400 font-normal mt-1 leading-relaxed ">
-                {description}
-              </div>
-            )}
-            {detail && (
-              <p className="text-xs text-neutral-500 dark:text-neutral-500 mt-3 leading-relaxed ">
-                {detail}
-              </p>
-            )}
-          </div>
-        </div>
+        <IconDetailRow
+          icon={Icon}
+          iconStrokeWidth={iconStrokeWidth}
+          title={<h3>{title}</h3>}
+          description={description}
+          iconBoxClassName={cn("rounded-[4px]", iconBgClass)}
+          badge={
+            badge ? (
+              <span className="rounded bg-sage-100 px-1 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-sage-600 dark:bg-sage-950/50 dark:text-sage-400">
+                {badge}
+              </span>
+            ) : undefined
+          }
+        />
+        {detail && (
+          <p className="text-xs text-neutral-500 dark:text-neutral-500 mt-3 leading-relaxed ">
+            {detail}
+          </p>
+        )}
         {type === "checkbox" && selected && children}
       </div>
     </div>

@@ -27,13 +27,14 @@ import ShieldCheckIcon from "../../../components/ui/ShieldCheck";
 import StepContainer from "../../../components/ui/StepContainer";
 import { CircularBadge } from "../../../components/ui/CircularBadge";
 import { Typography } from "../../../components/ui/Typography";
+import IconDetailRow from "../../../components/ui/IconDetailRow";
+import { cn } from "../../../lib/utils";
 
 interface Topic {
   icon: LucideIcon;
   title: string;
   eyebrow: string;
   summary: string;
-  proof: string;
   outcome: string;
   flowEnd: string;
   flowDetail: string;
@@ -317,68 +318,66 @@ function ApprovalPreview() {
         </div>
       </div>
 
-      <div className="mx-auto max-w-2xl space-y-0">
-        <div className="rounded-[4px] border border-neutral-900/10 bg-[#11182d] p-5 text-white shadow-sm dark:border-white/10">
-          <div className="flex items-center gap-2 border-b border-white/10 pb-3">
-            <Terminal className="h-4 w-4 text-white/70" strokeWidth={1} />
-            <span className="text-[11px] font-medium uppercase tracking-wider text-white/70">
-              Raw tool call
-            </span>
-          </div>
-          <pre className="mt-4 overflow-x-auto font-mono text-[12px] leading-[1.7] text-white">
-            <code>{content.rawCall}</code>
-          </pre>
-        </div>
-
-        <TranslationConnector />
-
-        <div className="rounded-[4px] bg-white p-5 shadow-sm dark:bg-neutral-950 space-y-5">
-          {[
-            {
-              icon: FileText,
-              label: "Requested action",
-              body: content.actionTitle,
-              aside: `Tool call: ${content.toolCall}`,
-              italic: false,
-            },
-            {
-              icon: Bot,
-              label: "Agent's stated reason",
-              body: content.reason,
-              aside: null,
-              italic: true,
-            },
-            {
-              icon: ShieldCheck,
-              label: "Impact",
-              body: content.impact,
-              aside: null,
-              italic: false,
-            },
-          ].map(({ icon: Icon, label, body, italic }, index) => (
-            <div
-              key={label}
-              className={
-                index === 0
-                  ? ""
-                  : "border-t border-neutral-100 pt-5 dark:border-neutral-800"
-              }
-            >
-              <div className="flex items-center gap-2 text-[10px] font-medium uppercase tracking-wider text-slate-500 dark:text-neutral-400 ">
-                <Icon className="h-3.5 w-3.5" strokeWidth={1} />
-                {label}
-              </div>
-              <p
-                className={`mt-3 text-[14px] leading-[1.55] pl-[22px] ${
-                  italic
-                    ? "italic text-neutral-800 dark:text-neutral-300"
-                    : "text-neutral-800 dark:text-neutral-300"
-                }`}
-              >
-                {body}
-              </p>
+      <div className="mx-auto max-w-2xl min-h-[390px] space-y-0">
+        <div className="transition-opacity duration-200 ease-out">
+          <div className="rounded-[4px] border border-neutral-900/10 bg-[#11182d] p-5 text-white shadow-sm dark:border-white/10">
+            <div className="flex items-center gap-2 border-b border-white/10 pb-3">
+              <Terminal className="h-4 w-4 text-white/70" strokeWidth={1} />
+              <span className="text-[11px] font-medium uppercase tracking-wider text-white/70">
+                Raw tool call
+              </span>
             </div>
-          ))}
+            <pre className="mt-4 overflow-x-auto font-mono text-[12px] leading-[1.7] text-white transition-all duration-200 ease-out">
+              <code>{content.rawCall}</code>
+            </pre>
+          </div>
+
+          <TranslationConnector />
+
+          <div className="rounded-[4px] bg-white p-5 pb-10 shadow-sm dark:bg-neutral-950 space-y-5">
+            {[
+              {
+                icon: FileText,
+                label: "Requested action",
+                body: content.actionTitle,
+                aside: `Tool call: ${content.toolCall}`,
+                italic: false,
+              },
+              {
+                icon: Bot,
+                label: "Agent's stated reason",
+                body: content.reason,
+                aside: null,
+                italic: true,
+              },
+              {
+                icon: ShieldCheck,
+                label: "Impact",
+                body: content.impact,
+                aside: null,
+                italic: false,
+              },
+            ].map(({ icon: Icon, label, body, italic }, index) => (
+              <div
+                key={label}
+                className={
+                  index === 0
+                    ? ""
+                    : "border-t border-neutral-100 pt-5 dark:border-neutral-800"
+                }
+              >
+                <IconDetailRow
+                  icon={Icon}
+                  title={label}
+                  description={body}
+                  descriptionClassName={cn(
+                    "text-xs font-normal leading-relaxed text-neutral-500 transition-all duration-200 ease-out dark:text-neutral-400",
+                    italic && "italic",
+                  )}
+                />
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     </div>
@@ -406,7 +405,7 @@ function ActivityPreview() {
           <p className="mt-3 text-[13px] font-medium text-neutral-100 dark:text-neutral-100">
             Policy engine
           </p>
-          <p className="mt-1 text-[11px] tracking-wider text-neutral-400 dark:text-neutral-600">
+          <p className="mt-1 text-[11px] tracking-wider text-neutral-400 dark:text-neutral-200">
             Evaluates in real time
           </p>
         </div>
@@ -489,9 +488,7 @@ const topics: Topic[] = [
     title: "The Intercept",
     eyebrow: "Between the agent and the tool",
     summary:
-      "Consentry sits between your AI agent and its tools, intercepting requests before they reach local servers or remote connectors.",
-    proof:
-      "Every action is checked at the boundary first, so shell commands, MCP servers, filesystem access, and connector calls can be evaluated before they run.",
+      "Consentry sits between your AI agents and their tools, intercepting requests before they reach local servers or remote connectors.",
     outcome: "Every request is intercepted before it reaches the tool.",
     flowEnd: "Intercepted",
     flowDetail: "Before the tool runs",
@@ -503,8 +500,6 @@ const topics: Topic[] = [
     eyebrow: "From raw call to readable approval",
     summary:
       "Raw tool calls are hard to scan quickly. Consentry translates them into clear approval cards that explain what the agent wants, why it asked, and what allowing it would mean.",
-    proof:
-      "Instead of parsing terse tool syntax, you get the requested action, the agent's stated reason, and the impact packaged into a readable decision surface.",
     outcome: "Approval-needed requests become readable before you decide.",
     flowEnd: "Explained",
     flowDetail: "Clear approval context",
@@ -515,9 +510,7 @@ const topics: Topic[] = [
     title: "The Enforcement",
     eyebrow: "What passes, pauses, or gets logged",
     summary:
-      "Consentry does not stop everything. It evaluates requests against your policy, lets safe actions pass through, and pauses only the exceptions that need review.",
-    proof:
-      "The dashboard records what was allowed, what was paused, and what was blocked so you can review activity later without reconstructing the run from logs.",
+      "Consentry does not stop everything. Safe actions pass through, only exceptions pause for review, and the dashboard records the full run so you can see what happened later without reconstructing it from logs.",
     outcome: "Safe requests pass through. Exceptions pause or get recorded.",
     flowEnd: "Enforced",
     flowDetail: "Allowed, paused, or logged",
@@ -693,8 +686,8 @@ export default function WelcomeStep() {
 
   return (
     <StepContainer>
-      <div className="flex flex-col gap-8 pb-0 sm:grid sm:grid-cols-3 sm:gap-0 sm:items-start pt-2">
-        <div className="order-2 space-y-5 sm:order-1 sm:col-span-2 sm:pr-6">
+      <div className="flex flex-col gap- pb-0 sm:grid sm:grid-cols-3 sm:gap-0 sm:items-start pt-2">
+        <div className="order-2 space-y-5 sm:order-1 sm:col-span-2 sm:pr-6 pb-2">
           <div className="space-y-4">
             <Typography
               variant="hero"
@@ -717,7 +710,7 @@ export default function WelcomeStep() {
           <ShieldCheckIcon className="mx-auto max-w-[255px]" />
         </div>
 
-        <div className="order-3 sm:pt-10 sm:col-span-3 pb-2">
+        <div className="order-3 sm:pt-10 sm:col-span-3 pb-0 -mb-2">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
             {[
               "Set policy once",
@@ -815,9 +808,6 @@ export default function WelcomeStep() {
                       <p className="-ml-8 sm:ml-0 mt-3 max-w-[54ch] text-[13px] leading-[1.55] text-neutral-700 dark:text-neutral-300">
                         {visibleDetailTopic.summary}
                       </p>
-                      <p className="-ml-8 sm:ml-0 mt-5 max-w-[56ch] border-t border-dotted border-neutral-200 pb-2 pt-5 text-[12px] leading-[1.6] text-neutral-600 dark:border-neutral-800 dark:text-neutral-400">
-                        {visibleDetailTopic.proof}
-                      </p>
                     </div>
                   </div>
                 </div>
@@ -833,8 +823,11 @@ export default function WelcomeStep() {
                       strokeWidth={1.6}
                     />
                     <div className="min-w-0 flex-1">
-                      <div className="mb-4 h-5 w-24 rounded-full bg-[radial-gradient(circle_at_1px_1px,rgba(23,23,23,0.18)_1px,transparent_0)] [background-size:8px_8px] dark:bg-[radial-gradient(circle_at_1px_1px,rgba(209,213,219,0.24)_1px,transparent_0)]" />
-                      <div className="flex items-center gap-4">
+                      <div className="mb-4 flex items-center justify-between gap-4">
+                        <div className="h-5 w-24 rounded-full bg-[radial-gradient(circle_at_1px_1px,rgba(23,23,23,0.18)_1px,transparent_0)] [background-size:8px_8px] dark:bg-[radial-gradient(circle_at_1px_1px,rgba(209,213,219,0.24)_1px,transparent_0)]" />
+                        <div className="min-h-7 min-w-[120px]" aria-hidden="true" />
+                      </div>
+                      <div className="flex items-center gap-4 -ml-8 sm:ml-0">
                         <Typography
                           variant="small"
                           uppercase
@@ -843,14 +836,11 @@ export default function WelcomeStep() {
                           {currentTopic.eyebrow}
                         </Typography>
                       </div>
-                      <p className="mt-2 text-[17px] font-normal leading-snug">
+                      <p className="-ml-8 sm:ml-0 mt-2 text-[17px] font-normal leading-snug">
                         {currentTopic.title}
                       </p>
-                      <p className="mt-3 max-w-[54ch] text-[13px] leading-[1.55]">
+                      <p className="-ml-8 sm:ml-0 mt-3 max-w-[54ch] text-[13px] leading-[1.55]">
                         {currentTopic.summary}
-                      </p>
-                      <p className="mt-5 max-w-[56ch] border-t border-dotted border-neutral-200 pb-2 pt-5 text-[12px] leading-[1.6] dark:border-neutral-800">
-                        {currentTopic.proof}
                       </p>
                     </div>
                   </div>
@@ -893,7 +883,7 @@ export default function WelcomeStep() {
               </div>
             </div>
 
-            <div className="rounded-[4px] bg-neutral-100/95 p-5 pb-10 dark:bg-[linear-gradient(rgba(10,10,10,0.84),rgba(10,10,10,0.84)),url('/bg-gray.png')] dark:bg-cover dark:bg-center dark:bg-no-repeat dark:ring-1 dark:ring-white/5">
+            <div className="rounded-[4px] bg-neutral-100/95 p-5 pb-14 dark:bg-[linear-gradient(rgba(10,10,10,0.84),rgba(10,10,10,0.84)),url('/bg-gray.png')] dark:bg-cover dark:bg-center dark:bg-no-repeat dark:ring-1 dark:ring-white/5">
               <div>
                 <div className="mb-5">
                   <div className="flex items-start gap-4">

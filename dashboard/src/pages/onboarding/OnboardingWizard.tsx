@@ -1,6 +1,11 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api } from "../../lib/api";
+import {
+  DASHBOARD_HANDOFF_EVENT,
+  DASHBOARD_HANDOFF_FLAG,
+  DASHBOARD_HANDOFF_TAB_KEY,
+} from "../../App";
 import WelcomeStep from "./steps/WelcomeStep";
 import ImportConfigStep from "./steps/ImportConfigStep";
 import PresetStep from "./steps/PresetStep";
@@ -21,7 +26,6 @@ const getFooterVariantForStep = (step: number) =>
   step === 0 || step === steps.length - 1 ? "full-width" : "split";
 const CONTENT_ANIMATION_MS = 220;
 const FOOTER_VARIANT_ANIMATION_MS = 700;
-const DASHBOARD_HANDOFF_FLAG = "consentry_dashboard_handoff";
 const DASHBOARD_HANDOFF_MS = 1560;
 const ONBOARDED_STORAGE_KEY = "consentry_onboarded";
 
@@ -66,6 +70,8 @@ export default function OnboardingWizard() {
     setCompleting(true);
     localStorage.setItem(ONBOARDED_STORAGE_KEY, "true");
     sessionStorage.setItem(DASHBOARD_HANDOFF_FLAG, "true");
+    sessionStorage.setItem(DASHBOARD_HANDOFF_TAB_KEY, "2");
+    window.dispatchEvent(new Event(DASHBOARD_HANDOFF_EVENT));
     try {
       await api.put("/config", {
         onboarding: {

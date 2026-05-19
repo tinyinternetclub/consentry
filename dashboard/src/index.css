@@ -13,6 +13,13 @@ body {
     'Helvetica Neue', Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  background-color: rgb(250 250 250);
+  color: rgb(23 23 23);
+}
+
+html.dark body {
+  background-color: rgb(10 10 10);
+  color: rgb(245 245 245);
 }
 
 @layer utilities {

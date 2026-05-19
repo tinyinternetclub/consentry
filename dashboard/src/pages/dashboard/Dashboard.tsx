@@ -1,5 +1,10 @@
 import { useState, useRef, useLayoutEffect, useCallback, useMemo, useEffect } from "react";
 import { Activity, ClipboardList, Server } from "lucide-react";
+import {
+  DASHBOARD_HANDOFF_EVENT,
+  DASHBOARD_HANDOFF_FLAG,
+  DASHBOARD_HANDOFF_TAB_KEY,
+} from "../../App";
 import StatsCard from "../../components/ui/StatsCard";
 import Button from "../../components/ui/Button";
 import Divider from "../../components/ui/Divider";
@@ -33,6 +38,23 @@ import { useActivityFilters } from "../../hooks/useActivityFilters";
 import type { ConsentRequest } from "../../types";
 import { formatLabel, formatServerName } from "../../lib/utils";
 const TABS = ["Overview", "Activity", "Servers", "Policy"];
+const DASHBOARD_HANDOFF_IN_MS = 820;
+const DASHBOARD_PERSISTED_TAB_KEY = "consentry_dashboard_active_tab";
+
+function getInitialDashboardTab() {
+  const handoffTab = sessionStorage.getItem(DASHBOARD_HANDOFF_TAB_KEY);
+  const persistedTab = localStorage.getItem(DASHBOARD_PERSISTED_TAB_KEY);
+  const candidateTabs = [handoffTab, persistedTab];
+
+  for (const candidate of candidateTabs) {
+    const parsed = candidate === null ? Number.NaN : Number(candidate);
+    if (Number.isInteger(parsed) && parsed >= 0 && parsed < TABS.length) {
+      return parsed;
+    }
+  }
+
+  return 0;
+}
 
 function formatLocalSqlDateTime(date: Date) {
   const year = date.getFullYear();
@@ -53,10 +75,16 @@ function apiEventToRow(e: ApiEvent): EventRow {
     timestampValue: e.timestamp,
     agent: e.agent_name || "Unknown",
     agentContext: e.trigger_source ? formatLabel(e.trigger_source) : undefined,
-    server: e.surface_label ? formatServerName(e.surface_label) : (e.server_name ? formatServerName(e.server_name) : (e.server_id || undefined)),
+    server: e.server_name
+      ? formatServerName(e.server_name)
+      : (e.surface_label ? formatServerName(e.surface_label) : (e.server_id || undefined)),
     connector: e.surface_kind === "remote_connector"
-      ? (e.surface_label ? formatServerName(e.surface_label) : (e.connector_name ? formatServerName(e.connector_name) : undefined))
-      : (e.connector_name ? formatServerName(e.connector_name) : (e.surface_label ? formatServerName(e.surface_label) : (e.server_name ? formatServerName(e.server_name) : undefined))),
+      ? (e.server_name
+          ? formatServerName(e.server_name)
+          : (e.connector_name ? formatServerName(e.connector_name) : (e.surface_label ? formatServerName(e.surface_label) : undefined)))
+      : (e.connector_name
+          ? formatServerName(e.connector_name)
+          : (e.server_name ? formatServerName(e.server_name) : (e.surface_label ? formatServerName(e.surface_label) : undefined))),
     tool: e.tool_name,
     risk: (e.risk_level ?? "low") as EventRow["risk"],
     category: e.risk_category || undefined,
@@ -135,13 +163,15 @@ function consentRequestToRow(req: ConsentRequest): ConsentRow {
     timestamp: req.created_at,
     timestampValue: req.created_at,
     server: typeof details.server_name === "string" && details.server_name
-      ? formatServerName((details.surface_label as string) || details.server_name)
-      : undefined,
-    connector: typeof details.connector_name === "string" && details.connector_name
-      ? details.connector_name
-      : (typeof details.surface_label === "string"
-          ? formatServerName(details.surface_label)
-          : (typeof details.server_name === "string" ? formatServerName(details.server_name) : undefined)),
+      ? formatServerName(details.server_name)
+      : (typeof details.surface_label === "string" ? formatServerName(details.surface_label) : undefined),
+    connector: typeof details.server_name === "string" && details.server_name
+      ? formatServerName(details.server_name)
+      : (typeof details.connector_name === "string" && details.connector_name
+          ? formatServerName(details.connector_name)
+          : (typeof details.surface_label === "string"
+              ? formatServerName(details.surface_label)
+              : undefined)),
     serverSource: (details.server_source as string) || undefined,
     tool:
       (details.tool_name as string) ||
@@ -192,8 +222,11 @@ interface TabIndicatorState {
 }
 
 export default function Dashboard() {
-  const [activeTab, setActiveTab] = useState(0);
+  const [activeTab, setActiveTab] = useState(() => getInitialDashboardTab());
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [handoffEntering, setHandoffEntering] = useState(
+    () => sessionStorage.getItem(DASHBOARD_HANDOFF_FLAG) === "true",
+  );
 
   // Live activity data
   const todayMidnight = useMemo(() => {
@@ -232,6 +265,7 @@ export default function Dashboard() {
     () => pendingRequests.map(consentRequestToRow),
     [pendingRequests],
   );
+  const isFirstRunEmpty = !pendingLoading && pendingRows.length === 0 && recentRows.length === 0;
   const {
     filters: activityFilters,
     updateFilters: updateActivityFilters,
@@ -335,6 +369,21 @@ export default function Dashboard() {
       node.removeEventListener("scroll", updateScrollState);
     };
   }, []);
+  useEffect(() => {
+    if (!handoffEntering) return;
+
+    const timer = window.setTimeout(() => {
+      sessionStorage.removeItem(DASHBOARD_HANDOFF_FLAG);
+      sessionStorage.removeItem(DASHBOARD_HANDOFF_TAB_KEY);
+      window.dispatchEvent(new Event(DASHBOARD_HANDOFF_EVENT));
+      setHandoffEntering(false);
+    }, DASHBOARD_HANDOFF_IN_MS);
+
+    return () => window.clearTimeout(timer);
+  }, [handoffEntering]);
+  useEffect(() => {
+    localStorage.setItem(DASHBOARD_PERSISTED_TAB_KEY, String(activeTab));
+  }, [activeTab]);
   const handleTabChange = (i: number) => {
     if (i === activeTab || animating) return;
     setPrevTab(activeTab);
@@ -389,8 +438,19 @@ export default function Dashboard() {
         ) : pendingRows.length === 0 ? (
           <EmptyState
             size="lg"
-            title="No pending approvals"
-            description="Nothing is waiting for your review right now."
+            title={isFirstRunEmpty ? "No approvals yet" : "No pending approvals"}
+            description={
+              isFirstRunEmpty
+                ? "Approvals will appear here after you use a protected server or connector for the first time."
+                : "Nothing is waiting for your review right now."
+            }
+            action={
+              isFirstRunEmpty ? (
+                <Button variant="secondary" size="sm" onClick={() => handleTabChange(2)}>
+                  Go to Servers
+                </Button>
+              ) : undefined
+            }
           />
         ) : (
           <ConsentTable
@@ -410,8 +470,19 @@ export default function Dashboard() {
         {recentRows.length === 0 ? (
           <EmptyState
             size="lg"
-            title="No recent calls"
-            description="Tool activity from the last 48 hours will appear here."
+            title={isFirstRunEmpty ? "No activity yet" : "No recent calls"}
+            description={
+              isFirstRunEmpty
+                ? "Once Consentry sees tool calls from a server or connector, recent activity will show up here."
+                : "Tool activity from the last 48 hours will appear here."
+            }
+            action={
+              isFirstRunEmpty ? (
+                <Button variant="secondary" size="sm" onClick={() => handleTabChange(2)}>
+                  Explore Servers
+                </Button>
+              ) : undefined
+            }
           />
         ) : (
           <EventTable
@@ -556,7 +627,7 @@ export default function Dashboard() {
   );
 
   return (
-    <div>
+    <div className={handoffEntering ? "dashboard-handoff-in" : undefined}>
       <AppHeader
         mode={settingsOpen ? "settings" : "dashboard"}
         onSettingsOpen={() => setSettingsOpen(true)}
@@ -587,6 +658,23 @@ export default function Dashboard() {
           @keyframes slideInLeft {
             from { opacity: 0; transform: translateX(-24px); }
             to   { opacity: 1; transform: translateX(0); }
+          }
+          @keyframes dashboardHandoffIn {
+            0% {
+              opacity: 0.24;
+              filter: blur(18px);
+              transform: scale(1.018);
+            }
+            100% {
+              opacity: 1;
+              filter: blur(0px);
+              transform: scale(1);
+            }
+          }
+          .dashboard-handoff-in {
+            animation: dashboardHandoffIn ${DASHBOARD_HANDOFF_IN_MS}ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            transform-origin: center top;
+            will-change: opacity, filter, transform;
           }
         `}</style>
       </PageShell>

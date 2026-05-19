@@ -2,7 +2,7 @@ import type { ElementType, ReactNode } from "react";
 
 interface EmptyStateProps {
   title: string;
-  description: string;
+  description: ReactNode;
   action?: ReactNode;
   size?: "default" | "lg";
   className?: string;

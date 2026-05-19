@@ -137,7 +137,7 @@ function AnimatedSurfaceList<T>({
         ) : null}
       </div>
 
-      <div className="rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 overflow-hidden">
+      <div className="rounded-[4px] border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 overflow-hidden">
         {loading ? (
           <div
             className="px-4 py-3 onboarding-reveal"
@@ -231,7 +231,7 @@ export default function ImportConfigStep({ state }: Props) {
               title="Detected Servers"
               loading={serversLoading}
               items={servers}
-              emptyMessage="No servers detected. Open Claude Desktop at least once, then return here."
+              emptyMessage="No servers detected."
               renderItem={(server, visible) => (
                 <>
                   <Server
@@ -296,7 +296,7 @@ export default function ImportConfigStep({ state }: Props) {
               loading={connectorsLoading}
               items={connectors}
               description="When the Claude Code hook is active, Consentry can evaluate supported remote connector calls against your policy before they run."
-              emptyMessage="No remote connectors surfaced yet. Once the Claude Code hook is active, Consentry can review supported connector calls here and in the dashboard."
+              emptyMessage="No remote connectors detected."
               renderItem={(connector, visible) => (
                 <>
                   <Globe
@@ -339,16 +339,15 @@ export default function ImportConfigStep({ state }: Props) {
                 items={extensions}
                 description={
                   <>
-                    Consentry can surface Claude extensions it detects here for
-                    reference, but it does{" "}
+                    While Consentry can surface Claude extensions it detects here for
+                    reference, it does{" "}
                     <span className="font-bold">not</span> currently intercept
                     their tool calls.
                   </>
                 }
                 emptyMessage={
                   <>
-                    No extensions installed. Add them from Claude&apos;s
-                    extension marketplace.
+                    No extensions detected.
                   </>
                 }
                 renderItem={(extension, visible) => (

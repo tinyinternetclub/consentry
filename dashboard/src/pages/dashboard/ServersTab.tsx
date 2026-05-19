@@ -6,6 +6,7 @@ import {
   useImperativeHandle,
   type ForwardedRef,
 } from "react";
+import { createPortal } from "react-dom";
 import {
   Server,
   ShieldCheck,
@@ -19,7 +20,6 @@ import {
   Sparkles,
   Wand2,
   ExternalLink,
-  X,
   Globe,
   Mail,
   Calendar,
@@ -39,7 +39,9 @@ import Card from "../../components/ui/Card";
 import Divider from "../../components/ui/Divider";
 import DropdownMenu from "../../components/ui/DropdownMenu";
 import EmptyState from "../../components/ui/EmptyState";
+import FixedActionBar from "../../components/ui/FixedActionBar";
 import Button from "../../components/ui/Button";
+import Modal from "../../components/ui/Modal";
 import Tooltip from "../../components/ui/Tooltip";
 import { formatLabel, formatServerName } from "../../lib/utils";
 import { api } from "../../lib/api";
@@ -63,6 +65,13 @@ interface DashboardConfig {
   autoWrap?: boolean;
 }
 
+interface ConnectorDebugState {
+  configuredConnectorIds: string[];
+  observedConnectorIds: string[];
+  mergedConnectorIds: string[];
+  cardamomConnectorIds: string[];
+}
+
 interface ServerTool {
   name: string;
   description: string;
@@ -84,6 +93,28 @@ interface ServerEntry {
   lastScanned: string;
   callCount: number;
   tools: ServerTool[];
+}
+
+const RESTART_REMINDER_DISABLED_STORAGE_KEY = "consentry_restart_reminder_disabled";
+const RESTART_REMINDER_PENDING_STORAGE_KEY = "consentry_restart_reminder_pending";
+
+function asStringArray(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
+}
+
+function normalizeConnectorDebugState(value: unknown): ConnectorDebugState {
+  const debug = value && typeof value === "object" ? value as Record<string, unknown> : {};
+
+  return {
+    configuredConnectorIds: asStringArray(debug.configuredConnectorIds),
+    observedConnectorIds: asStringArray(debug.observedConnectorIds),
+    mergedConnectorIds: asStringArray(debug.mergedConnectorIds),
+    cardamomConnectorIds: asStringArray(debug.cardamomConnectorIds),
+  };
+}
+
+function formatDebugList(values: string[]): string {
+  return values.join(", ") || "none";
 }
 
 // ---------------------------------------------------------------------------
@@ -143,9 +174,12 @@ const SORT_OPTIONS = [
 
 const EVIDENCE_LABELS: Record<string, string> = {
   activity: "Observed in activity",
+  cardamom_cache: "Found in Claude cache",
   extension_settings: "Settings captured",
   extensions_registry: "Installed registry entry",
 };
+const CLAUDE_CODE_MCP_DOCS_URL = "https://docs.anthropic.com/en/docs/claude-code/mcp";
+const CLAUDE_CONNECTORS_DOCS_URL = "https://support.anthropic.com/en/articles/11175166-getting-started-with-custom-integrations-using-remote-mcp";
 
 // Server → icon mapping
 const SERVER_ICONS: Record<string, ElementType> = {
@@ -526,6 +560,21 @@ function ConnectorDetailPanel({
               variant="muted"
               className="text-[12px] text-neutral-400 dark:text-neutral-600 whitespace-nowrap"
             >
+              Source
+            </Typography>
+            <Typography
+              variant="muted"
+              className="text-[12px] text-neutral-600 dark:text-neutral-400"
+            >
+              {connector.source === "activity"
+                ? "Observed in Claude Code activity"
+                : "Claude cardamom connector cache"}
+            </Typography>
+
+            <Typography
+              variant="muted"
+              className="text-[12px] text-neutral-400 dark:text-neutral-600 whitespace-nowrap"
+            >
               Available tools
             </Typography>
             <Typography
@@ -535,6 +584,18 @@ function ConnectorDetailPanel({
               {connector.tools.length}
             </Typography>
           </div>
+          {connector.evidence.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {connector.evidence.map((item) => (
+                <span
+                  key={item}
+                  className="rounded-[4px] border border-neutral-200 bg-neutral-50 px-2 py-0.5 text-[11px] text-neutral-600 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-300"
+                >
+                  {EVIDENCE_LABELS[item] ?? item}
+                </span>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Separator */}
@@ -1001,6 +1062,7 @@ const ServersTab = forwardRef(function ServersTab(
     connectors,
     loading: connectorsLoading,
     error: connectorsError,
+    reload: reloadConnectors,
   } = useConnectors();
   const {
     extensions,
@@ -1009,7 +1071,18 @@ const ServersTab = forwardRef(function ServersTab(
   } = useExtensions();
   const [daemonActive, setDaemonActive] = useState<boolean | null>(null);
   const [autoWrapEnabled, setAutoWrapEnabled] = useState(true);
-  const [restartPending, setRestartPending] = useState(false);
+  const [syncingServers, setSyncingServers] = useState(false);
+  const [syncingConnectors, setSyncingConnectors] = useState(false);
+  const [setupHelpOpen, setSetupHelpOpen] = useState(false);
+  const [connectorDebug, setConnectorDebug] = useState<ConnectorDebugState | null>(null);
+  const [restartReminderDisabled, setRestartReminderDisabled] = useState<boolean>(() => {
+    if (typeof window === "undefined") return false;
+    return window.localStorage.getItem(RESTART_REMINDER_DISABLED_STORAGE_KEY) === "true";
+  });
+  const [restartPending, setRestartPending] = useState<boolean>(() => {
+    if (typeof window === "undefined") return false;
+    return window.sessionStorage.getItem(RESTART_REMINDER_PENDING_STORAGE_KEY) === "true";
+  });
   const [selectedExtension, setSelectedExtension] = useState<ExtensionEntry | null>(null);
 
   useImperativeHandle(ref, () => ({ reload }), [reload]);
@@ -1040,18 +1113,76 @@ const ServersTab = forwardRef(function ServersTab(
     };
   }, []);
 
+  useEffect(() => {
+    if (!restartPending || restartReminderDisabled) return;
+    const timeout = window.setTimeout(() => setRestartPending(false), 6000);
+    return () => window.clearTimeout(timeout);
+  }, [restartPending, restartReminderDisabled]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (restartPending) {
+      window.sessionStorage.setItem(RESTART_REMINDER_PENDING_STORAGE_KEY, "true");
+    } else {
+      window.sessionStorage.removeItem(RESTART_REMINDER_PENDING_STORAGE_KEY);
+    }
+  }, [restartPending]);
+
   const loading = serversLoading || connectorsLoading || extensionsLoading;
   const error = serversError ?? connectorsError ?? extensionsError;
+  const triggerRestartReminder = useCallback(() => {
+    if (restartReminderDisabled) return;
+    if (typeof window !== "undefined") {
+      window.sessionStorage.setItem(RESTART_REMINDER_PENDING_STORAGE_KEY, "true");
+    }
+    setRestartPending(true);
+  }, [restartReminderDisabled]);
+
   const handleWrap = useCallback(
     async (name: string) => {
       await api.post<{ protected: boolean; restartRequired: boolean }>(
         `/servers/${name}/wrap`,
       );
-      setRestartPending(true);
+      triggerRestartReminder();
       await reload();
     },
-    [reload],
+    [reload, triggerRestartReminder],
   );
+
+  const handleSyncServers = useCallback(async () => {
+    setSyncingServers(true);
+    try {
+      const result = await api.post<{
+        wrapped: string[];
+        alreadyWrapped: string[];
+        restartRequired: boolean;
+      }>("/servers/sync");
+      if (result.restartRequired) {
+        triggerRestartReminder();
+      }
+      await reload();
+    } finally {
+      setSyncingServers(false);
+    }
+  }, [reload, triggerRestartReminder]);
+
+  const handleSyncConnectors = useCallback(async () => {
+    setSyncingConnectors(true);
+    try {
+      await reloadConnectors();
+      const debug = await api.get<ConnectorDebugState>("/connectors/debug");
+      setConnectorDebug(normalizeConnectorDebugState(debug));
+    } finally {
+      setSyncingConnectors(false);
+    }
+  }, [reloadConnectors]);
+
+  const handleDisableRestartReminder = useCallback(() => {
+    setRestartReminderDisabled(true);
+    window.localStorage.setItem(RESTART_REMINDER_DISABLED_STORAGE_KEY, "true");
+    window.sessionStorage.removeItem(RESTART_REMINDER_PENDING_STORAGE_KEY);
+    setRestartPending(false);
+  }, []);
 
   if (loading) {
     return (
@@ -1074,9 +1205,19 @@ const ServersTab = forwardRef(function ServersTab(
   }
 
   const unprotectedServers = servers.filter((server) => !server.protected).length;
-  const localServersEmptyStateDescription = autoWrapEnabled
-    ? "Add servers in Claude Desktop and Consentry will detect and protect them automatically."
-    : "Add servers in Claude Desktop and they will appear here automatically with protection off until you choose to protect them.";
+  const localServersEmptyStateDescription = autoWrapEnabled ? (
+    <ol className="mx-auto max-w-[275px] list-decimal space-y-1 pl-5 text-left">
+      <li>Add an MCP server in Claude Desktop.</li>
+      <li>Click <strong>Scan for servers</strong> to detect and wrap it.</li>
+      <li>Restart Claude Desktop to apply the change.</li>
+    </ol>
+  ) : (
+    <ol className="mx-auto max-w-[275px] list-decimal space-y-1 pl-5 text-left">
+      <li>Add an MCP server in Claude Desktop.</li>
+      <li>Click <strong>Scan for servers</strong> to detect it here.</li>
+      <li>Restart Claude Desktop if Consentry wraps a newly found server.</li>
+    </ol>
+  );
   const automaticProtectionStatus = autoWrapEnabled ? "ON" : "OFF";
   const localServersHelperText =
     daemonActive === false
@@ -1089,20 +1230,6 @@ const ServersTab = forwardRef(function ServersTab(
 
   return (
     <div className="space-y-10">
-      {/* Restart notice */}
-      {restartPending && (
-        <div className="flex items-center justify-between px-3 py-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-[13px] text-amber-700 dark:text-amber-400">
-          <span>Restart Claude Desktop to apply changes.</span>
-          <button
-            onClick={() => setRestartPending(false)}
-            className="ml-3 flex-shrink-0 text-amber-500 hover:text-amber-700 dark:hover:text-amber-300 transition-colors"
-            aria-label="Dismiss"
-          >
-            <X className="w-3.5 h-3.5" strokeWidth={1.5} />
-          </button>
-        </div>
-      )}
-
       {/* Stats */}
       <section>
         <ThreeColumnBar
@@ -1148,9 +1275,9 @@ const ServersTab = forwardRef(function ServersTab(
           description="These servers run on your machine. With protection on, Consentry reviews their tool calls using your current policy."
           ruled={false}
         />
-        <div className="mb-6 flex items-center justify-end">
+        <div className="mb-6 flex items-center justify-between gap-3">
           <Tooltip content={`${localServersHelperText} This can be adjusted in Settings.`}>
-            <div className="inline-flex items-center gap-2 text-right">
+            <div className="inline-flex items-center gap-2">
               <Typography
                 variant="small"
                 uppercase
@@ -1171,12 +1298,44 @@ const ServersTab = forwardRef(function ServersTab(
               </Typography>
             </div>
           </Tooltip>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setSetupHelpOpen(true)}
+            >
+              Setup reminder
+            </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={syncingServers}
+            onClick={handleSyncServers}
+          >
+              {syncingServers ? "Scanning…" : "Scan for servers"}
+            </Button>
+          </div>
         </div>
         {servers.length === 0 ? (
           <EmptyState
             size="lg"
             title="No local MCP servers found"
             description={localServersEmptyStateDescription}
+            action={
+              <a
+                href={CLAUDE_CODE_MCP_DOCS_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  icon={ExternalLink}
+                >
+                  Learn how to add servers
+                </Button>
+              </a>
+            }
           />
         ) : (
           <div className="grid grid-cols-2 gap-3">
@@ -1218,9 +1377,24 @@ const ServersTab = forwardRef(function ServersTab(
         <Divider className="mb-10" />
         <SectionHeader
           title="Remote connectors"
-          description="These are the remote connectors Consentry knows how to classify and monitor through Claude Code."
+          description="These are the remote connectors Consentry has detected through Claude's cardamom integration state or observed Claude Code activity."
           ruled={false}
         />
+        <div className="mb-6 flex items-center justify-end">
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={syncingConnectors}
+            onClick={handleSyncConnectors}
+          >
+            {syncingConnectors ? "Scanning…" : "Scan for connectors"}
+          </Button>
+        </div>
+        {connectorDebug && (
+          <div className="mb-4 rounded-[8px] border border-neutral-200 bg-white/80 px-3 py-2 text-[12px] text-neutral-600 backdrop-blur-sm dark:border-neutral-800 dark:bg-neutral-900/80 dark:text-neutral-300">
+            Connector debug: cardamom [{formatDebugList(connectorDebug.cardamomConnectorIds)}], observed [{formatDebugList(connectorDebug.observedConnectorIds)}], merged [{formatDebugList(connectorDebug.mergedConnectorIds)}].
+          </div>
+        )}
         <div className="space-y-6">
           <div>
             {connectors.length > 0 && (
@@ -1232,7 +1406,18 @@ const ServersTab = forwardRef(function ServersTab(
               <EmptyState
                 size="lg"
                 title="No remote connectors detected"
-                description="Connect a service through Claude.ai and Consentry will automatically monitor it."
+                description="Use a remote connector in Claude Code, or let it appear in Claude's cardamom integration state, and Consentry will surface it here."
+                action={
+                  <a
+                    href={CLAUDE_CONNECTORS_DOCS_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 rounded-[4px] border border-neutral-200 bg-white px-3 py-1.5 text-[13px] text-neutral-700 transition-colors hover:bg-neutral-50 hover:text-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800 dark:hover:text-neutral-100"
+                  >
+                    Learn how to connect a service
+                    <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.5} />
+                  </a>
+                }
               />
             ) : (
               <div className="grid grid-cols-2 gap-3">
@@ -1253,6 +1438,53 @@ const ServersTab = forwardRef(function ServersTab(
         extension={selectedExtension}
         onClose={() => setSelectedExtension(null)}
       />
+      <Modal
+        open={setupHelpOpen}
+        onClose={() => setSetupHelpOpen(false)}
+        title="Local Server Setup"
+        size="sm"
+      >
+        <div className="space-y-4">
+          <Typography variant="muted" className="leading-relaxed">
+            If a local MCP server is not showing up yet, these are the two
+            things to double-check.
+          </Typography>
+          <ol className="max-w-[275px] list-decimal space-y-2 pl-5 text-left text-[13px] text-neutral-700 dark:text-neutral-300">
+            <li>Add the MCP server in Claude Desktop.</li>
+            <li>
+              After you click <strong>Scan for servers</strong>, restart Claude
+              Desktop so the change is applied.
+            </li>
+          </ol>
+        </div>
+      </Modal>
+      {restartPending && !restartReminderDisabled && typeof document !== "undefined"
+        ? createPortal(
+            <FixedActionBar
+              title="Restart Claude Desktop"
+              description="A local server change needs Claude Desktop to restart before the update is applied."
+              maxWidthClassName="max-w-[624px]"
+              zIndexClassName="z-[320]"
+              actions={
+                <>
+                  <button
+                    onClick={handleDisableRestartReminder}
+                    className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-[13px] text-neutral-500 hover:text-neutral-700 dark:hover:text-neutral-300 disabled:opacity-40 transition-colors"
+                  >
+                    Don’t remind me again
+                  </button>
+                  <button
+                    onClick={() => setRestartPending(false)}
+                    className="px-4 py-2 rounded-lg bg-neutral-900 dark:bg-neutral-100 text-[13px] text-white dark:text-neutral-900 hover:bg-neutral-700 dark:hover:bg-neutral-300 transition-colors"
+                  >
+                    Dismiss
+                  </button>
+                </>
+              }
+            />,
+            document.body,
+          )
+        : null}
     </div>
   );
 });

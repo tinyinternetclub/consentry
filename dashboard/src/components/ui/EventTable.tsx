@@ -143,12 +143,12 @@ const STATUS_MAP: Record<string, { label: string; className: string }> = {
     className: "text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/30",
   },
   allowed_once: {
-    label: "Approval requested",
-    className: "text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/30",
+    label: "Approved",
+    className: "text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/30",
   },
   allowed_session: {
-    label: "Approval requested",
-    className: "text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/30",
+    label: "Approved for session",
+    className: "text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/30",
   },
   // Still being evaluated or awaiting consent
   pending: {
@@ -484,8 +484,8 @@ export default function EventTable({
 
   return (
     <div>
-      {showFilterBar && (
-        <div className="mb-8">
+      {showFilterBar && (displayRows.length > 0 || hasActiveFilter) && (
+        <div className="mb-4">
           <div className="flex flex-col gap-6">
             <div className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
               <div className="flex flex-col gap-5 md:flex-row md:items-end md:gap-8">
@@ -637,7 +637,7 @@ export default function EventTable({
         </div>
       )}
 
-      <div className={cn("relative overflow-hidden rounded-[4px]", displayRows.length > 0 && "border border-neutral-200/80 dark:border-neutral-800/80")}>
+      <div className="relative overflow-hidden rounded-[4px]">
         {canScrollRight && (
           <div className="pointer-events-none absolute inset-y-0 right-0 z-20 w-16 bg-gradient-to-r from-transparent to-neutral-50 dark:to-neutral-950" />
         )}
@@ -894,19 +894,11 @@ export default function EventTable({
           <div className="flex items-center gap-3">
             {paginate && totalVisibleRows > 0 && (
               <span className="text-xs text-neutral-400 dark:text-neutral-600">
-                Viewing {startIdx}–{endIdx} of {totalVisibleRows} results
+                {startIdx}–{endIdx} of {totalVisibleRows} results
               </span>
-            )}
-            {footerRight && (
-              <div className="text-xs text-neutral-600 dark:text-neutral-400 text-right">
-                {footerRight}
-              </div>
             )}
             {paginate && (
               <div className="flex items-center gap-2">
-                <span className="text-xs text-neutral-400 dark:text-neutral-600">
-                  Page {clampedPage} of {totalPages}
-                </span>
                 <button
                   disabled={clampedPage <= 1}
                   onClick={() => handlePageChange(clampedPage - 1)}
@@ -914,6 +906,9 @@ export default function EventTable({
                 >
                   <ChevronLeft className="w-3.5 h-3.5" strokeWidth={1.5} />
                 </button>
+                <span className="text-xs text-neutral-400 dark:text-neutral-600">
+                  Page {clampedPage} of {totalPages}
+                </span>
                 <button
                   disabled={clampedPage >= totalPages}
                   onClick={() => handlePageChange(clampedPage + 1)}
@@ -921,6 +916,11 @@ export default function EventTable({
                 >
                   <ChevronRight className="w-3.5 h-3.5" strokeWidth={1.5} />
                 </button>
+              </div>
+            )}
+            {footerRight && (
+              <div className="text-xs text-neutral-600 dark:text-neutral-400 text-right">
+                {footerRight}
               </div>
             )}
           </div>

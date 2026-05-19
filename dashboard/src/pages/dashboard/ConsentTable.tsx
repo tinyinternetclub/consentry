@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useMemo } from "react";
-import { ChevronDown, Clock3, Sailboat, ScanSearch, ShieldAlert, Umbrella } from "lucide-react";
+import { ChevronDown, Umbrella } from "lucide-react";
 import { useTimeFormat } from "../../context/TimeFormatContext";
 import { formatServerName, parseDashboardTimestamp } from "../../lib/utils";
 import Divider from "../../components/ui/Divider";
@@ -77,9 +77,15 @@ type SortKey = "timestamp" | "server" | "tool" | "risk";
 type SortDir = "asc" | "desc";
 
 function SortChevron({ active, dir }: { active: boolean; dir: SortDir }) {
+  const cls = `h-3 w-3 shrink-0 transition-colors ${
+    active
+      ? "text-neutral-700 dark:text-neutral-200"
+      : "text-neutral-500 dark:text-neutral-400"
+  }`;
+
   return (
     <ChevronDown
-      className={`inline h-3 w-3 ml-0.5 transition-transform ${active ? "opacity-80" : "opacity-30"} ${active && dir === "asc" ? "rotate-180" : ""}`}
+      className={`${cls} ${active && dir === "asc" ? "rotate-180" : ""}`}
       strokeWidth={1.5}
     />
   );
@@ -88,16 +94,16 @@ function SortChevron({ active, dir }: { active: boolean; dir: SortDir }) {
 const thBase = "px-4 pb-3 pt-3 text-left whitespace-nowrap tracking-wide select-none";
 
 function HeaderLabel({
-  icon: Icon,
   label,
+  chevron,
 }: {
-  icon: React.ElementType;
   label: string;
+  chevron?: React.ReactNode;
 }) {
   return (
     <span className="inline-flex items-center gap-1.5 text-[10px]">
-      <Icon className="h-3 w-3 text-neutral-400 dark:text-neutral-500" strokeWidth={1.75} aria-hidden="true" />
       <span>{label}</span>
+      {chevron}
     </span>
   );
 }
@@ -323,7 +329,14 @@ export default function ConsentTable({ rows, onRowClick, onResolved }: ConsentTa
           <div className="pointer-events-none absolute inset-y-0 right-0 z-20 w-16 bg-gradient-to-r from-transparent to-neutral-50 dark:to-neutral-950" />
         )}
         <div ref={scrollRef} className="overflow-x-auto scrollbar-thin">
-        <table className="min-w-full border-collapse table-auto">
+        <table className="min-w-full w-full border-collapse table-fixed">
+          <colgroup>
+            <col className="w-12" />
+            <col className="w-[26%]" />
+            <col className="w-[20%]" />
+            <col className="w-[38%]" />
+            <col className="w-[16%]" />
+          </colgroup>
           <thead>
             <tr className="border-b border-neutral-200 dark:border-neutral-800">
               <th className="w-12 px-4 pb-3 pt-3 text-left align-middle">
@@ -335,17 +348,17 @@ export default function ConsentTable({ rows, onRowClick, onResolved }: ConsentTa
                   className="h-3.5 w-3.5 rounded-sm border-neutral-300 dark:border-neutral-600 accent-neutral-900 dark:accent-neutral-100 cursor-pointer"
                 />
               </th>
-              <Typography variant="small" uppercase as="th" onClick={() => toggleSort("timestamp")} className={`${thBase} w-px cursor-pointer hover:text-neutral-700 dark:hover:text-neutral-300`}>
-                <HeaderLabel icon={Clock3} label="Timestamp" /> <SortChevron active={sortBy === "timestamp"} dir={sortDir} />
+              <Typography variant="small" uppercase as="th" onClick={() => toggleSort("timestamp")} className={`${thBase} cursor-pointer hover:text-neutral-700 dark:hover:text-neutral-300`}>
+                <HeaderLabel label="Timestamp" chevron={<SortChevron active={sortBy === "timestamp"} dir={sortDir} />} />
               </Typography>
-              <Typography variant="small" uppercase as="th" onClick={() => toggleSort("server")} className={`${thBase} w-px cursor-pointer hover:text-neutral-700 dark:hover:text-neutral-300`}>
-                <HeaderLabel icon={Sailboat} label="Server" /> <SortChevron active={sortBy === "server"} dir={sortDir} />
+              <Typography variant="small" uppercase as="th" onClick={() => toggleSort("server")} className={`${thBase} cursor-pointer hover:text-neutral-700 dark:hover:text-neutral-300`}>
+                <HeaderLabel label="Server" chevron={<SortChevron active={sortBy === "server"} dir={sortDir} />} />
               </Typography>
               <Typography variant="small" uppercase as="th" onClick={() => toggleSort("tool")} className={`${thBase} cursor-pointer hover:text-neutral-700 dark:hover:text-neutral-300`}>
-                <HeaderLabel icon={ScanSearch} label="Tool" /> <SortChevron active={sortBy === "tool"} dir={sortDir} />
+                <HeaderLabel label="Tool" chevron={<SortChevron active={sortBy === "tool"} dir={sortDir} />} />
               </Typography>
-              <Typography variant="small" uppercase as="th" onClick={() => toggleSort("risk")} className={`${thBase} w-px text-right cursor-pointer hover:text-neutral-700 dark:hover:text-neutral-300`}>
-                <HeaderLabel icon={ShieldAlert} label="Risk" /> <SortChevron active={sortBy === "risk"} dir={sortDir} />
+              <Typography variant="small" uppercase as="th" onClick={() => toggleSort("risk")} className={`${thBase} text-right cursor-pointer hover:text-neutral-700 dark:hover:text-neutral-300`}>
+                <HeaderLabel label="Risk" chevron={<SortChevron active={sortBy === "risk"} dir={sortDir} />} />
               </Typography>
             </tr>
           </thead>
@@ -377,13 +390,15 @@ export default function ConsentTable({ rows, onRowClick, onResolved }: ConsentTa
                 </td>
                 <td className="px-4 py-3 align-middle font-mono text-[13px] text-neutral-900 dark:text-neutral-100">
                   <div className="flex min-h-[40px] min-w-0 items-center">
-                    <span className="block whitespace-nowrap">
+                    <span className="block truncate whitespace-nowrap">
                       {row.tool}
                     </span>
                   </div>
                 </td>
                 <td className="px-4 py-3 align-middle whitespace-nowrap">
-                  <RiskBadge risk={row.risk} />
+                  <div className="flex min-h-[40px] items-center justify-end">
+                    <RiskBadge risk={row.risk} />
+                  </div>
                 </td>
               </tr>
             ))}
@@ -394,65 +409,144 @@ export default function ConsentTable({ rows, onRowClick, onResolved }: ConsentTa
 
       <Divider />
 
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-3 px-4">
-        <div className="flex flex-wrap items-center gap-3 text-xs text-neutral-400 dark:text-neutral-600">
-          <div className="flex items-center gap-1.5">
-            <span>Show</span>
-            {PER_PAGE_OPTIONS.map((value) => (
-              <button
-                key={value}
-                onClick={() => {
-                  setPerPage(value);
-                  setPage(1);
+      <div className="mt-3 pl-4 pr-4">
+        <div className="text-xs text-neutral-400 dark:text-neutral-600">
+          <div className="flex w-full flex-col gap-y-2 md:hidden">
+            <div className="flex w-full items-center justify-between gap-x-3">
+              <div className="flex items-center gap-1 whitespace-nowrap">
+                <span>Show</span>
+                {PER_PAGE_OPTIONS.map((value) => (
+                  <button
+                    key={value}
+                    onClick={() => {
+                      setPerPage(value);
+                      setPage(1);
+                    }}
+                    className={`px-1 py-0.5 rounded transition-colors ${
+                      perPage === value
+                        ? "font-medium text-neutral-900 dark:text-neutral-100"
+                        : "hover:text-neutral-600 dark:hover:text-neutral-300"
+                    }`}
+                  >
+                    {value}
+                  </button>
+                ))}
+              </div>
+              <div className="flex items-center justify-end gap-3 whitespace-nowrap">
+                {sortedRows.length > 0 && (
+                  <span className="whitespace-nowrap">
+                    {startIdx}–{endIdx} of {sortedRows.length} results
+                  </span>
+                )}
+                <div className="flex items-center gap-0.5 whitespace-nowrap">
+                  <button
+                    disabled={clampedPage <= 1}
+                    onClick={() => setPage((current) => Math.max(1, current - 1))}
+                    className="rounded p-0.5 text-neutral-400 transition-colors hover:text-neutral-700 disabled:cursor-not-allowed disabled:opacity-30 dark:hover:text-neutral-300"
+                  >
+                    <ChevronDown className="h-3.5 w-3.5 rotate-90" strokeWidth={1.5} />
+                  </button>
+                  <span>
+                    Page {clampedPage} of {totalPages}
+                  </span>
+                  <button
+                    disabled={clampedPage >= totalPages}
+                    onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
+                    className="rounded p-0.5 text-neutral-400 transition-colors hover:text-neutral-700 disabled:cursor-not-allowed disabled:opacity-30 dark:hover:text-neutral-300"
+                  >
+                    <ChevronDown className="h-3.5 w-3.5 -rotate-90" strokeWidth={1.5} />
+                  </button>
+                </div>
+              </div>
+            </div>
+            <div className="flex w-full justify-end">
+              <div className="flex items-center justify-end gap-1.5 whitespace-nowrap">
+                <DropdownMenu
+                  value={resolution}
+                  options={RESOLUTION_OPTIONS}
+                  size="sm"
+                  triggerClassName="px-2 py-1"
+                  onChange={(value) => {
+                    if (value) setResolution(value);
+                  }}
+                />
+                <Button
+                  variant="primary"
+                  size="sm"
+                  className="px-2.5 py-1 text-xs"
+                  disabled={checked.size === 0 || submitting}
+                  onClick={() => void handleSave()}
+                >
+                  Apply
+                </Button>
+              </div>
+            </div>
+          </div>
+          <div className="hidden w-full items-center justify-between gap-x-3 md:flex md:flex-nowrap">
+            <div className="flex items-center gap-1 whitespace-nowrap">
+              <span>Show</span>
+              {PER_PAGE_OPTIONS.map((value) => (
+                <button
+                  key={value}
+                  onClick={() => {
+                    setPerPage(value);
+                    setPage(1);
+                  }}
+                  className={`px-1 py-0.5 rounded transition-colors ${
+                    perPage === value
+                      ? "font-medium text-neutral-900 dark:text-neutral-100"
+                      : "hover:text-neutral-600 dark:hover:text-neutral-300"
+                  }`}
+                >
+                  {value}
+                </button>
+              ))}
+            </div>
+            <div className="ml-auto flex items-center justify-end gap-3 whitespace-nowrap">
+              {sortedRows.length > 0 && (
+                <span className="whitespace-nowrap">
+                  {startIdx}–{endIdx} of {sortedRows.length} results
+                </span>
+              )}
+              <div className="flex items-center gap-2 whitespace-nowrap">
+                <button
+                  disabled={clampedPage <= 1}
+                  onClick={() => setPage((current) => Math.max(1, current - 1))}
+                  className="rounded p-0.5 text-neutral-400 transition-colors hover:text-neutral-700 disabled:cursor-not-allowed disabled:opacity-30 dark:hover:text-neutral-300"
+                >
+                  <ChevronDown className="h-3.5 w-3.5 rotate-90" strokeWidth={1.5} />
+                </button>
+                <span>
+                  Page {clampedPage} of {totalPages}
+                </span>
+                <button
+                  disabled={clampedPage >= totalPages}
+                  onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
+                  className="rounded p-0.5 text-neutral-400 transition-colors hover:text-neutral-700 disabled:cursor-not-allowed disabled:opacity-30 dark:hover:text-neutral-300"
+                >
+                  <ChevronDown className="h-3.5 w-3.5 -rotate-90" strokeWidth={1.5} />
+                </button>
+              </div>
+              <DropdownMenu
+                value={resolution}
+                options={RESOLUTION_OPTIONS}
+                size="sm"
+                triggerClassName="px-2 py-1"
+                onChange={(value) => {
+                  if (value) setResolution(value);
                 }}
-                className={`px-1.5 py-0.5 rounded transition-colors ${
-                  perPage === value
-                    ? "font-medium text-neutral-900 dark:text-neutral-100"
-                    : "hover:text-neutral-600 dark:hover:text-neutral-300"
-                }`}
+              />
+              <Button
+                variant="primary"
+                size="sm"
+                className="px-2.5 py-1 text-xs"
+                disabled={checked.size === 0 || submitting}
+                onClick={() => void handleSave()}
               >
-                {value}
-              </button>
-            ))}
+                Apply
+              </Button>
+            </div>
           </div>
-          {sortedRows.length > 0 && <span>Viewing {startIdx}–{endIdx} of {sortedRows.length} results</span>}
-          <span>{checked.size} of {rows.length} selected</span>
-        </div>
-        <div className="flex items-center gap-2">
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-neutral-400 dark:text-neutral-600">
-              Page {clampedPage} of {totalPages}
-            </span>
-            <button
-              disabled={clampedPage <= 1}
-              onClick={() => setPage((current) => Math.max(1, current - 1))}
-              className="p-1 rounded text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-300 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
-            >
-              <ChevronDown className="h-3.5 w-3.5 rotate-90" strokeWidth={1.5} />
-            </button>
-            <button
-              disabled={clampedPage >= totalPages}
-              onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
-              className="p-1 rounded text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-300 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
-            >
-              <ChevronDown className="h-3.5 w-3.5 -rotate-90" strokeWidth={1.5} />
-            </button>
-          </div>
-          <DropdownMenu
-            value={resolution}
-            options={RESOLUTION_OPTIONS}
-            onChange={(value) => {
-              if (value) setResolution(value);
-            }}
-          />
-          <Button
-            variant="primary"
-            size="sm"
-            disabled={checked.size === 0 || submitting}
-            onClick={() => void handleSave()}
-          >
-            Apply{checked.size > 0 ? ` to ${checked.size}` : ""}
-          </Button>
         </div>
       </div>
     </div>

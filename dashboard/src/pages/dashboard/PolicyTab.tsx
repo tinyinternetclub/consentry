@@ -15,6 +15,7 @@ import { api } from "../../lib/api";
 import Divider from "../../components/ui/Divider";
 import Panel from "../../components/ui/Panel";
 import SectionHeader from "../../components/ui/SectionHeader";
+import FixedActionBar from "../../components/ui/FixedActionBar";
 import Toggle from "../../components/ui/Toggle";
 import { Typography } from "../../components/ui/Typography";
 
@@ -1126,48 +1127,30 @@ export default function PolicyTab() {
 
       {/* ── Action bar ───────────────────────────────────────────────────── */}
       {isDirty && (
-        <>
-          <div className="h-28" aria-hidden="true" />
-
-          <div className="fixed inset-x-0 bottom-0 z-30">
-            <div className="mx-auto w-full max-w-[1120px] px-6 pb-6">
-              <div className="rounded-[4px] border border-neutral-200 dark:border-neutral-800 bg-white/95 dark:bg-neutral-950/95 backdrop-blur">
-                <div className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-                  <div className="space-y-1">
-                    <p className="text-[13px] font-medium text-neutral-900 dark:text-neutral-100">
-                      Unsaved policy draft
-                    </p>
-                    <p className="text-[12px] text-neutral-500 dark:text-neutral-500">
-                      Your edits are cached locally for now. Your current
-                      protection stays in place until you save and apply this
-                      draft.
-                    </p>
-                    {saveError && (
-                      <p className="text-[12px] text-red-500">{saveError}</p>
-                    )}
-                  </div>
-                  <div className="flex w-full items-center justify-end gap-2 sm:w-auto sm:shrink-0">
-                    <button
-                      onClick={handleReset}
-                      disabled={saving}
-                      className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-[13px] text-neutral-500 hover:text-neutral-700 dark:hover:text-neutral-300 disabled:opacity-40 transition-colors"
-                    >
-                      <RotateCcw className="w-3 h-3" strokeWidth={1.5} />
-                      Reset to default
-                    </button>
-                    <button
-                      onClick={handleSave}
-                      disabled={saving}
-                      className="px-4 py-2 rounded-lg bg-neutral-900 dark:bg-neutral-100 text-[13px] text-white dark:text-neutral-900 hover:bg-neutral-700 dark:hover:bg-neutral-300 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-                    >
-                      {saving ? "Saving…" : "Save and apply policy"}
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </>
+        <FixedActionBar
+          title="Unsaved policy draft"
+          description="Your edits are cached locally for now. Your current protection stays in place until you save and apply this draft."
+          error={saveError}
+          actions={
+            <>
+              <button
+                onClick={handleReset}
+                disabled={saving}
+                className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-[13px] text-neutral-500 hover:text-neutral-700 dark:hover:text-neutral-300 disabled:opacity-40 transition-colors"
+              >
+                <RotateCcw className="w-3 h-3" strokeWidth={1.5} />
+                Reset to default
+              </button>
+              <button
+                onClick={handleSave}
+                disabled={saving}
+                className="px-4 py-2 rounded-lg bg-neutral-900 dark:bg-neutral-100 text-[13px] text-white dark:text-neutral-900 hover:bg-neutral-700 dark:hover:bg-neutral-300 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+              >
+                {saving ? "Saving…" : "Save and apply policy"}
+              </button>
+            </>
+          }
+        />
       )}
     </div>
   );

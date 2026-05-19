@@ -19,18 +19,26 @@ function getSystemTheme(): 'light' | 'dark' {
 function applyTheme(mode: ThemeMode) {
   const resolved = mode === 'system' ? getSystemTheme() : mode;
   document.documentElement.classList.toggle('dark', resolved === 'dark');
+  document.documentElement.dataset.theme = resolved;
   return resolved;
+}
+
+function getStoredMode(): ThemeMode {
+  const stored = localStorage.getItem(STORAGE_KEY);
+  return stored === 'light' || stored === 'dark' || stored === 'system' ? stored : 'system';
+}
+
+export function initializeTheme() {
+  return applyTheme(getStoredMode());
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [mode, setModeState] = useState<ThemeMode>(() => {
-    const stored = localStorage.getItem(STORAGE_KEY) as ThemeMode | null;
-    return stored ?? 'system';
+    return getStoredMode();
   });
 
   const [resolvedTheme, setResolvedTheme] = useState<'light' | 'dark'>(() => {
-    const stored = localStorage.getItem(STORAGE_KEY) as ThemeMode | null;
-    return applyTheme(stored ?? 'system');
+    return initializeTheme();
   });
 
   useEffect(() => {
