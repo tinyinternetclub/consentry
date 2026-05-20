@@ -117,6 +117,37 @@ function HeaderLabel({
   );
 }
 
+function TruncatedCellText({
+  value,
+  className = "",
+}: {
+  value: string;
+  className?: string;
+}) {
+  return (
+    <span
+      className={`block w-full truncate whitespace-nowrap ${className}`.trim()}
+      title={value}
+    >
+      {value}
+    </span>
+  );
+}
+
+function TruncatedCell({
+  value,
+  className = "",
+}: {
+  value: string;
+  className?: string;
+}) {
+  return (
+    <div className={`min-w-0 overflow-hidden ${className}`.trim()}>
+      <TruncatedCellText value={value} />
+    </div>
+  );
+}
+
 function formatTimestamp(timestamp: string, timestampValue: string | undefined, formatTime: (date: Date) => string) {
   const parsed = parseDashboardTimestamp(timestampValue ?? timestamp);
   if (Number.isNaN(parsed.getTime())) return timestamp;
@@ -639,10 +670,20 @@ export default function EventTable({
 
       <div className="relative overflow-hidden rounded-[4px]">
         {canScrollRight && (
-          <div className="pointer-events-none absolute inset-y-0 right-0 z-20 w-16 bg-gradient-to-r from-transparent to-neutral-50 dark:to-neutral-950" />
+          <div className="pointer-events-none absolute inset-y-0 right-0 z-20 w-24 bg-gradient-to-r from-transparent via-neutral-50/70 to-neutral-50 dark:via-neutral-950/70 dark:to-neutral-950" />
         )}
         <div ref={scrollRef} className={cn("max-h-[720px] overflow-auto scrollbar-thin", displayRows.length === 0 && "hidden")}>
-          <table className="min-w-full border-collapse table-auto">
+          <table className="w-max min-w-[978px] border-collapse table-fixed">
+            <colgroup>
+              <col style={{ width: "152px" }} />
+              <col style={{ width: "120px" }} />
+              <col style={{ width: "120px" }} />
+              <col style={{ width: "120px" }} />
+              <col style={{ width: "100px" }} />
+              <col style={{ width: "130px" }} />
+              <col style={{ width: "96px" }} />
+              <col style={{ width: "140px" }} />
+            </colgroup>
             <thead>
               <tr
                 className={cn(
@@ -778,14 +819,14 @@ export default function EventTable({
                   )}
                 >
                   <td className="px-4 py-3 pr-4 align-middle whitespace-nowrap">
-                    <div className="flex min-h-[40px] items-center text-sm leading-tight text-neutral-900 dark:text-neutral-100">
-                      {formatTimestamp(row.timestamp, row.timestampValue, formatTime)}
+                    <div className="flex min-h-[40px] min-w-0 items-center text-sm leading-tight text-neutral-900 dark:text-neutral-100">
+                      <TruncatedCell value={formatTimestamp(row.timestamp, row.timestampValue, formatTime)} className="w-[100px]" />
                     </div>
                   </td>
                   <td className="py-3 pr-4 align-middle whitespace-nowrap">
-                    <div className="flex min-h-[40px] items-center">
-                      <div className="text-sm leading-tight text-neutral-900 dark:text-neutral-100">
-                        {row.agent}
+                    <div className="flex min-h-[40px] min-w-0 items-center">
+                      <div className="w-[120px] min-w-0 text-sm leading-tight text-neutral-900 dark:text-neutral-100">
+                        <TruncatedCell value={row.agent} />
                       </div>
                     </div>
                   </td>
@@ -808,10 +849,11 @@ export default function EventTable({
                           </div>
                         </div>
                       ) : (
-                        <div className="flex min-h-[40px] items-center">
-                          <span className="text-sm leading-tight text-neutral-600 dark:text-neutral-300">
-                            {formatServerName(row.server)}
-                          </span>
+                        <div className="flex min-h-[40px] min-w-0 items-center">
+                          <TruncatedCell
+                            value={formatServerName(row.server)}
+                            className="w-[120px] text-sm leading-tight text-neutral-600 dark:text-neutral-300"
+                          />
                         </div>
                       )
                     ) : (
@@ -820,8 +862,8 @@ export default function EventTable({
                   </td>
                   <td className="py-3 pr-4 align-middle">
                     <div className="flex min-h-[40px] min-w-0 items-center py-1">
-                      <div className="translate-y-[1px] font-mono text-[13px] leading-tight text-neutral-900 dark:text-neutral-100">
-                        {row.tool}
+                      <div className="w-[100px] min-w-0 translate-y-[1px] font-mono text-[13px] leading-tight text-neutral-900 dark:text-neutral-100">
+                        <TruncatedCell value={row.tool} />
                       </div>
                     </div>
                   </td>

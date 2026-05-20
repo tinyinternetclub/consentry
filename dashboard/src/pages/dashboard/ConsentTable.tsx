@@ -108,6 +108,21 @@ function HeaderLabel({
   );
 }
 
+function TruncatedCellText({
+  value,
+}: {
+  value: string;
+}) {
+  return (
+    <span
+      className="block w-full truncate whitespace-nowrap"
+      title={value}
+    >
+      {value}
+    </span>
+  );
+}
+
 function formatTimestamp(timestamp: string, timestampValue: string | undefined, formatTime: (date: Date) => string) {
   const parsed = parseDashboardTimestamp(timestampValue ?? timestamp);
   if (Number.isNaN(parsed.getTime())) return timestamp;
@@ -326,16 +341,16 @@ export default function ConsentTable({ rows, onRowClick, onResolved }: ConsentTa
     <div>
       <div className="relative">
         {canScrollRight && (
-          <div className="pointer-events-none absolute inset-y-0 right-0 z-20 w-16 bg-gradient-to-r from-transparent to-neutral-50 dark:to-neutral-950" />
+          <div className="pointer-events-none absolute inset-y-0 right-0 z-20 w-20 bg-gradient-to-r from-transparent via-neutral-50/70 to-neutral-50 dark:via-neutral-950/70 dark:to-neutral-950" />
         )}
         <div ref={scrollRef} className="overflow-x-auto scrollbar-thin">
-        <table className="min-w-full w-full border-collapse table-fixed">
+        <table className="w-full border-collapse table-fixed">
           <colgroup>
             <col className="w-12" />
-            <col className="w-[26%]" />
-            <col className="w-[20%]" />
-            <col className="w-[38%]" />
-            <col className="w-[16%]" />
+            <col className="w-[30%]" />
+            <col className="w-[18%]" />
+            <col className="w-[34%]" />
+            <col className="w-[18%]" />
           </colgroup>
           <thead>
             <tr className="border-b border-neutral-200 dark:border-neutral-800">
@@ -379,20 +394,18 @@ export default function ConsentTable({ rows, onRowClick, onResolved }: ConsentTa
                   />
                 </td>
                 <td className="px-4 py-3 align-middle text-sm text-neutral-900 dark:text-neutral-100 whitespace-nowrap">
-                  <div className="flex min-h-[40px] items-center">
-                    {formatTimestamp(row.timestamp, row.timestampValue, formatTime)}
+                  <div className="flex min-h-[40px] min-w-0 items-center">
+                    <TruncatedCellText value={formatTimestamp(row.timestamp, row.timestampValue, formatTime)} />
                   </div>
                 </td>
                 <td className="px-4 py-3 align-middle text-sm text-neutral-600 dark:text-neutral-400 whitespace-nowrap">
-                  <div className="flex min-h-[40px] items-center">
-                    {row.server ? formatServerName(row.server) : '—'}
+                  <div className="flex min-h-[40px] min-w-0 items-center">
+                    <TruncatedCellText value={row.server ? formatServerName(row.server) : "—"} />
                   </div>
                 </td>
                 <td className="px-4 py-3 align-middle font-mono text-[13px] text-neutral-900 dark:text-neutral-100">
                   <div className="flex min-h-[40px] min-w-0 items-center">
-                    <span className="block truncate whitespace-nowrap">
-                      {row.tool}
-                    </span>
+                    <TruncatedCellText value={row.tool} />
                   </div>
                 </td>
                 <td className="px-4 py-3 align-middle whitespace-nowrap">
