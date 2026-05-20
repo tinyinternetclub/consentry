@@ -11,6 +11,7 @@ dist/
 
 # Claude Code local config
 .claude/*
+AGENTS.md
 
 # Local working notes
 /docs/*
