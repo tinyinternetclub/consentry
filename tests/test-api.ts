@@ -9,6 +9,7 @@ let cleanupDir = "";
 let listEvents: typeof import("../src/api/index.js").listEvents;
 let getEventsMetadata: typeof import("../src/api/index.js").getEventsMetadata;
 let getDbRef: typeof import("../src/db/index.js").getDb;
+let isConnectedCardamomConnectorStatus: typeof import("../src/api/index.js").isConnectedCardamomConnectorStatus;
 
 before(async () => {
   cleanupDir = await mkdtemp(path.join(os.tmpdir(), "consentry-api-test-"));
@@ -21,6 +22,7 @@ before(async () => {
   getDbRef = getDb;
   listEvents = api.listEvents;
   getEventsMetadata = api.getEventsMetadata;
+  isConnectedCardamomConnectorStatus = api.isConnectedCardamomConnectorStatus;
 
   await initDatabase();
 
@@ -178,4 +180,40 @@ test("listEvents repairs missing consent links before deriving resolution", () =
   assert.equal(linkedEvent.consent_id, "consent-7");
   assert.equal(linkedEvent.tool_args_hash, argsHash);
   assert.equal(linkedConsent.decision_event_id, "event-7");
+});
+
+test("cardamom connector status requires an active connected signal", () => {
+  assert.equal(
+    isConnectedCardamomConnectorStatus({
+      isFetched: true,
+      isAllowed: true,
+      isEnabled: true,
+      isAuthenticated: false,
+    }),
+    false,
+  );
+
+  assert.equal(
+    isConnectedCardamomConnectorStatus({
+      isFetched: true,
+      isAllowed: true,
+      isAuthenticated: true,
+    }),
+    true,
+  );
+
+  assert.equal(
+    isConnectedCardamomConnectorStatus({
+      isEnabled: true,
+      isAuthenticated: false,
+    }),
+    false,
+  );
+
+  assert.equal(
+    isConnectedCardamomConnectorStatus({
+      isAuthenticated: true,
+    }),
+    true,
+  );
 });

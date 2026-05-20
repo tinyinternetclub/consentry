@@ -53,6 +53,23 @@ function insertAnnotation(serverId: string, toolName: string, argName: string, r
   `).run(`${toolName}-${argName}`, serverId, toolName, argName, riskType, confidence, riskSubtype, confidence);
 }
 
+function registerTool(
+  serverId: string,
+  tool: {
+    name: string;
+    description?: string;
+    args?: Record<string, { description?: string }>;
+  },
+) {
+  annotationsModule.handleToolsList(serverId, [{
+    name: tool.name,
+    description: tool.description,
+    inputSchema: {
+      properties: tool.args ?? {},
+    },
+  }]);
+}
+
 test("allows project-local reads automatically", async () => {
   const serverId = "srv-local-read";
   insertAnnotation(serverId, "read_file", "path", "filesystem_path", "read");
@@ -110,6 +127,66 @@ test("requires consent for local writes", async () => {
     serverId,
     "write_file",
     { path: path.join(process.cwd(), "tmp.txt") },
+  );
+
+  assert.equal(result.decision, "require_consent");
+  assert.equal(result.ruleTriggered, "filesystem_require_consent");
+});
+
+test("requires consent for local creates", async () => {
+  const serverId = "srv-create";
+  registerTool(serverId, {
+    name: "create_file",
+    description: "Creates a local file in the current workspace.",
+    args: {
+      path: { description: "Path to the file to create" },
+    },
+  });
+
+  const result = policyModule.evaluateToolCall(
+    serverId,
+    "create_file",
+    { path: path.join(process.cwd(), "new-file.txt") },
+  );
+
+  assert.equal(result.decision, "require_consent");
+  assert.equal(result.ruleTriggered, "filesystem_require_consent");
+});
+
+test("requires consent for local moves", async () => {
+  const serverId = "srv-move";
+  registerTool(serverId, {
+    name: "move_file",
+    description: "Moves a local file to a different folder in the workspace.",
+    args: {
+      path: { description: "Path to the file to move" },
+    },
+  });
+
+  const result = policyModule.evaluateToolCall(
+    serverId,
+    "move_file",
+    { path: path.join(process.cwd(), "draft.txt") },
+  );
+
+  assert.equal(result.decision, "require_consent");
+  assert.equal(result.ruleTriggered, "filesystem_require_consent");
+});
+
+test("requires consent for local deletes", async () => {
+  const serverId = "srv-delete";
+  registerTool(serverId, {
+    name: "delete_file",
+    description: "Deletes a local file from the current workspace.",
+    args: {
+      path: { description: "Path to the file to delete" },
+    },
+  });
+
+  const result = policyModule.evaluateToolCall(
+    serverId,
+    "delete_file",
+    { path: path.join(process.cwd(), "draft.txt") },
   );
 
   assert.equal(result.decision, "require_consent");
@@ -220,6 +297,18 @@ test("requires consent for remote write catalog actions", async () => {
   assert.equal(result.ruleTriggered, "remote_mutation_require_consent");
 });
 
+test("requires consent for remote update actions inferred from metadata", async () => {
+  const serverId = "srv-remote-update";
+  registerTool(serverId, {
+    name: "notion_update_page",
+    description: "Updates a page in Notion.",
+  });
+
+  const result = policyModule.evaluateToolCall(serverId, "notion_update_page", {});
+  assert.equal(result.decision, "require_consent");
+  assert.equal(result.ruleTriggered, "remote_mutation_require_consent");
+});
+
 test("requires consent for remote delete catalog actions", async () => {
   const serverId = "srv-remote-delete";
   annotationsModule.annotateFromToolCall(serverId, "gcal_delete_event", {}, {
@@ -230,6 +319,30 @@ test("requires consent for remote delete catalog actions", async () => {
   });
 
   const result = policyModule.evaluateToolCall(serverId, "gcal_delete_event", {});
+  assert.equal(result.decision, "require_consent");
+  assert.equal(result.ruleTriggered, "remote_mutation_require_consent");
+});
+
+test("requires consent for remote send actions inferred from metadata", async () => {
+  const serverId = "srv-remote-send";
+  registerTool(serverId, {
+    name: "slack_send_message",
+    description: "Sends a message to a Slack channel.",
+  });
+
+  const result = policyModule.evaluateToolCall(serverId, "slack_send_message", {});
+  assert.equal(result.decision, "require_consent");
+  assert.equal(result.ruleTriggered, "remote_mutation_require_consent");
+});
+
+test("requires consent for remote reply actions inferred from metadata", async () => {
+  const serverId = "srv-remote-reply";
+  registerTool(serverId, {
+    name: "github_reply_to_issue",
+    description: "Replies to an issue thread on GitHub.",
+  });
+
+  const result = policyModule.evaluateToolCall(serverId, "github_reply_to_issue", {});
   assert.equal(result.decision, "require_consent");
   assert.equal(result.ruleTriggered, "remote_mutation_require_consent");
 });
