@@ -286,7 +286,8 @@ export default function ImportConfigStep({ state }: Props) {
               <Typography variant="code" className="bg-white">
                 ~/.claude/settings.json
               </Typography>{" "}
-              to review supported remote connector calls before they execute.
+              to review supported Claude Code tool calls that pass through your
+              machine before they execute.
             </>
           }
         >
@@ -295,7 +296,7 @@ export default function ImportConfigStep({ state }: Props) {
               title="Remote connectors"
               loading={connectorsLoading}
               items={connectors}
-              description="When the Claude Code hook is active, Consentry can evaluate supported remote connector calls against your policy before they run."
+              description="These are connector surfaces Consentry has seen either from Claude Code activity or from Claude chat showing a connected service locally. Claude chat connector calls run on Anthropic's servers, so Consentry cannot intercept those calls before they run."
               emptyMessage="No remote connectors detected."
               renderItem={(connector, visible) => (
                 <>

@@ -287,7 +287,7 @@ function ApprovalPreview() {
           reason:
             '"Find the latest unread Stripe messages before summarizing outstanding billing tasks."',
           impact:
-            "If you allow it, the agent can search your inbox and read the matching email subjects and contents from that connector.",
+            "In Claude Code, Consentry can review compatible connector calls that pass through your machine. In Claude.ai, Anthropic executes connector calls server-side, so Consentry can only show that the connector exists.",
         };
 
   return (
@@ -488,8 +488,8 @@ const topics: Topic[] = [
     title: "The Intercept",
     eyebrow: "Between the agent and the tool",
     summary:
-      "Consentry sits between your AI agents and their tools, intercepting requests before they reach local servers or remote connectors.",
-    outcome: "Every request is intercepted before it reaches the tool.",
+      "Consentry sits between your AI agents and the tool calls that actually pass through your machine, such as local MCP servers and supported Claude Code hook traffic.",
+    outcome: "Intercepted where Consentry is in the execution path.",
     flowEnd: "Intercepted",
     flowDetail: "Before the tool runs",
     preview: <PolicyPreview />,
@@ -700,9 +700,9 @@ export default function WelcomeStep() {
               variant="body"
               className="max-w-xl leading-normal text-neutral-500 dark:text-neutral-300"
             >
-              Consentry checks requests to local tools and remote connectors
-              against your policy, then pauses only the ones that need your
-              approval.
+              Consentry checks local tools and supported Claude Code calls that
+              pass through your machine, then pauses only the ones that need
+              your approval.
             </Typography>
           </div>
         </div>
@@ -745,8 +745,9 @@ export default function WelcomeStep() {
           </Typography>
           <div className="hidden bg-neutral-200 dark:bg-neutral-800 md:block" />
           <Typography variant="muted" className="leading-relaxed md:pl-6">
-            Follow the flow to see how Consentry intercepts requests, translates
-            approval context, and enforces your policy.
+            Follow the flow to see where Consentry can intercept requests,
+            where it can only observe connected surfaces, and how it turns raw
+            tool traffic into readable approvals.
           </Typography>
         </div>
 
