@@ -15,6 +15,8 @@ import { getSessionBudgetController, loadHooks } from "../hooks/loader.js";
 import { getActiveSessionId } from "../proxy/index.js";
 import {
   listClaudeDesktopServers,
+  listConfiguredMcpServers,
+  computeServerId,
   isWrapped,
   wrapEntry,
   unwrappedCommand,
@@ -23,6 +25,7 @@ import {
   isDaemonActive,
   syncClaudeDesktopServers,
   type McpServerEntry,
+  type ConfiguredMcpServer,
 } from "../config/index.js";
 import { CONNECTOR_MANIFEST, lookupCatalog, lookupConnectorByTool } from "../catalog/index.js";
 import { loadPolicy, savePolicy, resetPolicy } from "../policy/index.js";
@@ -75,6 +78,11 @@ type ApiLocalServer = {
   source: string;
   registry_identifier: string | null;
   protected: boolean;
+  clientSurfaces: string[];
+  configSources: string[];
+  integrationTypes: string[];
+  policyEnforcementPaths: string[];
+  configPaths: string[];
   last_scanned: string | null;
   call_count: number;
   tools: {
@@ -98,7 +106,7 @@ type ApiConnector = {
   displayName: string;
   description: string;
   type: "remote";
-  source: "cardamom_cache" | "activity";
+  source: "configured" | "activity";
   evidence: string[];
   hookActive: boolean;
   tools: ApiConnectorTool[];
@@ -108,7 +116,6 @@ type ApiConnectorDebug = {
   configuredConnectorIds: string[];
   observedConnectorIds: string[];
   mergedConnectorIds: string[];
-  cardamomConnectorIds: string[];
 };
 
 type ApiExtensionTool = {
@@ -316,29 +323,36 @@ function listLocalServers(): ApiLocalServer[] {
     )
     .all() as Record<string, unknown>[];
 
-  let configMap: Record<string, McpServerEntry> = {};
-  try { configMap = listClaudeDesktopServers(); } catch { /* daemon not running or no config */ }
+  let configuredServers: ConfiguredMcpServer[] = [];
+  try { configuredServers = listConfiguredMcpServers(); } catch { /* ignore config read failures */ }
 
-  const seen = new Set<string>();
+  const configuredById = new Map<string, ConfiguredMcpServer[]>();
+  for (const configured of configuredServers) {
+    const command = isWrapped(configured.entry)
+      ? (unwrappedCommand(configured.entry) ?? configured.command)
+      : configured.command;
+    const args = isWrapped(configured.entry) ? unwrappedArgs(configured.entry) : configured.args;
+    const id = computeServerId(command, args);
+    const existing = configuredById.get(id) ?? [];
+    existing.push(configured);
+    configuredById.set(id, existing);
+  }
+
   return rows
-    .filter((s) => {
-      const name = s.name as string;
-      if (!configMap[name]) return false;
-      if (seen.has(name)) return false;
-      seen.add(name);
-      return true;
-    })
+    .filter((s) => configuredById.has(s.id as string))
     .map((s) => {
       let args: string[] = [];
       try { args = JSON.parse((s.args as string) || "[]"); } catch { /* ignore */ }
-      const configEntry = configMap[s.name as string];
-      const isProtected = configEntry ? isWrapped(configEntry) : false;
-      const displayCommand = configEntry && isWrapped(configEntry)
-        ? (unwrappedCommand(configEntry) ?? (s.command as string))
-        : (s.command as string);
-      const displayArgs = configEntry && isWrapped(configEntry)
-        ? unwrappedArgs(configEntry)
-        : args;
+      const matchingConfigs = configuredById.get(s.id as string) ?? [];
+      const wrappedConfig = matchingConfigs.find((entry) => isWrapped(entry.entry));
+      const preferredConfig = wrappedConfig ?? matchingConfigs[0];
+      const isProtected = Boolean(wrappedConfig);
+      const displayCommand = preferredConfig && isWrapped(preferredConfig.entry)
+        ? (unwrappedCommand(preferredConfig.entry) ?? (s.command as string))
+        : (preferredConfig?.entry.command ?? preferredConfig?.entry.url ?? (s.command as string));
+      const displayArgs = preferredConfig && isWrapped(preferredConfig.entry)
+        ? unwrappedArgs(preferredConfig.entry)
+        : (preferredConfig?.args ?? args);
 
       const tools = db.prepare(
         `SELECT tool_name, description, risk_type, risk_subtype, classified_by
@@ -362,6 +376,11 @@ function listLocalServers(): ApiLocalServer[] {
         source: ((s.source as string) || "manual"),
         registry_identifier: (s.registry_identifier as string | null) ?? null,
         protected: isProtected,
+        clientSurfaces: [...new Set(matchingConfigs.map((entry) => entry.clientSurface))],
+        configSources: [...new Set(matchingConfigs.map((entry) => entry.configSource))],
+        integrationTypes: [...new Set(matchingConfigs.map((entry) => entry.integrationType))],
+        policyEnforcementPaths: [...new Set(matchingConfigs.map((entry) => entry.policyEnforcementPath))],
+        configPaths: [...new Set(matchingConfigs.map((entry) => entry.configPath))],
         last_scanned: (s.last_scanned as string | null) ?? null,
         call_count: Number(s.call_count ?? 0),
         tools: tools.map((tool) => ({
@@ -377,10 +396,52 @@ function listLocalServers(): ApiLocalServer[] {
     });
 }
 
+type ObservedRemoteConnector = {
+  id: string;
+  displayName: string;
+};
+
+function getObservedRemoteConnectors(): ObservedRemoteConnector[] {
+  refreshDb();
+  const rows = getDb()
+    .prepare(
+      `SELECT server_key, surface_label, MAX(observed_at) AS last_seen
+       FROM hook_observations
+       WHERE surface_kind = 'remote_connector'
+         AND server_key IS NOT NULL
+         AND TRIM(server_key) != ''
+       GROUP BY server_key, surface_label
+       ORDER BY last_seen DESC`,
+    )
+    .all() as Array<{
+      server_key: string | null;
+      surface_label: string | null;
+      last_seen: string | null;
+    }>;
+
+  const seen = new Set<string>();
+  const connectors: ObservedRemoteConnector[] = [];
+
+  for (const row of rows) {
+    const id = row.server_key?.trim().toLowerCase();
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+
+    const displayName = row.surface_label?.trim()
+      || resolveRemoteConnectorDisplayName(id)
+      || humanizeServerKey(id);
+
+    connectors.push({ id, displayName });
+  }
+
+  return connectors;
+}
+
 function listRemoteConnectors(): ApiConnector[] {
   const hookActive = isHookRegistered();
   const configuredConnectorIds = getConfiguredRemoteConnectorIds();
-  const observedConnectorIds = getObservedRemoteConnectorIds();
+  const observedConnectors = getObservedRemoteConnectors();
+  const observedConnectorIds = new Set(observedConnectors.map((connector) => connector.id));
   const connectorIds = new Set<string>([
     ...configuredConnectorIds,
     ...observedConnectorIds,
@@ -389,8 +450,11 @@ function listRemoteConnectors(): ApiConnector[] {
   const known = CONNECTOR_MANIFEST
     .filter(({ id }) => connectorIds.has(id))
     .map(({ id, displayName, description, tools }) => {
-      const source = observedConnectorIds.has(id) ? "activity" as const : "cardamom_cache" as const;
-      const evidence = observedConnectorIds.has(id) ? ["activity"] : ["cardamom_cache"];
+      const evidence = [
+        ...(configuredConnectorIds.has(id) ? ["configured"] : []),
+        ...(observedConnectorIds.has(id) ? ["activity"] : []),
+      ];
+      const source = observedConnectorIds.has(id) ? "activity" as const : "configured" as const;
 
       return {
         id,
@@ -416,15 +480,21 @@ function listRemoteConnectors(): ApiConnector[] {
   const unknown = [...connectorIds]
     .filter((id) => !knownIds.has(id))
     .map((id) => {
+      const observed = observedConnectors.find((connector) => connector.id === id);
+      const observedByActivity = observedConnectorIds.has(id);
+
       return {
         id,
-        displayName: humanizeServerKey(id),
-        description: observedConnectorIds.has(id)
-          ? "Observed through Claude Code, but not yet mapped to a supported Consentry connector catalog entry."
-          : "Detected in Claude's cardamom integration state, but not yet mapped to a supported Consentry connector catalog entry.",
+        displayName: observed?.displayName ?? resolveRemoteConnectorDisplayName(id) ?? humanizeServerKey(id),
+        description: observedByActivity
+          ? "Observed from a real connector tool call, but not yet mapped to a supported Consentry connector catalog entry."
+          : "Detected from Claude's local connector state, but not yet mapped to a supported Consentry connector catalog entry.",
         type: "remote" as const,
-        source: observedConnectorIds.has(id) ? "activity" as const : "cardamom_cache" as const,
-        evidence: observedConnectorIds.has(id) ? ["activity"] : ["cardamom_cache"],
+        source: observedByActivity ? "activity" as const : "configured" as const,
+        evidence: [
+          ...(configuredConnectorIds.has(id) ? ["configured"] : []),
+          ...(observedByActivity ? ["activity"] : []),
+        ],
         hookActive,
         tools: [] as ApiConnectorTool[],
       };
@@ -434,9 +504,10 @@ function listRemoteConnectors(): ApiConnector[] {
 }
 
 function getRemoteConnectorDebug(): ApiConnectorDebug {
-  const cardamomConnectorIds = [...getConfiguredCardamomConnectorIds()].sort();
-  const configuredConnectorIds = [...cardamomConnectorIds].sort();
-  const observedConnectorIds = [...getObservedRemoteConnectorIds()].sort();
+  const configuredConnectorIds = [...getConfiguredCardamomConnectorIds()].sort();
+  const observedConnectorIds = getObservedRemoteConnectors()
+    .map((connector) => connector.displayName)
+    .sort((a, b) => a.localeCompare(b));
   const mergedConnectorIds = [...new Set([
     ...configuredConnectorIds,
     ...observedConnectorIds,
@@ -446,42 +517,25 @@ function getRemoteConnectorDebug(): ApiConnectorDebug {
     configuredConnectorIds,
     observedConnectorIds,
     mergedConnectorIds,
-    cardamomConnectorIds,
   };
-}
-
-function getConnectorEvidence(source: ApiConnector["source"]): string[] {
-  if (source === "activity") {
-    return ["activity"];
-  }
-  return ["cardamom_cache"];
-}
-
-function getObservedRemoteConnectorIds(): Set<string> {
-  refreshDb();
-  const rows = getDb()
-    .prepare(
-      `SELECT DISTINCT parsed_tool_name
-       FROM hook_observations
-       WHERE surface_kind = 'remote_connector'
-         AND parsed_tool_name IS NOT NULL
-         AND TRIM(parsed_tool_name) != ''`,
-    )
-    .all() as { parsed_tool_name: string | null }[];
-
-  const connectorIds = new Set<string>();
-  for (const row of rows) {
-    const toolName = row.parsed_tool_name?.trim();
-    if (!toolName) continue;
-    const connector = lookupConnectorByTool(toolName);
-    if (connector) connectorIds.add(connector.id);
-  }
-
-  return connectorIds;
 }
 
 function getConfiguredRemoteConnectorIds(): Set<string> {
   return getConfiguredCardamomConnectorIds();
+}
+
+type CardamomConnectorStatus = {
+  isEnabled?: boolean;
+  isAuthenticated?: boolean;
+  isFetched?: boolean;
+  isAllowed?: boolean;
+};
+
+export function isConnectedCardamomConnectorStatus(status: CardamomConnectorStatus): boolean {
+  // "Enabled", "fetched", and "allowed" indicate the connector is available to
+  // Claude, but they do not mean an account is still linked. Treat a connector
+  // as connected only when Claude reports it is authenticated.
+  return status.isAuthenticated === true;
 }
 
 function getConfiguredCardamomConnectorIds(): Set<string> {
@@ -539,18 +593,8 @@ function getConfiguredCardamomConnectorIds(): Set<string> {
   const connectorIds = new Set<string>();
   for (const [id, value] of Object.entries(latestStatuses ?? {})) {
     if (!value || typeof value !== "object") continue;
-    const status = value as {
-      isEnabled?: boolean;
-      isAuthenticated?: boolean;
-      isFetched?: boolean;
-      isAllowed?: boolean;
-    };
-    if (
-      status.isEnabled === true ||
-      status.isAuthenticated === true ||
-      status.isFetched === true ||
-      status.isAllowed === true
-    ) {
+    const status = value as CardamomConnectorStatus;
+    if (isConnectedCardamomConnectorStatus(status)) {
       connectorIds.add(id);
     }
   }
@@ -1569,7 +1613,7 @@ export function startApi(options?: { port?: number }): ReturnType<express.Expres
       displayName: server.name,
       description: "",
       callCount: server.call_count,
-      evidence: ["claude_desktop_config", ...(server.call_count > 0 ? ["activity"] : [])],
+      evidence: [...server.configSources, ...(server.call_count > 0 ? ["activity"] : [])],
       tools: [],
       localServer: server,
     }));

@@ -69,7 +69,6 @@ interface ConnectorDebugState {
   configuredConnectorIds: string[];
   observedConnectorIds: string[];
   mergedConnectorIds: string[];
-  cardamomConnectorIds: string[];
 }
 
 interface ServerTool {
@@ -109,7 +108,6 @@ function normalizeConnectorDebugState(value: unknown): ConnectorDebugState {
     configuredConnectorIds: asStringArray(debug.configuredConnectorIds),
     observedConnectorIds: asStringArray(debug.observedConnectorIds),
     mergedConnectorIds: asStringArray(debug.mergedConnectorIds),
-    cardamomConnectorIds: asStringArray(debug.cardamomConnectorIds),
   };
 }
 
@@ -174,7 +172,7 @@ const SORT_OPTIONS = [
 
 const EVIDENCE_LABELS: Record<string, string> = {
   activity: "Observed in activity",
-  cardamom_cache: "Found in Claude cache",
+  configured: "Found in Claude settings",
   extension_settings: "Settings captured",
   extensions_registry: "Installed registry entry",
 };
@@ -553,7 +551,7 @@ function ConnectorDetailPanel({
               variant="muted"
               className="text-[12px] text-neutral-600 dark:text-neutral-400"
             >
-              Consentry in Claude Code
+              Claude Code activity and Claude chat connector discovery
             </Typography>
 
             <Typography
@@ -568,7 +566,7 @@ function ConnectorDetailPanel({
             >
               {connector.source === "activity"
                 ? "Observed in Claude Code activity"
-                : "Claude cardamom connector cache"}
+                : "Detected from Claude's connected services state"}
             </Typography>
 
             <Typography
@@ -1377,7 +1375,7 @@ const ServersTab = forwardRef(function ServersTab(
         <Divider className="mb-10" />
         <SectionHeader
           title="Remote connectors"
-          description="These are the remote connectors Consentry has detected through Claude's cardamom integration state or observed Claude Code activity."
+          description="These are the remote connectors Consentry has detected either from Claude Code activity or from Claude chat showing a connected service locally. Claude chat connector calls run on Anthropic's servers, so Consentry cannot intercept those calls before they run."
           ruled={false}
         />
         <div className="mb-6 flex items-center justify-end">
@@ -1392,7 +1390,7 @@ const ServersTab = forwardRef(function ServersTab(
         </div>
         {connectorDebug && (
           <div className="mb-4 rounded-[8px] border border-neutral-200 bg-white/80 px-3 py-2 text-[12px] text-neutral-600 backdrop-blur-sm dark:border-neutral-800 dark:bg-neutral-900/80 dark:text-neutral-300">
-            Connector debug: cardamom [{formatDebugList(connectorDebug.cardamomConnectorIds)}], observed [{formatDebugList(connectorDebug.observedConnectorIds)}], merged [{formatDebugList(connectorDebug.mergedConnectorIds)}].
+            Connector debug: configured [{formatDebugList(connectorDebug.configuredConnectorIds)}], observed [{formatDebugList(connectorDebug.observedConnectorIds)}], merged [{formatDebugList(connectorDebug.mergedConnectorIds)}].
           </div>
         )}
         <div className="space-y-6">
@@ -1406,7 +1404,7 @@ const ServersTab = forwardRef(function ServersTab(
               <EmptyState
                 size="lg"
                 title="No remote connectors detected"
-                description="Use a remote connector in Claude Code, or let it appear in Claude's cardamom integration state, and Consentry will surface it here."
+                description="Use a connector in Claude Code, or connect and trigger it in Claude chat, and Consentry will surface it here when it can detect the service."
                 action={
                   <a
                     href={CLAUDE_CONNECTORS_DOCS_URL}

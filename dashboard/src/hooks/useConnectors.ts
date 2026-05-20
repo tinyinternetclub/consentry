@@ -14,7 +14,7 @@ export interface ConnectorEntry {
   displayName: string;
   description: string;
   type: "remote";
-  source: "cardamom_cache" | "activity";
+  source: "configured" | "activity";
   evidence: string[];
   hookActive: boolean;
   tools: ConnectorTool[];
