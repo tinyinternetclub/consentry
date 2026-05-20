@@ -25,6 +25,7 @@ interface Props {
   row: ConsentRow | null;
   onClose: () => void;
   kind?: "consent" | "event";
+  open?: boolean;
 }
 
 type IntentVisualState = "full" | "partial" | "none" | "unknown";
@@ -602,6 +603,7 @@ export default function ConsentDetailPanel({
   row,
   onClose,
   kind = "consent",
+  open,
 }: Props) {
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [policyGuidanceOpen, setPolicyGuidanceOpen] = useState(false);
@@ -789,7 +791,12 @@ export default function ConsentDetailPanel({
   ) : null;
 
   return (
-    <SidePanel open={!!row} onClose={onClose} title={row?.tool ?? ""} footer={footer}>
+    <SidePanel
+      open={open ?? !!row}
+      onClose={onClose}
+      title={row?.tool ?? ""}
+      footer={footer}
+    >
       {row ? (
         <>
       <section>

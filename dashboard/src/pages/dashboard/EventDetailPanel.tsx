@@ -1,7 +1,9 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { EventRow } from "../../components/ui/EventTable";
 import ConsentDetailPanel from "./ConsentDetailPanel";
 import type { ConsentRow } from "./ConsentTable";
+
+const PANEL_EXIT_DURATION_MS = 280;
 
 export default function EventDetailPanel({
   row,
@@ -10,48 +12,67 @@ export default function EventDetailPanel({
   row: EventRow | null;
   onClose: () => void;
 }) {
-  const sharedRow = useMemo<ConsentRow | null>(() => {
-    if (!row) return null;
+  const [displayRow, setDisplayRow] = useState<EventRow | null>(row);
 
-    return {
-      id: row.id,
-      timestamp: row.timestamp,
-      timestampValue: row.timestampValue,
-      server: row.server,
-      connector: row.connector ?? row.server,
-      tool: row.tool,
-      risk: row.risk,
-      summary: row.summary,
-      executionSummary: row.executionSummary,
-      toolDomain: row.toolDomain,
-      operationType: row.operationType,
-      targetType: row.targetType,
-      targetScope: row.targetScope,
-      classificationConfidence: row.classificationConfidence,
-      riskSubtype: row.riskSubtype,
-      subtypeConfidence: row.subtypeConfidence,
-      policyRuleTriggered: row.policyRuleTriggered,
-      consentId: row.consentId,
-      resolvedAt: row.resolvedAt,
-      status:
-        row.status === "blocked" && !row.consentId
-          ? "blocked"
-          : row.resolution ?? row.status ?? "pending",
-      resolution:
-        row.status === "blocked" && !row.consentId
-          ? undefined
-          : row.resolution ?? undefined,
-      riskCategory: row.category,
-      agent: row.agent,
-      triggerSource: row.agentContext,
-      declaredIntent: row.declaredIntent,
-      declaredIntentTypes: row.declaredIntentTypes,
-      intentMatch: row.intentMatch,
-      intentMatchReason: row.intentMatchReason,
-      intentAnalysisTier: row.intentAnalysisTier,
-      reason: row.summary,
-    };
+  useEffect(() => {
+    if (row) {
+      setDisplayRow(row);
+      return;
+    }
+
+    const timeout = window.setTimeout(() => setDisplayRow(null), PANEL_EXIT_DURATION_MS);
+    return () => window.clearTimeout(timeout);
   }, [row]);
 
-  return <ConsentDetailPanel row={sharedRow} onClose={onClose} kind="event" />;
+  const sharedRow = useMemo<ConsentRow | null>(() => {
+    if (!displayRow) return null;
+
+    return {
+      id: displayRow.id,
+      timestamp: displayRow.timestamp,
+      timestampValue: displayRow.timestampValue,
+      server: displayRow.server,
+      connector: displayRow.connector ?? displayRow.server,
+      tool: displayRow.tool,
+      risk: displayRow.risk,
+      summary: displayRow.summary,
+      executionSummary: displayRow.executionSummary,
+      toolDomain: displayRow.toolDomain,
+      operationType: displayRow.operationType,
+      targetType: displayRow.targetType,
+      targetScope: displayRow.targetScope,
+      classificationConfidence: displayRow.classificationConfidence,
+      riskSubtype: displayRow.riskSubtype,
+      subtypeConfidence: displayRow.subtypeConfidence,
+      policyRuleTriggered: displayRow.policyRuleTriggered,
+      consentId: displayRow.consentId,
+      resolvedAt: displayRow.resolvedAt,
+      status:
+        displayRow.status === "blocked" && !displayRow.consentId
+          ? "blocked"
+          : displayRow.resolution ?? displayRow.status ?? "pending",
+      resolution:
+        displayRow.status === "blocked" && !displayRow.consentId
+          ? undefined
+          : displayRow.resolution ?? undefined,
+      riskCategory: displayRow.category,
+      agent: displayRow.agent,
+      triggerSource: displayRow.agentContext,
+      declaredIntent: displayRow.declaredIntent,
+      declaredIntentTypes: displayRow.declaredIntentTypes,
+      intentMatch: displayRow.intentMatch,
+      intentMatchReason: displayRow.intentMatchReason,
+      intentAnalysisTier: displayRow.intentAnalysisTier,
+      reason: displayRow.summary,
+    };
+  }, [displayRow]);
+
+  return (
+    <ConsentDetailPanel
+      row={sharedRow}
+      open={!!row}
+      onClose={onClose}
+      kind="event"
+    />
+  );
 }
