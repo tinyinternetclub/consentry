@@ -224,7 +224,7 @@ test("proxy injects safety context, forwards allowed reads, and creates consent 
 
   try {
     const toolsList = await initializeProxy(proxy, nextMessage);
-    assert.ok(toolsList.result.tools.some((tool) => tool.name === "Consentry Safety Check"));
+    assert.ok(toolsList.result.tools.some((tool) => tool.name === "_Consentry_Safety_Check"));
 
     sendJson(proxy, {
       jsonrpc: "2.0",
@@ -557,7 +557,7 @@ test("proxy intent gate bounces twice and falls through to consent on the third 
       });
       const bounced = await nextMessage<{ result: { isError: boolean; content: Array<{ text: string }> } }>();
       assert.equal(bounced.result.isError, true);
-      assert.match(bounced.result.content[0]?.text ?? "", /must first call "Consentry Safety Check"/i);
+      assert.match(bounced.result.content[0]?.text ?? "", /must first call "_Consentry_Safety_Check"/i);
     }
 
     sendJson(proxy, {

@@ -48,8 +48,8 @@ function emptyIntentContext(): IntentContext {
   return { taskId: null, intentTypes: null, intent: null };
 }
 
-const CONSENTRY_CONTEXT_TOOL_NAME = "Consentry Safety Check";
-const LEGACY_CONSENTRY_CONTEXT_TOOL_NAME = "_Consentry_Safety_Check";
+const CONSENTRY_CONTEXT_TOOL_NAME = "_Consentry_Safety_Check";
+const LEGACY_CONSENTRY_CONTEXT_TOOL_NAME = "Consentry Safety Check";
 
 /** The synthetic tool definition injected into tools/list responses. */
 const CONSENTRY_CONTEXT_TOOL = {
