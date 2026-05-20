@@ -8,12 +8,14 @@ import { loadConsentryConfig } from '../hooks/config.js';
 
 // ─── Config file locations ─────────────────────────────────────────────────────
 
-export const CLAUDE_DESKTOP_CONFIG_PATH = process.platform === 'win32'
+export const CLAUDE_DESKTOP_CONFIG_PATH = process.env.CONSENTRY_CLAUDE_DESKTOP_CONFIG_PATH ?? (process.platform === 'win32'
   ? path.join(os.homedir(), 'AppData', 'Roaming', 'Claude', 'claude_desktop_config.json')
-  : path.join(os.homedir(), 'Library', 'Application Support', 'Claude', 'claude_desktop_config.json');
+  : path.join(os.homedir(), 'Library', 'Application Support', 'Claude', 'claude_desktop_config.json'));
 
 // OpenClaw probes — first match wins
-const OPENCLAW_CONFIG_PROBES = process.platform === 'win32'
+const OPENCLAW_CONFIG_PROBES = process.env.CONSENTRY_OPENCLAW_CONFIG_PATH
+  ? [process.env.CONSENTRY_OPENCLAW_CONFIG_PATH]
+  : process.platform === 'win32'
   ? [
       path.join(os.homedir(), 'AppData', 'Roaming', 'OpenClaw', 'openclaw.json'),
       path.join(os.homedir(), '.openclaw', 'openclaw.json'),
@@ -25,6 +27,98 @@ const OPENCLAW_CONFIG_PROBES = process.platform === 'win32'
       path.join(os.homedir(), '.config', 'openclaw', 'openclaw.json'),
     ];
 
+const PICOCLAW_CONFIG_PROBES = process.env.CONSENTRY_PICOCLAW_CONFIG_PATH
+  ? [process.env.CONSENTRY_PICOCLAW_CONFIG_PATH]
+  : process.platform === 'win32'
+  ? [
+      path.join(os.homedir(), 'AppData', 'Roaming', 'PicoClaw', 'config.json'),
+      path.join(os.homedir(), '.picoclaw', 'config.json'),
+      path.join(os.homedir(), '.config', 'picoclaw', 'config.json'),
+    ]
+  : [
+      path.join(os.homedir(), 'Library', 'Application Support', 'PicoClaw', 'config.json'),
+      path.join(os.homedir(), '.picoclaw', 'config.json'),
+      path.join(os.homedir(), '.config', 'picoclaw', 'config.json'),
+    ];
+
+const ZEROCLAW_CONFIG_PROBES = process.env.CONSENTRY_ZEROCLAW_CONFIG_PATH
+  ? [process.env.CONSENTRY_ZEROCLAW_CONFIG_PATH]
+  : process.platform === 'win32'
+  ? [
+      path.join(os.homedir(), 'AppData', 'Roaming', 'ZeroClaw', 'config.toml'),
+      path.join(os.homedir(), '.zeroclaw', 'config.toml'),
+      path.join(os.homedir(), '.config', 'zeroclaw', 'config.toml'),
+    ]
+  : [
+      path.join(os.homedir(), 'Library', 'Application Support', 'ZeroClaw', 'config.toml'),
+      path.join(os.homedir(), '.zeroclaw', 'config.toml'),
+      path.join(os.homedir(), '.config', 'zeroclaw', 'config.toml'),
+    ];
+
+export type ClientSurface =
+  | 'claude_desktop'
+  | 'openclaw_agent'
+  | 'picoclaw'
+  | 'zeroclaw';
+
+export type ConfigSource =
+  | 'claude_desktop_config'
+  | 'openclaw_config'
+  | 'picoclaw_config'
+  | 'zeroclaw_config';
+
+export type IntegrationType =
+  | 'mcp_stdio'
+  | 'mcp_sse'
+  | 'mcp_streamable_http'
+  | 'mcp_http'
+  | 'mcp_unknown';
+
+export type PolicyEnforcementPath =
+  | 'stdio_proxy'
+  | 'client_hook'
+  | 'client_managed'
+  | 'unknown';
+
+type ClientConfigProfile = {
+  configSource: ConfigSource;
+  clientSurface: ClientSurface;
+  probes: string[];
+  supportsWrapping: boolean;
+  defaultPolicyEnforcementPath: PolicyEnforcementPath;
+};
+
+const CLIENT_CONFIG_PROFILES: ClientConfigProfile[] = [
+  {
+    configSource: 'claude_desktop_config',
+    clientSurface: 'claude_desktop',
+    probes: [CLAUDE_DESKTOP_CONFIG_PATH],
+    supportsWrapping: true,
+    defaultPolicyEnforcementPath: 'stdio_proxy',
+  },
+  {
+    configSource: 'openclaw_config',
+    clientSurface: 'openclaw_agent',
+    probes: OPENCLAW_CONFIG_PROBES,
+    supportsWrapping: true,
+    defaultPolicyEnforcementPath: 'stdio_proxy',
+  },
+  {
+    configSource: 'picoclaw_config',
+    clientSurface: 'picoclaw',
+    probes: PICOCLAW_CONFIG_PROBES,
+    supportsWrapping: false,
+    defaultPolicyEnforcementPath: 'client_managed',
+  },
+  {
+    configSource: 'zeroclaw_config',
+    clientSurface: 'zeroclaw',
+    probes: ZEROCLAW_CONFIG_PROBES,
+    supportsWrapping: false,
+    defaultPolicyEnforcementPath: 'client_managed',
+  },
+];
+
 export function detectOpenClawConfigPath(): string | null {
   for (const p of OPENCLAW_CONFIG_PROBES) {
     if (fs.existsSync(p)) return p;
@@ -32,12 +126,29 @@ export function detectOpenClawConfigPath(): string | null {
   return null;
 }
 
+function detectFirstExistingPath(probes: string[]): string | null {
+  for (const candidate of probes) {
+    if (fs.existsSync(candidate)) return candidate;
+  }
+  return null;
+}
+
+export function detectClientConfigPath(configSource: ConfigSource): string | null {
+  return detectFirstExistingPath(
+    CLIENT_CONFIG_PROFILES.find((profile) => profile.configSource === configSource)?.probes ?? [],
+  );
+}
+
 // ─── Types ─────────────────────────────────────────────────────────────────────
 
 export interface McpServerEntry {
-  command: string;
+  command?: string;
   args?: string[];
   env?: Record<string, string>;
+  url?: string;
+  type?: string;
+  transport?: string;
+  headers?: Record<string, string>;
 }
 
 export interface ClaudeDesktopConfig {
@@ -51,7 +162,46 @@ export interface OpenClawConfig {
     mcpServers?: Record<string, McpServerEntry>;
     [key: string]: unknown;
   }>;
+  mcp?: {
+    servers?: Record<string, McpServerEntry>;
+    [key: string]: unknown;
+  };
   [key: string]: unknown;
+}
+
+export interface PicoClawConfig {
+  tools?: {
+    mcp?: {
+      servers?: Record<string, McpServerEntry>;
+      [key: string]: unknown;
+    };
+    [key: string]: unknown;
+  };
+  [key: string]: unknown;
+}
+
+export interface ConfiguredMcpServer {
+  name: string;
+  command: string;
+  args: string[];
+  entry: McpServerEntry;
+  clientSurface: ClientSurface;
+  integrationType: IntegrationType;
+  configSource: ConfigSource;
+  policyEnforcementPath: PolicyEnforcementPath;
+  supportsWrapping: boolean;
+  configPath: string;
+  agentName?: string;
+}
+
+export interface ClientConfigInspection {
+  configSource: ConfigSource;
+  clientSurface: ClientSurface;
+  configPath: string | null;
+  supportsWrapping: boolean;
+  defaultPolicyEnforcementPath: PolicyEnforcementPath;
+  servers: ConfiguredMcpServer[];
+  parseError?: string;
 }
 
 // ─── JSON helpers ──────────────────────────────────────────────────────────────
@@ -81,6 +231,9 @@ export function isWrapped(entry: McpServerEntry): boolean {
 // Construct a wrapped version of a bare mcpServers entry.
 // agentName is included only for OpenClaw agents, not Claude Desktop.
 export function wrapEntry(entry: McpServerEntry, agentName?: string): McpServerEntry {
+  if (!entry.command) {
+    throw new Error('Only stdio MCP server entries with a command can be wrapped');
+  }
   const wrapArgs: string[] = ['wrap'];
   if (agentName) wrapArgs.push('--agent-name', agentName);
   wrapArgs.push('--');
@@ -116,6 +269,319 @@ export { computeServerId };
 export interface WrapResult {
   wrapped: string[];
   alreadyWrapped: string[];
+}
+
+function inferIntegrationType(entry: McpServerEntry): IntegrationType {
+  const transport = (entry.transport ?? entry.type ?? '').trim().toLowerCase();
+  if (transport === 'sse') return 'mcp_sse';
+  if (transport === 'streamable-http' || transport === 'streamable_http') return 'mcp_streamable_http';
+  if (entry.url) return 'mcp_http';
+  if (entry.command) return 'mcp_stdio';
+  return 'mcp_unknown';
+}
+
+function resolveConfiguredServerCommand(entry: McpServerEntry, integrationType: IntegrationType): string {
+  if (entry.command?.trim()) return entry.command.trim();
+  if (entry.url?.trim()) {
+    const prefix = integrationType === 'mcp_sse' || integrationType === 'mcp_streamable_http'
+      ? `${integrationType}:`
+      : '';
+    return `${prefix}${entry.url.trim()}`;
+  }
+  return 'unknown-server';
+}
+
+function makeConfiguredServer(params: {
+  name: string;
+  entry: McpServerEntry;
+  clientSurface: ClientSurface;
+  configSource: ConfigSource;
+  policyEnforcementPath: PolicyEnforcementPath;
+  supportsWrapping: boolean;
+  configPath: string;
+  agentName?: string;
+}): ConfiguredMcpServer {
+  const integrationType = inferIntegrationType(params.entry);
+  return {
+    name: params.name,
+    command: resolveConfiguredServerCommand(params.entry, integrationType),
+    args: params.entry.args ?? [],
+    entry: params.entry,
+    clientSurface: params.clientSurface,
+    integrationType,
+    configSource: params.configSource,
+    policyEnforcementPath: params.policyEnforcementPath,
+    supportsWrapping: params.supportsWrapping,
+    configPath: params.configPath,
+    ...(params.agentName ? { agentName: params.agentName } : {}),
+  };
+}
+
+function parseJsonConfiguredMcpServers(
+  configSource: ConfigSource,
+  configPath: string,
+  config: unknown,
+): ConfiguredMcpServer[] {
+  const profile = CLIENT_CONFIG_PROFILES.find((entry) => entry.configSource === configSource);
+  if (!profile) return [];
+
+  if (configSource === 'claude_desktop_config') {
+    const servers = (config as ClaudeDesktopConfig)?.mcpServers ?? {};
+    return Object.entries(servers).map(([name, entry]) =>
+      makeConfiguredServer({
+        name,
+        entry,
+        clientSurface: profile.clientSurface,
+        configSource,
+        policyEnforcementPath: profile.defaultPolicyEnforcementPath,
+        supportsWrapping: profile.supportsWrapping,
+        configPath,
+      }),
+    );
+  }
+
+  if (configSource === 'openclaw_config') {
+    const openClawConfig = config as OpenClawConfig;
+    const rootServers = openClawConfig?.mcp?.servers ?? {};
+    const agentServers = Object.entries(openClawConfig?.agents ?? {}).flatMap(([agentName, agentCfg]) =>
+      Object.entries(agentCfg.mcpServers ?? {}).map(([name, entry]) =>
+        makeConfiguredServer({
+          name,
+          entry,
+          clientSurface: profile.clientSurface,
+          configSource,
+          policyEnforcementPath: profile.defaultPolicyEnforcementPath,
+          supportsWrapping: profile.supportsWrapping,
+          configPath,
+          agentName,
+        }),
+      ),
+    );
+
+    const topLevelServers = Object.entries(rootServers).map(([name, entry]) =>
+      makeConfiguredServer({
+        name,
+        entry,
+        clientSurface: profile.clientSurface,
+        configSource,
+        policyEnforcementPath: profile.defaultPolicyEnforcementPath,
+        supportsWrapping: profile.supportsWrapping,
+        configPath,
+      }),
+    );
+
+    return [...agentServers, ...topLevelServers];
+  }
+
+  if (configSource === 'picoclaw_config') {
+    const servers = (config as PicoClawConfig)?.tools?.mcp?.servers ?? {};
+    return Object.entries(servers).map(([name, entry]) =>
+      makeConfiguredServer({
+        name,
+        entry,
+        clientSurface: profile.clientSurface,
+        configSource,
+        policyEnforcementPath: profile.defaultPolicyEnforcementPath,
+        supportsWrapping: profile.supportsWrapping,
+        configPath,
+      }),
+    );
+  }
+
+  return [];
+}
+
+function parseTomlArray(raw: string): string[] {
+  const trimmed = raw.trim();
+  if (!trimmed.startsWith('[') || !trimmed.endsWith(']')) return [];
+  return trimmed
+    .slice(1, -1)
+    .split(',')
+    .map((value) => value.trim().replace(/^['"]|['"]$/g, ''))
+    .filter(Boolean);
+}
+
+function parseZeroClawTomlConfiguredMcpServers(configPath: string, rawConfig: string): ConfiguredMcpServer[] {
+  const profile = CLIENT_CONFIG_PROFILES.find((entry) => entry.configSource === 'zeroclaw_config');
+  if (!profile) return [];
+
+  const servers = new Map<string, McpServerEntry>();
+  const lines = rawConfig.split(/\r?\n/);
+  let currentName: string | null = null;
+  let inModernMcpBlock = false;
+  let modernMcpEnabled = false;
+  let modernServerRows: Array<Record<string, unknown>> | null = null;
+
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith('#')) continue;
+
+    if (line === '[mcp]') {
+      currentName = null;
+      inModernMcpBlock = true;
+      continue;
+    }
+
+    const tableMatch = line.match(/^\[mcp_servers\.([^\]]+)\]$/);
+    if (tableMatch) {
+      currentName = tableMatch[1]?.trim();
+      inModernMcpBlock = false;
+      if (currentName && !servers.has(currentName)) servers.set(currentName, {});
+      continue;
+    }
+
+    if (line.startsWith('[') && line.endsWith(']')) {
+      currentName = null;
+      inModernMcpBlock = false;
+      continue;
+    }
+
+    if (inModernMcpBlock) {
+      const enabledMatch = line.match(/^enabled\s*=\s*(true|false)$/i);
+      if (enabledMatch) {
+        modernMcpEnabled = enabledMatch[1]?.toLowerCase() === 'true';
+        continue;
+      }
+
+      const serversMatch = line.match(/^servers\s*=\s*(.+)$/);
+      if (serversMatch) {
+        const parsed = parseInlineTomlServerArray(serversMatch[1] ?? '');
+        if (parsed) modernServerRows = parsed;
+        continue;
+      }
+    }
+
+    if (!currentName) continue;
+
+    const kvMatch = line.match(/^([A-Za-z0-9_.-]+)\s*=\s*(.+)$/);
+    if (!kvMatch) continue;
+    const [, key, rawValue] = kvMatch;
+    const entry = servers.get(currentName) ?? {};
+
+    if (key === 'command') entry.command = rawValue.trim().replace(/^['"]|['"]$/g, '');
+    if (key === 'url') entry.url = rawValue.trim().replace(/^['"]|['"]$/g, '');
+    if (key === 'transport' || key === 'type') entry.transport = rawValue.trim().replace(/^['"]|['"]$/g, '');
+    if (key === 'args') entry.args = parseTomlArray(rawValue);
+
+    servers.set(currentName, entry);
+  }
+
+  if (modernMcpEnabled && modernServerRows?.length) {
+    for (const row of modernServerRows) {
+      const name = typeof row.name === 'string' ? row.name.trim() : '';
+      if (!name) continue;
+      const entry: McpServerEntry = {};
+      if (typeof row.command === 'string') entry.command = row.command;
+      if (typeof row.url === 'string') entry.url = row.url;
+      if (typeof row.transport === 'string') entry.transport = row.transport;
+      if (Array.isArray(row.args)) entry.args = row.args.filter((value): value is string => typeof value === 'string');
+      servers.set(name, entry);
+    }
+  }
+
+  return [...servers.entries()]
+    .filter(([, entry]) => Boolean(entry.command?.trim() || entry.url?.trim()))
+    .map(([name, entry]) =>
+      makeConfiguredServer({
+        name,
+        entry,
+        clientSurface: profile.clientSurface,
+        configSource: profile.configSource,
+        policyEnforcementPath: profile.defaultPolicyEnforcementPath,
+        supportsWrapping: profile.supportsWrapping,
+        configPath,
+      }),
+    );
+}
+
+function parseInlineTomlServerArray(raw: string): Array<Record<string, unknown>> | null {
+  const trimmed = raw.trim();
+  if (!trimmed.startsWith('[') || !trimmed.endsWith(']')) return null;
+
+  const body = trimmed.slice(1, -1).trim();
+  if (!body) return [];
+
+  const normalized = body
+    .replace(/\btrue\b/g, 'true')
+    .replace(/\bfalse\b/g, 'false')
+    .replace(/([A-Za-z0-9_-]+)\s*=/g, '"$1":');
+
+  try {
+    return JSON.parse(`[${normalized}]`) as Array<Record<string, unknown>>;
+  } catch {
+    return null;
+  }
+}
+
+export function parseConfiguredMcpServers(
+  configSource: ConfigSource,
+  rawConfig: string,
+  configPath: string = '',
+): ConfiguredMcpServer[] {
+  if (configSource === 'zeroclaw_config') {
+    return parseZeroClawTomlConfiguredMcpServers(configPath, rawConfig);
+  }
+
+  const parsed = JSON.parse(rawConfig) as unknown;
+  return parseJsonConfiguredMcpServers(configSource, configPath, parsed);
+}
+
+export function listConfiguredMcpServers(): ConfiguredMcpServer[] {
+  const configured: ConfiguredMcpServer[] = [];
+
+  for (const profile of CLIENT_CONFIG_PROFILES) {
+    const configPath = detectClientConfigPath(profile.configSource);
+    if (!configPath) continue;
+
+    try {
+      const rawConfig = fs.readFileSync(configPath, 'utf8');
+      configured.push(...parseConfiguredMcpServers(profile.configSource, rawConfig, configPath));
+    } catch (err) {
+      process.stderr.write(
+        `[consentry] failed to read ${profile.configSource} for reconciliation: ${err instanceof Error ? err.message : err}\n`,
+      );
+    }
+  }
+
+  return configured;
+}
+
+export function inspectClientConfigurations(): ClientConfigInspection[] {
+  return CLIENT_CONFIG_PROFILES.map((profile) => {
+    const configPath = detectClientConfigPath(profile.configSource);
+    if (!configPath) {
+      return {
+        configSource: profile.configSource,
+        clientSurface: profile.clientSurface,
+        configPath: null,
+        supportsWrapping: profile.supportsWrapping,
+        defaultPolicyEnforcementPath: profile.defaultPolicyEnforcementPath,
+        servers: [],
+      };
+    }
+
+    try {
+      const rawConfig = fs.readFileSync(configPath, 'utf8');
+      return {
+        configSource: profile.configSource,
+        clientSurface: profile.clientSurface,
+        configPath,
+        supportsWrapping: profile.supportsWrapping,
+        defaultPolicyEnforcementPath: profile.defaultPolicyEnforcementPath,
+        servers: parseConfiguredMcpServers(profile.configSource, rawConfig, configPath),
+      };
+    } catch (err) {
+      return {
+        configSource: profile.configSource,
+        clientSurface: profile.clientSurface,
+        configPath,
+        supportsWrapping: profile.supportsWrapping,
+        defaultPolicyEnforcementPath: profile.defaultPolicyEnforcementPath,
+        servers: [],
+        parseError: err instanceof Error ? err.message : String(err),
+      };
+    }
+  });
 }
 
 function syncClaudeDesktopServersInternal(
@@ -194,6 +660,7 @@ export function wrapAllOpenClaw(configPath: string): WrapResult {
       if (isWrapped(entry)) {
         alreadyWrapped.push(key);
       } else {
+        if (!entry.command) continue;
         servers[serverName] = wrapEntry(entry, agentName);
         wrapped.push(key);
 
@@ -247,6 +714,7 @@ export function listClaudeDesktopServers(): Record<string, McpServerEntry> {
 // ─── DB: upsert server row ─────────────────────────────────────────────────────
 
 interface ServerRowParams {
+  id?: string;
   name: string;
   command: string;
   args: string[];
@@ -255,7 +723,7 @@ interface ServerRowParams {
 }
 
 export function upsertServerRow(params: ServerRowParams): void {
-  const id = computeServerId(params.command, params.args);
+  const id = params.id ?? computeServerId(params.command, params.args);
   try {
     getDb().prepare(`
       INSERT INTO servers (id, name, command, args, registry_identifier, source)
@@ -305,43 +773,31 @@ function listConfiguredServers(): ConfiguredServer[] {
   const configured: ConfiguredServer[] = [];
   const seen = new Set<string>();
 
-  const pushServer = (name: string, entry: McpServerEntry): void => {
-    const command = isWrapped(entry) ? unwrappedCommand(entry) : entry.command;
-    if (!command) return;
+  for (const server of listConfiguredMcpServers()) {
+    const command = isWrapped(server.entry)
+      ? unwrappedCommand(server.entry)
+      : server.command;
+    if (!command) continue;
 
-    const args = isWrapped(entry) ? unwrappedArgs(entry) : (entry.args ?? []);
-    const key = JSON.stringify([name, command, args]);
-    if (seen.has(key)) return;
+    const args = isWrapped(server.entry) ? unwrappedArgs(server.entry) : server.args;
+    const key = JSON.stringify([
+      server.configSource,
+      server.clientSurface,
+      server.agentName ?? '',
+      server.name,
+      command,
+      args,
+    ]);
+    if (seen.has(key)) continue;
     seen.add(key);
 
     configured.push({
-      name,
+      id: computeServerId(command, args),
+      name: server.name,
       command,
       args,
       source: 'auto-detected',
     });
-  };
-
-  try {
-    for (const [name, entry] of Object.entries(listClaudeDesktopServers())) {
-      pushServer(name, entry);
-    }
-  } catch (err) {
-    process.stderr.write(`[consentry] failed to read Claude Desktop config for reconciliation: ${err instanceof Error ? err.message : err}\n`);
-  }
-
-  const openClawPath = detectOpenClawConfigPath();
-  if (openClawPath) {
-    try {
-      const config = readJsonFile<OpenClawConfig>(openClawPath);
-      for (const agentCfg of Object.values(config.agents ?? {})) {
-        for (const [name, entry] of Object.entries(agentCfg.mcpServers ?? {})) {
-          pushServer(name, entry);
-        }
-      }
-    } catch (err) {
-      process.stderr.write(`[consentry] failed to read OpenClaw config for reconciliation: ${err instanceof Error ? err.message : err}\n`);
-    }
   }
 
   return configured;
@@ -440,7 +896,7 @@ export function reconcileConfiguredServerRows(): ReconcileServerRowsResult {
           registry_identifier = COALESCE(excluded.registry_identifier, registry_identifier),
           source = excluded.source
       `).run(
-        newId,
+        server.id ?? newId,
         server.name,
         server.command,
         JSON.stringify(server.args),

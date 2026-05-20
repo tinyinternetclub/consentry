@@ -13,6 +13,9 @@ import {
   promptClientRestart,
   startDaemon,
   reconcileConfiguredServerRows,
+  detectOpenClawConfigPath,
+  wrapAllOpenClaw,
+  inspectClientConfigurations,
 } from '../config/index.js';
 import {
   isMacOS,
@@ -35,6 +38,37 @@ const API_BASE = 'http://localhost:9100';
 const HOOK_DEBUG_LOG_PATH = path.join(os.homedir(), '.consentry', 'hook-debug.log');
 const argv = process.argv.slice(2); // drop 'node' and script path
 const subcommand = argv[0];
+
+function clientSurfaceLabel(value: string): string {
+  switch (value) {
+    case 'claude_desktop': return 'Claude Desktop';
+    case 'openclaw_agent': return 'OpenClaw';
+    case 'picoclaw': return 'PicoClaw';
+    case 'zeroclaw': return 'ZeroClaw';
+    default: return value;
+  }
+}
+
+function configSourceLabel(value: string): string {
+  switch (value) {
+    case 'claude_desktop_config': return 'Claude Desktop config';
+    case 'openclaw_config': return 'OpenClaw config';
+    case 'picoclaw_config': return 'PicoClaw config';
+    case 'zeroclaw_config': return 'ZeroClaw config';
+    default: return value;
+  }
+}
+
+function inferredProtectionStatus(server: {
+  entry: { command?: string; args?: string[] };
+  supportsWrapping: boolean;
+  policyEnforcementPath: string;
+}): string {
+  if (isWrapped(server.entry)) return 'protected via Consentry proxy';
+  if (server.supportsWrapping) return 'detected but not wrapped yet';
+  if (server.policyEnforcementPath === 'client_managed') return 'client-managed wiring required';
+  return 'unknown';
+}
 
 // Wraps fetch with a friendly error for when the proxy isn't running.
 // Returns null if the API is unreachable (caller can fall back to direct DB).
@@ -119,6 +153,28 @@ if (subcommand === 'wrap') {
     console.log(`\nClaude Desktop — skipped: ${msg}`);
   }
 
+  // OpenClaw
+  try {
+    const openClawConfigPath = detectOpenClawConfigPath();
+    if (!openClawConfigPath) {
+      console.log('\nOpenClaw — no config detected.');
+    } else {
+      const result = wrapAllOpenClaw(openClawConfigPath);
+      if (result.wrapped.length > 0) {
+        console.log(`\nOpenClaw — wrapped ${result.wrapped.length} server(s):`);
+        for (const name of result.wrapped) console.log(`  ✓ ${name}`);
+        didWrapAnything = true;
+      } else if (result.alreadyWrapped.length > 0) {
+        console.log(`\nOpenClaw — all ${result.alreadyWrapped.length} server(s) already wrapped.`);
+      } else {
+        console.log('\nOpenClaw — no servers configured.');
+      }
+    }
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    console.log(`\nOpenClaw — skipped: ${msg}`);
+  }
+
 
 
   if (didWrapAnything) {
@@ -129,6 +185,60 @@ if (subcommand === 'wrap') {
 
   console.log('\nTip: Run "consentry daemon" to auto-wrap any new MCP servers added in the future.');
   console.log('     For persistent protection, add it to your shell profile or a LaunchAgent.');
+
+// ─── consentry validate ──────────────────────────────────────────────────────
+
+} else if (subcommand === 'validate') {
+  const asJson = argv.includes('--json');
+  const inspections = inspectClientConfigurations();
+
+  if (asJson) {
+    console.log(JSON.stringify(inspections, null, 2));
+    process.exit(0);
+  }
+
+  console.log('\nClient integration validation:\n');
+
+  for (const inspection of inspections) {
+    const clientLabel = clientSurfaceLabel(inspection.clientSurface);
+    const sourceLabel = configSourceLabel(inspection.configSource);
+    console.log(`  ${clientLabel}`);
+    console.log(`    Source:   ${sourceLabel}`);
+    console.log(`    Config:   ${inspection.configPath ?? 'not detected'}`);
+    console.log(`    Wrapping: ${inspection.supportsWrapping ? 'supported' : 'not supported'}`);
+    console.log(`    Path:     ${inspection.defaultPolicyEnforcementPath}`);
+
+    if (inspection.parseError) {
+      console.log(`    Status:   parse failed (${inspection.parseError})`);
+      console.log('');
+      continue;
+    }
+
+    if (!inspection.configPath) {
+      console.log('    Status:   config not found on this machine');
+      console.log('');
+      continue;
+    }
+
+    if (inspection.servers.length === 0) {
+      console.log('    Status:   config detected, no MCP servers found');
+      console.log('');
+      continue;
+    }
+
+    console.log(`    Servers:  ${inspection.servers.length}`);
+    for (const server of inspection.servers) {
+      const key = server.agentName ? `${server.agentName}/${server.name}` : server.name;
+      const target = server.entry.command ?? server.entry.url ?? server.command;
+      console.log(`      - ${key}`);
+      console.log(`        target:      ${target}`);
+      console.log(`        integration: ${server.integrationType}`);
+      console.log(`        status:      ${inferredProtectionStatus(server)}`);
+    }
+    console.log('');
+  }
+
+  console.log('Next step: trigger one real tool call in the client you care about, then confirm it appears in Consentry activity or pending approvals.');
 
 // ─── consentry list ───────────────────────────────────────────────────────────
 
@@ -152,6 +262,10 @@ if (subcommand === 'wrap') {
     const wrapped = isWrapped(entry);
     const cmd = wrapped ? unwrappedCommand(entry)! : entry.command;
     const cmdArgs = wrapped ? unwrappedArgs(entry) : (entry.args ?? []);
+    if (!cmd) {
+      console.error(`Server "${toolsServerName}" does not expose a local stdio command in this config format.`);
+      process.exit(1);
+    }
     const serverId = computeServerId(cmd, cmdArgs);
     const tools = db.prepare(
       `SELECT DISTINCT tool_name, risk_type, risk_subtype FROM tool_annotations WHERE server_id = ? ORDER BY tool_name`
@@ -182,7 +296,7 @@ if (subcommand === 'wrap') {
 
       const displayCmd = underlying
         ? `${underlying} ${underlyingArgs.join(' ')}`.trim()
-        : `${entry.command} ${(entry.args ?? []).join(' ')}`.trim();
+        : `${entry.command ?? '(non-stdio MCP server)'} ${(entry.args ?? []).join(' ')}`.trim();
 
       const status = wrapped ? '✓ wrapped' : '⚠ not wrapped';
       console.log(`  ${name}`);
@@ -192,6 +306,10 @@ if (subcommand === 'wrap') {
       if (verbose && db) {
         const cmd = underlying ?? entry.command;
         const cmdArgs = underlying ? underlyingArgs : (entry.args ?? []);
+        if (!cmd) {
+          console.log(`    Tools:   unavailable for non-stdio MCP server entries`);
+          continue;
+        }
         const serverId = computeServerId(cmd, cmdArgs);
         const riskCounts = db.prepare(
           `SELECT risk_type, COUNT(*) as count FROM tool_annotations WHERE server_id = ? GROUP BY risk_type`
@@ -947,7 +1065,7 @@ if (subcommand === 'wrap') {
   const { summarizeToolEvent } = await import('../summarizer/index.js');
   const { classifyToolRisk } = await import('../intent/index.js');
   const { loadConsentryConfig } = await import('../hooks/config.js');
-  const { lookupCatalog, lookupConnectorByTool } = await import('../catalog/index.js');
+  const { lookupCatalog, lookupConnectorByTool, inferRemoteConnectorRisk } = await import('../catalog/index.js');
   const crypto = await import('crypto');
 
   await initDatabase();
@@ -1116,8 +1234,13 @@ if (subcommand === 'wrap') {
 
     annotateFromToolCall(serverId, toolName, toolInput ?? {}, catalogEntry);
   } else {
-    // Just-in-time annotation: classify this tool from its name + argument keys
-    annotateFromToolCall(serverId, toolName, toolInput ?? {});
+    // Just-in-time annotation: classify this tool from its name + argument keys.
+    // For UUID-based remote connectors, apply verb-prefix inference as a default
+    // so tools like list_workspaces don't surface as "unknown" risk category.
+    const remoteDefault = originKind === 'mcp_remote'
+      ? inferRemoteConnectorRisk(toolName)
+      : null;
+    annotateFromToolCall(serverId, toolName, toolInput ?? {}, remoteDefault ?? undefined);
 
     // AI risk classification: check if we have a cached classification, if not try AI
     const cachedMeta = db.prepare(
@@ -1371,6 +1494,7 @@ if (subcommand === 'wrap') {
   console.error('');
   console.error('Usage:');
   console.error('  consentry init                              Wrap all existing MCP servers');
+  console.error('  consentry validate [--json]                 Inspect detected client configs and MCP wiring');
   console.error('  consentry list [-v|--verbose] [--tools <name>]  List configured servers');
   console.error('  consentry serve                             Start the dashboard API on :9100 (no proxy)');
   console.error('  consentry repair                            Reconcile configured server IDs in the DB');
