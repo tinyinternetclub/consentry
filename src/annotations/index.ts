@@ -45,7 +45,7 @@ const VERB_SUBTYPES: { subtype: RiskSubtype; confidence: SubtypeConfidence; verb
   {
     subtype: "network_send",
     confidence: "high",
-    verbs: ["send", "post", "notify", "upload", "publish", "push"],
+    verbs: ["send", "post", "notify", "upload", "publish", "push", "reply", "respond"],
   },
   {
     subtype: "network_send",
@@ -355,7 +355,27 @@ export function annotateFromToolCall(
   ).get(serverId, toolName) as { count: number } | undefined;
 
   if (existing && existing.count > 0) {
-    // Annotations exist — check for any new argument keys we haven't seen
+    // If the override is better than what we stored, upgrade the existing annotations.
+    // This handles tools that were first seen before the verb-prefix inference was added.
+    if (catalogOverride && catalogOverride.riskType !== "none") {
+      const unknownCount = db.prepare(
+        `SELECT COUNT(*) as count FROM tool_annotations WHERE server_id = ? AND tool_name = ? AND risk_type = 'unknown'`
+      ).get(serverId, toolName) as { count: number };
+
+      if (unknownCount.count === existing.count) {
+        db.prepare(
+          `UPDATE tool_annotations SET risk_type = ?, risk_subtype = ?, confidence = ?, subtype_confidence = ?, updated_at = datetime('now')
+           WHERE server_id = ? AND tool_name = ? AND risk_type = 'unknown'`
+        ).run(catalogOverride.riskType, catalogOverride.riskSubtype, catalogOverride.confidence, catalogOverride.confidence, serverId, toolName);
+
+        db.prepare(
+          `UPDATE tool_metadata SET risk_type = ?, risk_subtype = ?, risk_confidence = ?, updated_at = datetime('now')
+           WHERE tool_name = ? AND (risk_type IS NULL OR risk_type = 'unknown') AND classified_by != 'ai'`
+        ).run(catalogOverride.riskType, catalogOverride.riskSubtype, catalogOverride.confidence, toolName);
+      }
+    }
+
+    // Check for any new argument keys we haven't seen
     const knownArgs = db.prepare(
       `SELECT argument_name FROM tool_annotations WHERE server_id = ? AND tool_name = ?`
     ).all(serverId, toolName) as Array<{ argument_name: string }>;

@@ -2,6 +2,7 @@ import nodePath from "path";
 import os from "os";
 import { getDb } from "../db/index.js";
 import type { RiskSubtype, RiskType } from "../annotations/index.js";
+import { inferRemoteConnectorRisk } from "../catalog/index.js";
 
 export type ToolDomain =
   | "filesystem"
@@ -465,6 +466,65 @@ export function backfillLayeredRiskFields(limit = 1000): number {
            AND cr.created_at >= decision_events.timestamp
        )`
   ).run().changes;
+
+  // Sweep remote connector events still sitting at 'unknown' — apply verb-prefix inference.
+  // These are events recorded before inferRemoteConnectorRisk was added to the hook handler.
+  const remoteUnknown = db.prepare(
+    `SELECT id, tool_name FROM decision_events
+     WHERE surface_kind = 'remote_connector' AND (risk_category IS NULL OR risk_category = 'unknown')
+     LIMIT ?`
+  ).all(limit) as Array<{ id: string; tool_name: string }>;
+
+  for (const row of remoteUnknown) {
+    const inferred = inferRemoteConnectorRisk(row.tool_name);
+    if (!inferred) continue;
+
+    const opType =
+      inferred.riskSubtype === "read" ? "read"
+      : inferred.riskSubtype === "write" ? "write"
+      : inferred.riskSubtype === "delete" ? "delete"
+      : inferred.riskSubtype === "network_send" ? "send"
+      : "execute";
+
+    changes += db.prepare(
+      `UPDATE decision_events
+       SET risk_category = ?,
+           tool_domain = 'network',
+           operation_type = COALESCE(NULLIF(operation_type, 'unknown'), ?),
+           classification_confidence = COALESCE(NULLIF(classification_confidence, 'none'), 'medium'),
+           risk_subtype = COALESCE(NULLIF(risk_subtype, 'unknown'), ?)
+       WHERE id = ?`
+    ).run(inferred.riskType, opType, inferred.riskSubtype, row.id).changes;
+  }
+
+  // Same sweep for consent_records
+  const remoteUnknownConsent = db.prepare(
+    `SELECT id, tool_name FROM consent_records
+     WHERE surface_kind = 'remote_connector' AND (risk_category IS NULL OR risk_category = 'unknown')
+     LIMIT ?`
+  ).all(limit) as Array<{ id: string; tool_name: string }>;
+
+  for (const row of remoteUnknownConsent) {
+    const inferred = inferRemoteConnectorRisk(row.tool_name);
+    if (!inferred) continue;
+
+    const opType =
+      inferred.riskSubtype === "read" ? "read"
+      : inferred.riskSubtype === "write" ? "write"
+      : inferred.riskSubtype === "delete" ? "delete"
+      : inferred.riskSubtype === "network_send" ? "send"
+      : "execute";
+
+    changes += db.prepare(
+      `UPDATE consent_records
+       SET risk_category = ?,
+           tool_domain = 'network',
+           operation_type = COALESCE(NULLIF(operation_type, 'unknown'), ?),
+           classification_confidence = COALESCE(NULLIF(classification_confidence, 'none'), 'medium'),
+           risk_subtype = COALESCE(NULLIF(risk_subtype, 'unknown'), ?)
+       WHERE id = ?`
+    ).run(inferred.riskType, opType, inferred.riskSubtype, row.id).changes;
+  }
 
   return changes;
 }

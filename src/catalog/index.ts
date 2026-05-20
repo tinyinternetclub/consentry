@@ -816,6 +816,39 @@ export function isInCatalog(toolName: string): boolean {
 }
 
 /**
+ * Infer a risk classification for an unknown remote connector tool based on the
+ * leading verb in its name (snake_case or kebab-case). Used as a fallback when
+ * the catalog misses, so remote connector tools don't surface as "unknown".
+ *
+ * Returns a CatalogEntry with confidence "medium" (inferred, not verified), or
+ * null if the verb doesn't match any known pattern.
+ *
+ * Only call this for UUID-based remote connectors (originKind === "mcp_remote").
+ */
+export function inferRemoteConnectorRisk(toolName: string): CatalogEntry | null {
+  const verb = toolName.toLowerCase().split(/[_-]/)[0];
+  if (!verb) return null;
+
+  if (["list", "get", "fetch", "read", "describe", "search", "find", "ping"].includes(verb)) {
+    return { riskType: "network_target", riskSubtype: "read", confidence: "medium", description: "Reads data from a remote API." };
+  }
+  if (["create", "add", "insert", "upsert", "set", "update", "edit", "patch", "put"].includes(verb)) {
+    return { riskType: "network_target", riskSubtype: "write", confidence: "medium", description: "Mutates data on a remote API." };
+  }
+  if (["delete", "remove", "archive", "purge", "trash"].includes(verb)) {
+    return { riskType: "network_target", riskSubtype: "delete", confidence: "medium", description: "Permanently removes data on a remote API." };
+  }
+  if (["send", "post", "publish", "notify", "message", "reply", "submit"].includes(verb)) {
+    return { riskType: "network_target", riskSubtype: "network_send", confidence: "medium", description: "Sends data to external recipients via a remote API." };
+  }
+  if (["execute", "run", "invoke", "trigger", "deploy"].includes(verb)) {
+    return { riskType: "network_target", riskSubtype: "execute", confidence: "medium", description: "Triggers an action with side effects on a remote API." };
+  }
+
+  return null;
+}
+
+/**
  * Resolve a tool name to its connector manifest entry.
  * Useful when we need a human-readable connector name for historical
  * events that don't have a matching row in the servers table.
