@@ -56,14 +56,8 @@ function getInitialDashboardTab() {
   return 0;
 }
 
-function formatLocalSqlDateTime(date: Date) {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  const hours = String(date.getHours()).padStart(2, "0");
-  const minutes = String(date.getMinutes()).padStart(2, "0");
-  const seconds = String(date.getSeconds()).padStart(2, "0");
-  return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
+function formatUtcSqlDateTime(date: Date) {
+  return date.toISOString().slice(0, 19).replace("T", " ");
 }
 
 function apiEventToRow(e: ApiEvent): EventRow {
@@ -232,11 +226,11 @@ export default function Dashboard() {
   const todayMidnight = useMemo(() => {
     const d = new Date();
     d.setHours(0, 0, 0, 0);
-    return formatLocalSqlDateTime(d);
+    return formatUtcSqlDateTime(d);
   }, []);
   const fortyEightHoursAgo = useMemo(() => {
     const d = new Date(Date.now() - 48 * 60 * 60 * 1000);
-    return formatLocalSqlDateTime(d);
+    return formatUtcSqlDateTime(d);
   }, []);
   const { events: todaysEvents, refetch: refetchTodaysEvents } = useAllEvents({ dateFrom: todayMidnight });
   const { events: recentEvents, refetch: refetchRecentEvents } = useAllEvents({ dateFrom: fortyEightHoursAgo });
