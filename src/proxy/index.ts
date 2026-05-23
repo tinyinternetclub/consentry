@@ -365,6 +365,11 @@ function loadIntentApiConfig(): IntentApiConfig | null {
   };
 }
 
+/** Replace characters invalid in MCP tool names with underscores. */
+function sanitizeToolName(name: string): string {
+  return name.replace(/[^a-zA-Z0-9_-]/g, "_");
+}
+
 export async function startProxy(command: string, args: string[], agentName?: string): Promise<void> {
   process.on("unhandledRejection", (reason) => {
     process.stderr.write(`[consentry] unhandled rejection: ${reason}\n`);
@@ -381,6 +386,9 @@ export async function startProxy(command: string, args: string[], agentName?: st
   let resolvedAgentName: string | null = null;
   let intentContext: IntentContext = emptyIntentContext();
   const bounceCounters: BounceMap = new Map();
+  // Maps sanitized tool names (forwarded to Claude Desktop) back to the original
+  // names the upstream server uses. Populated on tools/list interception.
+  const toolNameMap = new Map<string, string>();
 
   function endSession(): void {
     if (!sessionId) return;
@@ -443,6 +451,11 @@ export async function startProxy(command: string, args: string[], agentName?: st
 
       if (method === "tools/call" && params) {
         const toolName = params.name as string;
+        // If the name was sanitized on tools/list, restore original for upstream forwarding
+        const originalToolName = toolNameMap.get(toolName) ?? toolName;
+        const messageForUpstream = originalToolName !== toolName
+          ? { ...message, params: { ...params, name: originalToolName } }
+          : message;
         const toolArgs = (params.arguments ?? {}) as Record<string, unknown>;
         const requestId = message.id;
         const toolArgsHash = hashToolArgs(toolArgs);
@@ -512,7 +525,7 @@ export async function startProxy(command: string, args: string[], agentName?: st
                 process.stdout.write(buildToolErrorResult(requestId, `[Consentry] Blocked by hook: ${hookResult.reason}`));
                 return;
               }
-              child.stdin.write(JSON.stringify(message) + "\n");
+              child.stdin.write(JSON.stringify(messageForUpstream) + "\n");
             }).catch((err) => {
               process.stderr.write(`[consentry] pre-forward hook error: ${err}\n`);
               process.stdout.write(buildToolErrorResult(requestId, `[Consentry] Internal error in pre-forward hook. The tool call was blocked for safety.`));
@@ -680,7 +693,7 @@ export async function startProxy(command: string, args: string[], agentName?: st
               process.stdout.write(buildToolErrorResult(requestId, `[Consentry] Blocked by hook: ${hookResult.reason}`));
               return;
             }
-            child.stdin.write(JSON.stringify(message) + "\n");
+            child.stdin.write(JSON.stringify(messageForUpstream) + "\n");
           }).catch((err) => {
             process.stderr.write(`[consentry] pre-forward hook error: ${err}\n`);
             process.stdout.write(buildToolErrorResult(requestId, `[Consentry] Internal error in pre-forward hook. The tool call was blocked for safety.`));
@@ -778,15 +791,26 @@ export async function startProxy(command: string, args: string[], agentName?: st
       if (Array.isArray(result?.tools)) {
         const tools = result.tools as Tool[];
 
+        // Sanitize tool names to match the MCP name pattern ^[a-zA-Z0-9_-]{1,64}$
+        // and keep a reverse map so tools/call can restore the original name.
+        const sanitizedTools = tools.map((tool) => {
+          const sanitized = sanitizeToolName(tool.name);
+          if (sanitized !== tool.name) {
+            toolNameMap.set(sanitized, tool.name);
+            process.stderr.write(`[consentry] sanitized tool name: "${tool.name}" → "${sanitized}"\n`);
+          }
+          return sanitized === tool.name ? tool : { ...tool, name: sanitized };
+        });
+
         // Store annotations synchronously so filterBlockedTools can read them immediately
         try {
-          handleToolsList(serverId, tools);
+          handleToolsList(serverId, sanitizedTools);
         } catch (err) {
           process.stderr.write(`[consentry] annotation error (non-fatal): ${err}\n`);
         }
 
         // Remove tools the agent could never call — no point advertising them
-        const filteredTools = filterBlockedTools(serverId, tools);
+        const filteredTools = filterBlockedTools(serverId, sanitizedTools);
 
         // Inject Consentry Safety Check so the agent can declare intent before risky calls
         filteredTools.push(CONSENTRY_CONTEXT_TOOL as unknown as Tool);
