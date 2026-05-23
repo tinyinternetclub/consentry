@@ -3,6 +3,8 @@ import {
   AlertTriangle,
   Check,
   ChevronDown,
+  CircleAlert,
+  CircleHelp,
   Folder,
   Globe,
   RotateCcw,
@@ -224,14 +226,14 @@ function SegmentedControl<T extends string>({
   labels?: Partial<Record<T, string>>;
 }) {
   return (
-    <div className="flex rounded-md border border-neutral-200 dark:border-neutral-700 overflow-hidden text-[12px]">
+    <div className="flex rounded-[4px] border border-neutral-200 dark:border-neutral-700 overflow-hidden text-[12px]">
       {options.map((opt) => (
         <button
           key={opt}
           onClick={() => onChange(opt)}
           className={`px-3 py-1.5 capitalize transition-colors ${
             value === opt
-              ? "bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-900"
+              ? "bg-neutral-900 border-neutral-900  dark:bg-neutral-100 text-white dark:text-neutral-900"
               : "text-neutral-500 dark:text-neutral-500 hover:bg-neutral-50 dark:hover:bg-neutral-800"
           }`}
         >
@@ -291,7 +293,7 @@ function ListEditor({
       }}
       placeholder={placeholder}
       rows={lineCount}
-      className="w-full px-2.5 py-2 rounded-md border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-900 text-[12px] font-mono text-neutral-700 dark:text-neutral-300 placeholder:text-neutral-500 dark:placeholder:text-neutral-600 focus:outline-none focus:ring-1 focus:ring-neutral-400 resize-none"
+      className="w-full px-2.5 py-2 rounded-md border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-950 text-[12px] font-mono text-neutral-700 dark:text-neutral-300 placeholder:text-neutral-400 dark:placeholder:text-neutral-600 placeholder:italic focus:outline-none focus:ring-1 focus:ring-neutral-400 resize-none"
     />
   );
 }
@@ -322,39 +324,38 @@ function ScopeSection({
         className="w-full flex items-start justify-between py-4 text-left gap-4"
       >
         <div className="space-y-0.5">
-          <div className="flex items-baseline gap-2.5">
+          <div className="flex items- gap-2.5">
             {Icon && (
               <Icon
-                className="w-3.5 h-3.5 text-neutral-400 dark:text-neutral-500 shrink-0 translate-y-[1px]"
+                className="w-3.5 h-3.5 text-neutral-400 dark:text-neutral-500 shrink-0 translate-y-[3px]"
                 strokeWidth={1.75}
               />
             )}
-            <span className="text-[13px] font-medium text-neutral-800 dark:text-neutral-200">
+            <span className="-mt-[1.2] text-[13px] font-medium text-neutral-800 dark:text-neutral-200">
               {title}
             </span>
             <span className="text-[12px] text-neutral-500 dark:text-neutral-600">
               {summary}
             </span>
           </div>
-          {!open && (
-            <p className="text-[12px] text-neutral-500 dark:text-neutral-600 leading-relaxed pr-4">
-              {description}
-            </p>
-          )}
+          <p className="text-[12px] text-neutral-500 dark:text-neutral-600 leading-relaxed pr-4 pl-6">
+            {description}
+          </p>
         </div>
         <ChevronDown
           className={`w-4 h-4 text-neutral-500 shrink-0 mt-0.5 transition-transform duration-200 ${open ? "rotate-180" : ""}`}
           strokeWidth={1.5}
         />
       </button>
-      {open && (
-        <div className="pb-5 space-y-px">
-          <p className="text-[12px] text-neutral-500 dark:text-neutral-600 leading-relaxed mb-4">
-            {description}
-          </p>
-          {children}
+      <div
+        className={`grid transition-[grid-template-rows] duration-200 ease-out ${open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}
+      >
+        <div className="overflow-hidden">
+          <div className="pb-5 space-y-px pl-6">
+            {children}
+          </div>
         </div>
-      )}
+      </div>
     </div>
   );
 }
@@ -686,7 +687,7 @@ export default function PolicyTab() {
                           : "bg-neutral-100 text-neutral-500 dark:bg-neutral-800 dark:text-neutral-400"
                       }`}
                     >
-                      <Icon className="w-5 h-5" strokeWidth={1.5} />
+                      <Icon className="pt-1 w-5 h-5" strokeWidth={1.5} />
                       {active && !modified && (
                         <span className="policy-card-accent absolute -right-[6px] -top-[6px] z-10 flex h-[18px] w-[18px] items-center justify-center rounded-full bg-neutral-900 dark:bg-sage-200">
                           <Check
@@ -741,7 +742,7 @@ export default function PolicyTab() {
         {showPresetStatus && (
           <div className="rounded-[4px] border border-neutral-200 dark:border-neutral-800 bg-neutral-50/80 dark:bg-neutral-900/60 px-4 py-3">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-              <div className="space-y-1.5">
+              <div className="space-y-1.5 ">
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-neutral-500 dark:text-neutral-500">
                   <span>
                     Draft:{" "}
@@ -777,7 +778,7 @@ export default function PolicyTab() {
                 </p>
                 {isDirty && (
                   <p className="text-[12px] text-neutral-400 dark:text-neutral-500">
-                    Unsaved changes are only a draft.
+                    Unsaved changes are only a draft
                   </p>
                 )}
               </div>
@@ -888,7 +889,7 @@ export default function PolicyTab() {
                               restricted_paths: v,
                             })
                           }
-                          placeholder={"~/.ssh\n~/.aws\n~/.gnupg"}
+                          placeholder={"e.g. ~/.ssh\ne.g. ~/.aws\ne.g. ~/.gnupg"}
                         />
                       </div>
                     </Panel>
@@ -941,7 +942,7 @@ export default function PolicyTab() {
                                 allowed_domains: v,
                               })
                             }
-                            placeholder={"Type one domain per line"}
+                            placeholder={"e.g. api.example.com\ne.g. *.mycompany.com"}
                           />
                         </div>
                       </Panel>
@@ -992,7 +993,7 @@ export default function PolicyTab() {
                                 blocked_commands: v,
                               })
                             }
-                            placeholder={"git push\nrm -rf /"}
+                            placeholder={"e.g. git push\ne.g. rm -rf /"}
                           />
                         </div>
                       </Panel>
@@ -1087,6 +1088,7 @@ export default function PolicyTab() {
                   title="Unknown tools"
                   summary={unknownSummary}
                   description="Choose what happens when Consentry cannot tell what kind of action a request is trying to take."
+                  icon={CircleHelp}
                 >
                   <ScopeRow
                     label="If Consentry is not sure what kind of action this is"
@@ -1106,6 +1108,7 @@ export default function PolicyTab() {
                   title="On error"
                   summary={failSummary}
                   description="Choose what happens when Consentry cannot decide whether a request is safe."
+                  icon={CircleAlert}
                 >
                   <ScopeRow
                     label="If Consentry cannot decide"

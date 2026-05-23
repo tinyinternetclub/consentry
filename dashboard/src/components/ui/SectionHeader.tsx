@@ -3,7 +3,7 @@ import { Typography } from "./Typography";
 
 interface SectionHeaderProps {
   title: string;
-  description: string;
+  description?: string;
   ruled?: boolean;
 }
 
@@ -13,9 +13,11 @@ export default function SectionHeader({ title, description, ruled = true }: Sect
       <div className="mb-10 grid grid-cols-1 items-start gap-4 md:grid-cols-[1fr_1px_2fr] md:gap-0 md:items-center">
         <Typography variant="h2" weight="light" className="break-normal pb-0 text-[22px] min-[400px]:text-2xl md:pr-6">{title}</Typography>
         <div className="hidden self-stretch md:block bg-neutral-200 dark:bg-neutral-800" />
-        <div className="md:pl-6">
-          <Typography variant="muted" className="leading-relaxed">{description}</Typography>
-        </div>
+        {description !== undefined && (
+          <div className="md:pl-6">
+            <Typography variant="muted" className="leading-relaxed">{description}</Typography>
+          </div>
+        )}
       </div>
       {ruled && <Divider className="mb-4" />}
     </>

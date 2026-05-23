@@ -41,11 +41,11 @@ export default function SidePanel({ open, onClose, title, hideClose, children, f
   return createPortal((
     <>
       <div
-        className={`fixed inset-0 z-[300] bg-black/20 backdrop-blur-sm transition-opacity duration-300 ${isVisible ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}
+        className={`side-panel-root fixed inset-0 z-[300] bg-black/20 backdrop-blur-sm transition-opacity duration-300 ${isVisible ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}
         onClick={onClose}
       />
       <div
-        className="fixed inset-y-0 right-0 z-[310] w-[480px] max-w-[90vw] flex flex-col bg-neutral-50 border-l border-neutral-200 will-change-transform dark:bg-[#161616] dark:border-neutral-800"
+        className="side-panel-root fixed inset-y-0 right-0 z-[310] w-[480px] max-w-[90vw] flex flex-col bg-neutral-50 border-l border-neutral-200 will-change-transform dark:bg-[#161616] dark:border-neutral-800"
         style={{
           animation: open
             ? 'side-panel-enter 380ms cubic-bezier(0.16, 1, 0.3, 1) both'

@@ -40,6 +40,7 @@ export interface ConsentRow {
   resolution?: string;
   scope?: string;
   resolvedAt?: string;
+  expiresAt?: string;
   riskCategory?: string;
   toolDomain?: string;
   operationType?: string;
@@ -344,7 +345,7 @@ export default function ConsentTable({ rows, onRowClick, onResolved }: ConsentTa
           <div className="pointer-events-none absolute inset-y-0 right-0 z-20 w-20 bg-gradient-to-r from-transparent via-neutral-50/70 to-neutral-50 dark:via-neutral-950/70 dark:to-neutral-950" />
         )}
         <div ref={scrollRef} className="overflow-x-auto scrollbar-thin">
-        <table className="w-full border-collapse table-fixed">
+        <table className="w-full min-w-[540px] border-collapse table-fixed">
           <colgroup>
             <col className="w-12" />
             <col className="w-[30%]" />

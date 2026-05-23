@@ -17,6 +17,7 @@ const LABEL_OVERRIDES: Record<string, string> = {
   persistence_schedule: 'Persistence',
   unknown: 'Unknown',
   none: 'None',
+  sequentialthinking: 'Sequential Thinking',
 };
 
 const SERVER_NAME_OVERRIDES: Record<string, string> = {
@@ -56,6 +57,26 @@ export function formatServerName(value: string): string {
     .replace(/^local-agent-mode-/, '')
     .replace(/[-_.]+/g, ' ')
     .replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+/**
+ * Truncates a description to at most `maxSentences` sentences.
+ * Splits on sentence-ending punctuation followed by whitespace or end-of-string.
+ */
+export function truncateToSentences(text: string, maxSentences = 3): string {
+  if (!text) return text;
+  const sentenceEnd = /[.!?](?:\s|$)/g;
+  let count = 0;
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+  while ((match = sentenceEnd.exec(text)) !== null) {
+    count++;
+    lastIndex = match.index + 1; // include the punctuation mark
+    if (count >= maxSentences) break;
+  }
+  if (count === 0) return text; // no sentence breaks — return as-is
+  if (count < maxSentences) return text; // fewer sentences than cap — return as-is
+  return text.slice(0, lastIndex).trim();
 }
 
 // Parses timestamp strings from the dashboard API into Date objects.

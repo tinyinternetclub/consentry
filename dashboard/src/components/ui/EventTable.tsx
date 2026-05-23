@@ -53,6 +53,7 @@ export interface EventRow {
   } | null;
   consentId?: string | null;
   resolvedAt?: string;
+  expiresAt?: string;
   status?: string;
   resolution?: string;
   policyDecision?: string;
@@ -820,7 +821,7 @@ export default function EventTable({
                 >
                   <td className="px-4 py-3 pr-4 align-middle whitespace-nowrap">
                     <div className="flex min-h-[40px] min-w-0 items-center text-sm leading-tight text-neutral-900 dark:text-neutral-100">
-                      <TruncatedCell value={formatTimestamp(row.timestamp, row.timestampValue, formatTime)} className="w-[100px]" />
+                      <TruncatedCell value={formatTimestamp(row.timestamp, row.timestampValue, formatTime)} className="w-[120px]" />
                     </div>
                   </td>
                   <td className="py-3 pr-4 align-middle whitespace-nowrap">

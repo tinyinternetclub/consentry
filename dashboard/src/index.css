@@ -374,6 +374,28 @@ html.dark body {
   animation-delay: var(--reveal-delay, 0ms);
 }
 
+[data-reduce-motion="true"] *,
+[data-reduce-motion="true"] *::before,
+[data-reduce-motion="true"] *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+/* SidePanel is exempt — its slide animation aids spatial orientation */
+[data-reduce-motion="true"] .side-panel-root,
+[data-reduce-motion="true"] .side-panel-root * {
+  animation: revert !important;
+  transition: revert !important;
+}
+
+[data-reduce-motion="true"] .onboarding-reveal,
+[data-reduce-motion="true"] .empty-state-illustration,
+[data-reduce-motion="true"] .empty-state-illustration-branch,
+[data-reduce-motion="true"] .empty-state-illustration-accent {
+  opacity: 1 !important;
+  transform: none !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-dash-flow,
   .onboarding-reveal,

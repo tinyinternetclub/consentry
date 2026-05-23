@@ -335,14 +335,14 @@ function baseRiskDescription(
     : `This action involves ${phrase}.`;
 }
 
-function riskLevelSentence(level?: string, riskCategory?: string) {
+function riskLevelSentence(level?: string, riskCategory?: string, isHardBlock = false) {
   const isUnknownCategory = !riskCategory || riskCategory === "unknown";
-  if (level === "high") {
+  if (isHardBlock) {
     return isUnknownCategory
       ? "Because the risk could not be classified, the current policy blocks unclassified actions."
       : "Under the current policy, this action is blocked.";
   }
-  if (level === "medium") {
+  if (level === "high" || level === "medium") {
     return isUnknownCategory
       ? "Because the risk could not be classified, the current policy requires approval for unclassified actions."
       : "Under the current policy, this action requires approval before it can proceed.";
@@ -437,11 +437,13 @@ function buildStatusCopy(params: {
   resolution?: string;
   submittedAt: string;
   resolvedAt?: string | null;
+  expiresAt?: string | null;
 }) {
   const status = (params.status ?? "").toLowerCase();
   const resolution = (params.resolution ?? "").toLowerCase();
   const submittedAt = params.submittedAt;
   const resolvedAt = params.resolvedAt ?? null;
+  const expiresAt = params.expiresAt ?? null;
 
   if (params.kind === "event" && !resolution) {
     if (status === "allow" || status === "allowed") {
@@ -478,8 +480,9 @@ function buildStatusCopy(params: {
   }
 
   if (resolution === "expired") {
-    if (resolvedAt) {
-      return `This tool call reached Consentry on ${submittedAt}. The approval request expired on ${resolvedAt}.`;
+    const expiredOn = expiresAt ?? resolvedAt;
+    if (expiredOn) {
+      return `This tool call reached Consentry on ${submittedAt}. The approval request expired on ${expiredOn}.`;
     }
     return `This tool call reached Consentry and the approval request expired on ${submittedAt}.`;
   }
@@ -641,6 +644,7 @@ export default function ConsentDetailPanel({
     policyRuleTriggered: undefined,
     consentId: undefined,
     resolvedAt: undefined,
+    expiresAt: undefined,
     status: "pending",
     resolution: undefined,
     riskCategory: "unknown",
@@ -661,9 +665,10 @@ export default function ConsentDetailPanel({
   const intentState = normalizeIntentMatch(activeRow.intentMatch);
   const connector = activeRow.connector ?? activeRow.server ?? "—";
   const sourceLabel = deriveSourceLabel(activeRow);
-  const targetValue = findTargetValue(executionSummary) ?? primaryArg?.value ?? null;
+  const isInSessionTool = activeRow.riskCategory === "none";
+  const targetValue = isInSessionTool ? null : (findTargetValue(executionSummary) ?? primaryArg?.value ?? null);
   const summaryTarget = quoteTarget(targetValue);
-  const detailTarget = quoteTarget(targetValue) ?? "—";
+  const detailTarget = isInSessionTool ? "In-session" : (quoteTarget(targetValue) ?? "—");
   const effectiveRiskCategory =
     activeRow.riskCategory && activeRow.riskCategory !== "unknown"
       ? activeRow.riskCategory
@@ -733,18 +738,20 @@ export default function ConsentDetailPanel({
     resolution: activeRow.resolution ?? status,
     submittedAt: formatStatusTimestamp(activeRow.timestampValue ?? activeRow.timestamp),
     resolvedAt: activeRow.resolvedAt ? formatStatusTimestamp(activeRow.resolvedAt) : null,
+    expiresAt: activeRow.expiresAt ? formatStatusTimestamp(activeRow.expiresAt) : null,
   });
 
   const handleResolve = async (
     action: "approve_once" | "approve_session" | "deny",
   ) => {
     if (!activeRow.id || submitting) return;
+    const consentId = activeRow.consentId ?? activeRow.id;
     setSubmitting(action);
     try {
       if (action === "deny") {
-        await api.post(`/consent/${activeRow.id}/deny`);
+        await api.post(`/consent/${consentId}/deny`);
       } else {
-        await api.post(`/consent/${activeRow.id}/approve`, {
+        await api.post(`/consent/${consentId}/approve`, {
           scope: action === "approve_session" ? "session" : "once",
         });
       }
@@ -912,8 +919,8 @@ export default function ConsentDetailPanel({
                 row.declaredIntentTypes?.[0],
                 targetValue,
               )}
-              {riskLevelSentence(row.risk, effectiveRiskCategory)
-                ? ` ${riskLevelSentence(row.risk, effectiveRiskCategory)}`
+              {riskLevelSentence(row.risk, effectiveRiskCategory, status === "blocked")
+                ? ` ${riskLevelSentence(row.risk, effectiveRiskCategory, status === "blocked")}`
                 : ""}
               {policyHint ? (
                 <div className="mt-3">
@@ -952,7 +959,7 @@ export default function ConsentDetailPanel({
               ) : null}
             </AnalysisRow>
 
-            <AnalysisRow
+            {(intentState !== "unknown" || !!activeRow.intentMatchReason) && <AnalysisRow
               icon={Sparkles}
               title="Intent match"
               badge={
@@ -1006,7 +1013,7 @@ export default function ConsentDetailPanel({
                   ) : null}
               </div>
             </div>
-          </AnalysisRow>
+          </AnalysisRow>}
         </div>
       </section>
 

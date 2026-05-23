@@ -5,6 +5,7 @@ import Toggle from "../../components/ui/Toggle";
 import Panel from "../../components/ui/Panel";
 import Button from "../../components/ui/Button";
 import { useTimeFormat } from "../../context/TimeFormatContext";
+import { useReducedMotion } from "../../context/ReducedMotionContext";
 import InfoTooltip from "../../components/ui/InfoTooltip";
 import { api } from "../../lib/api";
 import { useApiHealth } from "../../hooks/useApiHealth";
@@ -92,11 +93,18 @@ function SettingsInput({
 
 function DisplaySection() {
   const { use24Hour, setUse24Hour, formatTime } = useTimeFormat();
+  const { reduceMotion, setReduceMotion } = useReducedMotion();
   const preview = formatTime(new Date());
   return (
     <Section title="Display">
       <Row label="24-hour clock" tooltip={`Time will appear as ${preview}`}>
         <Toggle enabled={use24Hour} onChange={setUse24Hour} />
+      </Row>
+      <Row
+        label="Reduce motion"
+        tooltip="Disables all animations and transitions in the dashboard."
+      >
+        <Toggle enabled={reduceMotion} onChange={setReduceMotion} />
       </Row>
     </Section>
   );
