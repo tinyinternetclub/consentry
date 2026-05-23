@@ -447,45 +447,124 @@ function listRemoteConnectors(): ApiConnector[] {
     ...observedConnectorIds,
   ]);
 
+  // Build a reverse index: tool name → manifest entry (for tool-name-based UUID matching)
+  const manifestToolIndex = new Map<string, typeof CONNECTOR_MANIFEST[number]>();
+  for (const entry of CONNECTOR_MANIFEST) {
+    for (const tool of entry.tools) {
+      manifestToolIndex.set(tool.toLowerCase(), entry);
+    }
+  }
+
+  // For each observed UUID connector, identify which manifest entry it belongs to by
+  // looking at the tool names it has used. Handles UUID server_keys that are not logical
+  // names (e.g. "9f15f558-..." instead of "gmail").
+  const uuidToManifestEntry = new Map<string, typeof CONNECTOR_MANIFEST[number]>();
+  try {
+    const uuidToolRows = getDb()
+      .prepare(
+        `SELECT DISTINCT server_key, parsed_tool_name
+         FROM hook_observations
+         WHERE surface_kind = 'remote_connector'
+           AND server_key IS NOT NULL
+           AND parsed_tool_name IS NOT NULL`,
+      )
+      .all() as Array<{ server_key: string; parsed_tool_name: string }>;
+
+    for (const row of uuidToolRows) {
+      const uuid = row.server_key.trim().toLowerCase();
+      if (uuidToManifestEntry.has(uuid)) continue;
+      const manifestEntry = manifestToolIndex.get(row.parsed_tool_name.trim().toLowerCase());
+      if (manifestEntry) uuidToManifestEntry.set(uuid, manifestEntry);
+    }
+  } catch { /* non-fatal */ }
+
+  // Track which observed UUIDs resolved to each manifest ID
+  const manifestIdToUuids = new Map<string, string[]>();
+  for (const [uuid, entry] of uuidToManifestEntry) {
+    if (!observedConnectorIds.has(uuid)) continue;
+    const existing = manifestIdToUuids.get(entry.id) ?? [];
+    existing.push(uuid);
+    manifestIdToUuids.set(entry.id, existing);
+  }
+
+  // Expand the set of matched IDs to include manifest IDs resolved via UUID tool names
+  const matchedManifestIds = new Set<string>([
+    ...connectorIds,
+    ...manifestIdToUuids.keys(),
+  ]);
+
   const known = CONNECTOR_MANIFEST
-    .filter(({ id }) => connectorIds.has(id))
+    .filter(({ id }) => matchedManifestIds.has(id))
     .map(({ id, displayName, description, tools }) => {
+      const resolvedUuids = manifestIdToUuids.get(id) ?? [];
+      const directlyObserved = observedConnectorIds.has(id);
+      const resolvedObserved = resolvedUuids.length > 0;
+      const directlyConfigured = configuredConnectorIds.has(id);
+      const resolvedConfigured = resolvedUuids.some((uuid) => configuredConnectorIds.has(uuid));
+
       const evidence = [
-        ...(configuredConnectorIds.has(id) ? ["configured"] : []),
-        ...(observedConnectorIds.has(id) ? ["activity"] : []),
+        ...(directlyConfigured || resolvedConfigured ? ["configured"] : []),
+        ...(directlyObserved || resolvedObserved ? ["activity"] : []),
       ];
-      const source = observedConnectorIds.has(id) ? "activity" as const : "configured" as const;
+      const source = (directlyObserved || resolvedObserved) ? "activity" as const : "configured" as const;
+
+      const wasObserved = directlyObserved || resolvedObserved;
 
       return {
         id,
         displayName,
-        description,
+        description: wasObserved
+          ? description
+          : "Detected from your Claude connections, but not yet used in Claude Code.",
         type: "remote" as const,
         source,
         evidence,
         hookActive,
-        tools: tools.map((name) => {
-          const entry = lookupCatalog(name);
-          return {
-            name,
-            riskType: entry?.riskType ?? "unknown",
-            riskSubtype: entry?.riskSubtype ?? "unknown",
-            description: entry?.description ?? "",
-          };
-        }),
+        // Only show catalog tools when confirmed by observed activity. For
+        // configured-only connectors the catalog tool names may not match
+        // the actual connector's schema (e.g. different providers for the
+        // same service use different tool naming conventions).
+        tools: wasObserved
+          ? tools.map((name) => {
+              const entry = lookupCatalog(name);
+              return {
+                name,
+                riskType: entry?.riskType ?? "unknown",
+                riskSubtype: entry?.riskSubtype ?? "unknown",
+                description: entry?.description ?? "",
+              };
+            })
+          : [],
       };
     });
 
+  // Build a map of connector_id → connector_name from tool_metadata for unrecognized connectors
+  const metadataNames = new Map<string, string>();
+  try {
+    const metaRows = getDb()
+      .prepare(
+        `SELECT DISTINCT connector_id, connector_name FROM tool_metadata
+         WHERE connector_id IS NOT NULL AND connector_name IS NOT NULL AND TRIM(connector_name) != ''`,
+      )
+      .all() as Array<{ connector_id: string; connector_name: string }>;
+    for (const row of metaRows) metadataNames.set(row.connector_id.toLowerCase(), row.connector_name);
+  } catch { /* non-fatal */ }
+
+  // UUIDs that were resolved to a manifest entry appear under "known" — exclude them here
+  const resolvedUuids = new Set<string>(
+    [...uuidToManifestEntry.keys()].filter((uuid) => observedConnectorIds.has(uuid)),
+  );
   const knownIds = new Set(known.map((entry) => entry.id));
   const unknown = [...connectorIds]
-    .filter((id) => !knownIds.has(id))
+    .filter((id) => !knownIds.has(id) && !resolvedUuids.has(id))
     .map((id) => {
       const observed = observedConnectors.find((connector) => connector.id === id);
       const observedByActivity = observedConnectorIds.has(id);
 
+      const serverId = computeServerId(id);
       return {
         id,
-        displayName: observed?.displayName ?? resolveRemoteConnectorDisplayName(id) ?? humanizeServerKey(id),
+        displayName: observed?.displayName ?? resolveRemoteConnectorDisplayName(id) ?? metadataNames.get(serverId) ?? humanizeServerKey(id),
         description: observedByActivity
           ? "Observed from a real connector tool call, but not yet mapped to a supported Consentry connector catalog entry."
           : "Detected from Claude's local connector state, but not yet mapped to a supported Consentry connector catalog entry.",
@@ -1525,22 +1604,298 @@ export function startApi(options?: { port?: number }): ReturnType<express.Expres
   // ─── Dashboard read endpoints ────────────────────────────────────────────────
 
   // Distinct agents seen in sessions
+  const agentAliasesPath    = path.join(os.homedir(), ".consentry", "agent-aliases.json");
+  const agentIconsPath      = path.join(os.homedir(), ".consentry", "agent-icons.json");
+  const agentGroupsPath     = path.join(os.homedir(), ".consentry", "agent-groups.json");
+  const agentGroupIconsPath = path.join(os.homedir(), ".consentry", "agent-group-icons.json");
+
+  function readAgentAliases(): Record<string, string> {
+    return readJsonFile<Record<string, string>>(agentAliasesPath, {});
+  }
+
+  function writeAgentAliases(aliases: Record<string, string>): void {
+    fs.mkdirSync(path.dirname(agentAliasesPath), { recursive: true });
+    fs.writeFileSync(agentAliasesPath, JSON.stringify(aliases, null, 2), "utf8");
+  }
+
+  function readAgentIcons(): Record<string, string> {
+    return readJsonFile<Record<string, string>>(agentIconsPath, {});
+  }
+
+  function writeAgentIcons(icons: Record<string, string>): void {
+    fs.mkdirSync(path.dirname(agentIconsPath), { recursive: true });
+    fs.writeFileSync(agentIconsPath, JSON.stringify(icons), "utf8");
+  }
+
+  function readAgentGroups(): Record<string, string> {
+    return readJsonFile<Record<string, string>>(agentGroupsPath, {});
+  }
+
+  function writeAgentGroups(groups: Record<string, string>): void {
+    fs.mkdirSync(path.dirname(agentGroupsPath), { recursive: true });
+    fs.writeFileSync(agentGroupsPath, JSON.stringify(groups, null, 2), "utf8");
+  }
+
+  function readAgentGroupIcons(): Record<string, string> {
+    return readJsonFile<Record<string, string>>(agentGroupIconsPath, {});
+  }
+
+  function writeAgentGroupIcons(icons: Record<string, string>): void {
+    fs.mkdirSync(path.dirname(agentGroupIconsPath), { recursive: true });
+    fs.writeFileSync(agentGroupIconsPath, JSON.stringify(icons), "utf8");
+  }
+
   app.get("/api/agents", (_req, res) => {
     refreshDb();
     const agents = getDb()
       .prepare(
-        `SELECT DISTINCT agent_id as id, agent_name as name
-         FROM sessions
-         WHERE agent_id IS NOT NULL AND agent_name IS NOT NULL
-         ORDER BY agent_name`,
+        `SELECT COALESCE(de.agent_name, s.agent_name) as name,
+                MAX(de.timestamp) as last_seen,
+                COUNT(DISTINCT de.server_id) as integration_count
+         FROM decision_events de
+         LEFT JOIN sessions s ON s.id = de.session_id
+         WHERE COALESCE(de.agent_name, s.agent_name) IS NOT NULL
+           AND TRIM(COALESCE(de.agent_name, s.agent_name)) != ''
+           AND TRIM(COALESCE(de.agent_name, s.agent_name)) != 'Unknown'
+         GROUP BY COALESCE(de.agent_name, s.agent_name)
+         ORDER BY last_seen DESC`,
       )
-      .all();
-    res.json(agents);
+      .all() as Array<{ name: string; last_seen: string | null }>;
+    const aliases = readAgentAliases();
+    const icons   = readAgentIcons();
+    const groups  = readAgentGroups();
+    res.json((agents as Array<{ name: string; last_seen: string | null; integration_count: number }>).map((a) => ({
+      id: a.name,
+      name: a.name,
+      last_seen: a.last_seen,
+      alias: aliases[a.name] ?? null,
+      icon: icons[a.name] ?? null,
+      group: groups[a.name] ?? null,
+      integration_count: a.integration_count ?? 0,
+    })));
+  });
+
+  // Distinct integrations (servers + remote connectors) used by a specific agent
+  app.get("/api/agents/:name/integrations", (req, res) => {
+    const name = decodeURIComponent(req.params.name);
+    refreshDb();
+    const rows = getDb()
+      .prepare(
+        `SELECT
+           COALESCE(de.surface_label, sv.name, de.server_id) as display_name,
+           de.surface_kind,
+           MIN(de.timestamp) as first_seen
+         FROM decision_events de
+         LEFT JOIN sessions s  ON s.id  = de.session_id
+         LEFT JOIN servers  sv ON sv.id = de.server_id
+         WHERE COALESCE(de.agent_name, s.agent_name) = ?
+           AND de.server_id IS NOT NULL
+         GROUP BY de.server_id
+         ORDER BY display_name COLLATE NOCASE ASC`,
+      )
+      .all(name) as Array<{
+        display_name: string | null;
+        surface_kind: string | null;
+        first_seen: string | null;
+      }>;
+    res.json(rows.map((r) => {
+      const raw = r.display_name ?? "";
+      const display_name = (resolveRemoteConnectorDisplayName(raw) ?? humanizeServerKey(raw) ?? raw) || "Unknown";
+      return {
+        display_name,
+        surface_kind: r.surface_kind ?? null,
+        first_seen:   r.first_seen   ?? null,
+      };
+    }));
+  });
+
+  app.patch("/api/agents/:name/alias", (req, res) => {
+    const name = decodeURIComponent(req.params.name);
+    const { alias } = req.body as { alias?: string };
+    const aliases = readAgentAliases();
+    if (alias && alias.trim()) {
+      aliases[name] = alias.trim();
+    } else {
+      delete aliases[name];
+    }
+    writeAgentAliases(aliases);
+    res.json({ ok: true });
+  });
+
+  app.put("/api/agents/:name/icon", (req, res) => {
+    const name = decodeURIComponent(req.params.name);
+    const { icon } = req.body as { icon?: string };
+    if (typeof icon !== "string" || !icon.startsWith("data:image/")) {
+      res.status(400).json({ error: "icon must be a base64 image data URL" });
+      return;
+    }
+    // ~68 KB base64 = 50 KB raw image
+    if (icon.length > 75000) {
+      res.status(400).json({ error: "icon exceeds 50 KB size limit" });
+      return;
+    }
+    const icons = readAgentIcons();
+    icons[name] = icon;
+    writeAgentIcons(icons);
+    res.json({ ok: true });
+  });
+
+  app.delete("/api/agents/:name/icon", (req, res) => {
+    const name = decodeURIComponent(req.params.name);
+    const icons = readAgentIcons();
+    delete icons[name];
+    writeAgentIcons(icons);
+    res.json({ ok: true });
+  });
+
+  app.patch("/api/agents/:name/group", (req, res) => {
+    const name = decodeURIComponent(req.params.name);
+    const { group } = req.body as { group?: string | null };
+    const groups = readAgentGroups();
+    if (group && group.trim()) {
+      groups[name] = group.trim();
+    } else {
+      delete groups[name];
+    }
+    writeAgentGroups(groups);
+    res.json({ ok: true });
+  });
+
+  app.get("/api/groups", (_req, res) => {
+    const groups = readAgentGroups();
+    const icons  = readAgentGroupIcons();
+    const names  = [...new Set(Object.values(groups))].sort();
+    res.json(names.map((name) => ({ name, icon: icons[name] ?? null })));
+  });
+
+  app.patch("/api/groups/:name", (req, res) => {
+    const oldName = decodeURIComponent(req.params.name);
+    const { name: newName } = req.body as { name?: string };
+    if (!newName?.trim()) { res.status(400).json({ error: "name required" }); return; }
+    const trimmed = newName.trim();
+    const groups = readAgentGroups();
+    for (const agentName of Object.keys(groups)) {
+      if (groups[agentName] === oldName) groups[agentName] = trimmed;
+    }
+    writeAgentGroups(groups);
+    // Carry icon over to the new name
+    const icons = readAgentGroupIcons();
+    if (icons[oldName]) {
+      icons[trimmed] = icons[oldName];
+      delete icons[oldName];
+      writeAgentGroupIcons(icons);
+    }
+    res.json({ ok: true });
+  });
+
+  app.put("/api/groups/:name/icon", (req, res) => {
+    const name = decodeURIComponent(req.params.name);
+    const { icon } = req.body as { icon?: string };
+    if (typeof icon !== "string" || !icon.startsWith("data:image/")) {
+      res.status(400).json({ error: "icon must be a base64 image data URL" });
+      return;
+    }
+    if (icon.length > 75000) {
+      res.status(400).json({ error: "icon exceeds 50 KB size limit" });
+      return;
+    }
+    const icons = readAgentGroupIcons();
+    icons[name] = icon;
+    writeAgentGroupIcons(icons);
+    res.json({ ok: true });
+  });
+
+  app.delete("/api/groups/:name/icon", (req, res) => {
+    const name = decodeURIComponent(req.params.name);
+    const icons = readAgentGroupIcons();
+    delete icons[name];
+    writeAgentGroupIcons(icons);
+    res.json({ ok: true });
   });
 
   // All known MCP servers, merged with live config to compute `protected`
   app.get("/api/servers", (_req, res) => {
     res.json(listLocalServers());
+  });
+
+  // Agents that have used each server (by server_id or server name)
+  app.get("/api/servers/agents", (_req, res) => {
+    refreshDb();
+    const rows = getDb()
+      .prepare(
+        `SELECT de.server_id, sv.name as server_name,
+                COALESCE(de.agent_name, s.agent_name) as agent_name
+         FROM decision_events de
+         LEFT JOIN sessions s ON s.id = de.session_id
+         LEFT JOIN servers sv ON sv.id = de.server_id
+         WHERE COALESCE(de.agent_name, s.agent_name) IS NOT NULL
+           AND TRIM(COALESCE(de.agent_name, s.agent_name)) != ''
+           AND TRIM(COALESCE(de.agent_name, s.agent_name)) != 'Unknown'
+         GROUP BY de.server_id, COALESCE(de.agent_name, s.agent_name)`,
+      )
+      .all() as Array<{ server_id: string | null; server_name: string | null; agent_name: string }>;
+    const aliases = readAgentAliases();
+    // Group by server_id, falling back to server_name as key
+    const byServer: Record<string, string[]> = {};
+    for (const row of rows) {
+      const key = row.server_id ?? row.server_name ?? "unknown";
+      if (!byServer[key]) byServer[key] = [];
+      const displayName = aliases[row.agent_name] ?? row.agent_name;
+      if (!byServer[key].includes(displayName)) byServer[key].push(displayName);
+    }
+
+    // Remote connectors are only in hook_observations (not decision_events).
+    // Pull agent names via the session join and bucket them by UUID first.
+    const hookRows = getDb()
+      .prepare(
+        `SELECT DISTINCT ho.server_key, COALESCE(s.agent_name, ho.client_context) as agent_name
+         FROM hook_observations ho
+         LEFT JOIN sessions s ON s.id = ho.session_id
+         WHERE ho.surface_kind = 'remote_connector'
+           AND ho.server_key IS NOT NULL
+           AND COALESCE(s.agent_name, ho.client_context) IS NOT NULL
+           AND TRIM(COALESCE(s.agent_name, ho.client_context)) != ''
+           AND TRIM(COALESCE(s.agent_name, ho.client_context)) != 'Unknown'`,
+      )
+      .all() as Array<{ server_key: string; agent_name: string }>;
+    for (const row of hookRows) {
+      const key = row.server_key.trim().toLowerCase();
+      if (!byServer[key]) byServer[key] = [];
+      const displayName = aliases[row.agent_name] ?? row.agent_name;
+      if (!byServer[key].includes(displayName)) byServer[key].push(displayName);
+    }
+
+    // Also index agents under the logical manifest ID (e.g. "gmail_native") so the
+    // dashboard can look them up by connector.id rather than UUID.
+    const manifestToolIndex = new Map<string, string>(); // tool name → manifest id
+    for (const entry of CONNECTOR_MANIFEST) {
+      for (const tool of entry.tools) manifestToolIndex.set(tool.toLowerCase(), entry.id);
+    }
+    const uuidToToolRows = getDb()
+      .prepare(
+        `SELECT DISTINCT server_key, parsed_tool_name
+         FROM hook_observations
+         WHERE surface_kind = 'remote_connector'
+           AND server_key IS NOT NULL AND parsed_tool_name IS NOT NULL`,
+      )
+      .all() as Array<{ server_key: string; parsed_tool_name: string }>;
+    const uuidToManifestId = new Map<string, string>();
+    for (const row of uuidToToolRows) {
+      const uuid = row.server_key.trim().toLowerCase();
+      if (uuidToManifestId.has(uuid)) continue;
+      const manifestId = manifestToolIndex.get(row.parsed_tool_name.trim().toLowerCase());
+      if (manifestId) uuidToManifestId.set(uuid, manifestId);
+    }
+    for (const [uuid, manifestId] of uuidToManifestId) {
+      const agents = byServer[uuid];
+      if (!agents?.length) continue;
+      if (!byServer[manifestId]) byServer[manifestId] = [];
+      for (const agent of agents) {
+        if (!byServer[manifestId].includes(agent)) byServer[manifestId].push(agent);
+      }
+    }
+
+    res.json(byServer);
   });
 
   // Wrap a server with the Consentry proxy
