@@ -32,12 +32,14 @@ import { api } from "../../lib/api";
 import ActivityChart from "./ActivityChart";
 import SettingsScreen from "./SettingsScreen";
 import PolicyTab from "./PolicyTab";
+import AgentsTab from "./AgentsTab";
+import { useAgents } from "../../hooks/useAgents";
 import { useActivityEvents, useAllEvents, useEventMetadata, type ApiEvent } from "../../hooks/useEvents";
 import { useConsentRequests } from "../../hooks/useDashboardApi";
 import { useActivityFilters } from "../../hooks/useActivityFilters";
 import type { ConsentRequest } from "../../types";
 import { formatLabel, formatServerName } from "../../lib/utils";
-const TABS = ["Overview", "Activity", "Servers", "Policy"];
+const TABS = ["Overview", "Activity", "Servers", "Policy", "Agents"];
 const DASHBOARD_HANDOFF_IN_MS = 820;
 const DASHBOARD_PERSISTED_TAB_KEY = "consentry_dashboard_active_tab";
 
@@ -95,6 +97,7 @@ function apiEventToRow(e: ApiEvent): EventRow {
     policyDecisionDetails: e.policy_decision_details ?? undefined,
     consentId: e.consent_id,
     resolvedAt: e.consent_resolved_at ?? undefined,
+    expiresAt: e.consent_expires_at ?? undefined,
     status: e.decision ?? undefined,
     resolution: e.resolution ?? undefined,
     policyDecision,
@@ -207,6 +210,8 @@ function consentRequestToRow(req: ConsentRequest): ConsentRow {
         }[])
       : [],
     policyRulesCount: (details.policy_rules_count as number) || 0,
+    resolvedAt: req.resolved_at ?? undefined,
+    expiresAt: req.expires_at ?? undefined,
   };
 }
 
@@ -232,6 +237,8 @@ export default function Dashboard() {
     const d = new Date(Date.now() - 48 * 60 * 60 * 1000);
     return formatUtcSqlDateTime(d);
   }, []);
+  const { resolveAgentName } = useAgents();
+
   const { events: todaysEvents, refetch: refetchTodaysEvents } = useAllEvents({ dateFrom: todayMidnight });
   const { events: recentEvents, refetch: refetchRecentEvents } = useAllEvents({ dateFrom: fortyEightHoursAgo });
   const {
@@ -248,16 +255,24 @@ export default function Dashboard() {
     [todaysEvents],
   );
 
-  const recentRows = useMemo(() => recentEvents.map(apiEventToRow), [recentEvents]);
+  const resolveRow = useCallback((row: EventRow): EventRow => ({
+    ...row,
+    agent: resolveAgentName(row.agent) ?? row.agent,
+  }), [resolveAgentName]);
+
+  const recentRows = useMemo(() => recentEvents.map(apiEventToRow).map(resolveRow), [recentEvents, resolveRow]);
   const elevatedRows = useMemo(
     () => recentEvents
       .filter((e) => e.risk_level === "high")
-      .map(apiEventToRow),
-    [recentEvents],
+      .map(apiEventToRow).map(resolveRow),
+    [recentEvents, resolveRow],
   );
   const pendingRows = useMemo(
-    () => pendingRequests.map(consentRequestToRow),
-    [pendingRequests],
+    () => pendingRequests.map((r) => {
+      const row = consentRequestToRow(r);
+      return { ...row, agent: row.agent ? (resolveAgentName(row.agent) ?? row.agent) : row.agent };
+    }),
+    [pendingRequests, resolveAgentName],
   );
   const isFirstRunEmpty = !pendingLoading && pendingRows.length === 0 && recentRows.length === 0;
   const {
@@ -275,8 +290,8 @@ export default function Dashboard() {
     Resolution: RESOLUTION_OPTIONS.map((option) => option.value),
   }), [eventMetadata]);
   const filteredActivityRows = useMemo(
-    () => filteredActivityEvents.map(apiEventToRow),
-    [filteredActivityEvents],
+    () => filteredActivityEvents.map(apiEventToRow).map(resolveRow),
+    [filteredActivityEvents, resolveRow],
   );
   const [detailRow, setDetailRow] = useState<ConsentRow | null>(null);
   const [selectedEventRow, setSelectedEventRow] = useState<EventRow | null>(null);
@@ -286,6 +301,12 @@ export default function Dashboard() {
   const [selectedConnector, setSelectedConnector] =
     useState<ConnectorEntry | null>(null);
   const serversTabRef = useRef<ServersTabHandle>(null);
+  const [serverAgents, setServerAgents] = useState<Record<string, string[]>>({});
+  useEffect(() => {
+    api.get<Record<string, string[]>>('/servers/agents')
+      .then(setServerAgents)
+      .catch(() => setServerAgents({}));
+  }, []);
   const handleWrap = useCallback(async (name: string) => {
     await api.post<{ protected: boolean; restartRequired: boolean }>(
       `/servers/${name}/wrap`,
@@ -561,6 +582,8 @@ export default function Dashboard() {
     />,
     // Policy
     <PolicyTab key="policy" />,
+    // Agents
+    <AgentsTab key="agents" />,
   ];
   const direction = activeTab > prevTab ? 1 : -1;
   const tabBar = (
@@ -676,11 +699,13 @@ export default function Dashboard() {
       <EventDetailPanel row={selectedEventRow} onClose={() => setSelectedEventRow(null)} />
       <ServerDetailPanel
         server={selectedServer}
+        agents={selectedServer ? (serverAgents[selectedServer.id] ?? []) : []}
         onClose={() => setSelectedServer(null)}
         onWrap={handleWrap}
       />
       <ConnectorDetailPanel
         connector={selectedConnector}
+        agents={selectedConnector ? (serverAgents[selectedConnector.id] ?? []) : []}
         onClose={() => setSelectedConnector(null)}
       />
     </div>

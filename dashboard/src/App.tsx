@@ -23,7 +23,12 @@ function hasDashboardHandoff() {
   return sessionStorage.getItem(DASHBOARD_HANDOFF_FLAG) === 'true';
 }
 
+// In dev mode, always treat the user as onboarded so both /onboarding and
+// /dashboard are freely accessible without toggling any config file.
+const DEV_MODE = import.meta.env.DEV;
+
 function isOnboarded(config: AppConfig | null, dashboardHandoff: boolean) {
+  if (DEV_MODE) return true;
   return dashboardHandoff || config?.onboarding?.completed === true;
 }
 
@@ -90,7 +95,7 @@ function App() {
         <Routes>
           <Route
             path="/onboarding"
-            element={isOnboarded(config, dashboardHandoff) && !dashboardHandoff ? <Navigate to="/dashboard" replace /> : <OnboardingWizard />}
+            element={!DEV_MODE && isOnboarded(config, dashboardHandoff) && !dashboardHandoff ? <Navigate to="/dashboard" replace /> : <OnboardingWizard />}
           />
           <Route
             path="/"
