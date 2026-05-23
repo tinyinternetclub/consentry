@@ -27,6 +27,9 @@ import {
   Layers,
   Palette,
   Puzzle,
+  Info,
+  Search,
+  ChevronDown,
 } from "lucide-react";
 import type { ElementType } from "react";
 import { Typography } from "../../components/ui/Typography";
@@ -43,7 +46,7 @@ import FixedActionBar from "../../components/ui/FixedActionBar";
 import Button from "../../components/ui/Button";
 import Modal from "../../components/ui/Modal";
 import Tooltip from "../../components/ui/Tooltip";
-import { formatLabel, formatServerName } from "../../lib/utils";
+import { formatLabel, formatServerName, truncateToSentences } from "../../lib/utils";
 import { api } from "../../lib/api";
 import { useServers } from "../../hooks/useServers";
 import { useConnectors, type ConnectorEntry } from "../../hooks/useConnectors";
@@ -192,6 +195,7 @@ const SERVER_ICONS: Record<string, ElementType> = {
 // Remote connector → icon mapping
 const CONNECTOR_ICONS: Record<string, ElementType> = {
   gmail: Mail,
+  gmail_native: Mail,
   gcal: Calendar,
   notion: FileText,
   figma: Layers,
@@ -273,10 +277,12 @@ function ProtectionBadge({
 
 function ServerDetailPanel({
   server,
+  agents = [],
   onClose,
   onWrap,
 }: {
   server: ServerEntry | null;
+  agents?: string[];
   onClose: () => void;
   onWrap?: (name: string) => Promise<void>;
 }) {
@@ -346,6 +352,23 @@ function ServerDetailPanel({
             >
               {server.callCount ? server.callCount.toLocaleString() : "0"}
             </Typography>
+
+            {agents.length > 0 && (
+              <>
+                <Typography
+                  variant="muted"
+                  className="text-[12px] text-neutral-400 dark:text-neutral-600 whitespace-nowrap"
+                >
+                  Connected agents
+                </Typography>
+                <Typography
+                  variant="muted"
+                  className="text-[12px] text-neutral-600 dark:text-neutral-400"
+                >
+                  {agents.join(" · ")}
+                </Typography>
+              </>
+            )}
 
             <Typography
               variant="muted"
@@ -430,13 +453,13 @@ function ServerDetailPanel({
                         variant="muted"
                         className="text-[13px] text-neutral-800 dark:text-neutral-200"
                       >
-                        {formatLabel(tool.name)}
+                        {tool.name}
                       </Typography>
                       <Typography
                         variant="muted"
                         className="text-[13px] text-neutral-600 dark:text-neutral-400 mt-0.5 leading-relaxed"
                       >
-                        {tool.description}
+                        {truncateToSentences(tool.description)}
                       </Typography>
                     </div>
                     <RiskBadge risk={tool.riskLevel} />
@@ -500,9 +523,11 @@ function riskLevelFromCatalog(
 
 function ConnectorDetailPanel({
   connector,
+  agents = [],
   onClose,
 }: {
   connector: ConnectorEntry | null;
+  agents?: string[];
   onClose: () => void;
 }) {
   const [sort, setSort] = useState<SortMode>("risk");
@@ -541,18 +566,22 @@ function ConnectorDetailPanel({
             {connector.description}
           </Typography>
           <div className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5">
-            <Typography
-              variant="muted"
-              className="text-[12px] text-neutral-400 dark:text-neutral-600 whitespace-nowrap"
-            >
-              Protected through
-            </Typography>
-            <Typography
-              variant="muted"
-              className="text-[12px] text-neutral-600 dark:text-neutral-400"
-            >
-              Claude Code activity and Claude chat connector discovery
-            </Typography>
+            {agents.length > 0 && (
+              <>
+                <Typography
+                  variant="muted"
+                  className="text-[12px] text-neutral-400 dark:text-neutral-600 whitespace-nowrap"
+                >
+                  Connected agents
+                </Typography>
+                <Typography
+                  variant="muted"
+                  className="text-[12px] text-neutral-600 dark:text-neutral-400"
+                >
+                  {agents.join(" · ")}
+                </Typography>
+              </>
+            )}
 
             <Typography
               variant="muted"
@@ -636,13 +665,13 @@ function ConnectorDetailPanel({
                         variant="muted"
                         className="text-[13px] text-neutral-800 dark:text-neutral-200"
                       >
-                        {formatLabel(tool.name)}
+                        {tool.name}
                       </Typography>
                       <Typography
                         variant="muted"
                         className="text-[13px] text-neutral-600 dark:text-neutral-400 mt-0.5 leading-relaxed"
                       >
-                        {tool.description}
+                        {truncateToSentences(tool.description)}
                       </Typography>
                     </div>
                     <RiskBadge risk={level} />
@@ -674,11 +703,37 @@ function ConnectorDetailPanel({
 // Connector card (remote connectors — no wrap action)
 // ---------------------------------------------------------------------------
 
+function AgentChips({ agents }: { agents: string[] }) {
+  if (agents.length === 0) return null;
+  const visible = agents.slice(0, 2);
+  const overflow = agents.length - visible.length;
+  return (
+    <div className="flex flex-wrap items-center gap-1 mt-2">
+      {visible.map((name) => (
+        <span
+          key={name}
+          className="inline-flex items-center rounded-full bg-neutral-100 dark:bg-neutral-800 px-2 py-0.5 text-[11px] text-neutral-500 dark:text-neutral-400 max-w-[120px] truncate"
+          title={name}
+        >
+          {name}
+        </span>
+      ))}
+      {overflow > 0 && (
+        <span className="text-[11px] text-neutral-400 dark:text-neutral-500">
+          +{overflow} more
+        </span>
+      )}
+    </div>
+  );
+}
+
 function ConnectorCard({
   connector,
+  agents = [],
   onClick,
 }: {
   connector: ConnectorEntry;
+  agents?: string[];
   onClick: () => void;
 }) {
   const Icon = connectorIcon(connector.id);
@@ -689,11 +744,21 @@ function ConnectorCard({
       className="dark:bg-neutral-900 dark:border-neutral-800 flex flex-col justify-between"
     >
       <div>
-        <div className="w-9 h-9 rounded-lg bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center mb-3">
-          <Icon
-            className="w-[18px] h-[18px] text-neutral-500 dark:text-neutral-400"
-            strokeWidth={1.5}
-          />
+        <div className="flex items-start justify-between mb-3">
+          <div className="w-9 h-9 rounded-[4px] bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center">
+            <Icon
+              className="w-[18px] h-[18px] text-neutral-500 dark:text-neutral-400"
+              strokeWidth={1.5}
+            />
+          </div>
+          {agents.length > 0 && (
+            <span
+              className="inline-flex items-center rounded-full bg-neutral-100 dark:bg-neutral-800 px-2 py-0.5 text-[11px] text-neutral-500 dark:text-neutral-400 max-w-[120px] truncate"
+              title={agents.join(", ")}
+            >
+              {agents[0]}{agents.length > 1 ? ` +${agents.length - 1}` : ""}
+            </span>
+          )}
         </div>
         <Typography
           variant="body"
@@ -714,7 +779,7 @@ function ConnectorCard({
         <div className="flex items-center justify-between">
           <ProtectionBadge isProtected={connector.hookActive} />
           <Typography variant="muted" size="sm" className="text-xs">
-            {connector.tools.length} tools
+            {connector.tools.length} {connector.tools.length === 1 ? "tool" : "tools"}
           </Typography>
         </div>
       </div>
@@ -728,10 +793,12 @@ function ConnectorCard({
 
 function ServerCard({
   server,
+  agents = [],
   onClick,
   onWrap,
 }: {
   server: ServerEntry;
+  agents?: string[];
   onClick: () => void;
   onWrap?: (name: string) => Promise<void>;
 }) {
@@ -759,11 +826,21 @@ function ServerCard({
       className="dark:bg-neutral-900 dark:border-neutral-800 flex flex-col justify-between"
     >
       <div>
-        <div className="w-9 h-9 rounded-lg bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center mb-3">
-          <Icon
-            className="w-[18px] h-[18px] text-neutral-500 dark:text-neutral-400"
-            strokeWidth={1.5}
-          />
+        <div className="flex items-start justify-between mb-3">
+          <div className="w-9 h-9 rounded-lg bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center">
+            <Icon
+              className="w-[18px] h-[18px] text-neutral-500 dark:text-neutral-400"
+              strokeWidth={1.5}
+            />
+          </div>
+          {agents.length > 0 && (
+            <span
+              className="inline-flex items-center rounded-full bg-neutral-100 dark:bg-neutral-800 px-2 py-0.5 text-[11px] text-neutral-500 dark:text-neutral-400 max-w-[120px] truncate"
+              title={agents.join(", ")}
+            >
+              {agents[0]}{agents.length > 1 ? ` +${agents.length - 1}` : ""}
+            </span>
+          )}
         </div>
         <Typography
           variant="body"
@@ -784,7 +861,7 @@ function ServerCard({
         <div className="flex items-center justify-between">
           <ProtectionBadge isProtected={server.protected} />
           <Typography variant="muted" size="sm" className="text-xs">
-            {server.tools.length} tools
+            {server.tools.length} {server.tools.length === 1 ? "tool" : "tools"}
           </Typography>
         </div>
         {!server.protected && onWrap && (
@@ -969,7 +1046,7 @@ function ExtensionDetailPanel({
                     variant="muted"
                     className="text-[13px] text-neutral-800 dark:text-neutral-200"
                   >
-                    {formatLabel(tool.name)}
+                    {tool.name}
                   </Typography>
                   <Typography
                     variant="muted"
@@ -1062,6 +1139,12 @@ const ServersTab = forwardRef(function ServersTab(
     error: connectorsError,
     reload: reloadConnectors,
   } = useConnectors();
+  const [serverAgents, setServerAgents] = useState<Record<string, string[]>>({});
+  useEffect(() => {
+    api.get<Record<string, string[]>>('/servers/agents')
+      .then(setServerAgents)
+      .catch(() => setServerAgents({}));
+  }, []);
   const {
     extensions,
     loading: extensionsLoading,
@@ -1082,6 +1165,9 @@ const ServersTab = forwardRef(function ServersTab(
     return window.sessionStorage.getItem(RESTART_REMINDER_PENDING_STORAGE_KEY) === "true";
   });
   const [selectedExtension, setSelectedExtension] = useState<ExtensionEntry | null>(null);
+  const [localServerSearch, setLocalServerSearch] = useState("");
+  const [interceptedSearch, setInterceptedSearch] = useState("");
+  const [nonInterceptedOpen, setNonInterceptedOpen] = useState(false);
 
   useImperativeHandle(ref, () => ({ reload }), [reload]);
 
@@ -1335,22 +1421,50 @@ const ServersTab = forwardRef(function ServersTab(
               </a>
             }
           />
-        ) : (
-          <div className="grid grid-cols-2 gap-3">
-            {servers.map((server) => (
-              <ServerCard
-                key={server.id}
-                server={server}
-                onClick={() => onServerClick?.(server)}
-                onWrap={handleWrap}
-              />
-            ))}
-          </div>
-        )}
+        ) : (() => {
+          const q = localServerSearch.trim().toLowerCase();
+          const filtered = q
+            ? servers.filter((s) => formatServerName(s.name).toLowerCase().includes(q) || s.name.toLowerCase().includes(q))
+            : servers;
+          return (
+            <div>
+              <div className="mb-4 flex justify-end">
+                <div className="relative w-48">
+                  <Search className="pointer-events-none absolute right-1 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" strokeWidth={1.75} />
+                  <input
+                    type="search"
+                    placeholder="Search…"
+                    value={localServerSearch}
+                    onChange={(e) => setLocalServerSearch(e.target.value)}
+                    className="h-9 w-full border-0 border-b border-neutral-200 bg-transparent px-0 pr-7 text-[13px] text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-400 focus:outline-none focus:ring-0 dark:border-neutral-800 dark:text-neutral-100"
+                  />
+                </div>
+              </div>
+              {filtered.length === 0 ? (
+                <EmptyState
+                  title="No matches"
+                  description={`No local servers match "${localServerSearch}".`}
+                />
+              ) : (
+                <div className="grid grid-cols-2 gap-3">
+                  {filtered.map((server) => (
+                    <ServerCard
+                      key={server.id}
+                      server={server}
+                      agents={serverAgents[server.id] ?? []}
+                      onClick={() => onServerClick?.(server)}
+                      onWrap={handleWrap}
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
+          );
+        })()}
       </section>
 
-      {/* Installed extension cards */}
-      {extensions.length > 0 && (
+      {/* Installed extension cards — hidden: extensions can’t be intercepted, surfacing them adds no value */}
+      {/* {extensions.length > 0 && (
         <section>
           <Divider className="mb-10" />
           <SectionHeader
@@ -1368,14 +1482,14 @@ const ServersTab = forwardRef(function ServersTab(
             ))}
           </div>
         </section>
-      )}
+      )} */}
 
       {/* Remote connector cards */}
       <section>
         <Divider className="mb-10" />
         <SectionHeader
           title="Remote connectors"
-          description="These are the remote connectors Consentry has detected either from Claude Code activity or from Claude chat showing a connected service locally. Claude chat connector calls run on Anthropic's servers, so Consentry cannot intercept those calls before they run."
+          description="Remote connectors Consentry has detected — from Claude Code activity (intercepted) or Claude chat connected services (not intercepted)."
           ruled={false}
         />
         <div className="mb-6 flex items-center justify-end">
@@ -1393,42 +1507,119 @@ const ServersTab = forwardRef(function ServersTab(
             Connector debug: configured [{formatDebugList(connectorDebug.configuredConnectorIds)}], observed [{formatDebugList(connectorDebug.observedConnectorIds)}], merged [{formatDebugList(connectorDebug.mergedConnectorIds)}].
           </div>
         )}
-        <div className="space-y-6">
-          <div>
-            {connectors.length > 0 && (
-              <Typography variant="small" uppercase className="mb-2">
-                Your connected connectors
-              </Typography>
-            )}
-            {connectors.length === 0 ? (
-              <EmptyState
-                size="lg"
-                title="No remote connectors detected"
-                description="Use a connector in Claude Code, or connect and trigger it in Claude chat, and Consentry will surface it here when it can detect the service."
-                action={
-                  <a
-                    href={CLAUDE_CONNECTORS_DOCS_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 rounded-[4px] border border-neutral-200 bg-white px-3 py-1.5 text-[13px] text-neutral-700 transition-colors hover:bg-neutral-50 hover:text-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800 dark:hover:text-neutral-100"
-                  >
-                    Learn how to connect a service
-                    <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.5} />
-                  </a>
-                }
-              />
-            ) : (
-              <div className="grid grid-cols-2 gap-3">
-                {connectors.map((connector) => (
-                  <ConnectorCard
-                    key={connector.id}
-                    connector={connector}
-                    onClick={() => onConnectorClick?.(connector)}
+        <div className="space-y-12">
+          {/* Intercepted connectors — Claude Code hook traffic */}
+          {(() => {
+            const observed = connectors.filter((c) => c.source === "activity");
+            const q = interceptedSearch.trim().toLowerCase();
+            const filtered = q
+              ? observed.filter((c) => c.displayName.toLowerCase().includes(q) || c.id.toLowerCase().includes(q))
+              : observed;
+            return (
+              <div>
+                <div className="mb-4 flex items-center justify-between gap-3">
+                  <Typography variant="small" uppercase>
+                    Intercepted connectors
+                  </Typography>
+                  {observed.length > 0 && (
+                    <div className="relative w-48">
+                      <Search className="pointer-events-none absolute right-1 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" strokeWidth={1.75} />
+                      <input
+                        type="search"
+                        placeholder="Search…"
+                        value={interceptedSearch}
+                        onChange={(e) => setInterceptedSearch(e.target.value)}
+                        className="h-9 w-full border-0 border-b border-neutral-200 bg-transparent px-0 pr-7 text-[13px] text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-400 focus:outline-none focus:ring-0 dark:border-neutral-800 dark:text-neutral-100"
+                      />
+                    </div>
+                  )}
+                </div>
+                {observed.length === 0 && connectors.length === 0 ? (
+                  <EmptyState
+                    size="lg"
+                    title="No remote connectors detected"
+                    description="Use a connector in Claude Code, or connect and trigger it in Claude chat, and Consentry will surface it here when it can detect the service."
+                    action={
+                      <a
+                        href={CLAUDE_CONNECTORS_DOCS_URL}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-2 rounded-[4px] border border-neutral-200 bg-white px-3 py-1.5 text-[13px] text-neutral-700 transition-colors hover:bg-neutral-50 hover:text-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800 dark:hover:text-neutral-100"
+                      >
+                        Learn how to connect a service
+                        <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.5} />
+                      </a>
+                    }
                   />
-                ))}
+                ) : observed.length === 0 ? (
+                  <EmptyState
+                    title="No intercepted connectors"
+                    description="When you use a remote connector via Claude Code, Consentry will pick it up here."
+                  />
+                ) : filtered.length === 0 ? (
+                  <EmptyState
+                    title="No matches"
+                    description={`No intercepted connectors match "${interceptedSearch}".`}
+                  />
+                ) : (
+                  <div className="grid grid-cols-2 gap-3">
+                    {filtered.map((connector) => (
+                      <ConnectorCard
+                        key={connector.id}
+                        connector={connector}
+                        agents={serverAgents[connector.id] ?? []}
+                        onClick={() => onConnectorClick?.(connector)}
+                      />
+                    ))}
+                  </div>
+                )}
               </div>
-            )}
-          </div>
+            );
+          })()}
+
+          {/* Non-intercepted connections — Claude chat / claude.ai */}
+          {(() => {
+            const chatOnly = connectors.filter((c) => c.source === "configured");
+            if (chatOnly.length === 0) return null;
+            return (
+              <div>
+                <button
+                  type="button"
+                  onClick={() => setNonInterceptedOpen((v) => !v)}
+                  className="flex w-full items-center justify-between py-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300 focus-visible:ring-offset-1 dark:focus-visible:ring-neutral-700"
+                >
+                  <div className="flex items-center gap-2">
+                    <Typography variant="small" uppercase as="span">
+                      Non-intercepted connections
+                    </Typography>
+                    <Tooltip content="These services are connected to Claude, but their calls run on Anthropic's servers. Consentry cannot intercept them.">
+                      <span className="inline-flex items-center">
+                        <Info className="h-3.5 w-3.5 text-neutral-400 dark:text-neutral-600" strokeWidth={1.5} />
+                      </span>
+                    </Tooltip>
+                  </div>
+                  <ChevronDown
+                    className={`h-4 w-4 text-neutral-400 dark:text-neutral-600 transition-transform duration-200 ${nonInterceptedOpen ? "rotate-180" : ""}`}
+                    strokeWidth={1.5}
+                  />
+                </button>
+                <div className={`grid transition-[grid-template-rows] duration-200 ease-out ${nonInterceptedOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
+                  <div className="overflow-hidden">
+                    <div className="pt-4 grid grid-cols-2 gap-3">
+                      {chatOnly.map((connector) => (
+                        <ConnectorCard
+                          key={connector.id}
+                          connector={{ ...connector, hookActive: false }}
+                          agents={serverAgents[connector.id] ?? []}
+                          onClick={() => onConnectorClick?.(connector)}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
         </div>
       </section>
 
