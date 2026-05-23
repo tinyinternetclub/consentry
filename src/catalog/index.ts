@@ -798,6 +798,209 @@ const catalog: Record<string, CatalogEntry> = {
     description: "Cancels an editing transaction without saving changes.",
   },
 
+  // ═══════════════════════════════════════════════════════════════════════
+  // Gmail — Anthropic-native connector (12 tools, unprefixed names)
+  // ═══════════════════════════════════════════════════════════════════════
+
+  search_threads: {
+    riskType: "none",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Searches Gmail threads by query string.",
+  },
+  get_thread: {
+    riskType: "none",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Retrieves a Gmail thread and its messages by thread ID.",
+  },
+  list_drafts: {
+    riskType: "none",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Lists all saved Gmail drafts.",
+  },
+  create_draft: {
+    riskType: "network_target",
+    riskSubtype: "write",
+    confidence: "high",
+    description: "Creates a new Gmail draft.",
+  },
+  list_labels: {
+    riskType: "none",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Lists all Gmail labels (system and user-created).",
+  },
+  create_label: {
+    riskType: "network_target",
+    riskSubtype: "write",
+    confidence: "high",
+    description: "Creates a new Gmail label.",
+  },
+  update_label: {
+    riskType: "network_target",
+    riskSubtype: "write",
+    confidence: "high",
+    description: "Updates an existing Gmail label's name or settings.",
+  },
+  delete_label: {
+    riskType: "network_target",
+    riskSubtype: "delete",
+    confidence: "high",
+    description: "Permanently deletes a Gmail label.",
+  },
+  label_message: {
+    riskType: "network_target",
+    riskSubtype: "write",
+    confidence: "high",
+    description: "Applies a label to a Gmail message.",
+  },
+  label_thread: {
+    riskType: "network_target",
+    riskSubtype: "write",
+    confidence: "high",
+    description: "Applies a label to all messages in a Gmail thread.",
+  },
+  unlabel_message: {
+    riskType: "network_target",
+    riskSubtype: "write",
+    confidence: "high",
+    description: "Removes a label from a Gmail message.",
+  },
+  unlabel_thread: {
+    riskType: "network_target",
+    riskSubtype: "write",
+    confidence: "high",
+    description: "Removes a label from all messages in a Gmail thread.",
+  },
+
+  // ═══════════════════════════════════════════════════════════════════════
+  // Airtable — Anthropic-native connector (UUID 2c2794b7, 21 tools)
+  // Tool names match NocoDB's API (NocoDB is an open-source Airtable clone)
+  // ═══════════════════════════════════════════════════════════════════════
+
+  list_workspaces: {
+    riskType: "none",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Lists all Airtable workspaces.",
+  },
+  list_bases: {
+    riskType: "none",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Lists all bases in an Airtable workspace.",
+  },
+  search_bases: {
+    riskType: "none",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Searches for Airtable bases by name or keyword.",
+  },
+  create_base: {
+    riskType: "network_target",
+    riskSubtype: "write",
+    confidence: "high",
+    description: "Creates a new Airtable base.",
+  },
+  list_tables_for_base: {
+    riskType: "none",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Lists all tables in an Airtable base.",
+  },
+  create_table: {
+    riskType: "network_target",
+    riskSubtype: "write",
+    confidence: "high",
+    description: "Creates a new table in an Airtable base.",
+  },
+  update_table: {
+    riskType: "network_target",
+    riskSubtype: "write",
+    confidence: "high",
+    description: "Updates an Airtable table's name or settings.",
+  },
+  get_table_schema: {
+    riskType: "none",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Retrieves the schema (fields and types) of an Airtable table.",
+  },
+  create_field: {
+    riskType: "network_target",
+    riskSubtype: "write",
+    confidence: "high",
+    description: "Adds a new field (column) to an Airtable table.",
+  },
+  update_field: {
+    riskType: "network_target",
+    riskSubtype: "write",
+    confidence: "high",
+    description: "Updates an existing field in an Airtable table.",
+  },
+  list_records_for_table: {
+    riskType: "none",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Lists records in an Airtable table with optional filters.",
+  },
+  search_records: {
+    riskType: "none",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Searches records across an Airtable table.",
+  },
+  create_records_for_table: {
+    riskType: "network_target",
+    riskSubtype: "write",
+    confidence: "high",
+    description: "Creates one or more records in an Airtable table.",
+  },
+  update_records_for_table: {
+    riskType: "network_target",
+    riskSubtype: "write",
+    confidence: "high",
+    description: "Updates one or more existing records in an Airtable table.",
+  },
+  delete_records_for_table: {
+    riskType: "network_target",
+    riskSubtype: "delete",
+    confidence: "high",
+    description: "Permanently deletes records from an Airtable table.",
+  },
+  list_pages_for_base: {
+    riskType: "none",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Lists all views/pages in an Airtable base.",
+  },
+  get_record_for_page: {
+    riskType: "none",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Retrieves a record as shown in a specific Airtable view.",
+  },
+  list_record_comments: {
+    riskType: "none",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Lists comments on an Airtable record.",
+  },
+  create_record_comment: {
+    riskType: "network_target",
+    riskSubtype: "write",
+    confidence: "high",
+    description: "Adds a comment to an Airtable record.",
+  },
+  ping: {
+    riskType: "none",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Checks connectivity to the Airtable instance.",
+  },
+
 };
 
 /**
@@ -950,6 +1153,30 @@ export const CONNECTOR_MANIFEST: ConnectorManifestEntry[] = [
       "request-outline-review", "start-editing-transaction",
       "perform-editing-operations", "commit-editing-transaction",
       "cancel-editing-transaction",
+    ],
+  },
+  {
+    id: "gmail_native",
+    displayName: "Gmail",
+    description: "Read, compose, label, and manage Gmail messages, threads, and drafts.",
+    tools: [
+      "search_threads", "get_thread", "list_drafts", "create_draft",
+      "list_labels", "create_label", "update_label", "delete_label",
+      "label_message", "label_thread", "unlabel_message", "unlabel_thread",
+    ],
+  },
+  {
+    id: "airtable",
+    displayName: "Airtable",
+    description: "Read, create, update, and manage Airtable bases, tables, fields, and records.",
+    tools: [
+      "list_workspaces", "list_bases", "search_bases", "create_base",
+      "list_tables_for_base", "create_table", "update_table", "get_table_schema",
+      "create_field", "update_field",
+      "list_records_for_table", "search_records", "create_records_for_table",
+      "update_records_for_table", "delete_records_for_table",
+      "list_pages_for_base", "get_record_for_page",
+      "list_record_comments", "create_record_comment", "ping",
     ],
   },
 ];
