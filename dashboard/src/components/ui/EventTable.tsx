@@ -538,8 +538,7 @@ export default function EventTable({
                     type="search"
                     value={controlledFilters.search}
                     onChange={(e) => {
-                      onFiltersChange?.({ search: e.target.value });
-                      onFiltersChange?.({ page: 1 });
+                      onFiltersChange?.({ search: e.target.value, page: 1 });
                     }}
                     placeholder="Search tools, agents, or servers"
                     className="h-9 w-full border-0 border-b border-neutral-200 bg-transparent px-0 pr-7 text-[13px] text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-400 focus:outline-none focus:ring-0 dark:border-neutral-800 dark:text-neutral-100"
