@@ -19,3 +19,5 @@ consentry.db
 storybook-static/
 dashboard/node_modules/
 .env
+__pycache__/
+*.py[cod]
