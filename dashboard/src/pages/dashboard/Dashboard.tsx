@@ -280,7 +280,7 @@ export default function Dashboard() {
     updateFilters: updateActivityFilters,
     clearFilters: clearActivityFilters,
   } = useActivityFilters();
-  const { events: filteredActivityEvents, total: filteredActivityTotal, refetch: refetchFilteredActivityEvents } = useActivityEvents(activityFilters);
+  const { events: filteredActivityEvents, total: filteredActivityTotal, loading: filteredActivityLoading, refetch: refetchFilteredActivityEvents } = useActivityEvents(activityFilters);
   const { metadata: eventMetadata } = useEventMetadata();
   const filterOptions = useMemo(() => ({
     Agent: eventMetadata.agents,
@@ -568,6 +568,7 @@ export default function Dashboard() {
           filters={activityFilters}
           onFiltersChange={updateActivityFilters}
           onClearFilters={clearActivityFilters}
+          isLoading={filteredActivityLoading}
           showFooter
           paginate
         />
