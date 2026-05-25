@@ -27,7 +27,11 @@ import {
   type McpServerEntry,
   type ConfiguredMcpServer,
 } from "../config/index.js";
-import { CONNECTOR_MANIFEST, lookupCatalog, lookupConnectorByTool } from "../catalog/index.js";
+import {
+  CONNECTOR_MANIFEST,
+  lookupCatalog,
+  lookupConnectorByTool,
+} from "../catalog/index.js";
 import { loadPolicy, savePolicy, resetPolicy } from "../policy/index.js";
 import { DEFAULT_POLICY, type PolicyDecisionDetails } from "../policy/types.js";
 import {
@@ -35,21 +39,35 @@ import {
   saveConsentryConfig,
   type ConsentryConfig,
 } from "../hooks/config.js";
-import { humanizeServerKey, readJsonFile, resolveRemoteConnectorDisplayName } from "../utils/index.js";
+import {
+  humanizeServerKey,
+  readJsonFile,
+  resolveRemoteConnectorDisplayName,
+} from "../utils/index.js";
 import { backfillLayeredRiskFields } from "../risk-model/index.js";
 
 /** Returns true if `consentry hook` is wired into ~/.claude/settings.json PreToolUse hooks. */
 function isHookRegistered(): boolean {
   try {
-    const raw = fs.readFileSync(path.join(os.homedir(), ".claude", "settings.json"), "utf8");
+    const raw = fs.readFileSync(
+      path.join(os.homedir(), ".claude", "settings.json"),
+      "utf8",
+    );
     const settings = JSON.parse(raw) as Record<string, unknown>;
-    const groups = (settings?.hooks as Record<string, unknown>)?.PreToolUse as unknown[];
+    const groups = (settings?.hooks as Record<string, unknown>)
+      ?.PreToolUse as unknown[];
     if (!Array.isArray(groups)) return false;
     return groups.some((group: unknown) => {
       const hooks = (group as Record<string, unknown>)?.hooks as unknown[];
-      return Array.isArray(hooks) && hooks.some((h: unknown) =>
-        typeof (h as Record<string, unknown>)?.command === "string" &&
-        ((h as Record<string, unknown>).command as string).includes("consentry")
+      return (
+        Array.isArray(hooks) &&
+        hooks.some(
+          (h: unknown) =>
+            typeof (h as Record<string, unknown>)?.command === "string" &&
+            ((h as Record<string, unknown>).command as string).includes(
+              "consentry",
+            ),
+        )
       );
     });
   } catch {
@@ -156,21 +174,32 @@ type ApiIntegrationSurface = {
 function getClaudeExtensionsInstallationsPath(): string {
   return path.join(
     os.homedir(),
-    "Library", "Application Support", "Claude", "extensions-installations.json",
+    "Library",
+    "Application Support",
+    "Claude",
+    "extensions-installations.json",
   );
 }
 
 function getClaudeExtensionSettingsPath(id: string): string {
   return path.join(
     os.homedir(),
-    "Library", "Application Support", "Claude", "Claude Extensions Settings", `${id}.json`,
+    "Library",
+    "Application Support",
+    "Claude",
+    "Claude Extensions Settings",
+    `${id}.json`,
   );
 }
 
 function getClaudeExtensionInstallPath(id: string): string {
   return path.join(
     os.homedir(),
-    "Library", "Application Support", "Claude", "Claude Extensions", id,
+    "Library",
+    "Application Support",
+    "Claude",
+    "Claude Extensions",
+    id,
   );
 }
 
@@ -189,8 +218,13 @@ function slugifyToolFragment(value: string): string {
 function readInstalledExtensionManifest(id: string): {
   tools?: { name?: string; description?: string }[];
 } | null {
-  const manifestPath = path.join(getClaudeExtensionInstallPath(id), "manifest.json");
-  return readJsonFile<{ tools?: { name?: string; description?: string }[] } | null>(manifestPath, null);
+  const manifestPath = path.join(
+    getClaudeExtensionInstallPath(id),
+    "manifest.json",
+  );
+  return readJsonFile<{
+    tools?: { name?: string; description?: string }[];
+  } | null>(manifestPath, null);
 }
 
 function extractToolsFromBuiltFile(filePath: string): ApiExtensionTool[] {
@@ -212,13 +246,20 @@ function extractToolsFromBuiltFile(filePath: string): ApiExtensionTool[] {
 
     return [...byName.values()];
   } catch (err) {
-    process.stderr.write(`[consentry] failed to extract tools from built file: ${err instanceof Error ? err.message : err}\n`);
+    process.stderr.write(
+      `[consentry] failed to extract tools from built file: ${err instanceof Error ? err.message : err}\n`,
+    );
     return [];
   }
 }
 
-function listInstalledExtensionTools(id: string, manifestTools?: { name?: string; description?: string }[]): ApiExtensionTool[] {
-  const normalize = (tools: { name?: string; description?: string }[]): ApiExtensionTool[] =>
+function listInstalledExtensionTools(
+  id: string,
+  manifestTools?: { name?: string; description?: string }[],
+): ApiExtensionTool[] {
+  const normalize = (
+    tools: { name?: string; description?: string }[],
+  ): ApiExtensionTool[] =>
     tools
       .map((tool) => ({
         name: tool.name?.trim() ?? "",
@@ -229,7 +270,9 @@ function listInstalledExtensionTools(id: string, manifestTools?: { name?: string
   const manifestDefined = normalize(manifestTools ?? []);
   if (manifestDefined.length > 0) return manifestDefined;
 
-  const installedManifestDefined = normalize(readInstalledExtensionManifest(id)?.tools ?? []);
+  const installedManifestDefined = normalize(
+    readInstalledExtensionManifest(id)?.tools ?? [],
+  );
   if (installedManifestDefined.length > 0) return installedManifestDefined;
 
   const installPath = getClaudeExtensionInstallPath(id);
@@ -250,21 +293,29 @@ function listInstalledExtensionTools(id: string, manifestTools?: { name?: string
 
 function listInstalledExtensionToolNames(): string[] {
   try {
-    const raw = JSON.parse(fs.readFileSync(getClaudeExtensionsInstallationsPath(), "utf8")) as {
-      extensions?: Record<string, {
-        manifest?: {
-          name?: string;
-          display_name?: string;
-          tools?: { name?: string }[];
-        };
-      }>;
+    const raw = JSON.parse(
+      fs.readFileSync(getClaudeExtensionsInstallationsPath(), "utf8"),
+    ) as {
+      extensions?: Record<
+        string,
+        {
+          manifest?: {
+            name?: string;
+            display_name?: string;
+            tools?: { name?: string }[];
+          };
+        }
+      >;
     };
 
     const names = new Set<string>();
     for (const [id, entry] of Object.entries(raw.extensions ?? {})) {
       const displayName = entry.manifest?.display_name?.trim() || "";
       const manifestName = entry.manifest?.name?.trim() || "";
-      for (const tool of listInstalledExtensionTools(id, entry.manifest?.tools)) {
+      for (const tool of listInstalledExtensionTools(
+        id,
+        entry.manifest?.tools,
+      )) {
         if (tool.name.trim()) names.add(tool.name.trim().toLowerCase());
       }
       if (displayName) names.add(`use_${slugifyToolFragment(displayName)}`);
@@ -272,17 +323,23 @@ function listInstalledExtensionToolNames(): string[] {
     }
     return [...names];
   } catch (err) {
-    process.stderr.write(`[consentry] failed to list extension tool names: ${err instanceof Error ? err.message : err}\n`);
+    process.stderr.write(
+      `[consentry] failed to list extension tool names: ${err instanceof Error ? err.message : err}\n`,
+    );
     return [];
   }
 }
 
 function localServerDescription(name: string): string {
   const key = name.trim().toLowerCase();
-  if (key === "filesystem") return "Read, write, and manage files on the local filesystem.";
-  if (key === "obsidian-vault") return "Read, write, and search notes in an Obsidian vault.";
-  if (key === "github") return "Access GitHub repositories, issues, pull requests, and code search.";
-  if (key === "notion") return "Search, read, create, and update pages and databases in Notion.";
+  if (key === "filesystem")
+    return "Read, write, and manage files on the local filesystem.";
+  if (key === "obsidian-vault")
+    return "Read, write, and search notes in an Obsidian vault.";
+  if (key === "github")
+    return "Access GitHub repositories, issues, pull requests, and code search.";
+  if (key === "notion")
+    return "Search, read, create, and update pages and databases in Notion.";
   return `MCP server: ${humanizeServerKey(name)}`;
 }
 
@@ -298,7 +355,8 @@ function riskLevelFromMetadata(
   }
   if (riskType === "network_target") {
     if (riskSubtype === "delete") return "high";
-    if (riskSubtype === "write" || riskSubtype === "network_send") return "medium";
+    if (riskSubtype === "write" || riskSubtype === "network_send")
+      return "medium";
     return "low";
   }
   if (riskSubtype === "delete") return "high";
@@ -324,14 +382,20 @@ function listLocalServers(): ApiLocalServer[] {
     .all() as Record<string, unknown>[];
 
   let configuredServers: ConfiguredMcpServer[] = [];
-  try { configuredServers = listConfiguredMcpServers(); } catch { /* ignore config read failures */ }
+  try {
+    configuredServers = listConfiguredMcpServers();
+  } catch {
+    /* ignore config read failures */
+  }
 
   const configuredById = new Map<string, ConfiguredMcpServer[]>();
   for (const configured of configuredServers) {
     const command = isWrapped(configured.entry)
       ? (unwrappedCommand(configured.entry) ?? configured.command)
       : configured.command;
-    const args = isWrapped(configured.entry) ? unwrappedArgs(configured.entry) : configured.args;
+    const args = isWrapped(configured.entry)
+      ? unwrappedArgs(configured.entry)
+      : configured.args;
     const id = computeServerId(command, args);
     const existing = configuredById.get(id) ?? [];
     existing.push(configured);
@@ -342,24 +406,36 @@ function listLocalServers(): ApiLocalServer[] {
     .filter((s) => configuredById.has(s.id as string))
     .map((s) => {
       let args: string[] = [];
-      try { args = JSON.parse((s.args as string) || "[]"); } catch { /* ignore */ }
+      try {
+        args = JSON.parse((s.args as string) || "[]");
+      } catch {
+        /* ignore */
+      }
       const matchingConfigs = configuredById.get(s.id as string) ?? [];
-      const wrappedConfig = matchingConfigs.find((entry) => isWrapped(entry.entry));
+      const wrappedConfig = matchingConfigs.find((entry) =>
+        isWrapped(entry.entry),
+      );
       const preferredConfig = wrappedConfig ?? matchingConfigs[0];
       const isProtected = Boolean(wrappedConfig);
-      const displayCommand = preferredConfig && isWrapped(preferredConfig.entry)
-        ? (unwrappedCommand(preferredConfig.entry) ?? (s.command as string))
-        : (preferredConfig?.entry.command ?? preferredConfig?.entry.url ?? (s.command as string));
-      const displayArgs = preferredConfig && isWrapped(preferredConfig.entry)
-        ? unwrappedArgs(preferredConfig.entry)
-        : (preferredConfig?.args ?? args);
+      const displayCommand =
+        preferredConfig && isWrapped(preferredConfig.entry)
+          ? (unwrappedCommand(preferredConfig.entry) ?? (s.command as string))
+          : (preferredConfig?.entry.command ??
+            preferredConfig?.entry.url ??
+            (s.command as string));
+      const displayArgs =
+        preferredConfig && isWrapped(preferredConfig.entry)
+          ? unwrappedArgs(preferredConfig.entry)
+          : (preferredConfig?.args ?? args);
 
-      const tools = db.prepare(
-        `SELECT tool_name, description, risk_type, risk_subtype, classified_by
+      const tools = db
+        .prepare(
+          `SELECT tool_name, description, risk_type, risk_subtype, classified_by
          FROM tool_metadata
          WHERE connector_id = ?
          ORDER BY tool_name COLLATE NOCASE ASC`,
-      ).all(s.id as string) as Array<{
+        )
+        .all(s.id as string) as Array<{
         tool_name: string;
         description: string | null;
         risk_type: string | null;
@@ -373,14 +449,26 @@ function listLocalServers(): ApiLocalServer[] {
         description: localServerDescription(s.name as string),
         command: displayCommand,
         args: displayArgs,
-        source: ((s.source as string) || "manual"),
+        source: (s.source as string) || "manual",
         registry_identifier: (s.registry_identifier as string | null) ?? null,
         protected: isProtected,
-        clientSurfaces: [...new Set(matchingConfigs.map((entry) => entry.clientSurface))],
-        configSources: [...new Set(matchingConfigs.map((entry) => entry.configSource))],
-        integrationTypes: [...new Set(matchingConfigs.map((entry) => entry.integrationType))],
-        policyEnforcementPaths: [...new Set(matchingConfigs.map((entry) => entry.policyEnforcementPath))],
-        configPaths: [...new Set(matchingConfigs.map((entry) => entry.configPath))],
+        clientSurfaces: [
+          ...new Set(matchingConfigs.map((entry) => entry.clientSurface)),
+        ],
+        configSources: [
+          ...new Set(matchingConfigs.map((entry) => entry.configSource)),
+        ],
+        integrationTypes: [
+          ...new Set(matchingConfigs.map((entry) => entry.integrationType)),
+        ],
+        policyEnforcementPaths: [
+          ...new Set(
+            matchingConfigs.map((entry) => entry.policyEnforcementPath),
+          ),
+        ],
+        configPaths: [
+          ...new Set(matchingConfigs.map((entry) => entry.configPath)),
+        ],
         last_scanned: (s.last_scanned as string | null) ?? null,
         call_count: Number(s.call_count ?? 0),
         tools: tools.map((tool) => ({
@@ -388,9 +476,12 @@ function listLocalServers(): ApiLocalServer[] {
           description: tool.description ?? "",
           riskLevel: riskLevelFromMetadata(tool.risk_type, tool.risk_subtype),
           riskSubtype: tool.risk_subtype ?? "unknown",
-          classifiedBy: (tool.classified_by === "ai" || tool.classified_by === "catalog" || tool.classified_by === "heuristic")
-            ? tool.classified_by
-            : "heuristic",
+          classifiedBy:
+            tool.classified_by === "ai" ||
+            tool.classified_by === "catalog" ||
+            tool.classified_by === "heuristic"
+              ? tool.classified_by
+              : "heuristic",
         })),
       };
     });
@@ -414,10 +505,10 @@ function getObservedRemoteConnectors(): ObservedRemoteConnector[] {
        ORDER BY last_seen DESC`,
     )
     .all() as Array<{
-      server_key: string | null;
-      surface_label: string | null;
-      last_seen: string | null;
-    }>;
+    server_key: string | null;
+    surface_label: string | null;
+    last_seen: string | null;
+  }>;
 
   const seen = new Set<string>();
   const connectors: ObservedRemoteConnector[] = [];
@@ -427,9 +518,10 @@ function getObservedRemoteConnectors(): ObservedRemoteConnector[] {
     if (!id || seen.has(id)) continue;
     seen.add(id);
 
-    const displayName = row.surface_label?.trim()
-      || resolveRemoteConnectorDisplayName(id)
-      || humanizeServerKey(id);
+    const displayName =
+      row.surface_label?.trim() ||
+      resolveRemoteConnectorDisplayName(id) ||
+      humanizeServerKey(id);
 
     connectors.push({ id, displayName });
   }
@@ -441,14 +533,19 @@ function listRemoteConnectors(): ApiConnector[] {
   const hookActive = isHookRegistered();
   const configuredConnectorIds = getConfiguredRemoteConnectorIds();
   const observedConnectors = getObservedRemoteConnectors();
-  const observedConnectorIds = new Set(observedConnectors.map((connector) => connector.id));
+  const observedConnectorIds = new Set(
+    observedConnectors.map((connector) => connector.id),
+  );
   const connectorIds = new Set<string>([
     ...configuredConnectorIds,
     ...observedConnectorIds,
   ]);
 
   // Build a reverse index: tool name → manifest entry (for tool-name-based UUID matching)
-  const manifestToolIndex = new Map<string, typeof CONNECTOR_MANIFEST[number]>();
+  const manifestToolIndex = new Map<
+    string,
+    (typeof CONNECTOR_MANIFEST)[number]
+  >();
   for (const entry of CONNECTOR_MANIFEST) {
     for (const tool of entry.tools) {
       manifestToolIndex.set(tool.toLowerCase(), entry);
@@ -458,7 +555,10 @@ function listRemoteConnectors(): ApiConnector[] {
   // For each observed UUID connector, identify which manifest entry it belongs to by
   // looking at the tool names it has used. Handles UUID server_keys that are not logical
   // names (e.g. "9f15f558-..." instead of "gmail").
-  const uuidToManifestEntry = new Map<string, typeof CONNECTOR_MANIFEST[number]>();
+  const uuidToManifestEntry = new Map<
+    string,
+    (typeof CONNECTOR_MANIFEST)[number]
+  >();
   try {
     const uuidToolRows = getDb()
       .prepare(
@@ -473,10 +573,14 @@ function listRemoteConnectors(): ApiConnector[] {
     for (const row of uuidToolRows) {
       const uuid = row.server_key.trim().toLowerCase();
       if (uuidToManifestEntry.has(uuid)) continue;
-      const manifestEntry = manifestToolIndex.get(row.parsed_tool_name.trim().toLowerCase());
+      const manifestEntry = manifestToolIndex.get(
+        row.parsed_tool_name.trim().toLowerCase(),
+      );
       if (manifestEntry) uuidToManifestEntry.set(uuid, manifestEntry);
     }
-  } catch { /* non-fatal */ }
+  } catch {
+    /* non-fatal */
+  }
 
   // Track which observed UUIDs resolved to each manifest ID
   const manifestIdToUuids = new Map<string, string[]>();
@@ -493,50 +597,55 @@ function listRemoteConnectors(): ApiConnector[] {
     ...manifestIdToUuids.keys(),
   ]);
 
-  const known = CONNECTOR_MANIFEST
-    .filter(({ id }) => matchedManifestIds.has(id))
-    .map(({ id, displayName, description, tools }) => {
-      const resolvedUuids = manifestIdToUuids.get(id) ?? [];
-      const directlyObserved = observedConnectorIds.has(id);
-      const resolvedObserved = resolvedUuids.length > 0;
-      const directlyConfigured = configuredConnectorIds.has(id);
-      const resolvedConfigured = resolvedUuids.some((uuid) => configuredConnectorIds.has(uuid));
+  const known = CONNECTOR_MANIFEST.filter(({ id }) =>
+    matchedManifestIds.has(id),
+  ).map(({ id, displayName, description, tools }) => {
+    const resolvedUuids = manifestIdToUuids.get(id) ?? [];
+    const directlyObserved = observedConnectorIds.has(id);
+    const resolvedObserved = resolvedUuids.length > 0;
+    const directlyConfigured = configuredConnectorIds.has(id);
+    const resolvedConfigured = resolvedUuids.some((uuid) =>
+      configuredConnectorIds.has(uuid),
+    );
 
-      const evidence = [
-        ...(directlyConfigured || resolvedConfigured ? ["configured"] : []),
-        ...(directlyObserved || resolvedObserved ? ["activity"] : []),
-      ];
-      const source = (directlyObserved || resolvedObserved) ? "activity" as const : "configured" as const;
+    const evidence = [
+      ...(directlyConfigured || resolvedConfigured ? ["configured"] : []),
+      ...(directlyObserved || resolvedObserved ? ["activity"] : []),
+    ];
+    const source =
+      directlyObserved || resolvedObserved
+        ? ("activity" as const)
+        : ("configured" as const);
 
-      const wasObserved = directlyObserved || resolvedObserved;
+    const wasObserved = directlyObserved || resolvedObserved;
 
-      return {
-        id,
-        displayName,
-        description: wasObserved
-          ? description
-          : "Detected from your Claude connections, but not yet used in Claude Code.",
-        type: "remote" as const,
-        source,
-        evidence,
-        hookActive,
-        // Only show catalog tools when confirmed by observed activity. For
-        // configured-only connectors the catalog tool names may not match
-        // the actual connector's schema (e.g. different providers for the
-        // same service use different tool naming conventions).
-        tools: wasObserved
-          ? tools.map((name) => {
-              const entry = lookupCatalog(name);
-              return {
-                name,
-                riskType: entry?.riskType ?? "unknown",
-                riskSubtype: entry?.riskSubtype ?? "unknown",
-                description: entry?.description ?? "",
-              };
-            })
-          : [],
-      };
-    });
+    return {
+      id,
+      displayName,
+      description: wasObserved
+        ? description
+        : "Detected from your Claude connections, but not yet used in Claude Code.",
+      type: "remote" as const,
+      source,
+      evidence,
+      hookActive,
+      // Only show catalog tools when confirmed by observed activity. For
+      // configured-only connectors the catalog tool names may not match
+      // the actual connector's schema (e.g. different providers for the
+      // same service use different tool naming conventions).
+      tools: wasObserved
+        ? tools.map((name) => {
+            const entry = lookupCatalog(name);
+            return {
+              name,
+              riskType: entry?.riskType ?? "unknown",
+              riskSubtype: entry?.riskSubtype ?? "unknown",
+              description: entry?.description ?? "",
+            };
+          })
+        : [],
+    };
+  });
 
   // Build a map of connector_id → connector_name from tool_metadata for unrecognized connectors
   const metadataNames = new Map<string, string>();
@@ -547,29 +656,42 @@ function listRemoteConnectors(): ApiConnector[] {
          WHERE connector_id IS NOT NULL AND connector_name IS NOT NULL AND TRIM(connector_name) != ''`,
       )
       .all() as Array<{ connector_id: string; connector_name: string }>;
-    for (const row of metaRows) metadataNames.set(row.connector_id.toLowerCase(), row.connector_name);
-  } catch { /* non-fatal */ }
+    for (const row of metaRows)
+      metadataNames.set(row.connector_id.toLowerCase(), row.connector_name);
+  } catch {
+    /* non-fatal */
+  }
 
   // UUIDs that were resolved to a manifest entry appear under "known" — exclude them here
   const resolvedUuids = new Set<string>(
-    [...uuidToManifestEntry.keys()].filter((uuid) => observedConnectorIds.has(uuid)),
+    [...uuidToManifestEntry.keys()].filter((uuid) =>
+      observedConnectorIds.has(uuid),
+    ),
   );
   const knownIds = new Set(known.map((entry) => entry.id));
   const unknown = [...connectorIds]
     .filter((id) => !knownIds.has(id) && !resolvedUuids.has(id))
     .map((id) => {
-      const observed = observedConnectors.find((connector) => connector.id === id);
+      const observed = observedConnectors.find(
+        (connector) => connector.id === id,
+      );
       const observedByActivity = observedConnectorIds.has(id);
 
       const serverId = computeServerId(id);
       return {
         id,
-        displayName: observed?.displayName ?? resolveRemoteConnectorDisplayName(id) ?? metadataNames.get(serverId) ?? humanizeServerKey(id),
+        displayName:
+          observed?.displayName ??
+          resolveRemoteConnectorDisplayName(id) ??
+          metadataNames.get(serverId) ??
+          humanizeServerKey(id),
         description: observedByActivity
           ? "Observed from a real connector tool call, but not yet mapped to a supported Consentry connector catalog entry."
           : "Detected from Claude's local connector state, but not yet mapped to a supported Consentry connector catalog entry.",
         type: "remote" as const,
-        source: observedByActivity ? "activity" as const : "configured" as const,
+        source: observedByActivity
+          ? ("activity" as const)
+          : ("configured" as const),
         evidence: [
           ...(configuredConnectorIds.has(id) ? ["configured"] : []),
           ...(observedByActivity ? ["activity"] : []),
@@ -583,14 +705,15 @@ function listRemoteConnectors(): ApiConnector[] {
 }
 
 function getRemoteConnectorDebug(): ApiConnectorDebug {
-  const configuredConnectorIds = [...getConfiguredCardamomConnectorIds()].sort();
+  const configuredConnectorIds = [
+    ...getConfiguredCardamomConnectorIds(),
+  ].sort();
   const observedConnectorIds = getObservedRemoteConnectors()
     .map((connector) => connector.displayName)
     .sort((a, b) => a.localeCompare(b));
-  const mergedConnectorIds = [...new Set([
-    ...configuredConnectorIds,
-    ...observedConnectorIds,
-  ])].sort();
+  const mergedConnectorIds = [
+    ...new Set([...configuredConnectorIds, ...observedConnectorIds]),
+  ].sort();
 
   return {
     configuredConnectorIds,
@@ -610,7 +733,9 @@ type CardamomConnectorStatus = {
   isAllowed?: boolean;
 };
 
-export function isConnectedCardamomConnectorStatus(status: CardamomConnectorStatus): boolean {
+export function isConnectedCardamomConnectorStatus(
+  status: CardamomConnectorStatus,
+): boolean {
   // "Enabled", "fetched", and "allowed" indicate the connector is available to
   // Claude, but they do not mean an account is still linked. Treat a connector
   // as connected only when Claude reports it is authenticated.
@@ -660,7 +785,8 @@ function getConfiguredCardamomConnectorIds(): Set<string> {
           expiry?: number;
         };
         const expiry = Number(parsed.expiry ?? -1);
-        if (!parsed.statuses || Number.isNaN(expiry) || expiry < latestExpiry) continue;
+        if (!parsed.statuses || Number.isNaN(expiry) || expiry < latestExpiry)
+          continue;
         latestExpiry = expiry;
         latestStatuses = parsed.statuses;
       } catch {
@@ -724,7 +850,7 @@ function extractBalancedJson(text: string, startIndex: number): string | null {
       continue;
     }
 
-    if (ch === "\"") {
+    if (ch === '"') {
       inString = !inString;
       continue;
     }
@@ -775,18 +901,21 @@ function listInstalledExtensions(): ApiExtension[] {
 
   try {
     const raw = JSON.parse(fs.readFileSync(extensionsPath, "utf8")) as {
-      extensions?: Record<string, {
-        installedAt?: string;
-        source?: string;
-        manifest?: {
-          name?: string;
-          display_name?: string;
-          description?: string;
-          homepage?: string;
-          documentation?: string;
-          tools?: { name: string; description?: string }[];
-        };
-      }>;
+      extensions?: Record<
+        string,
+        {
+          installedAt?: string;
+          source?: string;
+          manifest?: {
+            name?: string;
+            display_name?: string;
+            description?: string;
+            homepage?: string;
+            documentation?: string;
+            tools?: { name: string; description?: string }[];
+          };
+        }
+      >;
     };
 
     return Object.entries(raw.extensions ?? {})
@@ -797,7 +926,9 @@ function listInstalledExtensions(): ApiExtension[] {
         let allowedDirectories: string[] | undefined;
 
         try {
-          const settings = JSON.parse(fs.readFileSync(settingsPath, "utf8")) as {
+          const settings = JSON.parse(
+            fs.readFileSync(settingsPath, "utf8"),
+          ) as {
             isEnabled?: boolean;
             userConfig?: { allowed_directories?: unknown };
           };
@@ -807,14 +938,16 @@ function listInstalledExtensions(): ApiExtension[] {
           const configuredDirs = settings.userConfig?.allowed_directories;
           if (Array.isArray(configuredDirs)) {
             allowedDirectories = configuredDirs.filter(
-              (value): value is string => typeof value === "string" && value.trim().length > 0,
+              (value): value is string =>
+                typeof value === "string" && value.trim().length > 0,
             );
           }
         } catch {
           settingsPresent = false;
         }
 
-        const displayName = entry.manifest?.display_name ?? entry.manifest?.name ?? id;
+        const displayName =
+          entry.manifest?.display_name ?? entry.manifest?.name ?? id;
         const canonicalNames = new Set<string>(
           [displayName, entry.manifest?.name ?? ""]
             .map((value) => value.trim().toLowerCase())
@@ -850,7 +983,9 @@ function listInstalledExtensions(): ApiExtension[] {
       })
       .sort((a, b) => a.displayName.localeCompare(b.displayName));
   } catch (err) {
-    process.stderr.write(`[consentry] failed to list installed extensions: ${err instanceof Error ? err.message : err}\n`);
+    process.stderr.write(
+      `[consentry] failed to list installed extensions: ${err instanceof Error ? err.message : err}\n`,
+    );
     return [];
   }
 }
@@ -865,25 +1000,30 @@ function safeLoadPolicy() {
 }
 
 function resolveServerDisplayName(row: Record<string, unknown>): string | null {
-  const surfaceLabel = typeof row.surface_label === "string" && row.surface_label.trim()
-    ? row.surface_label.trim()
-    : null;
+  const surfaceLabel =
+    typeof row.surface_label === "string" && row.surface_label.trim()
+      ? row.surface_label.trim()
+      : null;
 
-  const joinedName = typeof row.server_name === "string" && row.server_name.trim()
-    ? row.server_name.trim()
-    : null;
+  const joinedName =
+    typeof row.server_name === "string" && row.server_name.trim()
+      ? row.server_name.trim()
+      : null;
   if (joinedName) return joinedName;
 
-  const metadataName = typeof row.connector_name === "string" && row.connector_name.trim()
-    ? row.connector_name.trim()
-    : null;
+  const metadataName =
+    typeof row.connector_name === "string" && row.connector_name.trim()
+      ? row.connector_name.trim()
+      : null;
   if (metadataName) return metadataName;
 
   const toolName = typeof row.tool_name === "string" ? row.tool_name : null;
   const connector = toolName ? lookupConnectorByTool(toolName) : null;
   if (connector) return connector.displayName;
 
-  const remoteConnectorName = surfaceLabel ? resolveRemoteConnectorDisplayName(surfaceLabel) : null;
+  const remoteConnectorName = surfaceLabel
+    ? resolveRemoteConnectorDisplayName(surfaceLabel)
+    : null;
   if (remoteConnectorName) return remoteConnectorName;
 
   if (surfaceLabel) return surfaceLabel;
@@ -924,7 +1064,8 @@ function derivePolicyDecisionDetails(
 }
 
 const MAIN_ACTIVITY_EXCLUDED_SURFACE_KINDS = ["installed_extension"] as const;
-const LEGACY_MAIN_ACTIVITY_EXCLUDED_TOOL_NAMES = listInstalledExtensionToolNames();
+const LEGACY_MAIN_ACTIVITY_EXCLUDED_TOOL_NAMES =
+  listInstalledExtensionToolNames();
 
 function buildExcludedSurfaceKindsClause(column: string) {
   return `COALESCE(${column}, '') NOT IN (${MAIN_ACTIVITY_EXCLUDED_SURFACE_KINDS.map(() => "?").join(", ")})`;
@@ -943,38 +1084,69 @@ function excludedToolNameParams(): string[] {
   return [...LEGACY_MAIN_ACTIVITY_EXCLUDED_TOOL_NAMES];
 }
 
-function buildMainActivityInclusionClause(surfaceColumn: string, toolColumn: string) {
+function buildMainActivityInclusionClause(
+  surfaceColumn: string,
+  toolColumn: string,
+) {
   return `${buildExcludedSurfaceKindsClause(surfaceColumn)} AND ${buildExcludedToolNamesClause(toolColumn)}`;
 }
 
 function buildEventFilters(query: Record<string, string>) {
   const {
-    agent_id, agent_name, risk_category, risk_level,
-    trigger_source, resolution, date_from, date_to, server_name, search,
+    agent_id,
+    agent_name,
+    risk_category,
+    risk_level,
+    trigger_source,
+    resolution,
+    date_from,
+    date_to,
+    server_name,
+    search,
   } = query;
 
   const conditions: string[] = [];
   const params: unknown[] = [];
   const parseList = (value?: string) =>
-    value?.split(",").map((entry) => entry.trim()).filter(Boolean) ?? [];
+    value
+      ?.split(",")
+      .map((entry) => entry.trim())
+      .filter(Boolean) ?? [];
 
-  if (agent_id)       { conditions.push("de.agent_id = ?");      params.push(agent_id); }
-  if (agent_name)     { conditions.push("s.agent_name = ?");     params.push(agent_name); }
-  if (risk_category)  {
+  if (agent_id) {
+    conditions.push("de.agent_id = ?");
+    params.push(agent_id);
+  }
+  if (agent_name) {
+    conditions.push("s.agent_name = ?");
+    params.push(agent_name);
+  }
+  if (risk_category) {
     const values = parseList(risk_category);
     conditions.push(`de.risk_category IN (${values.map(() => "?").join(",")})`);
     params.push(...values);
   }
-  if (risk_level)     {
+  if (risk_level) {
     const values = parseList(risk_level);
     conditions.push(`de.risk_level IN (${values.map(() => "?").join(",")})`);
     params.push(...values);
   }
-  if (trigger_source) { conditions.push("s.trigger_source = ?"); params.push(trigger_source); }
-  if (date_from)      { conditions.push("de.timestamp >= ?");    params.push(date_from); }
-  if (date_to)        { conditions.push("de.timestamp <= ?");    params.push(date_to); }
+  if (trigger_source) {
+    conditions.push("s.trigger_source = ?");
+    params.push(trigger_source);
+  }
+  if (date_from) {
+    conditions.push("de.timestamp >= ?");
+    params.push(date_from);
+  }
+  if (date_to) {
+    conditions.push("de.timestamp <= ?");
+    params.push(date_to);
+  }
   if (server_name) {
-    conditions.push("(de.surface_label = ? OR sv.name = ? OR tm.connector_name = ?)");
+    conditions.push(
+      "(de.surface_label = ? OR sv.name = ? OR tm.connector_name = ?)",
+    );
     params.push(server_name, server_name, server_name);
   }
   if (search) {
@@ -987,7 +1159,14 @@ function buildEventFilters(query: Record<string, string>) {
       OR LOWER(COALESCE(de.decision, '')) LIKE ?
     )`);
     const searchValue = `%${search.trim().toLowerCase()}%`;
-    params.push(searchValue, searchValue, searchValue, searchValue, searchValue, searchValue);
+    params.push(
+      searchValue,
+      searchValue,
+      searchValue,
+      searchValue,
+      searchValue,
+      searchValue,
+    );
   }
 
   if (resolution) {
@@ -1061,8 +1240,10 @@ function buildEventFilters(query: Record<string, string>) {
 function getEventOrderBy(sortBy: string | undefined): string {
   const orderByMap: Record<string, string> = {
     timestamp: "de.timestamp",
-    agent: "COALESCE(NULLIF(TRIM(de.agent_name), ''), NULLIF(TRIM(s.agent_name), ''), de.agent_id, '') COLLATE NOCASE",
-    server: "COALESCE(de.surface_label, sv.name, tm.connector_name, de.server_id, '')",
+    agent:
+      "COALESCE(NULLIF(TRIM(de.agent_name), ''), NULLIF(TRIM(s.agent_name), ''), de.agent_id, '') COLLATE NOCASE",
+    server:
+      "COALESCE(de.surface_label, sv.name, tm.connector_name, de.server_id, '')",
     tool: "de.tool_name",
     category: "COALESCE(de.risk_category, '') COLLATE NOCASE",
     risk: "CASE de.risk_level WHEN 'low' THEN 1 WHEN 'medium' THEN 2 WHEN 'high' THEN 3 ELSE 0 END",
@@ -1119,15 +1300,18 @@ export function getEventsMetadata() {
   reconcileConsentReferences();
   const db = getDb();
 
-  const agents = db.prepare(
-    `SELECT DISTINCT agent_name
+  const agents = db
+    .prepare(
+      `SELECT DISTINCT agent_name
      FROM sessions
      WHERE agent_name IS NOT NULL AND TRIM(agent_name) != ''
      ORDER BY agent_name COLLATE NOCASE ASC`,
-  ).all() as { agent_name: string }[];
+    )
+    .all() as { agent_name: string }[];
 
-  const servers = db.prepare(
-    `SELECT DISTINCT resolved_name FROM (
+  const servers = db
+    .prepare(
+      `SELECT DISTINCT resolved_name FROM (
        SELECT name AS resolved_name FROM servers WHERE name IS NOT NULL AND TRIM(name) != ''
        UNION
        SELECT surface_label AS resolved_name
@@ -1139,15 +1323,22 @@ export function getEventsMetadata() {
        SELECT connector_name AS resolved_name FROM tool_metadata WHERE connector_name IS NOT NULL AND TRIM(connector_name) != ''
      )
      ORDER BY resolved_name COLLATE NOCASE ASC`,
-  ).all(...excludedSurfaceKindParams(), ...excludedToolNameParams()) as { resolved_name: string }[];
+    )
+    .all(...excludedSurfaceKindParams(), ...excludedToolNameParams()) as {
+    resolved_name: string;
+  }[];
 
-  const categories = db.prepare(
-    `SELECT DISTINCT risk_category
+  const categories = db
+    .prepare(
+      `SELECT DISTINCT risk_category
      FROM decision_events
      WHERE risk_category IS NOT NULL AND TRIM(risk_category) != ''
        AND ${buildMainActivityInclusionClause("surface_kind", "tool_name")}
      ORDER BY risk_category COLLATE NOCASE ASC`,
-  ).all(...excludedSurfaceKindParams(), ...excludedToolNameParams()) as { risk_category: string }[];
+    )
+    .all(...excludedSurfaceKindParams(), ...excludedToolNameParams()) as {
+    risk_category: string;
+  }[];
 
   return {
     agents: agents.map((row) => row.agent_name),
@@ -1163,7 +1354,12 @@ export function toResolution(
   consentScope: string | null,
   consentResolvedBy: string | null,
 ): string | null {
-  if (decision === "allow" || decision === "allowed" || decision === "allowed_once") return "allow_once";
+  if (
+    decision === "allow" ||
+    decision === "allowed" ||
+    decision === "allowed_once"
+  )
+    return "allow_once";
   if (decision === "allowed_session") return "allow_session";
   if (decision === "blocked") return "blocked";
   if (decision === "require_consent" || decision === "pending" || !decision) {
@@ -1198,7 +1394,10 @@ export interface ListedEvent {
   [key: string]: unknown;
 }
 
-export function listEvents(query: Record<string, string>): { total: number; events: ListedEvent[] } {
+export function listEvents(query: Record<string, string>): {
+  total: number;
+  events: ListedEvent[];
+} {
   refreshDb();
   expireStaleConsentRequests();
   reconcileConsentReferences();
@@ -1206,9 +1405,11 @@ export function listEvents(query: Record<string, string>): { total: number; even
   const sortDir = query.sort_dir === "asc" ? "ASC" : "DESC";
   const limit = Number(query.limit);
   const offset = query.page
-    ? (Math.max(Number(query.page), 1) - 1) * (Number.isFinite(limit) && limit > 0 ? limit : 100)
+    ? (Math.max(Number(query.page), 1) - 1) *
+      (Number.isFinite(limit) && limit > 0 ? limit : 100)
     : Number(query.offset) || 0;
-  const resolvedLimit = Number.isFinite(limit) && limit > 0 ? Math.min(limit, 100) : 100;
+  const resolvedLimit =
+    Number.isFinite(limit) && limit > 0 ? Math.min(limit, 100) : 100;
   const orderBy = getEventOrderBy(query.sort_by);
   const total = getDb()
     .prepare(
@@ -1220,7 +1421,11 @@ export function listEvents(query: Record<string, string>): { total: number; even
        ${getConsentJoinSql("de", "cr")}
        ${where ? `${where} AND` : "WHERE"} ${buildMainActivityInclusionClause("de.surface_kind", "de.tool_name")}`,
     )
-    .get(...params, ...excludedSurfaceKindParams(), ...excludedToolNameParams()) as { count: number };
+    .get(
+      ...params,
+      ...excludedSurfaceKindParams(),
+      ...excludedToolNameParams(),
+    ) as { count: number };
 
   const rows = getDb()
     .prepare(
@@ -1247,30 +1452,41 @@ export function listEvents(query: Record<string, string>): { total: number; even
        ORDER BY ${orderBy} ${sortDir}
        LIMIT ? OFFSET ?`,
     )
-    .all(...params, ...excludedSurfaceKindParams(), ...excludedToolNameParams(), resolvedLimit, Math.max(offset, 0)) as Record<string, unknown>[];
-
+    .all(
+      ...params,
+      ...excludedSurfaceKindParams(),
+      ...excludedToolNameParams(),
+      resolvedLimit,
+      Math.max(offset, 0),
+    ) as Record<string, unknown>[];
 
   const toTrigger = (t: string | null) =>
     t === "autonomous" ? "auto" : (t ?? "manual");
 
-  const events = rows.map((e): ListedEvent => ({
-    ...e,
-    id: String(e.id ?? ""),
-    server_name: resolveServerDisplayName(e),
-    policy_decision_details: derivePolicyDecisionDetails(
-      e.policy_rule_triggered as string | null | undefined,
-      e.human_summary as string | null | undefined,
-    ),
-    resolution: toResolution(
-      e.decision as string | null,
-      e.consent_status as string | null,
-      e.consent_status_raw as string | null,
-      e.consent_scope as string | null,
-      e.consent_resolved_by as string | null,
-    ),
-    agent_name: (e.decision_agent_name as string) || (e.agent_name as string) || (e.agent_id as string) || "Unknown",
-    trigger_source: toTrigger(e.trigger_source as string | null),
-  }));
+  const events = rows.map(
+    (e): ListedEvent => ({
+      ...e,
+      id: String(e.id ?? ""),
+      server_name: resolveServerDisplayName(e),
+      policy_decision_details: derivePolicyDecisionDetails(
+        e.policy_rule_triggered as string | null | undefined,
+        e.human_summary as string | null | undefined,
+      ),
+      resolution: toResolution(
+        e.decision as string | null,
+        e.consent_status as string | null,
+        e.consent_status_raw as string | null,
+        e.consent_scope as string | null,
+        e.consent_resolved_by as string | null,
+      ),
+      agent_name:
+        (e.decision_agent_name as string) ||
+        (e.agent_name as string) ||
+        (e.agent_id as string) ||
+        "Unknown",
+      trigger_source: toTrigger(e.trigger_source as string | null),
+    }),
+  );
 
   return {
     total: total.count ?? 0,
@@ -1351,13 +1567,17 @@ export function summarizeEventsByDay(query: Record<string, string>) {
        GROUP BY bucket_date
        ORDER BY bucket_date ASC`,
     )
-    .all(...params, ...excludedSurfaceKindParams(), ...excludedToolNameParams()) as Array<{
-      bucket_date: string;
-      allowed: number;
-      blocked: number;
-      approvalFlow: number;
-      expired: number;
-    }>;
+    .all(
+      ...params,
+      ...excludedSurfaceKindParams(),
+      ...excludedToolNameParams(),
+    ) as Array<{
+    bucket_date: string;
+    allowed: number;
+    blocked: number;
+    approvalFlow: number;
+    expired: number;
+  }>;
 
   return rows.map((row) => ({
     date: row.bucket_date,
@@ -1368,9 +1588,19 @@ export function summarizeEventsByDay(query: Record<string, string>) {
   }));
 }
 
-export function startApi(options?: { port?: number }): ReturnType<express.Express["listen"]> {
-  try { backfillLayeredRiskFields(); } catch { /* non-critical startup backfill */ }
-  try { reconcileConsentReferences(); } catch { /* non-critical startup reconciliation */ }
+export function startApi(options?: {
+  port?: number;
+}): ReturnType<express.Express["listen"]> {
+  try {
+    backfillLayeredRiskFields();
+  } catch {
+    /* non-critical startup backfill */
+  }
+  try {
+    reconcileConsentReferences();
+  } catch {
+    /* non-critical startup reconciliation */
+  }
   const app = express();
   app.use(express.json());
   const apiPort = options?.port ?? DEFAULT_API_PORT;
@@ -1395,7 +1625,10 @@ export function startApi(options?: { port?: number }): ReturnType<express.Expres
            AND ${buildMainActivityInclusionClause("cr.surface_kind", "cr.tool_name")}
          ORDER BY created_at ASC`,
       )
-      .all(...excludedSurfaceKindParams(), ...excludedToolNameParams()) as Record<string, unknown>[];
+      .all(
+        ...excludedSurfaceKindParams(),
+        ...excludedToolNameParams(),
+      ) as Record<string, unknown>[];
 
     // Attach policy rules for each consent record via the associated decision event
     const rules = db
@@ -1405,15 +1638,15 @@ export function startApi(options?: { port?: number }): ReturnType<express.Expres
          FROM decision_event_rules der
          JOIN decision_events de ON de.id = der.decision_event_id
          JOIN consent_records cr ON cr.decision_event_id = de.id
-         WHERE COALESCE(de.consent_id, cr.id) IN (${records.map(() => '?').join(',') || 'NULL'})`,
+         WHERE COALESCE(de.consent_id, cr.id) IN (${records.map(() => "?").join(",") || "NULL"})`,
       )
       .all(...records.map((r) => r.id)) as {
-        consent_id: string;
-        rule_triggered: string;
-        risk_category: string;
-        risk_level: string;
-        reason: string;
-      }[];
+      consent_id: string;
+      rule_triggered: string;
+      risk_category: string;
+      risk_level: string;
+      reason: string;
+    }[];
 
     const rulesByConsent = new Map<string, typeof rules>();
     for (const rule of rules) {
@@ -1422,27 +1655,32 @@ export function startApi(options?: { port?: number }): ReturnType<express.Expres
       rulesByConsent.set(rule.consent_id, list);
     }
 
-    res.json(records.map((record) => {
-      const consentRules = rulesByConsent.get(record.id as string) ?? [];
-      return {
-        ...record,
-        server_name: resolveServerDisplayName(record),
-        policy_rules: consentRules.map((r) => ({
-          rule: r.rule_triggered,
-          riskLevel: r.risk_level,
-          reason: r.reason,
-          decisionDetails: derivePolicyDecisionDetails(r.rule_triggered, r.reason),
-        })),
-        policy_rules_count: consentRules.length,
-        policy_decision_details:
-          consentRules.length === 1
-            ? derivePolicyDecisionDetails(
-                consentRules[0]?.rule_triggered,
-                consentRules[0]?.reason,
-              )
-            : null,
-      };
-    }));
+    res.json(
+      records.map((record) => {
+        const consentRules = rulesByConsent.get(record.id as string) ?? [];
+        return {
+          ...record,
+          server_name: resolveServerDisplayName(record),
+          policy_rules: consentRules.map((r) => ({
+            rule: r.rule_triggered,
+            riskLevel: r.risk_level,
+            reason: r.reason,
+            decisionDetails: derivePolicyDecisionDetails(
+              r.rule_triggered,
+              r.reason,
+            ),
+          })),
+          policy_rules_count: consentRules.length,
+          policy_decision_details:
+            consentRules.length === 1
+              ? derivePolicyDecisionDetails(
+                  consentRules[0]?.rule_triggered,
+                  consentRules[0]?.reason,
+                )
+              : null,
+        };
+      }),
+    );
   });
 
   // Approve a pending consent request; scope controls how long approval lasts
@@ -1514,7 +1752,9 @@ export function startApi(options?: { port?: number }): ReturnType<express.Expres
     const db = getDb();
 
     const events = db
-      .prepare(`SELECT * FROM decision_events WHERE session_id = ? ORDER BY timestamp ASC`)
+      .prepare(
+        `SELECT * FROM decision_events WHERE session_id = ? ORDER BY timestamp ASC`,
+      )
       .all(session_id) as Record<string, unknown>[];
 
     if (events.length === 0) {
@@ -1526,7 +1766,9 @@ export function startApi(options?: { port?: number }): ReturnType<express.Expres
     const placeholders = events.map(() => "?").join(",");
     const eventIds = events.map((e) => e.id as string);
     const allRules = db
-      .prepare(`SELECT * FROM decision_event_rules WHERE decision_event_id IN (${placeholders}) ORDER BY rowid ASC`)
+      .prepare(
+        `SELECT * FROM decision_event_rules WHERE decision_event_id IN (${placeholders}) ORDER BY rowid ASC`,
+      )
       .all(...eventIds) as Record<string, unknown>[];
 
     const rulesByEventId = new Map<string, Record<string, unknown>[]>();
@@ -1548,7 +1790,9 @@ export function startApi(options?: { port?: number }): ReturnType<express.Expres
   app.get("/api/event/:event_id/rules", (req, res) => {
     const { event_id } = req.params;
     const rules = getDb()
-      .prepare(`SELECT * FROM decision_event_rules WHERE decision_event_id = ? ORDER BY rowid ASC`)
+      .prepare(
+        `SELECT * FROM decision_event_rules WHERE decision_event_id = ? ORDER BY rowid ASC`,
+      )
       .all(event_id);
     res.json(rules);
   });
@@ -1604,10 +1848,26 @@ export function startApi(options?: { port?: number }): ReturnType<express.Expres
   // ─── Dashboard read endpoints ────────────────────────────────────────────────
 
   // Distinct agents seen in sessions
-  const agentAliasesPath    = path.join(os.homedir(), ".consentry", "agent-aliases.json");
-  const agentIconsPath      = path.join(os.homedir(), ".consentry", "agent-icons.json");
-  const agentGroupsPath     = path.join(os.homedir(), ".consentry", "agent-groups.json");
-  const agentGroupIconsPath = path.join(os.homedir(), ".consentry", "agent-group-icons.json");
+  const agentAliasesPath = path.join(
+    os.homedir(),
+    ".consentry",
+    "agent-aliases.json",
+  );
+  const agentIconsPath = path.join(
+    os.homedir(),
+    ".consentry",
+    "agent-icons.json",
+  );
+  const agentGroupsPath = path.join(
+    os.homedir(),
+    ".consentry",
+    "agent-groups.json",
+  );
+  const agentGroupIconsPath = path.join(
+    os.homedir(),
+    ".consentry",
+    "agent-group-icons.json",
+  );
 
   function readAgentAliases(): Record<string, string> {
     return readJsonFile<Record<string, string>>(agentAliasesPath, {});
@@ -1615,7 +1875,11 @@ export function startApi(options?: { port?: number }): ReturnType<express.Expres
 
   function writeAgentAliases(aliases: Record<string, string>): void {
     fs.mkdirSync(path.dirname(agentAliasesPath), { recursive: true });
-    fs.writeFileSync(agentAliasesPath, JSON.stringify(aliases, null, 2), "utf8");
+    fs.writeFileSync(
+      agentAliasesPath,
+      JSON.stringify(aliases, null, 2),
+      "utf8",
+    );
   }
 
   function readAgentIcons(): Record<string, string> {
@@ -1662,17 +1926,25 @@ export function startApi(options?: { port?: number }): ReturnType<express.Expres
       )
       .all() as Array<{ name: string; last_seen: string | null }>;
     const aliases = readAgentAliases();
-    const icons   = readAgentIcons();
-    const groups  = readAgentGroups();
-    res.json((agents as Array<{ name: string; last_seen: string | null; integration_count: number }>).map((a) => ({
-      id: a.name,
-      name: a.name,
-      last_seen: a.last_seen,
-      alias: aliases[a.name] ?? null,
-      icon: icons[a.name] ?? null,
-      group: groups[a.name] ?? null,
-      integration_count: a.integration_count ?? 0,
-    })));
+    const icons = readAgentIcons();
+    const groups = readAgentGroups();
+    res.json(
+      (
+        agents as Array<{
+          name: string;
+          last_seen: string | null;
+          integration_count: number;
+        }>
+      ).map((a) => ({
+        id: a.name,
+        name: a.name,
+        last_seen: a.last_seen,
+        alias: aliases[a.name] ?? null,
+        icon: icons[a.name] ?? null,
+        group: groups[a.name] ?? null,
+        integration_count: a.integration_count ?? 0,
+      })),
+    );
   });
 
   // Distinct integrations (servers + remote connectors) used by a specific agent
@@ -1694,19 +1966,25 @@ export function startApi(options?: { port?: number }): ReturnType<express.Expres
          ORDER BY display_name COLLATE NOCASE ASC`,
       )
       .all(name) as Array<{
-        display_name: string | null;
-        surface_kind: string | null;
-        first_seen: string | null;
-      }>;
-    res.json(rows.map((r) => {
-      const raw = r.display_name ?? "";
-      const display_name = (resolveRemoteConnectorDisplayName(raw) ?? humanizeServerKey(raw) ?? raw) || "Unknown";
-      return {
-        display_name,
-        surface_kind: r.surface_kind ?? null,
-        first_seen:   r.first_seen   ?? null,
-      };
-    }));
+      display_name: string | null;
+      surface_kind: string | null;
+      first_seen: string | null;
+    }>;
+    res.json(
+      rows.map((r) => {
+        const raw = r.display_name ?? "";
+        const display_name =
+          (resolveRemoteConnectorDisplayName(raw) ??
+            humanizeServerKey(raw) ??
+            raw) ||
+          "Unknown";
+        return {
+          display_name,
+          surface_kind: r.surface_kind ?? null,
+          first_seen: r.first_seen ?? null,
+        };
+      }),
+    );
   });
 
   app.patch("/api/agents/:name/alias", (req, res) => {
@@ -1763,15 +2041,18 @@ export function startApi(options?: { port?: number }): ReturnType<express.Expres
 
   app.get("/api/groups", (_req, res) => {
     const groups = readAgentGroups();
-    const icons  = readAgentGroupIcons();
-    const names  = [...new Set(Object.values(groups))].sort();
+    const icons = readAgentGroupIcons();
+    const names = [...new Set(Object.values(groups))].sort();
     res.json(names.map((name) => ({ name, icon: icons[name] ?? null })));
   });
 
   app.patch("/api/groups/:name", (req, res) => {
     const oldName = decodeURIComponent(req.params.name);
     const { name: newName } = req.body as { name?: string };
-    if (!newName?.trim()) { res.status(400).json({ error: "name required" }); return; }
+    if (!newName?.trim()) {
+      res.status(400).json({ error: "name required" });
+      return;
+    }
     const trimmed = newName.trim();
     const groups = readAgentGroups();
     for (const agentName of Object.keys(groups)) {
@@ -1833,7 +2114,11 @@ export function startApi(options?: { port?: number }): ReturnType<express.Expres
            AND TRIM(COALESCE(de.agent_name, s.agent_name)) != 'Unknown'
          GROUP BY de.server_id, COALESCE(de.agent_name, s.agent_name)`,
       )
-      .all() as Array<{ server_id: string | null; server_name: string | null; agent_name: string }>;
+      .all() as Array<{
+      server_id: string | null;
+      server_name: string | null;
+      agent_name: string;
+    }>;
     const aliases = readAgentAliases();
     // Group by server_id, falling back to server_name as key
     const byServer: Record<string, string[]> = {};
@@ -1869,7 +2154,8 @@ export function startApi(options?: { port?: number }): ReturnType<express.Expres
     // dashboard can look them up by connector.id rather than UUID.
     const manifestToolIndex = new Map<string, string>(); // tool name → manifest id
     for (const entry of CONNECTOR_MANIFEST) {
-      for (const tool of entry.tools) manifestToolIndex.set(tool.toLowerCase(), entry.id);
+      for (const tool of entry.tools)
+        manifestToolIndex.set(tool.toLowerCase(), entry.id);
     }
     const uuidToToolRows = getDb()
       .prepare(
@@ -1883,7 +2169,9 @@ export function startApi(options?: { port?: number }): ReturnType<express.Expres
     for (const row of uuidToToolRows) {
       const uuid = row.server_key.trim().toLowerCase();
       if (uuidToManifestId.has(uuid)) continue;
-      const manifestId = manifestToolIndex.get(row.parsed_tool_name.trim().toLowerCase());
+      const manifestId = manifestToolIndex.get(
+        row.parsed_tool_name.trim().toLowerCase(),
+      );
       if (manifestId) uuidToManifestId.set(uuid, manifestId);
     }
     for (const [uuid, manifestId] of uuidToManifestId) {
@@ -1891,7 +2179,8 @@ export function startApi(options?: { port?: number }): ReturnType<express.Expres
       if (!agents?.length) continue;
       if (!byServer[manifestId]) byServer[manifestId] = [];
       for (const agent of agents) {
-        if (!byServer[manifestId].includes(agent)) byServer[manifestId].push(agent);
+        if (!byServer[manifestId].includes(agent))
+          byServer[manifestId].push(agent);
       }
     }
 
@@ -1902,13 +2191,21 @@ export function startApi(options?: { port?: number }): ReturnType<express.Expres
   app.post("/api/servers/:name/wrap", (req, res) => {
     const { name } = req.params;
     let configMap: Record<string, McpServerEntry>;
-    try { configMap = listClaudeDesktopServers(); } catch {
+    try {
+      configMap = listClaudeDesktopServers();
+    } catch {
       res.status(503).json({ error: "Could not read Claude Desktop config" });
       return;
     }
     const entry = configMap[name];
-    if (!entry) { res.status(404).json({ error: "Server not found" }); return; }
-    if (isWrapped(entry)) { res.status(400).json({ error: "Already protected" }); return; }
+    if (!entry) {
+      res.status(404).json({ error: "Server not found" });
+      return;
+    }
+    if (isWrapped(entry)) {
+      res.status(400).json({ error: "Already protected" });
+      return;
+    }
     const wrapped = wrapEntry(entry);
     addClaudeDesktopServer(name, wrapped);
     res.json({ protected: true, restartRequired: true });
@@ -1931,13 +2228,21 @@ export function startApi(options?: { port?: number }): ReturnType<express.Expres
   app.post("/api/servers/:name/unwrap", (req, res) => {
     const { name } = req.params;
     let configMap: Record<string, McpServerEntry>;
-    try { configMap = listClaudeDesktopServers(); } catch {
+    try {
+      configMap = listClaudeDesktopServers();
+    } catch {
       res.status(503).json({ error: "Could not read Claude Desktop config" });
       return;
     }
     const entry = configMap[name];
-    if (!entry) { res.status(404).json({ error: "Server not found" }); return; }
-    if (!isWrapped(entry)) { res.status(400).json({ error: "Not protected" }); return; }
+    if (!entry) {
+      res.status(404).json({ error: "Server not found" });
+      return;
+    }
+    if (!isWrapped(entry)) {
+      res.status(400).json({ error: "Not protected" });
+      return;
+    }
     const bare: McpServerEntry = {
       command: unwrappedCommand(entry)!,
       args: unwrappedArgs(entry),
@@ -1962,44 +2267,49 @@ export function startApi(options?: { port?: number }): ReturnType<express.Expres
   });
 
   app.get("/api/integrations", (_req, res) => {
-    const localServers = listLocalServers().map((server): ApiIntegrationSurface => ({
-      id: `local:${server.id}`,
-      kind: "local_server" as const,
-      displayName: server.name,
-      description: "",
-      callCount: server.call_count,
-      evidence: [...server.configSources, ...(server.call_count > 0 ? ["activity"] : [])],
-      tools: [],
-      localServer: server,
-    }));
+    const localServers = listLocalServers().map(
+      (server): ApiIntegrationSurface => ({
+        id: `local:${server.id}`,
+        kind: "local_server" as const,
+        displayName: server.name,
+        description: "",
+        callCount: server.call_count,
+        evidence: [
+          ...server.configSources,
+          ...(server.call_count > 0 ? ["activity"] : []),
+        ],
+        tools: [],
+        localServer: server,
+      }),
+    );
 
-    const remoteConnectors = listRemoteConnectors().map((connector): ApiIntegrationSurface => ({
-      id: `remote:${connector.id}`,
-      kind: "remote_connector" as const,
-      displayName: connector.displayName,
-      description: connector.description,
-      callCount: 0,
-      evidence: ["remote_catalog"],
-      tools: connector.tools,
-      remoteConnector: connector,
-    }));
+    const remoteConnectors = listRemoteConnectors().map(
+      (connector): ApiIntegrationSurface => ({
+        id: `remote:${connector.id}`,
+        kind: "remote_connector" as const,
+        displayName: connector.displayName,
+        description: connector.description,
+        callCount: 0,
+        evidence: ["remote_catalog"],
+        tools: connector.tools,
+        remoteConnector: connector,
+      }),
+    );
 
-    const installedExtensions = listInstalledExtensions().map((extension): ApiIntegrationSurface => ({
-      id: `extension:${extension.id}`,
-      kind: "installed_extension" as const,
-      displayName: extension.displayName,
-      description: extension.description,
-      callCount: extension.observedCallCount,
-      evidence: extension.evidence,
-      tools: extension.tools,
-      installedExtension: extension,
-    }));
+    const installedExtensions = listInstalledExtensions().map(
+      (extension): ApiIntegrationSurface => ({
+        id: `extension:${extension.id}`,
+        kind: "installed_extension" as const,
+        displayName: extension.displayName,
+        description: extension.description,
+        callCount: extension.observedCallCount,
+        evidence: extension.evidence,
+        tools: extension.tools,
+        installedExtension: extension,
+      }),
+    );
 
-    res.json([
-      ...localServers,
-      ...remoteConnectors,
-      ...installedExtensions,
-    ]);
+    res.json([...localServers, ...remoteConnectors, ...installedExtensions]);
   });
 
   app.get("/api/hook/observations", (_req, res) => {
@@ -2025,20 +2335,30 @@ export function startApi(options?: { port?: number }): ReturnType<express.Expres
     let command = "consentry hook";
     try {
       const resolved = execSync("which consentry", { encoding: "utf8" }).trim();
-      const allowed = ['/usr/local/bin/', '/opt/homebrew/bin/', '/usr/bin/'];
-      if (allowed.some(p => resolved.startsWith(p)) && /^[a-zA-Z0-9/_.-]+$/.test(resolved)) {
+      const allowed = ["/usr/local/bin/", "/opt/homebrew/bin/", "/usr/bin/"];
+      if (
+        allowed.some((p) => resolved.startsWith(p)) &&
+        /^[a-zA-Z0-9/_.-]+$/.test(resolved)
+      ) {
         command = resolved + " hook";
       }
-    } catch { /* not in PATH — fall back to bare name */ }
+    } catch {
+      /* not in PATH — fall back to bare name */
+    }
 
     const settingsPath = path.join(os.homedir(), ".claude", "settings.json");
-    let settings: Record<string, unknown> = readJsonFile(settingsPath, {} as Record<string, unknown>);
+    let settings: Record<string, unknown> = readJsonFile(
+      settingsPath,
+      {} as Record<string, unknown>,
+    );
 
-    if (!settings.hooks || typeof settings.hooks !== "object") settings.hooks = {};
+    if (!settings.hooks || typeof settings.hooks !== "object")
+      settings.hooks = {};
     const hooks = settings.hooks as Record<string, unknown>;
     if (!Array.isArray(hooks.PreToolUse)) hooks.PreToolUse = [];
     (hooks.PreToolUse as unknown[]).push({
-      matcher: "^(mcp__.+__.+|[A-Za-z][A-Za-z0-9_ -]*:[A-Za-z0-9_.-]+|[A-Za-z][A-Za-z0-9_ -]*)$",
+      matcher:
+        "^(mcp__.+__.+|[A-Za-z][A-Za-z0-9_ -]*:[A-Za-z0-9_.-]+|[A-Za-z][A-Za-z0-9_ -]*)$",
       hooks: [{ type: "command", command, timeout: 10 }],
     });
 
@@ -2101,7 +2421,9 @@ export function startApi(options?: { port?: number }): ReturnType<express.Expres
     };
 
     if (!baseUrl || !model) {
-      res.status(400).json({ ok: false, error: "baseUrl and model are required" });
+      res
+        .status(400)
+        .json({ ok: false, error: "baseUrl and model are required" });
       return;
     }
 
@@ -2128,18 +2450,23 @@ export function startApi(options?: { port?: number }): ReturnType<express.Expres
           }),
         });
       } else {
-        const headers: Record<string, string> = { "Content-Type": "application/json" };
+        const headers: Record<string, string> = {
+          "Content-Type": "application/json",
+        };
         if (apiKey) headers["Authorization"] = `Bearer ${apiKey}`;
-        testRes = await fetch(`${baseUrl.replace(/\/+$/, "")}/chat/completions`, {
-          method: "POST",
-          signal: controller.signal,
-          headers,
-          body: JSON.stringify({
-            model,
-            max_tokens: 5,
-            messages: [{ role: "user", content: ping }],
-          }),
-        });
+        testRes = await fetch(
+          `${baseUrl.replace(/\/+$/, "")}/chat/completions`,
+          {
+            method: "POST",
+            signal: controller.signal,
+            headers,
+            body: JSON.stringify({
+              model,
+              max_tokens: 5,
+              messages: [{ role: "user", content: ping }],
+            }),
+          },
+        );
       }
 
       clearTimeout(timer);
@@ -2147,7 +2474,10 @@ export function startApi(options?: { port?: number }): ReturnType<express.Expres
       if (!testRes.ok) {
         const body = await testRes.text();
         const snippet = body.slice(0, 300);
-        res.json({ ok: false, error: `${testRes.status} ${testRes.statusText}: ${snippet}` });
+        res.json({
+          ok: false,
+          error: `${testRes.status} ${testRes.statusText}: ${snippet}`,
+        });
         return;
       }
 
@@ -2155,7 +2485,10 @@ export function startApi(options?: { port?: number }): ReturnType<express.Expres
     } catch (err: unknown) {
       clearTimeout(timer);
       const msg = err instanceof Error ? err.message : String(err);
-      res.json({ ok: false, error: msg.includes("aborted") ? "Request timed out (10s)" : msg });
+      res.json({
+        ok: false,
+        error: msg.includes("aborted") ? "Request timed out (10s)" : msg,
+      });
     }
   });
 
@@ -2210,7 +2543,11 @@ export function startApi(options?: { port?: number }): ReturnType<express.Expres
     saveConsentryConfig(updated);
     loadHooks();
     let autoWrapSyncResult:
-      | { wrapped: string[]; alreadyWrapped: string[]; restartRequired: boolean }
+      | {
+          wrapped: string[];
+          alreadyWrapped: string[];
+          restartRequired: boolean;
+        }
       | undefined;
     if (patch.autoWrap === true && current.autoWrap !== true) {
       const result = syncClaudeDesktopServers();
@@ -2233,18 +2570,27 @@ export function startApi(options?: { port?: number }): ReturnType<express.Expres
   );
 
   function escapeXml(s: string): string {
-    return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    return s
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
   }
 
   function launchAgentPlist(): string {
-    let bin = 'consentry';
+    let bin = "consentry";
     try {
       const resolved = execSync("which consentry", { encoding: "utf8" }).trim();
-      const allowed = ['/usr/local/bin/', '/opt/homebrew/bin/', '/usr/bin/'];
-      if (allowed.some(p => resolved.startsWith(p)) && /^[a-zA-Z0-9/_.-]+$/.test(resolved)) {
+      const allowed = ["/usr/local/bin/", "/opt/homebrew/bin/", "/usr/bin/"];
+      if (
+        allowed.some((p) => resolved.startsWith(p)) &&
+        /^[a-zA-Z0-9/_.-]+$/.test(resolved)
+      ) {
         bin = resolved;
       }
-    } catch { /* fall through */ }
+    } catch {
+      /* fall through */
+    }
     return `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -2293,13 +2639,20 @@ export function startApi(options?: { port?: number }): ReturnType<express.Expres
     }
   });
 
-  app.use((err: unknown, req: express.Request, res: express.Response, _next: express.NextFunction) => {
-    process.stderr.write(
-      `[consentry] API ${req.method} ${req.path} failed: ${formatUnknownError(err)}\n`,
-    );
-    if (res.headersSent) return;
-    res.status(500).json({ error: "Internal server error" });
-  });
+  app.use(
+    (
+      err: unknown,
+      req: express.Request,
+      res: express.Response,
+      _next: express.NextFunction,
+    ) => {
+      process.stderr.write(
+        `[consentry] API ${req.method} ${req.path} failed: ${formatUnknownError(err)}\n`,
+      );
+      if (res.headersSent) return;
+      res.status(500).json({ error: "Internal server error" });
+    },
+  );
 
   const server = app.listen(apiPort, () => {
     process.stderr.write(
@@ -2314,7 +2667,9 @@ export function startApi(options?: { port?: number }): ReturnType<express.Expres
         `[consentry] API already running on port ${apiPort}, skipping\n`,
       );
     } else {
-      process.stderr.write(`[consentry] API error: ${formatUnknownError(err)}\n`);
+      process.stderr.write(
+        `[consentry] API error: ${formatUnknownError(err)}\n`,
+      );
     }
   });
 
