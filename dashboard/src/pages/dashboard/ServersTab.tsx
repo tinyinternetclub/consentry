@@ -1394,9 +1394,12 @@ const ServersTab = forwardRef(function ServersTab(
             {
               content: (
                 <StatsCard
-                  icon={Puzzle}
-                  label="Installed extensions"
-                  value={extensions.length}
+                  icon={Package}
+                  label="Total tools"
+                  value={
+                    servers.reduce((sum, s) => sum + s.tools.length, 0) +
+                    connectors.reduce((sum, c) => sum + c.tools.length, 0)
+                  }
                 />
               ),
             },

@@ -370,7 +370,7 @@ function ScopeRow({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex items-start justify-between gap-6 py-2.5">
+    <div className="flex items-start justify-between gap-6 pt-2.5">
       <div className="space-y-0.5 pt-0.5">
         <span className="text-[13px] font-medium text-neutral-800 dark:text-neutral-200">
           {label}
