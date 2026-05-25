@@ -1360,47 +1360,6 @@ const ServersTab = forwardRef(function ServersTab(
           description="These servers run on your machine. With protection on, Consentry reviews their tool calls using your current policy."
           ruled={false}
         />
-        <div className="mb-6 hidden items-center justify-between gap-3 md:flex">
-          <Tooltip content={`${localServersHelperText} This can be adjusted in Settings.`}>
-            <div className="inline-flex items-center gap-2">
-              <Typography
-                variant="small"
-                uppercase
-                className="text-[10px] text-neutral-400 dark:text-neutral-600"
-              >
-                Automatic protection:
-              </Typography>
-              <Typography
-                variant="small"
-                uppercase
-                className={
-                  autoWrapEnabled
-                    ? "rounded-[4px] border border-sage-200 bg-sage-50 px-1.5 py-0.5 text-[10px] text-sage-700 dark:border-sage-800 dark:bg-sage-950/60 dark:text-sage-300"
-                    : "text-[10px] text-amber-600 dark:text-amber-400"
-                }
-              >
-                {automaticProtectionStatus}
-              </Typography>
-            </div>
-          </Tooltip>
-          <div className="flex items-center gap-2">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setSetupHelpOpen(true)}
-            >
-              Setup reminder
-            </Button>
-          <Button
-            variant="secondary"
-            size="sm"
-            disabled={syncingServers}
-            onClick={handleSyncServers}
-          >
-              {syncingServers ? "Scanning…" : "Scan for servers"}
-            </Button>
-          </div>
-        </div>
         {servers.length === 0 ? (
           <EmptyState
             size="lg"
@@ -1429,7 +1388,7 @@ const ServersTab = forwardRef(function ServersTab(
             : servers;
           return (
             <div>
-              <div className="mb-4 flex items-center justify-between gap-3 md:hidden">
+              <div className="mb-4 flex items-center justify-between gap-3">
                 <div className="relative w-48">
                   <Search className="pointer-events-none absolute right-1 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" strokeWidth={1.75} />
                   <input
@@ -1449,18 +1408,6 @@ const ServersTab = forwardRef(function ServersTab(
                   {syncingServers ? "Scanning…" : "Scan for servers"}
                 </Button>
               </div>
-              <div className="mb-4 hidden justify-end md:flex">
-                <div className="relative w-48">
-                  <Search className="pointer-events-none absolute right-1 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" strokeWidth={1.75} />
-                  <input
-                    type="search"
-                    placeholder="Search…"
-                    value={localServerSearch}
-                    onChange={(e) => setLocalServerSearch(e.target.value)}
-                    className="h-9 w-full border-0 border-b border-neutral-200 bg-transparent px-0 pr-7 text-[13px] text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-400 focus:outline-none focus:ring-0 dark:border-neutral-800 dark:text-neutral-100"
-                  />
-                </div>
-              </div>
               {filtered.length === 0 ? (
                 <EmptyState
                   title="No matches"
@@ -1479,7 +1426,7 @@ const ServersTab = forwardRef(function ServersTab(
                   ))}
                 </div>
               )}
-              <div className="mt-4 flex items-center justify-between gap-3 md:hidden">
+              <div className="mt-4 flex items-center justify-between gap-3">
                 <Tooltip content={`${localServersHelperText} This can be adjusted in Settings.`}>
                   <div className="inline-flex items-center gap-2">
                     <Typography
@@ -1544,16 +1491,6 @@ const ServersTab = forwardRef(function ServersTab(
           description="Remote connectors Consentry has detected — from hook-compatible AI clients (intercepted) or web-based AI clients (not intercepted)."
           ruled={false}
         />
-        <div className="mb-6 hidden items-center justify-end md:flex">
-          <Button
-            variant="secondary"
-            size="sm"
-            disabled={syncingConnectors}
-            onClick={handleSyncConnectors}
-          >
-            {syncingConnectors ? "Scanning…" : "Scan for connectors"}
-          </Button>
-        </div>
         {connectorDebug && (
           <div className="mb-4 rounded-[8px] border border-neutral-200 bg-white/80 px-3 py-2 text-[12px] text-neutral-600 backdrop-blur-sm dark:border-neutral-800 dark:bg-neutral-900/80 dark:text-neutral-300">
             Connector debug: configured [{formatDebugList(connectorDebug.configuredConnectorIds)}], observed [{formatDebugList(connectorDebug.observedConnectorIds)}], merged [{formatDebugList(connectorDebug.mergedConnectorIds)}].
@@ -1569,33 +1506,15 @@ const ServersTab = forwardRef(function ServersTab(
               : observed;
             return (
               <div>
-                {/* Desktop: title + search row */}
-                <div className="mb-4 hidden items-center justify-between gap-3 md:flex">
-                  <Typography variant="small" uppercase>
-                    Intercepted connectors
-                  </Typography>
-                  {observed.length > 0 && (
-                    <div className="relative w-48">
-                      <Search className="pointer-events-none absolute right-1 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" strokeWidth={1.75} />
-                      <input
-                        type="search"
-                        placeholder="Search…"
-                        value={interceptedSearch}
-                        onChange={(e) => setInterceptedSearch(e.target.value)}
-                        className="h-9 w-full border-0 border-b border-neutral-200 bg-transparent px-0 pr-7 text-[13px] text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-400 focus:outline-none focus:ring-0 dark:border-neutral-800 dark:text-neutral-100"
-                      />
-                    </div>
-                  )}
-                </div>
-                {/* Mobile: title row */}
-                <div className="mb-2 flex md:hidden">
+                {/* Title row */}
+                <div className="mb-4">
                   <Typography variant="small" uppercase>
                     Intercepted connectors
                   </Typography>
                 </div>
-                {/* Mobile: search + scan row */}
+                {/* Search + scan row */}
                 {observed.length > 0 && (
-                  <div className="mb-4 flex items-center justify-between gap-3 md:hidden">
+                  <div className="mb-4 flex items-center justify-between gap-3">
                     <div className="relative w-48">
                       <Search className="pointer-events-none absolute right-1 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" strokeWidth={1.75} />
                       <input
