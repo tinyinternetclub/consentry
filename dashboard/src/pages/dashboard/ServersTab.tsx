@@ -25,11 +25,12 @@ import {
   Mail,
   Calendar,
   MessageSquare,
-Layers,
+  Layers,
   Palette,
   Puzzle,
   Search,
   ChevronDown,
+  Bot,
 } from "lucide-react";
 import type { ElementType } from "react";
 import { Typography } from "../../components/ui/Typography";
@@ -717,25 +718,46 @@ function ConnectorDetailPanel({
 // Connector card (remote connectors — no wrap action)
 // ---------------------------------------------------------------------------
 
-function AgentChips({ agents }: { agents: string[] }) {
+const MAX_VISIBLE_AGENTS = 4;
+const AVATAR_SIZE = "w-6 h-6";
+
+function AgentAvatarStack({
+  agents,
+  agentIcons,
+}: {
+  agents: string[];
+  agentIcons: Record<string, string | null>;
+}) {
   if (agents.length === 0) return null;
-  const visible = agents.slice(0, 2);
+  const visible = agents.slice(0, MAX_VISIBLE_AGENTS);
   const overflow = agents.length - visible.length;
+  const overflowNames = agents.slice(MAX_VISIBLE_AGENTS).join(" · ");
+
   return (
-    <div className="flex flex-wrap items-center gap-1 mt-2">
-      {visible.map((name) => (
-        <span
-          key={name}
-          className="inline-flex items-center rounded-full bg-neutral-100 dark:bg-neutral-800 px-2 py-0.5 text-[11px] text-neutral-500 dark:text-neutral-400 max-w-[120px] truncate"
-          title={name}
-        >
-          {name}
-        </span>
-      ))}
+    <div className="flex items-center">
+      {visible.map((name, i) => {
+        const icon = agentIcons[name] ?? null;
+        return (
+          <Tooltip key={name} content={name}>
+            <div
+              style={{ zIndex: visible.length - i }}
+              className={`${AVATAR_SIZE} rounded-full border-2 border-white dark:border-neutral-900 bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center flex-shrink-0 overflow-hidden relative ${i > 0 ? "-ml-1.5" : ""}`}
+            >
+              {icon ? (
+                <img src={icon} alt={name} className="w-full h-full object-cover" />
+              ) : (
+                <Bot className="w-3 h-3 text-neutral-400 dark:text-neutral-500" strokeWidth={1.5} />
+              )}
+            </div>
+          </Tooltip>
+        );
+      })}
       {overflow > 0 && (
-        <span className="text-[11px] text-neutral-400 dark:text-neutral-500">
-          +{overflow} more
-        </span>
+        <Tooltip content={overflowNames}>
+          <div className={`${AVATAR_SIZE} rounded-full border-2 border-white dark:border-neutral-900 bg-neutral-200 dark:bg-neutral-700 flex items-center justify-center flex-shrink-0 -ml-1.5`}>
+            <span className="text-[9px] font-medium text-neutral-500 dark:text-neutral-400">+{overflow}</span>
+          </div>
+        </Tooltip>
       )}
     </div>
   );
@@ -744,10 +766,12 @@ function AgentChips({ agents }: { agents: string[] }) {
 function ConnectorCard({
   connector,
   agents = [],
+  agentIcons = {},
   onClick,
 }: {
   connector: ConnectorEntry;
   agents?: string[];
+  agentIcons?: Record<string, string | null>;
   onClick: () => void;
 }) {
   const Icon = connectorIcon(connector.id);
@@ -765,15 +789,7 @@ function ConnectorCard({
               strokeWidth={1.5}
             />
           </div>
-          {agents.length > 0 && (
-            <span
-              className="inline-flex items-center rounded-full bg-neutral-100 dark:bg-neutral-800 px-2 py-0.5 text-[11px] text-neutral-500 dark:text-neutral-400 max-w-[120px] truncate"
-              title={agents.join(", ")}
-            >
-              {agents[0]}
-              {agents.length > 1 ? ` +${agents.length - 1}` : ""}
-            </span>
-          )}
+          <AgentAvatarStack agents={agents} agentIcons={agentIcons} />
         </div>
         <Typography
           variant="body"
@@ -810,11 +826,13 @@ function ConnectorCard({
 function ServerCard({
   server,
   agents = [],
+  agentIcons = {},
   onClick,
   onWrap,
 }: {
   server: ServerEntry;
   agents?: string[];
+  agentIcons?: Record<string, string | null>;
   onClick: () => void;
   onWrap?: (name: string) => Promise<void>;
 }) {
@@ -849,15 +867,7 @@ function ServerCard({
               strokeWidth={1.5}
             />
           </div>
-          {agents.length > 0 && (
-            <span
-              className="inline-flex items-center rounded-full bg-neutral-100 dark:bg-neutral-800 px-2 py-0.5 text-[11px] text-neutral-500 dark:text-neutral-400 max-w-[120px] truncate"
-              title={agents.join(", ")}
-            >
-              {agents[0]}
-              {agents.length > 1 ? ` +${agents.length - 1}` : ""}
-            </span>
-          )}
+          <AgentAvatarStack agents={agents} agentIcons={agentIcons} />
         </div>
         <Typography
           variant="body"
@@ -1176,11 +1186,23 @@ const ServersTab = forwardRef(function ServersTab(
   const [serverAgents, setServerAgents] = useState<Record<string, string[]>>(
     {},
   );
+  const [agentIconMap, setAgentIconMap] = useState<Record<string, string | null>>({});
   useEffect(() => {
     api
       .get<Record<string, string[]>>("/servers/agents")
       .then(setServerAgents)
       .catch(() => setServerAgents({}));
+    api
+      .get<Array<{ name: string; alias: string | null; icon: string | null }>>("/agents")
+      .then((agents) => {
+        const map: Record<string, string | null> = {};
+        for (const a of agents) {
+          map[a.name] = a.icon;
+          if (a.alias) map[a.alias] = a.icon;
+        }
+        setAgentIconMap(map);
+      })
+      .catch(() => {});
   }, []);
   const {
     extensions,
@@ -1496,6 +1518,7 @@ const ServersTab = forwardRef(function ServersTab(
                             key={server.id}
                             server={server}
                             agents={serverAgents[server.id] ?? []}
+                            agentIcons={agentIconMap}
                             onClick={() => onServerClick?.(server)}
                             onWrap={handleWrap}
                           />
@@ -1676,13 +1699,14 @@ const ServersTab = forwardRef(function ServersTab(
                             key={connector.id}
                             connector={connector}
                             agents={serverAgents[connector.id] ?? []}
+                            agentIcons={agentIconMap}
                             onClick={() => onConnectorClick?.(connector)}
                           />
                         ))}
                       </div>
                     </div>
                     <div
-                      className={`pointer-events-none absolute inset-x-0 top-0 h-4 bg-gradient-to-t from-transparent via-[#F7F7F7]/70 to-[#F7F7F7] dark:via-neutral-950/70 dark:to-neutral-950 transition-opacity duration-200 ${localServerScrolled ? "opacity-100" : "opacity-0"}`}
+                      className={`pointer-events-none absolute inset-x-0 top-0 h-4 bg-gradient-to-t from-transparent via-[#F7F7F7]/70 to-[#F7F7F7] dark:via-neutral-950/70 dark:to-neutral-950 transition-opacity duration-200 ${interceptedScrolled ? "opacity-100" : "opacity-0"}`}
                     />
                     <div className="pointer-events-none absolute inset-x-0 bottom-0 h-6 bg-gradient-to-b from-transparent via-[#F7F7F7]/70 to-[#F7F7F7] dark:via-neutral-950/70 dark:to-neutral-950" />
                   </div>
@@ -1727,6 +1751,7 @@ const ServersTab = forwardRef(function ServersTab(
                               key={connector.id}
                               connector={{ ...connector, hookActive: false }}
                               agents={serverAgents[connector.id] ?? []}
+                              agentIcons={agentIconMap}
                               onClick={() => onConnectorClick?.(connector)}
                             />
                           ))}
