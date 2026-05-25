@@ -95,6 +95,7 @@ interface ServerEntry {
   lastScanned: string;
   callCount: number;
   tools: ServerTool[];
+  configSources: string[];
 }
 
 const RESTART_REMINDER_DISABLED_STORAGE_KEY = "consentry_restart_reminder_disabled";
@@ -175,12 +176,12 @@ const SORT_OPTIONS = [
 
 const EVIDENCE_LABELS: Record<string, string> = {
   activity: "Observed in activity",
-  configured: "Found in Claude settings",
+  configured: "Found in client settings",
   extension_settings: "Settings captured",
   extensions_registry: "Installed registry entry",
 };
-const CLAUDE_CODE_MCP_DOCS_URL = "https://docs.anthropic.com/en/docs/claude-code/mcp";
-const CLAUDE_CONNECTORS_DOCS_URL = "https://support.anthropic.com/en/articles/11175166-getting-started-with-custom-integrations-using-remote-mcp";
+const MCP_SERVER_DOCS_URL = "https://docs.anthropic.com/en/docs/claude-code/mcp";
+const CONNECTOR_DOCS_URL = "https://support.anthropic.com/en/articles/11175166-getting-started-with-custom-integrations-using-remote-mcp";
 
 // Server → icon mapping
 const SERVER_ICONS: Record<string, ElementType> = {
@@ -594,8 +595,8 @@ function ConnectorDetailPanel({
               className="text-[12px] text-neutral-600 dark:text-neutral-400"
             >
               {connector.source === "activity"
-                ? "Observed in Claude Code activity"
-                : "Detected from Claude's connected services state"}
+                ? "Observed in AI client activity"
+                : "Detected from AI client's connected services state"}
             </Typography>
 
             <Typography
@@ -1291,26 +1292,26 @@ const ServersTab = forwardRef(function ServersTab(
   const unprotectedServers = servers.filter((server) => !server.protected).length;
   const localServersEmptyStateDescription = autoWrapEnabled ? (
     <ol className="mx-auto max-w-[275px] list-decimal space-y-1 pl-5 text-left">
-      <li>Add an MCP server in Claude Desktop.</li>
+      <li>Add an MCP server in an AI client like Claude Desktop.</li>
       <li>Click <strong>Scan for servers</strong> to detect and wrap it.</li>
-      <li>Restart Claude Desktop to apply the change.</li>
+      <li>Restart your AI client to apply the change.</li>
     </ol>
   ) : (
     <ol className="mx-auto max-w-[275px] list-decimal space-y-1 pl-5 text-left">
-      <li>Add an MCP server in Claude Desktop.</li>
+      <li>Add an MCP server in an AI client like Claude Desktop.</li>
       <li>Click <strong>Scan for servers</strong> to detect it here.</li>
-      <li>Restart Claude Desktop if Consentry wraps a newly found server.</li>
+      <li>Restart your AI client if Consentry wraps a newly found server.</li>
     </ol>
   );
   const automaticProtectionStatus = autoWrapEnabled ? "ON" : "OFF";
   const localServersHelperText =
     daemonActive === false
-      ? "Consentry is not currently watching Claude Desktop, so new server changes may not appear until the daemon is running again."
+      ? "Consentry is not currently watching your AI client config, so new server changes may not appear until the daemon is running again."
       : autoWrapEnabled
         ? "Automatic protection is on. Newly detected Claude Desktop servers will be wrapped for you."
         : unprotectedServers > 0
           ? `${unprotectedServers} detected server${unprotectedServers === 1 ? "" : "s"} ${unprotectedServers === 1 ? "is" : "are"} currently unprotected. Open a server card to protect it manually.`
-          : "Automatic protection is off. Newly detected Claude Desktop servers will still appear here, but they will stay unprotected until you protect them manually.";
+          : "Automatic protection is off. Newly detected servers will still appear here, but they will stay unprotected until you protect them manually.";
 
   return (
     <div className="space-y-10">
@@ -1359,7 +1360,7 @@ const ServersTab = forwardRef(function ServersTab(
           description="These servers run on your machine. With protection on, Consentry reviews their tool calls using your current policy."
           ruled={false}
         />
-        <div className="mb-6 flex items-center justify-between gap-3">
+        <div className="mb-6 hidden items-center justify-between gap-3 md:flex">
           <Tooltip content={`${localServersHelperText} This can be adjusted in Settings.`}>
             <div className="inline-flex items-center gap-2">
               <Typography
@@ -1407,7 +1408,7 @@ const ServersTab = forwardRef(function ServersTab(
             description={localServersEmptyStateDescription}
             action={
               <a
-                href={CLAUDE_CODE_MCP_DOCS_URL}
+                href={MCP_SERVER_DOCS_URL}
                 target="_blank"
                 rel="noopener noreferrer"
               >
@@ -1428,7 +1429,27 @@ const ServersTab = forwardRef(function ServersTab(
             : servers;
           return (
             <div>
-              <div className="mb-4 flex justify-end">
+              <div className="mb-4 flex items-center justify-between gap-3 md:hidden">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={syncingServers}
+                  onClick={handleSyncServers}
+                >
+                  {syncingServers ? "Scanning…" : "Scan for servers"}
+                </Button>
+                <div className="relative w-48">
+                  <Search className="pointer-events-none absolute right-1 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" strokeWidth={1.75} />
+                  <input
+                    type="search"
+                    placeholder="Search…"
+                    value={localServerSearch}
+                    onChange={(e) => setLocalServerSearch(e.target.value)}
+                    className="h-9 w-full border-0 border-b border-neutral-200 bg-transparent px-0 pr-7 text-[13px] text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-400 focus:outline-none focus:ring-0 dark:border-neutral-800 dark:text-neutral-100"
+                  />
+                </div>
+              </div>
+              <div className="mb-4 hidden justify-end md:flex">
                 <div className="relative w-48">
                   <Search className="pointer-events-none absolute right-1 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" strokeWidth={1.75} />
                   <input
@@ -1446,7 +1467,7 @@ const ServersTab = forwardRef(function ServersTab(
                   description={`No local servers match "${localServerSearch}".`}
                 />
               ) : (
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 sm:grid-cols-2 gap-3">
                   {filtered.map((server) => (
                     <ServerCard
                       key={server.id}
@@ -1458,6 +1479,37 @@ const ServersTab = forwardRef(function ServersTab(
                   ))}
                 </div>
               )}
+              <div className="mt-4 flex items-center justify-between gap-3 md:hidden">
+                <Tooltip content={`${localServersHelperText} This can be adjusted in Settings.`}>
+                  <div className="inline-flex items-center gap-2">
+                    <Typography
+                      variant="small"
+                      uppercase
+                      className="text-[10px] text-neutral-400 dark:text-neutral-600"
+                    >
+                      Automatic protection:
+                    </Typography>
+                    <Typography
+                      variant="small"
+                      uppercase
+                      className={
+                        autoWrapEnabled
+                          ? "rounded-[4px] border border-sage-200 bg-sage-50 px-1.5 py-0.5 text-[10px] text-sage-700 dark:border-sage-800 dark:bg-sage-950/60 dark:text-sage-300"
+                          : "text-[10px] text-amber-600 dark:text-amber-400"
+                      }
+                    >
+                      {automaticProtectionStatus}
+                    </Typography>
+                  </div>
+                </Tooltip>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setSetupHelpOpen(true)}
+                >
+                  Setup reminder
+                </Button>
+              </div>
             </div>
           );
         })()}
@@ -1489,7 +1541,7 @@ const ServersTab = forwardRef(function ServersTab(
         <Divider className="mb-10" />
         <SectionHeader
           title="Remote connectors"
-          description="Remote connectors Consentry has detected — from Claude Code activity (intercepted) or Claude chat connected services (not intercepted)."
+          description="Remote connectors Consentry has detected — from hook-compatible AI clients (intercepted) or web-based AI clients (not intercepted)."
           ruled={false}
         />
         <div className="mb-6 flex items-center justify-end">
@@ -1538,10 +1590,10 @@ const ServersTab = forwardRef(function ServersTab(
                   <EmptyState
                     size="lg"
                     title="No remote connectors detected"
-                    description="Use a connector in Claude Code, or connect and trigger it in Claude chat, and Consentry will surface it here when it can detect the service."
+                    description="Use a connector in a hook-compatible AI client, or trigger it in a web-based AI client, and Consentry will surface it here when it can detect the service."
                     action={
                       <a
-                        href={CLAUDE_CONNECTORS_DOCS_URL}
+                        href={CONNECTOR_DOCS_URL}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-2 rounded-[4px] border border-neutral-200 bg-white px-3 py-1.5 text-[13px] text-neutral-700 transition-colors hover:bg-neutral-50 hover:text-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800 dark:hover:text-neutral-100"
@@ -1554,7 +1606,7 @@ const ServersTab = forwardRef(function ServersTab(
                 ) : observed.length === 0 ? (
                   <EmptyState
                     title="No intercepted connectors"
-                    description="When you use a remote connector via Claude Code, Consentry will pick it up here."
+                    description="When you use a remote connector via a hook-compatible AI client, Consentry will pick it up here."
                   />
                 ) : filtered.length === 0 ? (
                   <EmptyState
@@ -1592,7 +1644,7 @@ const ServersTab = forwardRef(function ServersTab(
                     <Typography variant="small" uppercase as="span">
                       Non-intercepted connections
                     </Typography>
-                    <Tooltip content="These services are connected to Claude, but their calls run on Anthropic's servers. Consentry cannot intercept them.">
+                    <Tooltip content="These services are connected to an AI client, but their calls run on the provider's servers. Consentry cannot intercept them.">
                       <span className="inline-flex items-center">
                         <Info className="h-3.5 w-3.5 text-neutral-400 dark:text-neutral-600" strokeWidth={1.5} />
                       </span>
@@ -1639,10 +1691,10 @@ const ServersTab = forwardRef(function ServersTab(
             things to double-check.
           </Typography>
           <ol className="max-w-[275px] list-decimal space-y-2 pl-5 text-left text-[13px] text-neutral-700 dark:text-neutral-300">
-            <li>Add the MCP server in Claude Desktop.</li>
+            <li>Add the MCP server in your AI client's settings.</li>
             <li>
-              After you click <strong>Scan for servers</strong>, restart Claude
-              Desktop so the change is applied.
+              After you click <strong>Scan for servers</strong>, restart your
+              AI client so the change is applied.
             </li>
           </ol>
         </div>
@@ -1650,8 +1702,8 @@ const ServersTab = forwardRef(function ServersTab(
       {restartPending && !restartReminderDisabled && typeof document !== "undefined"
         ? createPortal(
             <FixedActionBar
-              title="Restart Claude Desktop"
-              description="A local server change needs Claude Desktop to restart before the update is applied."
+              title="Restart your AI client"
+              description="A local server change needs your AI client to restart before the update is applied."
               maxWidthClassName="max-w-[624px]"
               zIndexClassName="z-[320]"
               actions={
