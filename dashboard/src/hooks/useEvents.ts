@@ -125,11 +125,11 @@ interface UseEventMetadataResult {
 export interface EventQueryParams {
   dateFrom?: string;
   dateTo?: string;
-  agent?: string | null;
+  agent?: string[] | null;
   category?: string[] | null;
   level?: string[] | null;
   resolution?: string[] | null;
-  server?: string | null;
+  server?: string[] | null;
   search?: string;
   sortBy?: ActivityFilters["sortBy"];
   sortDir?: ActivityFilters["sortDir"];
@@ -141,11 +141,11 @@ function buildEventsUrl(params?: EventQueryParams) {
   const url = new URL("/api/events", window.location.origin);
   if (params?.dateFrom) url.searchParams.set("date_from", params.dateFrom);
   if (params?.dateTo) url.searchParams.set("date_to", params.dateTo);
-  if (params?.agent) url.searchParams.set("agent_name", params.agent);
+  if (params?.agent?.length) url.searchParams.set("agent_name", params.agent.join(","));
   if (params?.category?.length) url.searchParams.set("risk_category", params.category.join(","));
   if (params?.level?.length) url.searchParams.set("risk_level", params.level.map((value) => value.toLowerCase()).join(","));
   if (params?.resolution?.length) url.searchParams.set("resolution", params.resolution.join(","));
-  if (params?.server) url.searchParams.set("server_name", params.server);
+  if (params?.server?.length) url.searchParams.set("server_name", params.server.join(","));
   if (params?.search?.trim()) url.searchParams.set("search", params.search.trim());
   if (params?.sortBy) url.searchParams.set("sort_by", params.sortBy);
   if (params?.sortDir) url.searchParams.set("sort_dir", params.sortDir);

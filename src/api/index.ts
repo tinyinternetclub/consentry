@@ -24,6 +24,8 @@ import {
   addClaudeDesktopServer,
   isDaemonActive,
   syncClaudeDesktopServers,
+  syncOtherClientServers,
+  detectClientConfigPath,
   type McpServerEntry,
   type ConfiguredMcpServer,
 } from "../config/index.js";
@@ -1117,9 +1119,11 @@ function buildEventFilters(query: Record<string, string>) {
     conditions.push("de.agent_id = ?");
     params.push(agent_id);
   }
-  if (agent_name) {
-    conditions.push("s.agent_name = ?");
-    params.push(agent_name);
+  const agentNames = parseList(agent_name);
+  if (agentNames.length) {
+    const placeholders = agentNames.map(() => "?").join(",");
+    conditions.push(`COALESCE(de.agent_name, s.agent_name) IN (${placeholders})`);
+    params.push(...agentNames);
   }
   if (risk_category) {
     const values = parseList(risk_category);
@@ -1143,11 +1147,13 @@ function buildEventFilters(query: Record<string, string>) {
     conditions.push("de.timestamp <= ?");
     params.push(date_to);
   }
-  if (server_name) {
+  const serverNames = parseList(server_name);
+  if (serverNames.length) {
+    const placeholders = serverNames.map(() => "?").join(",");
     conditions.push(
-      "(de.surface_label = ? OR sv.name = ? OR tm.connector_name = ?)",
+      `(de.surface_label IN (${placeholders}) OR sv.name IN (${placeholders}) OR tm.connector_name IN (${placeholders}))`,
     );
-    params.push(server_name, server_name, server_name);
+    params.push(...serverNames, ...serverNames, ...serverNames);
   }
   if (search) {
     conditions.push(`(
@@ -2094,6 +2100,20 @@ export function startApi(options?: {
     res.json({ ok: true });
   });
 
+  // Detected AI client surfaces
+  app.get("/api/clients/detected", (_req, res) => {
+    const localServers = listLocalServers();
+    const configSources = new Set(localServers.flatMap((s) => s.configSources));
+
+    res.json({
+      claudeDesktop: configSources.has("claude_desktop_config") || detectClientConfigPath("claude_desktop_config") !== null,
+      claudeCode: isHookRegistered(),
+      openClaw: configSources.has("openclaw_config") || detectClientConfigPath("openclaw_config") !== null,
+      picoClaw: configSources.has("picoclaw_config") || detectClientConfigPath("picoclaw_config") !== null,
+      zeroClaw: configSources.has("zeroclaw_config") || detectClientConfigPath("zeroclaw_config") !== null,
+    });
+  });
+
   // All known MCP servers, merged with live config to compute `protected`
   app.get("/api/servers", (_req, res) => {
     res.json(listLocalServers());
@@ -2214,6 +2234,7 @@ export function startApi(options?: {
   app.post("/api/servers/sync", (_req, res) => {
     try {
       const result = syncClaudeDesktopServers();
+      syncOtherClientServers();
       res.json({
         wrapped: result.wrapped,
         alreadyWrapped: result.alreadyWrapped,

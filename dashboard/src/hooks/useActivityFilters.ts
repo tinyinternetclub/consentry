@@ -4,8 +4,8 @@ import { useSearchParams } from "react-router-dom";
 export interface ActivityFilters {
   search: string;
   level: string[];
-  agent: string | null;
-  server: string | null;
+  agent: string[];
+  server: string[];
   category: string[];
   resolution: string[];
   dateFrom: string;
@@ -27,8 +27,8 @@ export interface ActivityFilterOptions {
 export const DEFAULT_ACTIVITY_FILTERS: ActivityFilters = {
   search: "",
   level: [],
-  agent: null,
-  server: null,
+  agent: [],
+  server: [],
   category: [],
   resolution: [],
   dateFrom: "",
@@ -121,8 +121,8 @@ export function countActiveActivityFilters(filters: ActivityFilters) {
   return [
     filters.search.trim() !== "",
     filters.level.length > 0,
-    filters.agent !== null,
-    filters.server !== null,
+    filters.agent.length > 0,
+    filters.server.length > 0,
     filters.category.length > 0,
     filters.resolution.length > 0,
     filters.dateFrom !== "",
@@ -136,8 +136,8 @@ export function useActivityFilters() {
   const filters = useMemo<ActivityFilters>(() => ({
     search: normalizeText(searchParams.get(PARAM_KEYS.search)),
     level: normalizeMultiValue(searchParams.get(PARAM_KEYS.level)),
-    agent: normalizeNullable(searchParams.get(PARAM_KEYS.agent)),
-    server: normalizeNullable(searchParams.get(PARAM_KEYS.server)),
+    agent: normalizeMultiValue(searchParams.get(PARAM_KEYS.agent)),
+    server: normalizeMultiValue(searchParams.get(PARAM_KEYS.server)),
     category: normalizeMultiValue(searchParams.get(PARAM_KEYS.category)),
     resolution: normalizeResolutionValues(searchParams.get(PARAM_KEYS.resolution)),
     dateFrom: normalizeText(searchParams.get(PARAM_KEYS.dateFrom)),

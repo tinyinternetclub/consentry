@@ -93,7 +93,7 @@ export default function ActivityFilterDropdown({
 
   function handleSelect(optionValue: string) {
     if (!multiSelect) {
-      onChange(optionValue);
+      onChange(value === optionValue ? null : optionValue);
       return;
     }
 
@@ -151,6 +151,7 @@ export default function ActivityFilterDropdown({
                 <input
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
+                  onKeyDown={(e) => e.stopPropagation()}
                   placeholder={`Search ${placeholder.toLowerCase()}`}
                   className="w-full bg-transparent text-[13px] text-neutral-700 outline-none placeholder:text-neutral-400 dark:text-neutral-200 dark:placeholder:text-neutral-500"
                 />

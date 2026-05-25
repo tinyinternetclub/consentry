@@ -84,6 +84,7 @@ interface EventTableProps {
   footerLeft?: React.ReactNode;
   footerRight?: React.ReactNode;
   paginate?: boolean;
+  isLoading?: boolean;
 }
 
 const CATEGORY_NONE_VALUE = "__none__";
@@ -297,6 +298,7 @@ export default function EventTable({
   footerLeft,
   footerRight,
   paginate = false,
+  isLoading = false,
 }: EventTableProps) {
   const { formatTime } = useTimeFormat();
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -309,8 +311,8 @@ export default function EventTable({
   const controlledFilters: ActivityFilters = filters ?? {
     search: "",
     level: [],
-    agent: null,
-    server: null,
+    agent: [],
+    server: [],
     category: [],
     resolution: [],
     dateFrom: "",
@@ -349,8 +351,8 @@ export default function EventTable({
   const hasActiveFilter =
     controlledFilters.search.trim() !== "" ||
     controlledFilters.level.length > 0 ||
-    controlledFilters.agent !== null ||
-    controlledFilters.server !== null ||
+    controlledFilters.agent.length > 0 ||
+    controlledFilters.server.length > 0 ||
     controlledFilters.category.length > 0 ||
     controlledFilters.resolution.length > 0 ||
     controlledFilters.dateFrom !== "" ||
@@ -436,8 +438,8 @@ export default function EventTable({
   const activeFilterCount = [
     controlledFilters.search.trim() !== "",
     controlledFilters.level.length > 0,
-    controlledFilters.agent !== null,
-    controlledFilters.server !== null,
+    controlledFilters.agent.length > 0,
+    controlledFilters.server.length > 0,
     controlledFilters.category.length > 0,
     controlledFilters.resolution.length > 0,
     controlledFilters.dateFrom !== "",
@@ -497,16 +499,22 @@ export default function EventTable({
         page: 1,
       }),
     })),
-    ...(controlledFilters.agent ? [{
-      key: `agent-${controlledFilters.agent}`,
-      label: `Agent: ${controlledFilters.agent}`,
-      onRemove: () => onFiltersChange?.({ agent: null, page: 1 }),
-    }] : []),
-    ...(controlledFilters.server ? [{
-      key: `server-${controlledFilters.server}`,
-      label: `Server: ${formatServerName(controlledFilters.server)}`,
-      onRemove: () => onFiltersChange?.({ server: null, page: 1 }),
-    }] : []),
+    ...controlledFilters.agent.map((value) => ({
+      key: `agent-${value}`,
+      label: `Agent: ${value}`,
+      onRemove: () => onFiltersChange?.({
+        agent: controlledFilters.agent.filter((entry) => entry !== value),
+        page: 1,
+      }),
+    })),
+    ...controlledFilters.server.map((value) => ({
+      key: `server-${value}`,
+      label: `Server: ${formatServerName(value)}`,
+      onRemove: () => onFiltersChange?.({
+        server: controlledFilters.server.filter((entry) => entry !== value),
+        page: 1,
+      }),
+    })),
     ...(controlledFilters.dateFrom || controlledFilters.dateTo ? [{
       key: "date-range",
       label: formatDateRangeLabel(controlledFilters.dateFrom, controlledFilters.dateTo),
@@ -554,6 +562,7 @@ export default function EventTable({
                 {filterOptions.Agent && (
                   <ActivityFilterDropdown
                     nullable
+                    multiSelect
                     placeholder="Agent"
                     anyLabel="Any agent"
                     searchable
@@ -563,13 +572,14 @@ export default function EventTable({
                     }))}
                     value={controlledFilters.agent}
                     onChange={(value) => {
-                      onFiltersChange?.({ agent: value as string | null, page: 1 });
+                      onFiltersChange?.({ agent: (value ?? []) as string[], page: 1 });
                     }}
                   />
                 )}
                 {filterOptions.Server && (
                   <ActivityFilterDropdown
                     nullable
+                    multiSelect
                     placeholder="Server"
                     anyLabel="Any server"
                     searchable
@@ -579,7 +589,7 @@ export default function EventTable({
                     }))}
                     value={controlledFilters.server}
                     onChange={(value) => {
-                      onFiltersChange?.({ server: value as string | null, page: 1 });
+                      onFiltersChange?.({ server: (value ?? []) as string[], page: 1 });
                     }}
                   />
                 )}
@@ -669,7 +679,7 @@ export default function EventTable({
         </div>
       )}
 
-      <div className="relative overflow-hidden rounded-[4px]">
+      <div className={cn("relative overflow-hidden rounded-[4px] transition-opacity duration-200", isLoading && "opacity-50")}>
         {canScrollRight && (
           <div className="pointer-events-none absolute inset-y-0 right-0 z-20 w-24 bg-gradient-to-r from-transparent via-neutral-50/70 to-neutral-50 dark:via-neutral-950/70 dark:to-neutral-950" />
         )}
