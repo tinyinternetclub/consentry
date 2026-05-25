@@ -17,7 +17,7 @@ import AppHeader from "../../components/layout/AppHeader";
 import PageShell from "../../components/layout/PageShell";
 
 export interface OnboardingState {
-  clients: ("claude-desktop" | "claude-code")[];
+  clients: ("claude-desktop" | "claude-code" | "picoclaw" | "zeroclaw")[];
   preset: PolicyPreset;
 }
 

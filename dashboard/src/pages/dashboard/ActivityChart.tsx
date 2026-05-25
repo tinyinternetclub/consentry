@@ -94,7 +94,7 @@ export default function ActivityChart({
       <EmptyState
         size="lg"
         title="No activity yet"
-        description="Once Claude starts using tools through Consentry, you'll see a summary here."
+        description="Once your AI clients start using tools through Consentry, you'll see a summary here."
       />
     );
   }

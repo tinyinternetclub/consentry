@@ -1,5 +1,5 @@
 import { useEffect, useState, useMemo, type CSSProperties, type ReactNode } from "react";
-import { Monitor, Terminal, Server, Puzzle, Globe, Info } from "lucide-react";
+import { Monitor, Terminal, Server, Puzzle, Globe, Info, Cpu } from "lucide-react";
 import type { OnboardingState } from "../OnboardingWizard";
 import StepContainer from "../../../components/ui/StepContainer";
 import SelectableCard from "../../../components/ui/SelectableCard";
@@ -7,7 +7,7 @@ import SectionHeader from "../../../components/ui/SectionHeader";
 import { Typography } from "../../../components/ui/Typography";
 import { useServers } from "../../../hooks/useServers";
 import { useConnectors } from "../../../hooks/useConnectors";
-import { useExtensions } from "../../../hooks/useExtensions";
+import { useDetectedClients } from "../../../hooks/useDetectedClients";
 import { api } from "../../../lib/api";
 
 interface Props {
@@ -243,7 +243,7 @@ function AgentServerGroup({
 export default function ImportConfigStep({ state }: Props) {
   const { servers, loading: serversLoading } = useServers();
   const { connectors, loading: connectorsLoading } = useConnectors();
-  const { extensions, loading: extensionsLoading } = useExtensions();
+  const { detected: detectedClients } = useDetectedClients();
   const [serverAgents, setServerAgents] = useState<Record<string, string[]>>({});
 
   useEffect(() => {
@@ -252,18 +252,35 @@ export default function ImportConfigStep({ state }: Props) {
       .catch(() => setServerAgents({}));
   }, []);
 
+  const claudeDesktopServers = useMemo(
+    () => servers.filter((s) => s.configSources.includes("claude_desktop_config")),
+    [servers],
+  );
+  const openClawServers = useMemo(
+    () => servers.filter((s) => s.configSources.includes("openclaw_config")),
+    [servers],
+  );
+  const picoClawServers = useMemo(
+    () => servers.filter((s) => s.configSources.includes("picoclaw_config")),
+    [servers],
+  );
+  const zeroClawServers = useMemo(
+    () => servers.filter((s) => s.configSources.includes("zeroclaw_config")),
+    [servers],
+  );
+
   const agentGroups = useMemo(() => {
     const map = new Map<string, typeof servers>();
-    for (const server of servers) {
+    for (const server of claudeDesktopServers) {
       const agentNames = serverAgents[server.id] ?? [];
       const key = agentNames.length > 0 ? agentNames[0] : "Unassigned";
       if (!map.has(key)) map.set(key, []);
       map.get(key)!.push(server);
     }
     return [...map.entries()];
-  }, [servers, serverAgents]);
+  }, [claudeDesktopServers, serverAgents]);
 
-  const openclawDetected = extensions.length > 0;
+  const openclawDetected = detectedClients.openClaw;
   const hasMultipleAgents = agentGroups.length > 1 || (agentGroups.length === 1 && agentGroups[0][0] !== "Unassigned");
 
   return (
@@ -274,7 +291,7 @@ export default function ImportConfigStep({ state }: Props) {
       >
         <SectionHeader
           title="Connect Your AI Client"
-          description="Consentry detects and configures the integration surfaces it can see in your Claude clients."
+          description="Consentry detects and configures the integration surfaces it can see in your AI clients."
           ruled={false}
         />
       </div>
@@ -366,7 +383,7 @@ export default function ImportConfigStep({ state }: Props) {
               title="Remote connectors"
               loading={connectorsLoading}
               items={connectors}
-              description="Connector surfaces Consentry has seen from Claude Code activity or Claude chat. Claude chat connector calls run on Anthropic's servers, so Consentry cannot intercept those calls before they run."
+              description="Connector surfaces Consentry has seen from AI client activity. Some AI clients run connector calls on their own servers, so Consentry cannot intercept those calls before they run."
               emptyMessage="No remote connectors detected."
               renderItem={(connector, visible) => (
                 <>
@@ -411,52 +428,106 @@ export default function ImportConfigStep({ state }: Props) {
           icon={Puzzle}
           title="OpenClaw"
           badge=""
-          description="Consentry detects MCP servers exposed through OpenClaw's tool integrations and surfaces them here for visibility."
+          description="Consentry detects MCP servers configured through OpenClaw's settings and surfaces them for visibility."
         >
           <div className="pt-4">
-            <AnimatedSurfaceList
-              title="Detected tools"
-              loading={extensionsLoading}
-              items={extensions}
-              description={
-                <>
-                  These tools are surfaced by OpenClaw. Consentry can detect them,
-                  but does{" "}
-                  <span className="font-bold">not</span> currently intercept their
-                  tool calls.
-                </>
-              }
-              emptyMessage="No OpenClaw tools detected."
-              renderItem={(extension, visible) => (
-                <>
-                  <Puzzle
-                    className="w-4 h-4 text-neutral-400 dark:text-neutral-500 flex-shrink-0"
-                    strokeWidth={1.5}
-                  />
-                  <div className="flex-1 min-w-0">
-                    <AnimatedRowDetail visible={visible} delayMs={20}>
-                      <Typography
-                        variant="body"
-                        weight="medium"
-                        as="p"
-                        className="text-sm"
-                      >
-                        {extension.displayName}
-                      </Typography>
-                    </AnimatedRowDetail>
-                    <AnimatedRowDetail
-                      visible={visible}
-                      delayMs={PANEL_ROW_DETAIL_OFFSET_MS}
-                    >
-                      <Typography variant="muted" size="sm" as="p" className="truncate">
-                        {extension.tools.length}{" "}
-                        {extension.tools.length === 1 ? "tool" : "tools"}
-                      </Typography>
-                    </AnimatedRowDetail>
-                  </div>
-                </>
-              )}
-            />
+            {serversLoading ? (
+              <div className="rounded-[4px] border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 px-4 py-3">
+                <Typography variant="muted" size="sm">Scanning…</Typography>
+              </div>
+            ) : openClawServers.length === 0 ? (
+              <div className="space-y-3">
+                <Typography variant="small" uppercase className="mb-3 tracking-wider text-neutral-600">
+                  Detected Servers
+                </Typography>
+                <div className="rounded-[4px] border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 px-4 py-3">
+                  <Typography variant="muted" size="sm">
+                    {openclawDetected ? "No servers found in OpenClaw config." : "No OpenClaw installation detected."}
+                  </Typography>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <Typography variant="small" uppercase className="mb-3 tracking-wider text-neutral-600">
+                  Detected Servers
+                </Typography>
+                <AgentServerGroup agentName="OpenClaw" servers={openClawServers} showAgentLabel={false} />
+              </div>
+            )}
+          </div>
+        </SelectableCard>
+
+        <SelectableCard
+          type="checkbox"
+          selected={detectedClients.picoClaw}
+          onToggle={() => {}}
+          readOnly
+          icon={Cpu}
+          title="PicoClaw"
+          badge=""
+          description="Consentry detects MCP servers configured through PicoClaw's settings and surfaces them for visibility."
+        >
+          <div className="pt-4">
+            {serversLoading ? (
+              <div className="rounded-[4px] border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 px-4 py-3">
+                <Typography variant="muted" size="sm">Scanning…</Typography>
+              </div>
+            ) : picoClawServers.length === 0 ? (
+              <div className="space-y-3">
+                <Typography variant="small" uppercase className="mb-3 tracking-wider text-neutral-600">
+                  Detected Servers
+                </Typography>
+                <div className="rounded-[4px] border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 px-4 py-3">
+                  <Typography variant="muted" size="sm">
+                    {detectedClients.picoClaw ? "No servers found in PicoClaw config." : "No PicoClaw installation detected."}
+                  </Typography>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <Typography variant="small" uppercase className="mb-3 tracking-wider text-neutral-600">
+                  Detected Servers
+                </Typography>
+                <AgentServerGroup agentName="PicoClaw" servers={picoClawServers} showAgentLabel={false} />
+              </div>
+            )}
+          </div>
+        </SelectableCard>
+
+        <SelectableCard
+          type="checkbox"
+          selected={detectedClients.zeroClaw}
+          onToggle={() => {}}
+          readOnly
+          icon={Cpu}
+          title="ZeroClaw"
+          badge=""
+          description="Consentry detects MCP servers configured through ZeroClaw's settings and surfaces them for visibility."
+        >
+          <div className="pt-4">
+            {serversLoading ? (
+              <div className="rounded-[4px] border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 px-4 py-3">
+                <Typography variant="muted" size="sm">Scanning…</Typography>
+              </div>
+            ) : zeroClawServers.length === 0 ? (
+              <div className="space-y-3">
+                <Typography variant="small" uppercase className="mb-3 tracking-wider text-neutral-600">
+                  Detected Servers
+                </Typography>
+                <div className="rounded-[4px] border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 px-4 py-3">
+                  <Typography variant="muted" size="sm">
+                    {detectedClients.zeroClaw ? "No servers found in ZeroClaw config." : "No ZeroClaw installation detected."}
+                  </Typography>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <Typography variant="small" uppercase className="mb-3 tracking-wider text-neutral-600">
+                  Detected Servers
+                </Typography>
+                <AgentServerGroup agentName="ZeroClaw" servers={zeroClawServers} showAgentLabel={false} />
+              </div>
+            )}
           </div>
         </SelectableCard>
       </div>

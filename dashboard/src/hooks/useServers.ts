@@ -17,6 +17,7 @@ interface ApiServer {
   last_scanned: string | null;
   call_count: number;
   tools: ServerEntry["tools"];
+  configSources: string[];
 };
 
 // Registry URLs derived from registry_identifier (npm packages → npmjs.com)
@@ -50,6 +51,7 @@ function toServerEntry(s: ApiServer, formatTime: (d: Date) => string): ServerEnt
     lastScanned: formatLastScanned(s.last_scanned, formatTime),
     callCount: s.call_count,
     tools: s.tools ?? [],
+    configSources: s.configSources ?? [],
   };
 }
 

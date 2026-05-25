@@ -2,6 +2,7 @@ import {
   useState,
   useCallback,
   useEffect,
+  useRef,
   forwardRef,
   useImperativeHandle,
   type ForwardedRef,
@@ -1169,6 +1170,8 @@ const ServersTab = forwardRef(function ServersTab(
   const [localServerSearch, setLocalServerSearch] = useState("");
   const [interceptedSearch, setInterceptedSearch] = useState("");
   const [nonInterceptedOpen, setNonInterceptedOpen] = useState(false);
+  const [localServerScrolled, setLocalServerScrolled] = useState(false);
+  const localServerScrollRef = useRef<HTMLDivElement>(null);
 
   useImperativeHandle(ref, () => ({ reload }), [reload]);
 
@@ -1414,19 +1417,46 @@ const ServersTab = forwardRef(function ServersTab(
                   description={`No local servers match "${localServerSearch}".`}
                 />
               ) : (
-                <div className="grid grid-cols-2 sm:grid-cols-2 gap-3">
-                  {filtered.map((server) => (
-                    <ServerCard
-                      key={server.id}
-                      server={server}
-                      agents={serverAgents[server.id] ?? []}
-                      onClick={() => onServerClick?.(server)}
-                      onWrap={handleWrap}
-                    />
-                  ))}
+                <div className="relative">
+                  <div
+                    ref={localServerScrollRef}
+                    className="max-h-[645px] overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                    onScroll={(e) => setLocalServerScrolled(e.currentTarget.scrollTop > 0)}
+                  >
+                    <div className="grid grid-cols-2 sm:grid-cols-2 gap-3 pb-4">
+                      {filtered.map((server) => (
+                        <ServerCard
+                          key={server.id}
+                          server={server}
+                          agents={serverAgents[server.id] ?? []}
+                          onClick={() => onServerClick?.(server)}
+                          onWrap={handleWrap}
+                        />
+                      ))}{filtered.map((server) => (
+                        <ServerCard
+                          key={server.id}
+                          server={server}
+                          agents={serverAgents[server.id] ?? []}
+                          onClick={() => onServerClick?.(server)}
+                          onWrap={handleWrap}
+                        />
+                      ))}{filtered.map((server) => (
+                        <ServerCard
+                          key={server.id}
+                          server={server}
+                          agents={serverAgents[server.id] ?? []}
+                          onClick={() => onServerClick?.(server)}
+                          onWrap={handleWrap}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                  <div className={`pointer-events-none absolute inset-x-0 top-0 h-4 bg-gradient-to-t from-transparent via-[#F7F7F7]/70 to-[#F7F7F7] dark:via-neutral-950/70 dark:to-neutral-950 transition-opacity duration-200 ${localServerScrolled ? "opacity-100" : "opacity-0"}`} />
+                  <div className="pointer-events-none absolute inset-x-0 bottom-0 h-6 bg-gradient-to-b from-transparent via-[#F7F7F7]/70 to-[#F7F7F7] dark:via-neutral-950/70 dark:to-neutral-950" />
                 </div>
               )}
-              <div className="mt-4 flex items-center justify-between gap-3">
+              <Divider className="mb-1 mt-1 bg-neutral-100 dark:bg-neutral-800" />
+              <div className="flex items-center justify-between gap-3">
                 <Tooltip content={`${localServersHelperText} This can be adjusted in Settings.`}>
                   <div className="inline-flex items-center gap-2">
                     <Typography
@@ -1639,7 +1669,7 @@ const ServersTab = forwardRef(function ServersTab(
             If a local MCP server is not showing up yet, these are the two
             things to double-check.
           </Typography>
-          <ol className="max-w-[275px] list-decimal space-y-2 pl-5 text-left text-[13px] text-neutral-700 dark:text-neutral-300">
+          <ol className=" list-decimal space-y-2 pl-5 text-left text-[13px] text-neutral-700 dark:text-neutral-300">
             <li>Add the MCP server in your AI client's settings.</li>
             <li>
               After you click <strong>Scan for servers</strong>, restart your

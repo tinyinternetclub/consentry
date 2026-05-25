@@ -964,6 +964,30 @@ export async function promptClientRestart(clientName: string = 'Claude'): Promis
 
 // ─── Daemon: watch config for new unwrapped servers ───────────────────────────
 
+// Register servers from non-Claude-Desktop AI clients into the DB so they
+// appear in listLocalServers(). Wrapping is not supported for these clients.
+export function syncOtherClientServers(): void {
+  for (const configSource of ['openclaw_config', 'picoclaw_config', 'zeroclaw_config'] as const) {
+    const configPath = detectClientConfigPath(configSource);
+    if (!configPath) continue;
+    try {
+      const rawConfig = fs.readFileSync(configPath, 'utf8');
+      const servers = parseConfiguredMcpServers(configSource, rawConfig, configPath);
+      for (const server of servers) {
+        const command = isWrapped(server.entry) ? (unwrappedCommand(server.entry) ?? server.command) : server.command;
+        if (!command) continue;
+        const args = isWrapped(server.entry) ? unwrappedArgs(server.entry) : (server.args ?? []);
+        upsertServerRow({ name: server.name, command, args, source: 'auto-detected' });
+      }
+      if (servers.length > 0) {
+        process.stderr.write(`[consentry] registered ${servers.length} server(s) from ${configSource}\n`);
+      }
+    } catch (err) {
+      process.stderr.write(`[consentry] could not read ${configSource}: ${err instanceof Error ? err.message : err}\n`);
+    }
+  }
+}
+
 function syncConfig(): void {
   try {
     const autoWrap = loadConsentryConfig().autoWrap ?? true;
@@ -978,6 +1002,8 @@ function syncConfig(): void {
   } catch (err) {
     process.stderr.write(`[consentry daemon] sync error: ${err}\n`);
   }
+
+  syncOtherClientServers();
 }
 
 let _daemonActive = false;

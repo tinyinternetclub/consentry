@@ -1,8 +1,9 @@
-import { CheckCircle2, Monitor, Terminal, ShieldCheck, Puzzle } from "lucide-react";
+import { CheckCircle2, Monitor, Terminal, ShieldCheck, Puzzle, Cpu } from "lucide-react";
 import type { OnboardingState } from "../OnboardingWizard";
 import StepContainer from "../../../components/ui/StepContainer";
 import { Typography } from "../../../components/ui/Typography";
 import { useExtensions } from "../../../hooks/useExtensions";
+import { useDetectedClients } from "../../../hooks/useDetectedClients";
 
 interface Props {
   state: OnboardingState;
@@ -10,6 +11,7 @@ interface Props {
 
 export default function ReadyStep({ state }: Props) {
   const { extensions } = useExtensions();
+  const { detected: detectedClients } = useDetectedClients();
   const openclawDetected = extensions.length > 0;
 
   return (
@@ -60,6 +62,18 @@ export default function ReadyStep({ state }: Props) {
                 <div className="flex items-center gap-1.5">
                   <Puzzle className="h-3.5 w-3.5 text-neutral-400 dark:text-neutral-300" strokeWidth={1.5} />
                   <Typography variant="muted" size="sm">OpenClaw</Typography>
+                </div>
+              )}
+              {detectedClients.picoClaw && (
+                <div className="flex items-center gap-1.5">
+                  <Cpu className="h-3.5 w-3.5 text-neutral-400 dark:text-neutral-300" strokeWidth={1.5} />
+                  <Typography variant="muted" size="sm">PicoClaw</Typography>
+                </div>
+              )}
+              {detectedClients.zeroClaw && (
+                <div className="flex items-center gap-1.5">
+                  <Cpu className="h-3.5 w-3.5 text-neutral-400 dark:text-neutral-300" strokeWidth={1.5} />
+                  <Typography variant="muted" size="sm">ZeroClaw</Typography>
                 </div>
               )}
             </div>
