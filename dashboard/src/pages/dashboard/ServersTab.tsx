@@ -1430,14 +1430,6 @@ const ServersTab = forwardRef(function ServersTab(
           return (
             <div>
               <div className="mb-4 flex items-center justify-between gap-3 md:hidden">
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  disabled={syncingServers}
-                  onClick={handleSyncServers}
-                >
-                  {syncingServers ? "Scanning…" : "Scan for servers"}
-                </Button>
                 <div className="relative w-48">
                   <Search className="pointer-events-none absolute right-1 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" strokeWidth={1.75} />
                   <input
@@ -1448,6 +1440,14 @@ const ServersTab = forwardRef(function ServersTab(
                     className="h-9 w-full border-0 border-b border-neutral-200 bg-transparent px-0 pr-7 text-[13px] text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-400 focus:outline-none focus:ring-0 dark:border-neutral-800 dark:text-neutral-100"
                   />
                 </div>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={syncingServers}
+                  onClick={handleSyncServers}
+                >
+                  {syncingServers ? "Scanning…" : "Scan for servers"}
+                </Button>
               </div>
               <div className="mb-4 hidden justify-end md:flex">
                 <div className="relative w-48">
@@ -1544,7 +1544,7 @@ const ServersTab = forwardRef(function ServersTab(
           description="Remote connectors Consentry has detected — from hook-compatible AI clients (intercepted) or web-based AI clients (not intercepted)."
           ruled={false}
         />
-        <div className="mb-6 flex items-center justify-end">
+        <div className="mb-6 hidden items-center justify-end md:flex">
           <Button
             variant="secondary"
             size="sm"
@@ -1569,7 +1569,8 @@ const ServersTab = forwardRef(function ServersTab(
               : observed;
             return (
               <div>
-                <div className="mb-4 flex items-center justify-between gap-3">
+                {/* Desktop: title + search row */}
+                <div className="mb-4 hidden items-center justify-between gap-3 md:flex">
                   <Typography variant="small" uppercase>
                     Intercepted connectors
                   </Typography>
@@ -1586,6 +1587,35 @@ const ServersTab = forwardRef(function ServersTab(
                     </div>
                   )}
                 </div>
+                {/* Mobile: title row */}
+                <div className="mb-2 flex md:hidden">
+                  <Typography variant="small" uppercase>
+                    Intercepted connectors
+                  </Typography>
+                </div>
+                {/* Mobile: search + scan row */}
+                {observed.length > 0 && (
+                  <div className="mb-4 flex items-center justify-between gap-3 md:hidden">
+                    <div className="relative w-48">
+                      <Search className="pointer-events-none absolute right-1 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" strokeWidth={1.75} />
+                      <input
+                        type="search"
+                        placeholder="Search…"
+                        value={interceptedSearch}
+                        onChange={(e) => setInterceptedSearch(e.target.value)}
+                        className="h-9 w-full border-0 border-b border-neutral-200 bg-transparent px-0 pr-7 text-[13px] text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-400 focus:outline-none focus:ring-0 dark:border-neutral-800 dark:text-neutral-100"
+                      />
+                    </div>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      disabled={syncingConnectors}
+                      onClick={handleSyncConnectors}
+                    >
+                      {syncingConnectors ? "Scanning…" : "Scan for connectors"}
+                    </Button>
+                  </div>
+                )}
                 {observed.length === 0 && connectors.length === 0 ? (
                   <EmptyState
                     size="lg"
