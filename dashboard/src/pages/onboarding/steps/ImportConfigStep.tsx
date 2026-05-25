@@ -1,5 +1,5 @@
 import { useEffect, useState, useMemo, type CSSProperties, type ReactNode } from "react";
-import { Monitor, Terminal, Server, Puzzle, Globe, Info, Cpu } from "lucide-react";
+import { Monitor, Terminal, Server, Globe, Info, Cpu } from "lucide-react";
 import type { OnboardingState } from "../OnboardingWizard";
 import StepContainer from "../../../components/ui/StepContainer";
 import SelectableCard from "../../../components/ui/SelectableCard";
@@ -425,7 +425,7 @@ export default function ImportConfigStep({ state }: Props) {
           selected={openclawDetected}
           onToggle={() => {}}
           readOnly
-          icon={Puzzle}
+          icon={Cpu}
           title="OpenClaw"
           badge=""
           description="Consentry detects MCP servers configured through OpenClaw's settings and surfaces them for visibility."
