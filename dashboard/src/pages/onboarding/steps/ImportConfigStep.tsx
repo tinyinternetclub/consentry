@@ -1,5 +1,5 @@
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
-import { Monitor, Terminal, Server, Puzzle, Globe } from "lucide-react";
+import { useEffect, useState, useMemo, type CSSProperties, type ReactNode } from "react";
+import { Monitor, Terminal, Server, Puzzle, Globe, Info } from "lucide-react";
 import type { OnboardingState } from "../OnboardingWizard";
 import StepContainer from "../../../components/ui/StepContainer";
 import SelectableCard from "../../../components/ui/SelectableCard";
@@ -8,6 +8,7 @@ import { Typography } from "../../../components/ui/Typography";
 import { useServers } from "../../../hooks/useServers";
 import { useConnectors } from "../../../hooks/useConnectors";
 import { useExtensions } from "../../../hooks/useExtensions";
+import { api } from "../../../lib/api";
 
 interface Props {
   state: OnboardingState;
@@ -185,10 +186,85 @@ function AnimatedSurfaceList<T>({
   );
 }
 
+function AgentServerGroup({
+  agentName,
+  servers,
+  showAgentLabel,
+}: {
+  agentName: string;
+  servers: { id: string; name: string; command: string; args: string[] }[];
+  showAgentLabel: boolean;
+}) {
+  const visibleCount = useStaggeredVisibility(servers.length);
+
+  return (
+    <div className="space-y-1.5">
+      {showAgentLabel && (
+        <Typography variant="muted" size="sm" className="text-[11px] uppercase tracking-wider text-neutral-400 dark:text-neutral-600 px-0.5">
+          {agentName}
+        </Typography>
+      )}
+      <div className="rounded-[4px] border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 overflow-hidden">
+        {servers.map((server, index) => {
+          const visible = index < visibleCount;
+          const rowDelayMs = index * PANEL_ROW_STAGGER_MS;
+          return (
+            <AnimatedPanelRow key={server.id} visible={visible} delayMs={rowDelayMs}>
+              <div
+                className={`px-4 py-3 flex items-center gap-3 ${
+                  index > 0 ? "border-t border-neutral-100 dark:border-neutral-800" : ""
+                }`}
+              >
+                <Server
+                  className="w-4 h-4 text-neutral-400 dark:text-neutral-500 flex-shrink-0"
+                  strokeWidth={1.5}
+                />
+                <div className="flex-1 min-w-0">
+                  <AnimatedRowDetail visible={visible} delayMs={20}>
+                    <Typography variant="body" weight="medium" as="p" className="text-sm">
+                      {server.name}
+                    </Typography>
+                  </AnimatedRowDetail>
+                  <AnimatedRowDetail visible={visible} delayMs={PANEL_ROW_DETAIL_OFFSET_MS}>
+                    <Typography variant="muted" size="sm" as="p" className="font-mono truncate">
+                      {server.command}{server.args.length > 0 ? ` ${server.args.join(" ")}` : ""}
+                    </Typography>
+                  </AnimatedRowDetail>
+                </div>
+              </div>
+            </AnimatedPanelRow>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 export default function ImportConfigStep({ state }: Props) {
   const { servers, loading: serversLoading } = useServers();
   const { connectors, loading: connectorsLoading } = useConnectors();
   const { extensions, loading: extensionsLoading } = useExtensions();
+  const [serverAgents, setServerAgents] = useState<Record<string, string[]>>({});
+
+  useEffect(() => {
+    api.get<Record<string, string[]>>("/servers/agents")
+      .then(setServerAgents)
+      .catch(() => setServerAgents({}));
+  }, []);
+
+  const agentGroups = useMemo(() => {
+    const map = new Map<string, typeof servers>();
+    for (const server of servers) {
+      const agentNames = serverAgents[server.id] ?? [];
+      const key = agentNames.length > 0 ? agentNames[0] : "Unassigned";
+      if (!map.has(key)) map.set(key, []);
+      map.get(key)!.push(server);
+    }
+    return [...map.entries()];
+  }, [servers, serverAgents]);
+
+  const openclawDetected = extensions.length > 0;
+  const hasMultipleAgents = agentGroups.length > 1 || (agentGroups.length === 1 && agentGroups[0][0] !== "Unassigned");
 
   return (
     <StepContainer>
@@ -198,7 +274,7 @@ export default function ImportConfigStep({ state }: Props) {
       >
         <SectionHeader
           title="Connect Your AI Client"
-          description="Consentry detects and configures the integration surfaces it can see in Claude Desktop and Claude Code."
+          description="Consentry detects and configures the integration surfaces it can see in your Claude clients."
           ruled={false}
         />
       </div>
@@ -227,48 +303,42 @@ export default function ImportConfigStep({ state }: Props) {
           }
         >
           <div className="pt-4">
-            <AnimatedSurfaceList
-              title="Detected Servers"
-              loading={serversLoading}
-              items={servers}
-              emptyMessage="No servers detected."
-              renderItem={(server, visible) => (
-                <>
-                  <Server
-                    className="w-4 h-4 text-neutral-400 dark:text-neutral-500 flex-shrink-0"
-                    strokeWidth={1.5}
+            {serversLoading ? (
+              <div className="rounded-[4px] border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 px-4 py-3">
+                <Typography variant="muted" size="sm">Scanning…</Typography>
+              </div>
+            ) : servers.length === 0 ? (
+              <div className="space-y-3">
+                <Typography variant="small" uppercase className="mb-3 tracking-wider text-neutral-600">
+                  Detected Servers
+                </Typography>
+                <div className="rounded-[4px] border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 px-4 py-3">
+                  <Typography variant="muted" size="sm">No servers detected.</Typography>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <Typography variant="small" uppercase className="mb-3 tracking-wider text-neutral-600">
+                  Detected Servers
+                </Typography>
+                {agentGroups.map(([agentName, agentServers]) => (
+                  <AgentServerGroup
+                    key={agentName}
+                    agentName={agentName}
+                    servers={agentServers}
+                    showAgentLabel={agentGroups.length > 1 || agentName !== "Unassigned"}
                   />
-                  <div className="flex-1 min-w-0">
-                    <AnimatedRowDetail visible={visible} delayMs={20}>
-                      <Typography
-                        variant="body"
-                        weight="medium"
-                        as="p"
-                        className="text-sm"
-                      >
-                        {server.name}
-                      </Typography>
-                    </AnimatedRowDetail>
-                    <AnimatedRowDetail
-                      visible={visible}
-                      delayMs={PANEL_ROW_DETAIL_OFFSET_MS}
-                    >
-                      <Typography
-                        variant="muted"
-                        size="sm"
-                        as="p"
-                        className="font-mono truncate"
-                      >
-                        {server.command}
-                        {server.args.length > 0
-                          ? ` ${server.args.join(" ")}`
-                          : ""}
-                      </Typography>
-                    </AnimatedRowDetail>
+                ))}
+                {hasMultipleAgents && (
+                  <div className="flex items-start gap-2 pt-1">
+                    <Info className="w-3.5 h-3.5 text-neutral-400 dark:text-neutral-500 flex-shrink-0 mt-0.5" strokeWidth={1.5} />
+                    <Typography variant="muted" size="sm" className="text-neutral-500 dark:text-neutral-500 leading-snug">
+                      Agent names are auto-detected and may appear as IDs or internal names. You can set display names from the Agents tab after onboarding.
+                    </Typography>
                   </div>
-                </>
-              )}
-            />
+                )}
+              </div>
+            )}
           </div>
         </SelectableCard>
 
@@ -296,7 +366,7 @@ export default function ImportConfigStep({ state }: Props) {
               title="Remote connectors"
               loading={connectorsLoading}
               items={connectors}
-              description="These are connector surfaces Consentry has seen either from Claude Code activity or from Claude chat showing a connected service locally. Claude chat connector calls run on Anthropic's servers, so Consentry cannot intercept those calls before they run."
+              description="Connector surfaces Consentry has seen from Claude Code activity or Claude chat. Claude chat connector calls run on Anthropic's servers, so Consentry cannot intercept those calls before they run."
               emptyMessage="No remote connectors detected."
               renderItem={(connector, visible) => (
                 <>
@@ -331,57 +401,62 @@ export default function ImportConfigStep({ state }: Props) {
               )}
             />
           </div>
+        </SelectableCard>
 
-          <div className="space-y-3">
-            <div className="pt-6">
-              <AnimatedSurfaceList
-                title="Installed extensions"
-                loading={extensionsLoading}
-                items={extensions}
-                description={
-                  <>
-                    While Consentry can surface Claude extensions it detects here for
-                    reference, it does{" "}
-                    <span className="font-bold">not</span> currently intercept
-                    their tool calls.
-                  </>
-                }
-                emptyMessage={
-                  <>
-                    No extensions detected.
-                  </>
-                }
-                renderItem={(extension, visible) => (
-                  <>
-                    <Puzzle
-                      className="w-4 h-4 text-neutral-400 dark:text-neutral-500 flex-shrink-0"
-                      strokeWidth={1.5}
-                    />
-                    <div className="flex-1 min-w-0">
-                      <AnimatedRowDetail visible={visible} delayMs={20}>
-                        <Typography
-                          variant="body"
-                          weight="medium"
-                          as="p"
-                          className="text-sm"
-                        >
-                          {extension.displayName}
-                        </Typography>
-                      </AnimatedRowDetail>
-                      <AnimatedRowDetail
-                        visible={visible}
-                        delayMs={PANEL_ROW_DETAIL_OFFSET_MS}
+        <SelectableCard
+          type="checkbox"
+          selected={openclawDetected}
+          onToggle={() => {}}
+          readOnly
+          icon={Puzzle}
+          title="OpenClaw"
+          badge=""
+          description="Consentry detects MCP servers exposed through OpenClaw's tool integrations and surfaces them here for visibility."
+        >
+          <div className="pt-4">
+            <AnimatedSurfaceList
+              title="Detected tools"
+              loading={extensionsLoading}
+              items={extensions}
+              description={
+                <>
+                  These tools are surfaced by OpenClaw. Consentry can detect them,
+                  but does{" "}
+                  <span className="font-bold">not</span> currently intercept their
+                  tool calls.
+                </>
+              }
+              emptyMessage="No OpenClaw tools detected."
+              renderItem={(extension, visible) => (
+                <>
+                  <Puzzle
+                    className="w-4 h-4 text-neutral-400 dark:text-neutral-500 flex-shrink-0"
+                    strokeWidth={1.5}
+                  />
+                  <div className="flex-1 min-w-0">
+                    <AnimatedRowDetail visible={visible} delayMs={20}>
+                      <Typography
+                        variant="body"
+                        weight="medium"
+                        as="p"
+                        className="text-sm"
                       >
-                        <Typography variant="muted" size="sm" as="p" className="truncate">
-                          {extension.tools.length}{" "}
-                          {extension.tools.length === 1 ? "tool" : "tools"}
-                        </Typography>
-                      </AnimatedRowDetail>
-                    </div>
-                  </>
-                )}
-              />
-            </div>
+                        {extension.displayName}
+                      </Typography>
+                    </AnimatedRowDetail>
+                    <AnimatedRowDetail
+                      visible={visible}
+                      delayMs={PANEL_ROW_DETAIL_OFFSET_MS}
+                    >
+                      <Typography variant="muted" size="sm" as="p" className="truncate">
+                        {extension.tools.length}{" "}
+                        {extension.tools.length === 1 ? "tool" : "tools"}
+                      </Typography>
+                    </AnimatedRowDetail>
+                  </div>
+                </>
+              )}
+            />
           </div>
         </SelectableCard>
       </div>

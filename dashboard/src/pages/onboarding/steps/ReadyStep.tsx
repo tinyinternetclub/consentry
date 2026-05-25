@@ -1,13 +1,17 @@
-import { CheckCircle2, Monitor, Terminal, ShieldCheck } from "lucide-react";
+import { CheckCircle2, Monitor, Terminal, ShieldCheck, Puzzle } from "lucide-react";
 import type { OnboardingState } from "../OnboardingWizard";
 import StepContainer from "../../../components/ui/StepContainer";
 import { Typography } from "../../../components/ui/Typography";
+import { useExtensions } from "../../../hooks/useExtensions";
 
 interface Props {
   state: OnboardingState;
 }
 
 export default function ReadyStep({ state }: Props) {
+  const { extensions } = useExtensions();
+  const openclawDetected = extensions.length > 0;
+
   return (
     <StepContainer>
       <div
@@ -50,6 +54,12 @@ export default function ReadyStep({ state }: Props) {
                 <div className="flex items-center gap-1.5">
                   <Terminal className="h-3.5 w-3.5 text-neutral-400 dark:text-neutral-300" strokeWidth={1.5} />
                   <Typography variant="muted" size="sm">Claude Code</Typography>
+                </div>
+              )}
+              {openclawDetected && (
+                <div className="flex items-center gap-1.5">
+                  <Puzzle className="h-3.5 w-3.5 text-neutral-400 dark:text-neutral-300" strokeWidth={1.5} />
+                  <Typography variant="muted" size="sm">OpenClaw</Typography>
                 </div>
               )}
             </div>
