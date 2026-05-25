@@ -89,7 +89,7 @@ function PolicyPreview() {
     {
       icon: Bot,
       title: "AI Agent",
-      detail: "Claude, Codex, and more",
+      detail: "Openclaw, Claude,  and more",
     },
     {
       icon: ShieldCheck,
@@ -287,7 +287,7 @@ function ApprovalPreview() {
           reason:
             '"Find the latest unread Stripe messages before summarizing outstanding billing tasks."',
           impact:
-            "In Claude Code, Consentry can review compatible connector calls that pass through your machine. In Claude.ai, Anthropic executes connector calls server-side, so Consentry can only show that the connector exists.",
+            "In hook-compatible AI clients, Consentry can review connector calls that pass through your machine. In web-based AI clients, the service provider executes connector calls server-side, so Consentry can only show that the connector exists.",
         };
 
   return (
@@ -318,7 +318,7 @@ function ApprovalPreview() {
         </div>
       </div>
 
-      <div className="mx-auto max-w-2xl min-h-[390px] space-y-0">
+      <div className="mx-auto max-w-2xl space-y-0">
         <div className="transition-opacity duration-200 ease-out">
           <div className="rounded-[4px] border border-neutral-900/10 bg-[#11182d] p-5 text-white shadow-sm dark:border-white/10">
             <div className="flex items-center gap-2 border-b border-white/10 pb-3">
@@ -334,7 +334,7 @@ function ApprovalPreview() {
 
           <TranslationConnector />
 
-          <div className="rounded-[4px] bg-white p-5 pb-10 shadow-sm dark:bg-neutral-950 space-y-5">
+          <div className="rounded-[4px] bg-white p-5 shadow-sm dark:bg-neutral-950 space-y-5">
             {[
               {
                 icon: FileText,
@@ -488,7 +488,7 @@ const topics: Topic[] = [
     title: "The Intercept",
     eyebrow: "Between the agent and the tool",
     summary:
-      "Consentry sits between your AI agents and the tool calls that actually pass through your machine, such as local MCP servers and supported Claude Code hook traffic.",
+      "Consentry sits between your AI agents and the tool calls that actually pass through your machine, such as local MCP servers and compatible hook traffic from your AI clients.",
     outcome: "Intercepted where Consentry is in the execution path.",
     flowEnd: "Intercepted",
     flowDetail: "Before the tool runs",
@@ -499,7 +499,7 @@ const topics: Topic[] = [
     title: "The Translation",
     eyebrow: "From raw call to readable approval",
     summary:
-      "Raw tool calls are hard to scan quickly. Consentry translates them into clear approval cards that explain what the agent wants, why it asked, and what allowing it would mean.",
+      "Raw tool calls are hard to scan quickly. Consentry translates them into clear approval cards that explain what the agent is requesting, why it asked, and what allowing it would mean.",
     outcome: "Approval-needed requests become readable before you decide.",
     flowEnd: "Explained",
     flowDetail: "Clear approval context",
@@ -538,6 +538,7 @@ export default function WelcomeStep() {
   const [previewHeight, setPreviewHeight] = useState<number | null>(null);
   const detailMeasureRef = useRef<HTMLDivElement | null>(null);
   const previewMeasureRef = useRef<HTMLDivElement | null>(null);
+  const previewVisibleRef = useRef<HTMLDivElement | null>(null);
   const timeoutStartedAtRef = useRef<number | null>(null);
   const currentTopic = topics[activeTopic];
   const visibleDetailTopic = topics[detailTopic];
@@ -549,9 +550,10 @@ export default function WelcomeStep() {
         setDetailHeight(detailMeasureRef.current.offsetHeight);
       }
 
-      if (previewMeasureRef.current) {
-        setPreviewHeight(previewMeasureRef.current.offsetHeight);
-      }
+      const measureH = previewMeasureRef.current?.offsetHeight ?? 0;
+      const visibleH = previewVisibleRef.current?.offsetHeight ?? 0;
+      const h = Math.max(measureH, visibleH);
+      if (h > 0) setPreviewHeight(h);
     };
 
     measure();
@@ -564,6 +566,10 @@ export default function WelcomeStep() {
 
     if (previewMeasureRef.current) {
       resizeObserver.observe(previewMeasureRef.current);
+    }
+
+    if (previewVisibleRef.current) {
+      resizeObserver.observe(previewVisibleRef.current);
     }
 
     window.addEventListener("resize", measure);
@@ -700,9 +706,9 @@ export default function WelcomeStep() {
               variant="body"
               className="max-w-xl leading-normal text-neutral-500 dark:text-neutral-300"
             >
-              Consentry checks local tools and supported Claude Code calls that
-              pass through your machine, then pauses only the ones that need
-              your approval.
+              Consentry checks local tools and compatible hook traffic that pass
+              through your machine, then pauses only the ones that need your
+              approval.
             </Typography>
           </div>
         </div>
@@ -745,9 +751,9 @@ export default function WelcomeStep() {
           </Typography>
           <div className="hidden bg-neutral-200 dark:bg-neutral-800 md:block" />
           <Typography variant="muted" className="leading-relaxed md:pl-6">
-            Follow the flow to see where Consentry can intercept requests,
-            where it can only observe connected surfaces, and how it turns raw
-            tool traffic into readable approvals.
+            Follow the flow to see where Consentry can intercept requests, where
+            it can only observe connected surfaces, and how it turns raw tool
+            traffic into readable approvals.
           </Typography>
         </div>
 
@@ -826,7 +832,10 @@ export default function WelcomeStep() {
                     <div className="min-w-0 flex-1">
                       <div className="mb-4 flex items-center justify-between gap-4">
                         <div className="h-5 w-24 rounded-full bg-[radial-gradient(circle_at_1px_1px,rgba(23,23,23,0.18)_1px,transparent_0)] [background-size:8px_8px] dark:bg-[radial-gradient(circle_at_1px_1px,rgba(209,213,219,0.24)_1px,transparent_0)]" />
-                        <div className="min-h-7 min-w-[120px]" aria-hidden="true" />
+                        <div
+                          className="min-h-7 min-w-[120px]"
+                          aria-hidden="true"
+                        />
                       </div>
                       <div className="flex items-center gap-4 -ml-8 sm:ml-0">
                         <Typography
@@ -909,6 +918,7 @@ export default function WelcomeStep() {
                   ) : null}
                   {previewPhase !== "out" ? (
                     <div
+                      ref={previewVisibleRef}
                       className={
                         previewPhase === "in" ? previewEnterAnimation : ""
                       }
@@ -918,7 +928,7 @@ export default function WelcomeStep() {
                   ) : null}
                   <div
                     ref={previewMeasureRef}
-                    className="pointer-events-none invisible"
+                    className="pointer-events-none invisible absolute top-0 left-0 w-full"
                     aria-hidden="true"
                   >
                     {currentTopic.preview}
