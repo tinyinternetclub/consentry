@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  Bot,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -85,6 +86,7 @@ interface EventTableProps {
   footerRight?: React.ReactNode;
   paginate?: boolean;
   isLoading?: boolean;
+  agentIcons?: Record<string, string | null>;
 }
 
 const CATEGORY_NONE_VALUE = "__none__";
@@ -299,6 +301,7 @@ export default function EventTable({
   footerRight,
   paginate = false,
   isLoading = false,
+  agentIcons = {},
 }: EventTableProps) {
   const { formatTime } = useTimeFormat();
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -530,12 +533,22 @@ export default function EventTable({
             <div className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
               <div className="flex flex-col gap-5 md:flex-row md:items-end md:gap-8">
                 <div className="relative min-w-0 w-full md:w-[320px]">
-                  <Search
-                    className="pointer-events-none absolute right-1 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400"
-                    strokeWidth={1.75}
-                  />
+                  {controlledFilters.search ? (
+                    <button
+                      type="button"
+                      onClick={() => onFiltersChange?.({ search: "", page: 1 })}
+                      className="absolute right-1 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-300"
+                    >
+                      <X className="h-4 w-4" strokeWidth={1.5} />
+                    </button>
+                  ) : (
+                    <Search
+                      className="pointer-events-none absolute right-1 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400"
+                      strokeWidth={1.75}
+                    />
+                  )}
                   <input
-                    type="search"
+                    type="text"
                     value={controlledFilters.search}
                     onChange={(e) => {
                       onFiltersChange?.({ search: e.target.value, page: 1 });
@@ -834,8 +847,20 @@ export default function EventTable({
                     </div>
                   </td>
                   <td className="py-3 pr-4 align-middle whitespace-nowrap">
-                    <div className="flex min-h-[40px] min-w-0 items-center">
-                      <div className="w-[120px] min-w-0 text-sm leading-tight text-neutral-900 dark:text-neutral-100">
+                    <div className="flex min-h-[40px] min-w-0 items-center gap-2">
+                      {(() => {
+                        const icon = agentIcons[row.agent] ?? null;
+                        return (
+                          <div className="w-5 h-5 rounded-full border border-neutral-200 dark:border-neutral-700 bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center flex-shrink-0 overflow-hidden">
+                            {icon ? (
+                              <img src={icon} alt={row.agent} className="w-full h-full object-cover" />
+                            ) : (
+                              <Bot className="w-3 h-3 text-neutral-400 dark:text-neutral-500" strokeWidth={1.5} />
+                            )}
+                          </div>
+                        );
+                      })()}
+                      <div className="w-[100px] min-w-0 text-sm leading-tight text-neutral-900 dark:text-neutral-100">
                         <TruncatedCell value={row.agent} />
                       </div>
                     </div>

@@ -302,10 +302,21 @@ export default function Dashboard() {
     useState<ConnectorEntry | null>(null);
   const serversTabRef = useRef<ServersTabHandle>(null);
   const [serverAgents, setServerAgents] = useState<Record<string, string[]>>({});
+  const [agentIconMap, setAgentIconMap] = useState<Record<string, string | null>>({});
   useEffect(() => {
     api.get<Record<string, string[]>>('/servers/agents')
       .then(setServerAgents)
       .catch(() => setServerAgents({}));
+    api.get<Array<{ name: string; alias: string | null; icon: string | null }>>('/agents')
+      .then((agents) => {
+        const map: Record<string, string | null> = {};
+        for (const a of agents) {
+          map[a.name] = a.icon;
+          if (a.alias) map[a.alias] = a.icon;
+        }
+        setAgentIconMap(map);
+      })
+      .catch(() => {});
   }, []);
   const handleWrap = useCallback(async (name: string) => {
     await api.post<{ protected: boolean; restartRequired: boolean }>(
@@ -505,6 +516,7 @@ export default function Dashboard() {
             onRowClick={setSelectedEventRow}
             showFooter
             paginate
+            agentIcons={agentIconMap}
             footerRight={
               <Button variant="ghost" size="sm" onClick={() => handleTabChange(1)}>
                 View all
@@ -549,6 +561,7 @@ export default function Dashboard() {
             onRowClick={setSelectedEventRow}
             showFooter
             paginate
+            agentIcons={agentIconMap}
           />
         )}
       </section>
@@ -571,6 +584,7 @@ export default function Dashboard() {
           isLoading={filteredActivityLoading}
           showFooter
           paginate
+          agentIcons={agentIconMap}
         />
       </section>
     </div>,
