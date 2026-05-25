@@ -25,10 +25,9 @@ import {
   Mail,
   Calendar,
   MessageSquare,
-  Layers,
+Layers,
   Palette,
   Puzzle,
-  Info,
   Search,
   ChevronDown,
 } from "lucide-react";
@@ -47,7 +46,11 @@ import FixedActionBar from "../../components/ui/FixedActionBar";
 import Button from "../../components/ui/Button";
 import Modal from "../../components/ui/Modal";
 import Tooltip from "../../components/ui/Tooltip";
-import { formatLabel, formatServerName, truncateToSentences } from "../../lib/utils";
+import {
+  formatLabel,
+  formatServerName,
+  truncateToSentences,
+} from "../../lib/utils";
 import { api } from "../../lib/api";
 import { useServers } from "../../hooks/useServers";
 import { useConnectors, type ConnectorEntry } from "../../hooks/useConnectors";
@@ -99,15 +102,22 @@ interface ServerEntry {
   configSources: string[];
 }
 
-const RESTART_REMINDER_DISABLED_STORAGE_KEY = "consentry_restart_reminder_disabled";
-const RESTART_REMINDER_PENDING_STORAGE_KEY = "consentry_restart_reminder_pending";
+const RESTART_REMINDER_DISABLED_STORAGE_KEY =
+  "consentry_restart_reminder_disabled";
+const RESTART_REMINDER_PENDING_STORAGE_KEY =
+  "consentry_restart_reminder_pending";
 
 function asStringArray(value: unknown): string[] {
-  return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
+  return Array.isArray(value)
+    ? value.filter((item): item is string => typeof item === "string")
+    : [];
 }
 
 function normalizeConnectorDebugState(value: unknown): ConnectorDebugState {
-  const debug = value && typeof value === "object" ? value as Record<string, unknown> : {};
+  const debug =
+    value && typeof value === "object"
+      ? (value as Record<string, unknown>)
+      : {};
 
   return {
     configuredConnectorIds: asStringArray(debug.configuredConnectorIds),
@@ -181,8 +191,10 @@ const EVIDENCE_LABELS: Record<string, string> = {
   extension_settings: "Settings captured",
   extensions_registry: "Installed registry entry",
 };
-const MCP_SERVER_DOCS_URL = "https://docs.anthropic.com/en/docs/claude-code/mcp";
-const CONNECTOR_DOCS_URL = "https://support.anthropic.com/en/articles/11175166-getting-started-with-custom-integrations-using-remote-mcp";
+const MCP_SERVER_DOCS_URL =
+  "https://docs.anthropic.com/en/docs/claude-code/mcp";
+const CONNECTOR_DOCS_URL =
+  "https://support.anthropic.com/en/articles/11175166-getting-started-with-custom-integrations-using-remote-mcp";
 
 // Server → icon mapping
 const SERVER_ICONS: Record<string, ElementType> = {
@@ -319,177 +331,177 @@ function ServerDetailPanel({
   return (
     <SidePanel open={!!server} onClose={onClose} title={panelTitle} hideClose>
       {server ? (
-      <div className="space-y-6">
-        {/* Description + meta — key-value grid */}
-        <div className="space-y-3">
-          <Typography
-            variant="muted"
-            className="leading-relaxed text-neutral-600 dark:text-neutral-400"
-          >
-            {riskSummary(server)}
-          </Typography>
-          <div className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5">
+        <div className="space-y-6">
+          {/* Description + meta — key-value grid */}
+          <div className="space-y-3">
             <Typography
               variant="muted"
-              className="text-[12px] text-neutral-400 dark:text-neutral-600 whitespace-nowrap"
+              className="leading-relaxed text-neutral-600 dark:text-neutral-400"
             >
-              Last checked
+              {riskSummary(server)}
             </Typography>
-            <Typography
-              variant="muted"
-              className="text-[12px] text-neutral-600 dark:text-neutral-400"
-            >
-              {server.lastScanned}
-            </Typography>
-
-            <Typography
-              variant="muted"
-              className="text-[12px] text-neutral-400 dark:text-neutral-600 whitespace-nowrap"
-            >
-              Times used
-            </Typography>
-            <Typography
-              variant="muted"
-              className="text-[12px] text-neutral-600 dark:text-neutral-400"
-            >
-              {server.callCount ? server.callCount.toLocaleString() : "0"}
-            </Typography>
-
-            {agents.length > 0 && (
-              <>
-                <Typography
-                  variant="muted"
-                  className="text-[12px] text-neutral-400 dark:text-neutral-600 whitespace-nowrap"
-                >
-                  Connected agents
-                </Typography>
-                <Typography
-                  variant="muted"
-                  className="text-[12px] text-neutral-600 dark:text-neutral-400"
-                >
-                  {agents.join(" · ")}
-                </Typography>
-              </>
-            )}
-
-            <Typography
-              variant="muted"
-              className="text-[12px] text-neutral-400 dark:text-neutral-600 whitespace-nowrap"
-            >
-              Added from
-            </Typography>
-            {server.source === "registry" && server.registryUrl ? (
-              <a
-                href={server.registryUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-[12px] text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100 inline-flex items-center gap-1 transition-colors"
+            <div className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5">
+              <Typography
+                variant="muted"
+                className="text-[12px] text-neutral-400 dark:text-neutral-600 whitespace-nowrap"
               >
-                {SOURCE_LABELS[server.source]}
-                <ExternalLink
-                  className="w-3 h-3 flex-shrink-0"
-                  strokeWidth={1.5}
-                />
-              </a>
-            ) : (
+                Last checked
+              </Typography>
               <Typography
                 variant="muted"
                 className="text-[12px] text-neutral-600 dark:text-neutral-400"
               >
-                {SOURCE_LABELS[server.source]}
+                {server.lastScanned}
               </Typography>
-            )}
-          </div>
-        </div>
 
-        {/* Protect action */}
-        {!server.protected && onWrap && (
-          <Button
-            fullWidth
-            icon={ShieldCheck}
-            iconPosition="left"
-            disabled={wrapping}
-            onClick={handleProtect}
-          >
-            {wrapping ? "Protecting…" : "Protect this server"}
-          </Button>
-        )}
+              <Typography
+                variant="muted"
+                className="text-[12px] text-neutral-400 dark:text-neutral-600 whitespace-nowrap"
+              >
+                Times used
+              </Typography>
+              <Typography
+                variant="muted"
+                className="text-[12px] text-neutral-600 dark:text-neutral-400"
+              >
+                {server.callCount ? server.callCount.toLocaleString() : "0"}
+              </Typography>
 
-        {/* Separator */}
-        <Divider />
+              {agents.length > 0 && (
+                <>
+                  <Typography
+                    variant="muted"
+                    className="text-[12px] text-neutral-400 dark:text-neutral-600 whitespace-nowrap"
+                  >
+                    Connected agents
+                  </Typography>
+                  <Typography
+                    variant="muted"
+                    className="text-[12px] text-neutral-600 dark:text-neutral-400"
+                  >
+                    {agents.join(" · ")}
+                  </Typography>
+                </>
+              )}
 
-        {/* Tools */}
-        <div>
-          <div className="flex items-center justify-between mb-1">
-            <Typography variant="small" uppercase>
-              Tools
-            </Typography>
-            {sortedTools.length > 0 && (
-              <DropdownMenu
-                value={sort}
-                options={SORT_OPTIONS}
-                onChange={(v) => setSort(v as SortMode)}
-              />
-            )}
-          </div>
-          {sortedTools.length === 0 ? (
-            <EmptyState
-              icon={Package}
-              title="No tools found"
-              description="This server has not reported any tools yet."
-            />
-          ) : (
-            <div>
-              {sortedTools.map((tool, i) => (
-                <div
-                  key={tool.name}
-                  className={`py-3 ${
-                    i < sortedTools.length - 1
-                      ? "border-b border-neutral-100 dark:border-neutral-800/60"
-                      : ""
-                  }`}
+              <Typography
+                variant="muted"
+                className="text-[12px] text-neutral-400 dark:text-neutral-600 whitespace-nowrap"
+              >
+                Added from
+              </Typography>
+              {server.source === "registry" && server.registryUrl ? (
+                <a
+                  href={server.registryUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[12px] text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100 inline-flex items-center gap-1 transition-colors"
                 >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex-1 min-w-0">
-                      <Typography
-                        variant="muted"
-                        className="text-[13px] text-neutral-800 dark:text-neutral-200"
-                      >
-                        {tool.name}
-                      </Typography>
-                      <Typography
-                        variant="muted"
-                        className="text-[13px] text-neutral-600 dark:text-neutral-400 mt-0.5 leading-relaxed"
-                      >
-                        {truncateToSentences(tool.description)}
-                      </Typography>
-                    </div>
-                    <RiskBadge risk={tool.riskLevel} />
-                  </div>
-                  {(() => {
-                    const cfg = CLASSIFIED_CONFIG[tool.classifiedBy];
-                    const CfgIcon = cfg.icon;
-                    return (
-                      <div className="flex items-center gap-1 mt-1.5">
-                        <CfgIcon
-                          className={`w-3 h-3 flex-shrink-0 ${cfg.iconClass}`}
-                          strokeWidth={1.5}
-                        />
+                  {SOURCE_LABELS[server.source]}
+                  <ExternalLink
+                    className="w-3 h-3 flex-shrink-0"
+                    strokeWidth={1.5}
+                  />
+                </a>
+              ) : (
+                <Typography
+                  variant="muted"
+                  className="text-[12px] text-neutral-600 dark:text-neutral-400"
+                >
+                  {SOURCE_LABELS[server.source]}
+                </Typography>
+              )}
+            </div>
+          </div>
+
+          {/* Protect action */}
+          {!server.protected && onWrap && (
+            <Button
+              fullWidth
+              icon={ShieldCheck}
+              iconPosition="left"
+              disabled={wrapping}
+              onClick={handleProtect}
+            >
+              {wrapping ? "Protecting…" : "Protect this server"}
+            </Button>
+          )}
+
+          {/* Separator */}
+          <Divider />
+
+          {/* Tools */}
+          <div>
+            <div className="flex items-center justify-between mb-1">
+              <Typography variant="small" uppercase>
+                Tools
+              </Typography>
+              {sortedTools.length > 0 && (
+                <DropdownMenu
+                  value={sort}
+                  options={SORT_OPTIONS}
+                  onChange={(v) => setSort(v as SortMode)}
+                />
+              )}
+            </div>
+            {sortedTools.length === 0 ? (
+              <EmptyState
+                icon={Package}
+                title="No tools found"
+                description="This server has not reported any tools yet."
+              />
+            ) : (
+              <div>
+                {sortedTools.map((tool, i) => (
+                  <div
+                    key={tool.name}
+                    className={`py-3 ${
+                      i < sortedTools.length - 1
+                        ? "border-b border-neutral-100 dark:border-neutral-800/60"
+                        : ""
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex-1 min-w-0">
                         <Typography
                           variant="muted"
-                          className="text-[11px] text-neutral-400 dark:text-neutral-600"
+                          className="text-[13px] text-neutral-800 dark:text-neutral-200"
                         >
-                          {cfg.label}
+                          {tool.name}
+                        </Typography>
+                        <Typography
+                          variant="muted"
+                          className="text-[13px] text-neutral-600 dark:text-neutral-400 mt-0.5 leading-relaxed"
+                        >
+                          {truncateToSentences(tool.description)}
                         </Typography>
                       </div>
-                    );
-                  })()}
-                </div>
-              ))}
-            </div>
-          )}
+                      <RiskBadge risk={tool.riskLevel} />
+                    </div>
+                    {(() => {
+                      const cfg = CLASSIFIED_CONFIG[tool.classifiedBy];
+                      const CfgIcon = cfg.icon;
+                      return (
+                        <div className="flex items-center gap-1 mt-1.5">
+                          <CfgIcon
+                            className={`w-3 h-3 flex-shrink-0 ${cfg.iconClass}`}
+                            strokeWidth={1.5}
+                          />
+                          <Typography
+                            variant="muted"
+                            className="text-[11px] text-neutral-400 dark:text-neutral-600"
+                          >
+                            {cfg.label}
+                          </Typography>
+                        </div>
+                      );
+                    })()}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
-      </div>
       ) : null}
     </SidePanel>
   );
@@ -558,144 +570,144 @@ function ConnectorDetailPanel({
       hideClose
     >
       {connector ? (
-      <div className="space-y-6">
-        {/* Description + meta */}
-        <div className="space-y-3">
-          <Typography
-            variant="muted"
-            className="leading-relaxed text-neutral-600 dark:text-neutral-400"
-          >
-            {connector.description}
-          </Typography>
-          <div className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5">
-            {agents.length > 0 && (
-              <>
-                <Typography
-                  variant="muted"
-                  className="text-[12px] text-neutral-400 dark:text-neutral-600 whitespace-nowrap"
-                >
-                  Connected agents
-                </Typography>
-                <Typography
-                  variant="muted"
-                  className="text-[12px] text-neutral-600 dark:text-neutral-400"
-                >
-                  {agents.join(" · ")}
-                </Typography>
-              </>
-            )}
+        <div className="space-y-6">
+          {/* Description + meta */}
+          <div className="space-y-3">
+            <Typography
+              variant="muted"
+              className="leading-relaxed text-neutral-600 dark:text-neutral-400"
+            >
+              {connector.description}
+            </Typography>
+            <div className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5">
+              {agents.length > 0 && (
+                <>
+                  <Typography
+                    variant="muted"
+                    className="text-[12px] text-neutral-400 dark:text-neutral-600 whitespace-nowrap"
+                  >
+                    Connected agents
+                  </Typography>
+                  <Typography
+                    variant="muted"
+                    className="text-[12px] text-neutral-600 dark:text-neutral-400"
+                  >
+                    {agents.join(" · ")}
+                  </Typography>
+                </>
+              )}
 
-            <Typography
-              variant="muted"
-              className="text-[12px] text-neutral-400 dark:text-neutral-600 whitespace-nowrap"
-            >
-              Source
-            </Typography>
-            <Typography
-              variant="muted"
-              className="text-[12px] text-neutral-600 dark:text-neutral-400"
-            >
-              {connector.source === "activity"
-                ? "Observed in AI client activity"
-                : "Detected from AI client's connected services state"}
-            </Typography>
+              <Typography
+                variant="muted"
+                className="text-[12px] text-neutral-400 dark:text-neutral-600 whitespace-nowrap"
+              >
+                Source
+              </Typography>
+              <Typography
+                variant="muted"
+                className="text-[12px] text-neutral-600 dark:text-neutral-400"
+              >
+                {connector.source === "activity"
+                  ? "Observed in AI client activity"
+                  : "Detected from AI client's connected services state"}
+              </Typography>
 
-            <Typography
-              variant="muted"
-              className="text-[12px] text-neutral-400 dark:text-neutral-600 whitespace-nowrap"
-            >
-              Available tools
-            </Typography>
-            <Typography
-              variant="muted"
-              className="text-[12px] text-neutral-600 dark:text-neutral-400"
-            >
-              {connector.tools.length}
-            </Typography>
-          </div>
-          {connector.evidence.length > 0 && (
-            <div className="flex flex-wrap gap-2">
-              {connector.evidence.map((item) => (
-                <span
-                  key={item}
-                  className="rounded-[4px] border border-neutral-200 bg-neutral-50 px-2 py-0.5 text-[11px] text-neutral-600 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-300"
-                >
-                  {EVIDENCE_LABELS[item] ?? item}
-                </span>
-              ))}
+              <Typography
+                variant="muted"
+                className="text-[12px] text-neutral-400 dark:text-neutral-600 whitespace-nowrap"
+              >
+                Available tools
+              </Typography>
+              <Typography
+                variant="muted"
+                className="text-[12px] text-neutral-600 dark:text-neutral-400"
+              >
+                {connector.tools.length}
+              </Typography>
             </div>
-          )}
-        </div>
-
-        {/* Separator */}
-        <Divider />
-
-        {/* Tools */}
-        <div>
-          <div className="flex items-center justify-between mb-1">
-            <Typography variant="small" uppercase>
-              Tools
-            </Typography>
-            {sortedTools.length > 0 && (
-              <DropdownMenu
-                value={sort}
-                options={SORT_OPTIONS}
-                onChange={(v) => setSort(v as SortMode)}
-              />
+            {connector.evidence.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {connector.evidence.map((item) => (
+                  <span
+                    key={item}
+                    className="rounded-[4px] border border-neutral-200 bg-neutral-50 px-2 py-0.5 text-[11px] text-neutral-600 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-300"
+                  >
+                    {EVIDENCE_LABELS[item] ?? item}
+                  </span>
+                ))}
+              </div>
             )}
           </div>
+
+          {/* Separator */}
+          <Divider />
+
+          {/* Tools */}
           <div>
-            {sortedTools.map((tool, i) => {
-              const level = riskLevelFromCatalog(
-                tool.riskType,
-                tool.riskSubtype,
-              );
-              const cfg = CLASSIFIED_CONFIG["catalog"];
-              const CfgIcon = cfg.icon;
-              return (
-                <div
-                  key={tool.name}
-                  className={`py-3 ${
-                    i < sortedTools.length - 1
-                      ? "border-b border-neutral-100 dark:border-neutral-800/60"
-                      : ""
-                  }`}
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex-1 min-w-0">
+            <div className="flex items-center justify-between mb-1">
+              <Typography variant="small" uppercase>
+                Tools
+              </Typography>
+              {sortedTools.length > 0 && (
+                <DropdownMenu
+                  value={sort}
+                  options={SORT_OPTIONS}
+                  onChange={(v) => setSort(v as SortMode)}
+                />
+              )}
+            </div>
+            <div>
+              {sortedTools.map((tool, i) => {
+                const level = riskLevelFromCatalog(
+                  tool.riskType,
+                  tool.riskSubtype,
+                );
+                const cfg = CLASSIFIED_CONFIG["catalog"];
+                const CfgIcon = cfg.icon;
+                return (
+                  <div
+                    key={tool.name}
+                    className={`py-3 ${
+                      i < sortedTools.length - 1
+                        ? "border-b border-neutral-100 dark:border-neutral-800/60"
+                        : ""
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex-1 min-w-0">
+                        <Typography
+                          variant="muted"
+                          className="text-[13px] text-neutral-800 dark:text-neutral-200"
+                        >
+                          {tool.name}
+                        </Typography>
+                        <Typography
+                          variant="muted"
+                          className="text-[13px] text-neutral-600 dark:text-neutral-400 mt-0.5 leading-relaxed"
+                        >
+                          {truncateToSentences(tool.description)}
+                        </Typography>
+                      </div>
+                      <RiskBadge risk={level} />
+                    </div>
+                    <div className="flex items-center gap-1 mt-1.5">
+                      <CfgIcon
+                        className={`w-3 h-3 flex-shrink-0 ${cfg.iconClass}`}
+                        strokeWidth={1.5}
+                      />
                       <Typography
                         variant="muted"
-                        className="text-[13px] text-neutral-800 dark:text-neutral-200"
+                        className="text-[11px] text-neutral-400 dark:text-neutral-600"
                       >
-                        {tool.name}
-                      </Typography>
-                      <Typography
-                        variant="muted"
-                        className="text-[13px] text-neutral-600 dark:text-neutral-400 mt-0.5 leading-relaxed"
-                      >
-                        {truncateToSentences(tool.description)}
+                        {cfg.label}
                       </Typography>
                     </div>
-                    <RiskBadge risk={level} />
                   </div>
-                  <div className="flex items-center gap-1 mt-1.5">
-                    <CfgIcon
-                      className={`w-3 h-3 flex-shrink-0 ${cfg.iconClass}`}
-                      strokeWidth={1.5}
-                    />
-                    <Typography
-                      variant="muted"
-                      className="text-[11px] text-neutral-400 dark:text-neutral-600"
-                    >
-                      {cfg.label}
-                    </Typography>
-                  </div>
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
           </div>
         </div>
-      </div>
       ) : null}
     </SidePanel>
   );
@@ -758,7 +770,8 @@ function ConnectorCard({
               className="inline-flex items-center rounded-full bg-neutral-100 dark:bg-neutral-800 px-2 py-0.5 text-[11px] text-neutral-500 dark:text-neutral-400 max-w-[120px] truncate"
               title={agents.join(", ")}
             >
-              {agents[0]}{agents.length > 1 ? ` +${agents.length - 1}` : ""}
+              {agents[0]}
+              {agents.length > 1 ? ` +${agents.length - 1}` : ""}
             </span>
           )}
         </div>
@@ -781,7 +794,8 @@ function ConnectorCard({
         <div className="flex items-center justify-between">
           <ProtectionBadge isProtected={connector.hookActive} />
           <Typography variant="muted" size="sm" className="text-xs">
-            {connector.tools.length} {connector.tools.length === 1 ? "tool" : "tools"}
+            {connector.tools.length}{" "}
+            {connector.tools.length === 1 ? "tool" : "tools"}
           </Typography>
         </div>
       </div>
@@ -840,7 +854,8 @@ function ServerCard({
               className="inline-flex items-center rounded-full bg-neutral-100 dark:bg-neutral-800 px-2 py-0.5 text-[11px] text-neutral-500 dark:text-neutral-400 max-w-[120px] truncate"
               title={agents.join(", ")}
             >
-              {agents[0]}{agents.length > 1 ? ` +${agents.length - 1}` : ""}
+              {agents[0]}
+              {agents.length > 1 ? ` +${agents.length - 1}` : ""}
             </span>
           )}
         </div>
@@ -890,7 +905,9 @@ function ExtensionDetailPanel({
   extension: ExtensionEntry | null;
   onClose: () => void;
 }) {
-  const sortedTools = [...(extension?.tools ?? [])].sort((a, b) => a.name.localeCompare(b.name));
+  const sortedTools = [...(extension?.tools ?? [])].sort((a, b) =>
+    a.name.localeCompare(b.name),
+  );
 
   const panelTitle = (
     <div className="flex items-center justify-between w-full">
@@ -905,163 +922,172 @@ function ExtensionDetailPanel({
   );
 
   return (
-    <SidePanel open={!!extension} onClose={onClose} title={panelTitle} hideClose>
+    <SidePanel
+      open={!!extension}
+      onClose={onClose}
+      title={panelTitle}
+      hideClose
+    >
       {extension ? (
-      <div className="space-y-6">
-        <div className="space-y-3">
-          <Typography
-            variant="muted"
-            className="leading-relaxed text-neutral-600 dark:text-neutral-400"
-          >
-            {extension.description}
-          </Typography>
-          <div className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5">
+        <div className="space-y-6">
+          <div className="space-y-3">
             <Typography
               variant="muted"
-              className="text-[12px] text-neutral-400 dark:text-neutral-600 whitespace-nowrap"
+              className="leading-relaxed text-neutral-600 dark:text-neutral-400"
             >
-              Installed
+              {extension.description}
             </Typography>
-            <Typography
-              variant="muted"
-              className="text-[12px] text-neutral-600 dark:text-neutral-400"
-            >
-              {formatInstalledAt(extension.installedAt)}
-            </Typography>
-
-            <Typography
-              variant="muted"
-              className="text-[12px] text-neutral-400 dark:text-neutral-600 whitespace-nowrap"
-            >
-              Source
-            </Typography>
-            <Typography
-              variant="muted"
-              className="text-[12px] text-neutral-600 dark:text-neutral-400"
-            >
-              {formatLabel(extension.source)}
-            </Typography>
-
-            <Typography
-              variant="muted"
-              className="text-[12px] text-neutral-400 dark:text-neutral-600 whitespace-nowrap"
-            >
-              Status
-            </Typography>
-            <Typography
-              variant="muted"
-              className="text-[12px] text-neutral-600 dark:text-neutral-400"
-            >
-              {extension.enabled ? "Enabled" : "Disabled"}
-            </Typography>
-
-            <Typography
-              variant="muted"
-              className="text-[12px] text-neutral-400 dark:text-neutral-600 whitespace-nowrap"
-            >
-              Evidence
-            </Typography>
-            <Typography
-              variant="muted"
-              className="text-[12px] text-neutral-600 dark:text-neutral-400"
-            >
-              {extension.evidence
-                .map((entry) => EVIDENCE_LABELS[entry] ?? formatLabel(entry))
-                .join(" • ")}
-            </Typography>
-
-            <Typography
-              variant="muted"
-              className="text-[12px] text-neutral-400 dark:text-neutral-600 whitespace-nowrap"
-            >
-              Observed calls
-            </Typography>
-            <Typography
-              variant="muted"
-              className="text-[12px] text-neutral-600 dark:text-neutral-400"
-            >
-              {extension.observedCallCount.toLocaleString()}
-            </Typography>
-          </div>
-        </div>
-
-        {extension.allowedDirectories && extension.allowedDirectories.length > 0 && (
-          <>
-            <Divider />
-            <div>
-              <Typography variant="small" uppercase className="mb-2">
-                Allowed directories
+            <div className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5">
+              <Typography
+                variant="muted"
+                className="text-[12px] text-neutral-400 dark:text-neutral-600 whitespace-nowrap"
+              >
+                Installed
               </Typography>
-              <div className="space-y-2">
-                {extension.allowedDirectories.map((directory) => (
+              <Typography
+                variant="muted"
+                className="text-[12px] text-neutral-600 dark:text-neutral-400"
+              >
+                {formatInstalledAt(extension.installedAt)}
+              </Typography>
+
+              <Typography
+                variant="muted"
+                className="text-[12px] text-neutral-400 dark:text-neutral-600 whitespace-nowrap"
+              >
+                Source
+              </Typography>
+              <Typography
+                variant="muted"
+                className="text-[12px] text-neutral-600 dark:text-neutral-400"
+              >
+                {formatLabel(extension.source)}
+              </Typography>
+
+              <Typography
+                variant="muted"
+                className="text-[12px] text-neutral-400 dark:text-neutral-600 whitespace-nowrap"
+              >
+                Status
+              </Typography>
+              <Typography
+                variant="muted"
+                className="text-[12px] text-neutral-600 dark:text-neutral-400"
+              >
+                {extension.enabled ? "Enabled" : "Disabled"}
+              </Typography>
+
+              <Typography
+                variant="muted"
+                className="text-[12px] text-neutral-400 dark:text-neutral-600 whitespace-nowrap"
+              >
+                Evidence
+              </Typography>
+              <Typography
+                variant="muted"
+                className="text-[12px] text-neutral-600 dark:text-neutral-400"
+              >
+                {extension.evidence
+                  .map((entry) => EVIDENCE_LABELS[entry] ?? formatLabel(entry))
+                  .join(" • ")}
+              </Typography>
+
+              <Typography
+                variant="muted"
+                className="text-[12px] text-neutral-400 dark:text-neutral-600 whitespace-nowrap"
+              >
+                Observed calls
+              </Typography>
+              <Typography
+                variant="muted"
+                className="text-[12px] text-neutral-600 dark:text-neutral-400"
+              >
+                {extension.observedCallCount.toLocaleString()}
+              </Typography>
+            </div>
+          </div>
+
+          {extension.allowedDirectories &&
+            extension.allowedDirectories.length > 0 && (
+              <>
+                <Divider />
+                <div>
+                  <Typography variant="small" uppercase className="mb-2">
+                    Allowed directories
+                  </Typography>
+                  <div className="space-y-2">
+                    {extension.allowedDirectories.map((directory) => (
+                      <div
+                        key={directory}
+                        className="rounded-lg border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900 px-3 py-2"
+                      >
+                        <Typography
+                          variant="code"
+                          className="text-[12px] break-all"
+                        >
+                          {directory}
+                        </Typography>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </>
+            )}
+
+          <Divider />
+
+          <div>
+            <div className="flex items-center justify-between mb-1">
+              <Typography variant="small" uppercase>
+                Tools
+              </Typography>
+            </div>
+            {sortedTools.length === 0 ? (
+              <div className="relative overflow-hidden rounded-[20px] border border-neutral-200/80 bg-neutral-50/60 dark:border-neutral-800 dark:bg-neutral-900/40">
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 top-0 h-32 opacity-70 [background-size:20px_20px] [background-image:radial-gradient(#c9c1b966_1px,transparent_1px)] dark:[background-image:radial-gradient(#404040_1px,transparent_1px)]"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-[linear-gradient(to_bottom,rgba(250,250,249,0.2),rgba(250,250,249,0.92))] dark:bg-[linear-gradient(to_bottom,rgba(23,23,23,0.12),rgba(23,23,23,0.92))]"
+                />
+                <EmptyState
+                  size="lg"
+                  title="No tools found"
+                  description="This extension has not reported any tools yet."
+                  className="relative pt-24 pb-8"
+                />
+              </div>
+            ) : (
+              <div>
+                {sortedTools.map((tool, i) => (
                   <div
-                    key={directory}
-                    className="rounded-lg border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900 px-3 py-2"
+                    key={tool.name}
+                    className={`py-3 ${
+                      i < sortedTools.length - 1
+                        ? "border-b border-neutral-100 dark:border-neutral-800/60"
+                        : ""
+                    }`}
                   >
-                    <Typography variant="code" className="text-[12px] break-all">
-                      {directory}
+                    <Typography
+                      variant="muted"
+                      className="text-[13px] text-neutral-800 dark:text-neutral-200"
+                    >
+                      {tool.name}
+                    </Typography>
+                    <Typography
+                      variant="muted"
+                      className="text-[13px] text-neutral-600 dark:text-neutral-400 mt-0.5 leading-relaxed"
+                    >
+                      {tool.description || "No description provided."}
                     </Typography>
                   </div>
                 ))}
               </div>
-            </div>
-          </>
-        )}
-
-        <Divider />
-
-        <div>
-          <div className="flex items-center justify-between mb-1">
-            <Typography variant="small" uppercase>
-              Tools
-            </Typography>
+            )}
           </div>
-          {sortedTools.length === 0 ? (
-            <div className="relative overflow-hidden rounded-[20px] border border-neutral-200/80 bg-neutral-50/60 dark:border-neutral-800 dark:bg-neutral-900/40">
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-x-0 top-0 h-32 opacity-70 [background-size:20px_20px] [background-image:radial-gradient(#c9c1b966_1px,transparent_1px)] dark:[background-image:radial-gradient(#404040_1px,transparent_1px)]"
-              />
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-[linear-gradient(to_bottom,rgba(250,250,249,0.2),rgba(250,250,249,0.92))] dark:bg-[linear-gradient(to_bottom,rgba(23,23,23,0.12),rgba(23,23,23,0.92))]"
-              />
-              <EmptyState
-                size="lg"
-                title="No tools found"
-                description="This extension has not reported any tools yet."
-                className="relative pt-24 pb-8"
-              />
-            </div>
-          ) : (
-            <div>
-              {sortedTools.map((tool, i) => (
-                <div
-                  key={tool.name}
-                  className={`py-3 ${
-                    i < sortedTools.length - 1
-                      ? "border-b border-neutral-100 dark:border-neutral-800/60"
-                      : ""
-                  }`}
-                >
-                  <Typography
-                    variant="muted"
-                    className="text-[13px] text-neutral-800 dark:text-neutral-200"
-                  >
-                    {tool.name}
-                  </Typography>
-                  <Typography
-                    variant="muted"
-                    className="text-[13px] text-neutral-600 dark:text-neutral-400 mt-0.5 leading-relaxed"
-                  >
-                    {tool.description || "No description provided."}
-                  </Typography>
-                </div>
-              ))}
-            </div>
-          )}
         </div>
-      </div>
       ) : null}
     </SidePanel>
   );
@@ -1109,7 +1135,8 @@ function ExtensionCard({
             unprotectedTooltip="Consentry can detect this extension, but it does not currently intercept or review the extension's tool calls."
           />
           <Typography variant="muted" size="sm" className="text-xs">
-            {extension.tools.length} {extension.tools.length === 1 ? "tool" : "tools"}
+            {extension.tools.length}{" "}
+            {extension.tools.length === 1 ? "tool" : "tools"}
           </Typography>
         </div>
       </div>
@@ -1134,16 +1161,24 @@ const ServersTab = forwardRef(function ServersTab(
   { onServerClick, onConnectorClick }: ServersTabProps,
   ref: ForwardedRef<ServersTabHandle>,
 ) {
-  const { servers, loading: serversLoading, error: serversError, reload } = useServers();
+  const {
+    servers,
+    loading: serversLoading,
+    error: serversError,
+    reload,
+  } = useServers();
   const {
     connectors,
     loading: connectorsLoading,
     error: connectorsError,
     reload: reloadConnectors,
   } = useConnectors();
-  const [serverAgents, setServerAgents] = useState<Record<string, string[]>>({});
+  const [serverAgents, setServerAgents] = useState<Record<string, string[]>>(
+    {},
+  );
   useEffect(() => {
-    api.get<Record<string, string[]>>('/servers/agents')
+    api
+      .get<Record<string, string[]>>("/servers/agents")
       .then(setServerAgents)
       .catch(() => setServerAgents({}));
   }, []);
@@ -1157,21 +1192,32 @@ const ServersTab = forwardRef(function ServersTab(
   const [syncingServers, setSyncingServers] = useState(false);
   const [syncingConnectors, setSyncingConnectors] = useState(false);
   const [setupHelpOpen, setSetupHelpOpen] = useState(false);
-  const [connectorDebug, setConnectorDebug] = useState<ConnectorDebugState | null>(null);
-  const [restartReminderDisabled, setRestartReminderDisabled] = useState<boolean>(() => {
-    if (typeof window === "undefined") return false;
-    return window.localStorage.getItem(RESTART_REMINDER_DISABLED_STORAGE_KEY) === "true";
-  });
+  const [connectorDebug, setConnectorDebug] =
+    useState<ConnectorDebugState | null>(null);
+  const [restartReminderDisabled, setRestartReminderDisabled] =
+    useState<boolean>(() => {
+      if (typeof window === "undefined") return false;
+      return (
+        window.localStorage.getItem(RESTART_REMINDER_DISABLED_STORAGE_KEY) ===
+        "true"
+      );
+    });
   const [restartPending, setRestartPending] = useState<boolean>(() => {
     if (typeof window === "undefined") return false;
-    return window.sessionStorage.getItem(RESTART_REMINDER_PENDING_STORAGE_KEY) === "true";
+    return (
+      window.sessionStorage.getItem(RESTART_REMINDER_PENDING_STORAGE_KEY) ===
+      "true"
+    );
   });
-  const [selectedExtension, setSelectedExtension] = useState<ExtensionEntry | null>(null);
+  const [selectedExtension, setSelectedExtension] =
+    useState<ExtensionEntry | null>(null);
   const [localServerSearch, setLocalServerSearch] = useState("");
   const [interceptedSearch, setInterceptedSearch] = useState("");
   const [nonInterceptedOpen, setNonInterceptedOpen] = useState(false);
   const [localServerScrolled, setLocalServerScrolled] = useState(false);
   const localServerScrollRef = useRef<HTMLDivElement>(null);
+  const [interceptedScrolled, setInterceptedScrolled] = useState(false);
+  const interceptedScrollRef = useRef<HTMLDivElement>(null);
 
   useImperativeHandle(ref, () => ({ reload }), [reload]);
 
@@ -1210,7 +1256,10 @@ const ServersTab = forwardRef(function ServersTab(
   useEffect(() => {
     if (typeof window === "undefined") return;
     if (restartPending) {
-      window.sessionStorage.setItem(RESTART_REMINDER_PENDING_STORAGE_KEY, "true");
+      window.sessionStorage.setItem(
+        RESTART_REMINDER_PENDING_STORAGE_KEY,
+        "true",
+      );
     } else {
       window.sessionStorage.removeItem(RESTART_REMINDER_PENDING_STORAGE_KEY);
     }
@@ -1221,7 +1270,10 @@ const ServersTab = forwardRef(function ServersTab(
   const triggerRestartReminder = useCallback(() => {
     if (restartReminderDisabled) return;
     if (typeof window !== "undefined") {
-      window.sessionStorage.setItem(RESTART_REMINDER_PENDING_STORAGE_KEY, "true");
+      window.sessionStorage.setItem(
+        RESTART_REMINDER_PENDING_STORAGE_KEY,
+        "true",
+      );
     }
     setRestartPending(true);
   }, [restartReminderDisabled]);
@@ -1292,17 +1344,23 @@ const ServersTab = forwardRef(function ServersTab(
     );
   }
 
-  const unprotectedServers = servers.filter((server) => !server.protected).length;
+  const unprotectedServers = servers.filter(
+    (server) => !server.protected,
+  ).length;
   const localServersEmptyStateDescription = autoWrapEnabled ? (
     <ol className="mx-auto max-w-[275px] list-decimal space-y-1 pl-5 text-left">
       <li>Add an MCP server in an AI client like Claude Desktop.</li>
-      <li>Click <strong>Scan for servers</strong> to detect and wrap it.</li>
+      <li>
+        Click <strong>Scan for servers</strong> to detect and wrap it.
+      </li>
       <li>Restart your AI client to apply the change.</li>
     </ol>
   ) : (
     <ol className="mx-auto max-w-[275px] list-decimal space-y-1 pl-5 text-left">
       <li>Add an MCP server in an AI client like Claude Desktop.</li>
-      <li>Click <strong>Scan for servers</strong> to detect it here.</li>
+      <li>
+        Click <strong>Scan for servers</strong> to detect it here.
+      </li>
       <li>Restart your AI client if Consentry wraps a newly found server.</li>
     </ol>
   );
@@ -1374,122 +1432,117 @@ const ServersTab = forwardRef(function ServersTab(
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  icon={ExternalLink}
-                >
+                <Button variant="secondary" size="sm" icon={ExternalLink}>
                   Learn how to add servers
                 </Button>
               </a>
             }
           />
-        ) : (() => {
-          const q = localServerSearch.trim().toLowerCase();
-          const filtered = q
-            ? servers.filter((s) => formatServerName(s.name).toLowerCase().includes(q) || s.name.toLowerCase().includes(q))
-            : servers;
-          return (
-            <div>
-              <div className="mb-4 flex items-center justify-between gap-3">
-                <div className="relative w-48">
-                  <Search className="pointer-events-none absolute right-1 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" strokeWidth={1.75} />
-                  <input
-                    type="search"
-                    placeholder="Search…"
-                    value={localServerSearch}
-                    onChange={(e) => setLocalServerSearch(e.target.value)}
-                    className="h-9 w-full border-0 border-b border-neutral-200 bg-transparent px-0 pr-7 text-[13px] text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-400 focus:outline-none focus:ring-0 dark:border-neutral-800 dark:text-neutral-100"
-                  />
-                </div>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  disabled={syncingServers}
-                  onClick={handleSyncServers}
-                >
-                  {syncingServers ? "Scanning…" : "Scan for servers"}
-                </Button>
-              </div>
-              {filtered.length === 0 ? (
-                <EmptyState
-                  title="No matches"
-                  description={`No local servers match "${localServerSearch}".`}
-                />
-              ) : (
-                <div className="relative">
-                  <div
-                    ref={localServerScrollRef}
-                    className="max-h-[645px] overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-                    onScroll={(e) => setLocalServerScrolled(e.currentTarget.scrollTop > 0)}
-                  >
-                    <div className="grid grid-cols-2 sm:grid-cols-2 gap-3 pb-4">
-                      {filtered.map((server) => (
-                        <ServerCard
-                          key={server.id}
-                          server={server}
-                          agents={serverAgents[server.id] ?? []}
-                          onClick={() => onServerClick?.(server)}
-                          onWrap={handleWrap}
-                        />
-                      ))}{filtered.map((server) => (
-                        <ServerCard
-                          key={server.id}
-                          server={server}
-                          agents={serverAgents[server.id] ?? []}
-                          onClick={() => onServerClick?.(server)}
-                          onWrap={handleWrap}
-                        />
-                      ))}{filtered.map((server) => (
-                        <ServerCard
-                          key={server.id}
-                          server={server}
-                          agents={serverAgents[server.id] ?? []}
-                          onClick={() => onServerClick?.(server)}
-                          onWrap={handleWrap}
-                        />
-                      ))}
-                    </div>
+        ) : (
+          (() => {
+            const q = localServerSearch.trim().toLowerCase();
+            const filtered = q
+              ? servers.filter(
+                  (s) =>
+                    formatServerName(s.name).toLowerCase().includes(q) ||
+                    s.name.toLowerCase().includes(q),
+                )
+              : servers;
+            return (
+              <div>
+                <div className="mb-4 flex items-center justify-between gap-3">
+                  <div className="relative w-48">
+                    <Search
+                      className="pointer-events-none absolute right-1 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400"
+                      strokeWidth={1.75}
+                    />
+                    <input
+                      type="search"
+                      placeholder="Search…"
+                      value={localServerSearch}
+                      onChange={(e) => setLocalServerSearch(e.target.value)}
+                      className="h-9 w-full border-0 border-b border-neutral-200 bg-transparent px-0 pr-7 text-[13px] text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-400 focus:outline-none focus:ring-0 dark:border-neutral-800 dark:text-neutral-100"
+                    />
                   </div>
-                  <div className={`pointer-events-none absolute inset-x-0 top-0 h-4 bg-gradient-to-t from-transparent via-[#F7F7F7]/70 to-[#F7F7F7] dark:via-neutral-950/70 dark:to-neutral-950 transition-opacity duration-200 ${localServerScrolled ? "opacity-100" : "opacity-0"}`} />
-                  <div className="pointer-events-none absolute inset-x-0 bottom-0 h-6 bg-gradient-to-b from-transparent via-[#F7F7F7]/70 to-[#F7F7F7] dark:via-neutral-950/70 dark:to-neutral-950" />
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    disabled={syncingServers}
+                    onClick={handleSyncServers}
+                  >
+                    {syncingServers ? "Scanning…" : "Scan for servers"}
+                  </Button>
                 </div>
-              )}
-              <Divider className="mb-1 mt-1 bg-neutral-100 dark:bg-neutral-800" />
-              <div className="flex items-center justify-between gap-3">
-                <Tooltip content={`${localServersHelperText} This can be adjusted in Settings.`}>
-                  <div className="inline-flex items-center gap-2">
-                    <Typography
-                      variant="small"
-                      uppercase
-                      className="text-[10px] text-neutral-400 dark:text-neutral-600"
-                    >
-                      Automatic protection:
-                    </Typography>
-                    <Typography
-                      variant="small"
-                      uppercase
-                      className={
-                        autoWrapEnabled
-                          ? "rounded-[4px] border border-sage-200 bg-sage-50 px-1.5 py-0.5 text-[10px] text-sage-700 dark:border-sage-800 dark:bg-sage-950/60 dark:text-sage-300"
-                          : "text-[10px] text-amber-600 dark:text-amber-400"
+                {filtered.length === 0 ? (
+                  <EmptyState
+                    title="No matches"
+                    description={`No local servers match "${localServerSearch}".`}
+                  />
+                ) : (
+                  <div className="relative">
+                    <div
+                      ref={localServerScrollRef}
+                      className="max-h-[645px] overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                      onScroll={(e) =>
+                        setLocalServerScrolled(e.currentTarget.scrollTop > 0)
                       }
                     >
-                      {automaticProtectionStatus}
-                    </Typography>
+                      <div className="grid grid-cols-2 sm:grid-cols-2 gap-3 pb-4">
+                        {filtered.map((server) => (
+                          <ServerCard
+                            key={server.id}
+                            server={server}
+                            agents={serverAgents[server.id] ?? []}
+                            onClick={() => onServerClick?.(server)}
+                            onWrap={handleWrap}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                    <div
+                      className={`pointer-events-none absolute inset-x-0 top-0 h-4 bg-gradient-to-t from-transparent via-[#F7F7F7]/70 to-[#F7F7F7] dark:via-neutral-950/70 dark:to-neutral-950 transition-opacity duration-200 ${localServerScrolled ? "opacity-100" : "opacity-0"}`}
+                    />
+                    <div className="pointer-events-none absolute inset-x-0 bottom-0 h-6 bg-gradient-to-b from-transparent via-[#F7F7F7]/70 to-[#F7F7F7] dark:via-neutral-950/70 dark:to-neutral-950" />
                   </div>
-                </Tooltip>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setSetupHelpOpen(true)}
-                >
-                  Setup reminder
-                </Button>
+                )}
+                <Divider className="mb-1 mt-1 bg-neutral-100 dark:bg-neutral-800" />
+                <div className="flex items-center justify-between gap-3">
+                  <Tooltip
+                    content={`${localServersHelperText} This can be adjusted in Settings.`}
+                  >
+                    <div className="inline-flex items-center gap-2">
+                      <Typography
+                        variant="small"
+                        uppercase
+                        className="text-[10px] text-neutral-400 dark:text-neutral-600"
+                      >
+                        Automatic protection:
+                      </Typography>
+                      <Typography
+                        variant="small"
+                        uppercase
+                        className={
+                          autoWrapEnabled
+                            ? "rounded-[4px] border border-sage-200 bg-sage-50 px-1.5 py-0.5 text-[10px] text-sage-700 dark:border-sage-800 dark:bg-sage-950/60 dark:text-sage-300"
+                            : "text-[10px] text-amber-600 dark:text-amber-400"
+                        }
+                      >
+                        {automaticProtectionStatus}
+                      </Typography>
+                    </div>
+                  </Tooltip>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setSetupHelpOpen(true)}
+                  >
+                    Setup reminder
+                  </Button>
+                </div>
               </div>
-            </div>
-          );
-        })()}
+            );
+          })()
+        )}
       </section>
 
       {/* Installed extension cards — hidden: extensions can’t be intercepted, surfacing them adds no value */}
@@ -1523,16 +1576,23 @@ const ServersTab = forwardRef(function ServersTab(
         />
         {connectorDebug && (
           <div className="mb-4 rounded-[8px] border border-neutral-200 bg-white/80 px-3 py-2 text-[12px] text-neutral-600 backdrop-blur-sm dark:border-neutral-800 dark:bg-neutral-900/80 dark:text-neutral-300">
-            Connector debug: configured [{formatDebugList(connectorDebug.configuredConnectorIds)}], observed [{formatDebugList(connectorDebug.observedConnectorIds)}], merged [{formatDebugList(connectorDebug.mergedConnectorIds)}].
+            Connector debug: configured [
+            {formatDebugList(connectorDebug.configuredConnectorIds)}], observed
+            [{formatDebugList(connectorDebug.observedConnectorIds)}], merged [
+            {formatDebugList(connectorDebug.mergedConnectorIds)}].
           </div>
         )}
-        <div className="space-y-12">
+        <div className="space-y-0">
           {/* Intercepted connectors — Claude Code hook traffic */}
           {(() => {
             const observed = connectors.filter((c) => c.source === "activity");
             const q = interceptedSearch.trim().toLowerCase();
             const filtered = q
-              ? observed.filter((c) => c.displayName.toLowerCase().includes(q) || c.id.toLowerCase().includes(q))
+              ? observed.filter(
+                  (c) =>
+                    c.displayName.toLowerCase().includes(q) ||
+                    c.id.toLowerCase().includes(q),
+                )
               : observed;
             return (
               <div>
@@ -1546,7 +1606,10 @@ const ServersTab = forwardRef(function ServersTab(
                 {observed.length > 0 && (
                   <div className="mb-4 flex items-center justify-between gap-3">
                     <div className="relative w-48">
-                      <Search className="pointer-events-none absolute right-1 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" strokeWidth={1.75} />
+                      <Search
+                        className="pointer-events-none absolute right-1 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400"
+                        strokeWidth={1.75}
+                      />
                       <input
                         type="search"
                         placeholder="Search…"
@@ -1578,7 +1641,10 @@ const ServersTab = forwardRef(function ServersTab(
                         className="inline-flex items-center gap-2 rounded-[4px] border border-neutral-200 bg-white px-3 py-1.5 text-[13px] text-neutral-700 transition-colors hover:bg-neutral-50 hover:text-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800 dark:hover:text-neutral-100"
                       >
                         Learn how to connect a service
-                        <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.5} />
+                        <ExternalLink
+                          className="h-3.5 w-3.5"
+                          strokeWidth={1.5}
+                        />
                       </a>
                     }
                   />
@@ -1593,15 +1659,29 @@ const ServersTab = forwardRef(function ServersTab(
                     description={`No intercepted connectors match "${interceptedSearch}".`}
                   />
                 ) : (
-                  <div className="grid grid-cols-2 gap-3">
-                    {filtered.map((connector) => (
-                      <ConnectorCard
-                        key={connector.id}
-                        connector={connector}
-                        agents={serverAgents[connector.id] ?? []}
-                        onClick={() => onConnectorClick?.(connector)}
-                      />
-                    ))}
+                  <div className="relative">
+                    <div
+                      ref={interceptedScrollRef}
+                      className="max-h-[600px] overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                      onScroll={(e) =>
+                        setInterceptedScrolled(e.currentTarget.scrollTop > 0)
+                      }
+                    >
+                      <div className="grid grid-cols-2 gap-3 pb-4">
+                        {filtered.map((connector) => (
+                          <ConnectorCard
+                            key={connector.id}
+                            connector={connector}
+                            agents={serverAgents[connector.id] ?? []}
+                            onClick={() => onConnectorClick?.(connector)}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                    <div
+                      className={`pointer-events-none absolute inset-x-0 top-0 h-4 bg-gradient-to-t from-transparent via-[#F7F7F7]/70 to-[#F7F7F7] dark:via-neutral-950/70 dark:to-neutral-950 transition-opacity duration-200 ${localServerScrolled ? "opacity-100" : "opacity-0"}`}
+                    />
+                    <div className="pointer-events-none absolute inset-x-0 bottom-0 h-6 bg-gradient-to-b from-transparent via-[#F7F7F7]/70 to-[#F7F7F7] dark:via-neutral-950/70 dark:to-neutral-950" />
                   </div>
                 )}
               </div>
@@ -1610,41 +1690,45 @@ const ServersTab = forwardRef(function ServersTab(
 
           {/* Non-intercepted connections — Claude chat / claude.ai */}
           {(() => {
-            const chatOnly = connectors.filter((c) => c.source === "configured");
+            const chatOnly = connectors.filter(
+              (c) => c.source === "configured",
+            );
             if (chatOnly.length === 0) return null;
             return (
-              <div>
-                <button
-                  type="button"
-                  onClick={() => setNonInterceptedOpen((v) => !v)}
-                  className="flex w-full items-center justify-between py-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300 focus-visible:ring-offset-1 dark:focus-visible:ring-neutral-700"
-                >
-                  <div className="flex items-center gap-2">
+              <div className="pt-8">
+                <div>
+                  <button
+                    type="button"
+                    onClick={() => setNonInterceptedOpen((v) => !v)}
+                    className="flex w-full items-center justify-between py-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300 focus-visible:ring-offset-1 dark:focus-visible:ring-neutral-700"
+                  >
                     <Typography variant="small" uppercase as="span">
                       Non-intercepted connections
                     </Typography>
-                    <Tooltip content="These services are connected to an AI client, but their calls run on the provider's servers. Consentry cannot intercept them.">
-                      <span className="inline-flex items-center">
-                        <Info className="h-3.5 w-3.5 text-neutral-400 dark:text-neutral-600" strokeWidth={1.5} />
-                      </span>
-                    </Tooltip>
-                  </div>
-                  <ChevronDown
-                    className={`h-4 w-4 text-neutral-400 dark:text-neutral-600 transition-transform duration-200 ${nonInterceptedOpen ? "rotate-180" : ""}`}
-                    strokeWidth={1.5}
-                  />
-                </button>
-                <div className={`grid transition-[grid-template-rows] duration-200 ease-out ${nonInterceptedOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
-                  <div className="overflow-hidden">
-                    <div className="pt-4 grid grid-cols-2 gap-3">
-                      {chatOnly.map((connector) => (
-                        <ConnectorCard
-                          key={connector.id}
-                          connector={{ ...connector, hookActive: false }}
-                          agents={serverAgents[connector.id] ?? []}
-                          onClick={() => onConnectorClick?.(connector)}
-                        />
-                      ))}
+                    <ChevronDown
+                      className={`h-4 w-4 text-neutral-400 dark:text-neutral-600 transition-transform duration-200 ${nonInterceptedOpen ? "rotate-180" : ""}`}
+                      strokeWidth={1.5}
+                    />
+                  </button>
+                  <div
+                    className={`grid transition-[grid-template-rows] duration-200 ease-out ${nonInterceptedOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}
+                  >
+                    <div className="overflow-hidden">
+                      <div className="pt-4 space-y-4">
+                        <Typography variant="muted" size="sm">
+                          These services are connected to an AI client, but their calls run on the provider's servers. Consentry cannot intercept them.
+                        </Typography>
+                        <div className="grid grid-cols-2 gap-3">
+                          {chatOnly.map((connector) => (
+                            <ConnectorCard
+                              key={connector.id}
+                              connector={{ ...connector, hookActive: false }}
+                              agents={serverAgents[connector.id] ?? []}
+                              onClick={() => onConnectorClick?.(connector)}
+                            />
+                          ))}
+                        </div>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -1672,13 +1756,15 @@ const ServersTab = forwardRef(function ServersTab(
           <ol className=" list-decimal space-y-2 pl-5 text-left text-[13px] text-neutral-700 dark:text-neutral-300">
             <li>Add the MCP server in your AI client's settings.</li>
             <li>
-              After you click <strong>Scan for servers</strong>, restart your
-              AI client so the change is applied.
+              After you click <strong>Scan for servers</strong>, restart your AI
+              client so the change is applied.
             </li>
           </ol>
         </div>
       </Modal>
-      {restartPending && !restartReminderDisabled && typeof document !== "undefined"
+      {restartPending &&
+      !restartReminderDisabled &&
+      typeof document !== "undefined"
         ? createPortal(
             <FixedActionBar
               title="Restart your AI client"
