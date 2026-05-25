@@ -362,7 +362,7 @@ export default function EventTable({
     if (!isControlled) {
       setLocalPage(1);
     }
-  }, [isControlled, rows]);
+  }, [isControlled]);
 
   function handleSortClick(col: SortCol) {
     if (isControlled) {
