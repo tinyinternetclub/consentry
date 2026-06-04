@@ -649,6 +649,8 @@ type SaveState = "idle" | "saving" | "saved" | "error";
                   await api
                     .put("/config", { intentAnalysis: null })
                     .catch(() => {});
+                } else {
+                  await handleSaveIntent();
                 }
               }}
             />
