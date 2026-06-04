@@ -16,7 +16,8 @@
     "test:policy": "node --import tsx --test tests/test-policy.ts",
     "test:maintenance": "node --import tsx --test tests/test-maintenance.ts",
     "test:smoke": "tsx tests/smoke-intent-risk-tier3.mts",
-    "test": "node --import tsx --test --test-concurrency=1 tests/test-*.ts"
+    "test": "node --import tsx --test --test-concurrency=1 tests/test-*.ts",
+    "benchmark": "tsx benchmark/run-benchmark.ts"
   },
   "dependencies": {
     "express": "^5.2.1",
