@@ -487,7 +487,7 @@ export async function classifyToolRisk(
           },
           body: JSON.stringify({
             model: config.model,
-            max_tokens: 400,
+            max_tokens: 500,
             system: RISK_CLASSIFICATION_PROMPT,
             messages: [{ role: "user", content: userMessage }],
           }),
@@ -511,7 +511,7 @@ export async function classifyToolRisk(
           headers,
           body: JSON.stringify({
             model: config.model,
-            max_tokens: 400,
+            max_tokens: 500,
             messages: [
               { role: "system", content: RISK_CLASSIFICATION_PROMPT },
               { role: "user", content: userMessage },
