@@ -25,13 +25,13 @@ test("classifyToolRisk parses deterministic OpenAI-compatible responses", async 
       messages: Array<{ role: string; content: string }>;
     };
     assert.equal(parsed.model, "fake-risk-model");
-    assert.match(parsed.messages[1]?.content ?? "", /Tool name: gmail_create_draft/);
+    assert.match(parsed.messages[1]?.content ?? "", /Tool: gmail_create_draft/);
 
     return createJsonResponse({
       choices: [
         {
           message: {
-            content: "```json\n{\"risk_type\":\"network_target\",\"risk_subtype\":\"network_send\",\"confidence\":\"high\",\"reason\":\"Draft creation sends outbound email content.\"}\n```",
+            content: "```json\n{\"riskType\":\"network_target\",\"riskSubtype\":\"network_send\",\"confidence\":\"high\",\"reason\":\"Draft creation sends outbound email content.\",\"expectedBehavior\":\"calls the Gmail API to create a draft addressed to a recipient\"}\n```",
           },
         },
       ],
@@ -59,6 +59,7 @@ test("classifyToolRisk parses deterministic OpenAI-compatible responses", async 
       riskSubtype: "network_send",
       confidence: "high",
       reason: "Draft creation sends outbound email content.",
+      expectedBehavior: "calls the Gmail API to create a draft addressed to a recipient",
     });
     assert.equal(requestCount, 1);
   } finally {

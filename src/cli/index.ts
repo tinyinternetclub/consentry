@@ -1244,8 +1244,15 @@ if (subcommand === 'wrap') {
 
     // AI risk classification: check if we have a cached classification, if not try AI
     const cachedMeta = db.prepare(
-      `SELECT risk_type, risk_subtype, classified_by, description FROM tool_metadata WHERE tool_name = ?`
-    ).get(toolName) as { risk_type: string | null; risk_subtype: string | null; classified_by: string | null; description: string | null } | undefined;
+      `SELECT risk_type, risk_subtype, classified_by, description, connector_name FROM tool_metadata WHERE tool_name = ?`
+    ).get(toolName) as { risk_type: string | null; risk_subtype: string | null; classified_by: string | null; description: string | null; connector_name: string | null } | undefined;
+
+    // Resolve a human-readable connector name so the classifier prompt can apply
+    // its cloud-service rules (rules 1 & 2 key off the connector name).
+    const serverName = (
+      db.prepare(`SELECT name FROM servers WHERE id = ?`).get(serverId) as { name: string | null } | undefined
+    )?.name ?? null;
+    const connectorName = cachedMeta?.connector_name ?? serverName ?? humanizeServerKey(serverKey);
 
     const needsAiClassification = !cachedMeta?.risk_type || cachedMeta.classified_by === 'heuristic';
 
@@ -1265,6 +1272,7 @@ if (subcommand === 'wrap') {
           cachedMeta?.description ?? null,
           null, // no parameters_json available in hook path without metadata
           apiConfig,
+          connectorName,
         );
 
         if (result) {
@@ -1274,10 +1282,11 @@ if (subcommand === 'wrap') {
               (tool_name, connector_id, connector_name, description, parameters_json,
                risk_type, risk_subtype, risk_confidence, classified_by, model_used,
                created_at, updated_at)
-            VALUES (?, ?, NULL, ?, NULL, ?, ?, ?, 'ai', ?, datetime('now'), datetime('now'))
+            VALUES (?, ?, ?, ?, NULL, ?, ?, ?, 'ai', ?, datetime('now'), datetime('now'))
           `).run(
             toolName,
             serverId,
+            connectorName,
             cachedMeta?.description ?? null,
             result.riskType,
             result.riskSubtype,

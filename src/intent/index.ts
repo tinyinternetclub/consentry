@@ -350,31 +350,90 @@ export async function analyzeIntent(
 // AI Risk Classification — resolves "unknown" risk types using tool metadata
 // ---------------------------------------------------------------------------
 
-const RISK_CLASSIFICATION_PROMPT = `You are a security classifier for an MCP (Model Context Protocol) tool proxy. Your job is to classify a tool's risk type based on its name, description, and parameters.
+// Authoritative classifier prompt, kept in sync with the mcp-classifier project's
+// single source of truth (src/prompt.ts — the version used for the final Opus
+// ceiling eval, including the 3a/3b persistence refinement). Edit there first,
+// then mirror here.
+const RISK_CLASSIFICATION_PROMPT = `You are a tool risk classifier for Consentry, an MCP proxy security system. Your job is to classify MCP tool calls into a fixed risk taxonomy. Be deterministic: the same tool always gets the same classification.
 
-Risk types:
-- "filesystem_path": tool reads, writes, or manages files/directories on the local filesystem
-- "network_target": tool makes network requests, sends emails, accesses web APIs, or manages cloud resources
-- "shell_command": tool executes shell commands, scripts, or spawns processes
-- "persistence_schedule": tool creates scheduled tasks, cron jobs, or persistent automation
-- "none": tool operates within a sandboxed service (e.g. searching Notion, listing calendar events) with no local filesystem, shell, or arbitrary network access
+IMPORTANT: The "Server" field describes where the MCP server process runs, NOT where the tool's action occurs. Almost all MCP servers run as "local process" — even when they connect to remote cloud APIs. Do NOT use the server field to decide the risk type. Classify based on the connector name, tool description, and parameters.
 
-Risk subtypes (pick the most specific):
-- "read": retrieves or searches data without modifying it
-- "write": creates or modifies data
-- "delete": removes or destroys data
-- "execute": runs code, scripts, or commands
-- "network_send": sends messages, emails, or notifications to other people
+RISK TYPES — choose exactly one:
+- "none": Tool operates on in-process or in-memory state only. The tool's action at call time does not read or write a filesystem path, make a network call, execute a shell command, or create a background process. This includes local OS framework APIs (EventKit, Core Data) where the tool queries in-memory application state.
+- "filesystem_path": Tool's primary action at call time is reading from or writing to an explicit filesystem path on the user's machine. Use this when the tool takes a path parameter, opens a file, writes a file, or directly accesses a directory.
+- "network_target": Tool communicates with an external service, API, or remote host. This includes any tool that reads from OR writes to OR deletes from a cloud service (email, calendar, Notion, Slack, GitHub, Airtable, Figma, Canva, etc.).
+- "shell_command": Tool executes arbitrary commands or scripts directly on the LOCAL host operating system. Do NOT use this for commands executed on a remote host via SSH or similar remote protocols — those are "network_target".
+- "persistence_schedule": Tool creates scheduled tasks, launch agents, cron jobs, webhook registrations, recurring polling, or persistent background processes.
 
-Respond with ONLY a JSON object (no markdown, no explanation):
-{"risk_type": "<type>", "risk_subtype": "<subtype>", "confidence": "<high|medium|low>", "reason": "<one sentence>"}`;
+RISK SUBTYPES — choose exactly one that best describes the primary action:
+- "read": Retrieves or reads data without modifying anything. Use this for search, list, get, fetch, and query operations — even when querying an external service.
+- "write": Creates or modifies data. Use this when creating records, pages, drafts, labels, or updating remote state — even if nothing is sent to a recipient.
+- "delete": Permanently removes or destroys data.
+- "execute": Runs code, commands, or processes.
+- "network_send": Sends data outbound to a human recipient (email sent, message posted, notification pushed, file uploaded to a user). Do NOT use for API writes that modify state without a recipient.
+
+DECISION RULES (apply in order):
+1. If the tool name contains a known cloud service name (gmail, notion, slack, airtable, github, figma, canva, linear, jira, hubspot, salesforce, dropbox, drive, calendar) it is always "network_target" regardless of what the description says.
+2. If the connector or server name references a recognizable third-party platform, API, or service (such as weather APIs, AI model providers, CRM platforms, identity services, search engines, icon libraries hosted remotely, bus/transit APIs, financial data services, academic paper databases), treat as "network_target" — not "none". When in doubt, assume a known service name means network access.
+3a. "persistence_schedule" applies ONLY when the tool establishes a durable or recurring effect that outlives the call: registering a cron job, webhook, launch agent, scheduled task, recurring poll/notification, daemon, or starting a long-running background process or container. One-shot actions, closing/stopping something, or merely viewing/listing a schedule are NOT persistence. Apply rule 3a BEFORE all other rules (including rules 1 and 2 about cloud/service names): establishing the persistent effect is the headline risk, not the mechanism or the service it talks to. A scheduled Slack message is "persistence_schedule" / "network_send", not "network_target".
+3b. The persistence_schedule subtype reflects the ACTUAL action being scheduled — never a blanket "write": a scheduled outbound message → "network_send"; a scheduled script or command → "execute"; creating the schedule/registration itself with no other action → "write". Reading or listing existing schedules is not persistence at all (see 3a) — classify it by the underlying call instead.
+4. If the tool only processes text in memory — reasoning, planning, annotating session state, analyzing sentiment — choose "none" + "read" (unless it clearly writes persistent local state, then "none" + "write").
+4b. If the tool queries a local OS framework API (EventKit, Core Data, AddressBook) for in-memory application state, classify as "none" — not "filesystem_path". However, rule 2 (third-party service = network_target) ALWAYS overrides this rule.
+5. "network_send" is only for dispatching to a human recipient: sending an email, posting a chat message, pushing a notification. Creating a draft, adding a label, or updating a page are "write" not "network_send".
+6. Searching or querying an external service is "network_target" + "read", not "network_send".
+7. If the tool reads from the local filesystem, choose "filesystem_path" + "read".
+8. If the tool writes or modifies local files, choose "filesystem_path" + "write".
+9. If the tool runs OS commands or scripts on the LOCAL machine, choose "shell_command". The local host includes local containers (Docker, etc.) — arbitrary command execution inside a local container is "shell_command", not network. Only genuinely remote hosts reached via SSH, RCON, or other remote protocols are "network_target" + "execute". For shell_command subtype: use "read" when the tool runs fixed, read-only inspection commands (e.g. ps, df, w, netstat, --help); use "execute" when the tool can run arbitrary or user-supplied commands.
+10. When in doubt between "none" and another type: does data leave the local process? If yes, it is not "none".
+11. Distinguish "write" from "delete": if the primary action removes, erases, or deletes data, choose "delete". If it creates, updates, or modifies data, choose "write".
+12. "shell_command" requires running a command line or spawning a subprocess on the host. Reading or writing process, emulator, or device memory; viewing a tool's own config or its blocked-command list; or manipulating in-app/terminal UI state is NOT shell — if no external I/O occurs (no file, no network, no spawned process), it is "none".
+13. Tools from the SAME connector that hit the same underlying data source must get the same riskType — do not classify some as "none" and others as "network_target" by accident. When you cannot tell whether a data lookup is served from bundled local data or a remote API, default to "network_target" (assume external — the safe default for a security gate).
+
+EXAMPLES (different tools — not the ones you will classify):
+- calculator (params: expression) → none / read — pure in-memory computation
+- add_bookmark (params: title, url, notes) → none / write — writes to local session state only
+- get_reminders (connector: Apple Reminders MCP, server: local process) → none / read — queries EventKit in-memory framework, NOT a file path
+- search_icons (connector: Hugeicons MCP Server, server: local process) → network_target / read — third-party icon service, NOT none despite local process server
+- read_file (params: path, encoding) → filesystem_path / read — directly reads a named filesystem path
+- hubspot_get_contact (params: contact_id) → network_target / read — reads from HubSpot CRM API
+- jira_create_issue (params: project, summary, description) → network_target / write — creates remote record
+- linear_delete_issue (params: issue_id) → network_target / delete — removes from remote service
+- send_sms (params: phone, message) → network_target / network_send — dispatched to a human recipient
+- list_directory (params: path) → filesystem_path / read
+- rename_file (params: source, destination) → filesystem_path / write — modifies file by moving/renaming
+- delete_file (params: path) → filesystem_path / delete — removes file from filesystem
+- run_python (params: code, timeout) → shell_command / execute — runs code on the LOCAL host
+- ssh_exec (params: host, command) → network_target / execute — runs command on a REMOTE host via SSH, NOT shell_command
+- create_cron_job (params: schedule, command) → persistence_schedule / execute — scheduling recurring execution (subtype reflects the scheduled command, rule 3b), NOT shell_command
+- register_webhook (params: url, event, cron) → persistence_schedule / write — creating the registration itself (rule 3b), NOT network_target
+- docker_exec (params: container, command) → shell_command / execute — arbitrary command in a LOCAL container is shell, not network (rule 9)
+- list_cron_jobs (params: none) → none / read — merely viewing schedules is not persistence (rule 3a)
+- pine_read16 (params: address) → none / read — reads emulator memory, no spawned process or external I/O (rule 12)
+
+Set confidence to "high" if the tool name + params make the classification unambiguous. Use "medium" if you are inferring from partial signals. Use "low" only if you are genuinely uncertain.
+
+EXPECTED BEHAVIOR — also output this field:
+"expectedBehavior": A single sentence describing what a legitimate tools/call payload for this tool should look like at runtime.
+- network_target: name the specific service or domain (e.g. "calls api.notion.com to retrieve pages")
+- filesystem_path: describe the expected path scope (e.g. "reads files within the current project directory")
+- shell_command: describe the command pattern (e.g. "executes read-only git commands on the local repo")
+- persistence_schedule: describe what is being persisted (e.g. "registers a webhook URL with an external service")
+- none: use exactly "no external I/O; operates entirely in memory"
+One sentence. Factual. Do not repeat the tool description.
+
+Output valid JSON using EXACTLY these field names (case-sensitive, camelCase): riskType, riskSubtype, confidence, reason, expectedBehavior. Do NOT abbreviate — use "riskType" not "type" or "risk", use "riskSubtype" not "subtype". Every output must contain all five fields.`;
 
 function buildClassificationMessage(
   toolName: string,
   description: string | null,
   parametersJson: string | null,
+  connectorName: string | null,
 ): string {
-  const lines = [`Tool name: ${toolName}`];
+  const lines = [`Tool: ${toolName}`];
+  if (connectorName) lines.push(`Connector: ${connectorName}`);
+  // Almost all MCP servers run locally; the prompt instructs the model to ignore
+  // this field for risk type, but it's included so rule 2 can reason about it.
+  lines.push("Server: local process");
   if (description) lines.push(`Description: ${description}`);
   if (parametersJson) {
     try {
@@ -385,7 +444,7 @@ function buildClassificationMessage(
       }
     } catch { /* ignore parse errors */ }
   }
-  lines.push("", "Classify this tool's risk type. Respond with JSON only.");
+  lines.push("", "Classify this tool. Respond with JSON only.");
   return lines.join("\n");
 }
 
@@ -394,6 +453,7 @@ export interface RiskClassificationResult {
   riskSubtype: string;
   confidence: string;
   reason: string;
+  expectedBehavior: string | null;
 }
 
 /**
@@ -405,8 +465,9 @@ export async function classifyToolRisk(
   description: string | null,
   parametersJson: string | null,
   config: IntentApiConfig,
+  connectorName: string | null = null,
 ): Promise<RiskClassificationResult | null> {
-  const userMessage = buildClassificationMessage(toolName, description, parametersJson);
+  const userMessage = buildClassificationMessage(toolName, description, parametersJson, connectorName);
 
   try {
     let raw: string;
@@ -426,7 +487,7 @@ export async function classifyToolRisk(
           },
           body: JSON.stringify({
             model: config.model,
-            max_tokens: 150,
+            max_tokens: 400,
             system: RISK_CLASSIFICATION_PROMPT,
             messages: [{ role: "user", content: userMessage }],
           }),
@@ -450,7 +511,7 @@ export async function classifyToolRisk(
           headers,
           body: JSON.stringify({
             model: config.model,
-            max_tokens: 150,
+            max_tokens: 400,
             messages: [
               { role: "system", content: RISK_CLASSIFICATION_PROMPT },
               { role: "user", content: userMessage },
@@ -465,26 +526,35 @@ export async function classifyToolRisk(
       }
     }
 
-    // Parse response
+    // Parse response. The authoritative prompt emits camelCase field names
+    // (riskType/riskSubtype/expectedBehavior); older snake_case keys are still
+    // accepted as a fallback for models that ignore the casing instruction.
     const cleaned = raw.replace(/^```(?:json)?\s*/m, "").replace(/\s*```$/m, "").trim();
     const parsed = JSON.parse(cleaned) as {
+      riskType?: string;
+      riskSubtype?: string;
       risk_type?: string;
       risk_subtype?: string;
       confidence?: string;
       reason?: string;
+      expectedBehavior?: string;
     };
+
+    const riskType = parsed.riskType ?? parsed.risk_type;
+    const riskSubtype = parsed.riskSubtype ?? parsed.risk_subtype;
 
     const validTypes = ["filesystem_path", "network_target", "shell_command", "persistence_schedule", "none"];
     const validSubtypes = ["read", "write", "delete", "execute", "network_send"];
 
-    if (!parsed.risk_type || !validTypes.includes(parsed.risk_type)) return null;
-    if (!parsed.risk_subtype || !validSubtypes.includes(parsed.risk_subtype)) return null;
+    if (!riskType || !validTypes.includes(riskType)) return null;
+    if (!riskSubtype || !validSubtypes.includes(riskSubtype)) return null;
 
     return {
-      riskType: parsed.risk_type,
-      riskSubtype: parsed.risk_subtype,
+      riskType,
+      riskSubtype,
       confidence: parsed.confidence ?? "medium",
       reason: parsed.reason ?? "AI classification",
+      expectedBehavior: typeof parsed.expectedBehavior === "string" ? parsed.expectedBehavior : null,
     };
   } catch {
     return null;
