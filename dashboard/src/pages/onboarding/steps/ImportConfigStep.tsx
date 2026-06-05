@@ -138,6 +138,7 @@ function AnimatedSurfaceList<T>({
   title,
   description,
   renderItem,
+  accent = false,
 }: {
   items: T[];
   loading: boolean;
@@ -145,6 +146,7 @@ function AnimatedSurfaceList<T>({
   title: string;
   description?: ReactNode;
   renderItem: (item: T, visible: boolean) => ReactNode;
+  accent?: boolean;
 }) {
   const visibleCount = useStaggeredVisibility(items.length);
 
@@ -154,7 +156,7 @@ function AnimatedSurfaceList<T>({
         <Typography
           variant="small"
           uppercase
-          className="mb-3 tracking-wider text-neutral-600"
+          className="mb-3 tracking-wider text-neutral-800 dark:text-neutral-200"
         >
           {title}
         </Typography>
@@ -165,7 +167,14 @@ function AnimatedSurfaceList<T>({
         ) : null}
       </div>
 
-      <div className="rounded-[4px] border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 overflow-hidden">
+      <div
+        className={cn(
+          "rounded-[4px] overflow-hidden",
+          accent
+            ? "border border-sage-200 bg-white dark:border-sage-700 dark:bg-neutral-900"
+            : "border border-neutral-200 bg-white dark:border-neutral-700 dark:bg-neutral-900",
+        )}
+      >
         {loading ? (
           <div
             className="px-4 py-3 onboarding-reveal"
@@ -196,11 +205,13 @@ function AnimatedSurfaceList<T>({
                 delayMs={rowDelayMs}
               >
                 <div
-                  className={`px-4 py-3 flex items-center gap-3 ${
-                    index > 0
-                      ? "border-t border-neutral-100 dark:border-neutral-800"
-                      : ""
-                  }`}
+                  className={cn(
+                    "px-4 py-3 flex items-center gap-3",
+                    index > 0 &&
+                      (accent
+                        ? "border-t border-sage-100 dark:border-sage-800/70"
+                        : "border-t border-neutral-100 dark:border-neutral-800"),
+                  )}
                 >
                   {renderItem(item, visible)}
                 </div>
@@ -217,10 +228,12 @@ function AgentServerGroup({
   agentName,
   servers,
   showAgentLabel,
+  accent = false,
 }: {
   agentName: string;
   servers: { id: string; name: string; command: string; args: string[] }[];
   showAgentLabel: boolean;
+  accent?: boolean;
 }) {
   const visibleCount = useStaggeredVisibility(servers.length);
 
@@ -230,12 +243,19 @@ function AgentServerGroup({
         <Typography
           variant="muted"
           size="sm"
-          className="text-[11px] uppercase tracking-wider text-neutral-400 dark:text-neutral-600 px-0.5"
+          className="text-[11px] uppercase tracking-wider text-neutral-700 dark:text-neutral-300 px-0.5"
         >
           {agentName}
         </Typography>
       )}
-      <div className="rounded-[4px] border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 overflow-hidden">
+      <div
+        className={cn(
+          "rounded-[4px] overflow-hidden",
+          accent
+            ? "border border-sage-200 bg-white dark:border-sage-700 dark:bg-neutral-900"
+            : "border border-neutral-200 bg-white dark:border-neutral-700 dark:bg-neutral-900",
+        )}
+      >
         {servers.map((server, index) => {
           const visible = index < visibleCount;
           const rowDelayMs = index * PANEL_ROW_STAGGER_MS;
@@ -246,11 +266,13 @@ function AgentServerGroup({
               delayMs={rowDelayMs}
             >
               <div
-                className={`px-4 py-3 flex items-center gap-3 ${
-                  index > 0
-                    ? "border-t border-neutral-100 dark:border-neutral-800"
-                    : ""
-                }`}
+                className={cn(
+                  "px-4 py-3 flex items-center gap-3",
+                  index > 0 &&
+                    (accent
+                      ? "border-t border-sage-100 dark:border-sage-800/70"
+                      : "border-t border-neutral-100 dark:border-neutral-800"),
+                )}
               >
                 <Server
                   className="w-4 h-4 text-neutral-400 dark:text-neutral-500 flex-shrink-0"
@@ -347,7 +369,7 @@ function SurfaceAccordionItem({
               </Typography>
               <span
                 className={cn(
-                  "rounded-[4px] px-2 py-0.5 text-[11px]",
+                  "mt-0.5 rounded-[4px] px-2 py-0.5 text-[10.5px]",
                   expanded
                     ? "bg-sage-100 text-sage-700 dark:bg-sage-800/70 dark:text-sage-100"
                     : "bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-400",
@@ -381,7 +403,14 @@ function SurfaceAccordionItem({
         )}
       >
         <div className="overflow-hidden">
-          <div className="border-t border-neutral-200 px-5 py-5 dark:border-neutral-800">
+          <div
+            className={cn(
+              "px-5 py-5",
+              expanded
+                ? "border-t border-sage-200 dark:border-sage-700"
+                : "border-t border-neutral-200 dark:border-neutral-800",
+            )}
+          >
             {children}
           </div>
         </div>
@@ -390,7 +419,7 @@ function SurfaceAccordionItem({
   );
 }
 
-export default function ImportConfigStep({ }: Props) {
+export default function ImportConfigStep({}: Props) {
   const { servers, loading: serversLoading } = useServers();
   const { connectors, loading: connectorsLoading } = useConnectors();
   const { detected: detectedClients } = useDetectedClients();
@@ -505,12 +534,13 @@ export default function ImportConfigStep({ }: Props) {
                   showAgentLabel={
                     agentGroups.length > 1 || agentName !== "Unassigned"
                   }
+                  accent
                 />
               ))}
               {hasMultipleAgents && (
                 <div className="flex items-start gap-2 pt-1">
                   <Info
-                    className="w-3.5 h-3.5 text-neutral-400 dark:text-neutral-500 flex-shrink-0 mt-0.5"
+                    className="w-3.5 h-3.5 text-sage-400 dark:text-neutral-500 flex-shrink-0 mt-0.5"
                     strokeWidth={1.5}
                   />
                   <Typography
@@ -551,6 +581,7 @@ export default function ImportConfigStep({ }: Props) {
             items={connectors}
             description="Connector surfaces Consentry has seen from AI client activity. Some AI clients run connector calls on their own servers, so Consentry cannot intercept those calls before they run."
             emptyMessage="No remote connectors detected."
+            accent
             renderItem={(connector, visible) => (
               <>
                 <Globe
@@ -617,6 +648,7 @@ export default function ImportConfigStep({ }: Props) {
               agentName="OpenClaw"
               servers={openClawServers}
               showAgentLabel={false}
+              accent
             />
           )}
         </SurfaceAccordionItem>
@@ -648,6 +680,7 @@ export default function ImportConfigStep({ }: Props) {
               agentName="PicoClaw"
               servers={picoClawServers}
               showAgentLabel={false}
+              accent
             />
           )}
         </SurfaceAccordionItem>
@@ -679,6 +712,7 @@ export default function ImportConfigStep({ }: Props) {
               agentName="ZeroClaw"
               servers={zeroClawServers}
               showAgentLabel={false}
+              accent
             />
           )}
         </SurfaceAccordionItem>

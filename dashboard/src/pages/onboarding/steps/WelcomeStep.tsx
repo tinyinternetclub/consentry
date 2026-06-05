@@ -28,6 +28,7 @@ import StepContainer from "../../../components/ui/StepContainer";
 import { CircularBadge } from "../../../components/ui/CircularBadge";
 import { Typography } from "../../../components/ui/Typography";
 import IconDetailRow from "../../../components/ui/IconDetailRow";
+import { useReducedMotion } from "../../../context/ReducedMotionContext";
 import { cn } from "../../../lib/utils";
 
 interface Topic {
@@ -72,7 +73,7 @@ function TranslationConnector() {
              Q 318 44 318 99"
           className="animate-dash-flow"
           stroke="currentColor"
-          strokeWidth="1.5"
+          strokeWidth="1"
           strokeDasharray="4 5"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -84,12 +85,14 @@ function TranslationConnector() {
 }
 
 function PolicyPreview() {
-  const FLOW_STEP_MS = 1400;
+  const FLOW_STEP_MS = 3000;
+  const AGENT_VISUAL_STEP_MS = 2200;
+  const { reduceMotion } = useReducedMotion();
   const items = [
     {
       icon: Bot,
       title: "AI Agent",
-      detail: "Openclaw, Claude,  and more",
+      detail: "Claude, OpenClaw, and more",
     },
     {
       icon: ShieldCheck,
@@ -103,14 +106,46 @@ function PolicyPreview() {
     },
   ];
   const [activeStep, setActiveStep] = useState(0);
+  const [agentVisualIndex, setAgentVisualIndex] = useState(0);
+  const agentVisuals = [
+    {
+      src: "/onboarding-agent-claude-code.ico",
+      alt: "Claude Code",
+      label: "Claude Code",
+    },
+    {
+      src: "/onboarding-agent-openclaw.svg",
+      alt: "OpenClaw",
+      label: "OpenClaw",
+    },
+    {
+      src: "/onboarding-agent-picoclaw.png",
+      alt: "PicoClaw",
+      label: "PicoClaw",
+    },
+  ];
 
   useEffect(() => {
+    if (reduceMotion) return;
     const timer = window.setInterval(() => {
       setActiveStep((current) => (current + 1) % items.length);
     }, FLOW_STEP_MS);
 
     return () => window.clearInterval(timer);
-  }, [items.length]);
+  }, [items.length, reduceMotion]);
+
+  useEffect(() => {
+    if (reduceMotion) {
+      setAgentVisualIndex(0);
+      return;
+    }
+
+    const timer = window.setInterval(() => {
+      setAgentVisualIndex((current) => (current + 1) % agentVisuals.length);
+    }, AGENT_VISUAL_STEP_MS);
+
+    return () => window.clearInterval(timer);
+  }, [agentVisuals.length, reduceMotion]);
 
   return (
     <div className="w-full pt-2 px-2">
@@ -118,7 +153,11 @@ function PolicyPreview() {
         {items.map((item, index) => (
           <Fragment key={item.title}>
             {/* Unified Card Node */}
-            <div className="relative z-10 flex w-full max-w-[240px] md:max-w-[200px] flex-col items-center">
+            <div
+              className={`relative z-10 flex w-full max-w-[240px] flex-col items-center transition-opacity duration-500 md:max-w-[200px] ${
+                activeStep === index ? "opacity-100" : "opacity-55"
+              }`}
+            >
               <div className="relative flex w-full flex-col items-center px-4 pb-6 pt-2">
                 {/* Floating Icon Box */}
                 {(() => {
@@ -126,16 +165,16 @@ function PolicyPreview() {
                   const isConsentry = index === 1;
 
                   const baseClasses = isConsentry
-                    ? "bg-neutral-900 text-white ring-neutral-900 dark:bg-white dark:text-neutral-950 dark:ring-white/20 dark:opacity-75"
-                    : "bg-white text-neutral-400 ring-neutral-300/90 dark:bg-neutral-950 dark:text-neutral-100 dark:ring-white/10 dark:opacity-75";
+                    ? "bg-neutral-900 text-white ring-neutral-900 dark:bg-white dark:text-neutral-950 dark:ring-white/20"
+                    : "bg-white text-neutral-400 ring-neutral-300/90 dark:bg-neutral-950 dark:text-neutral-100 dark:ring-white/10";
 
                   const activeClasses = isConsentry
-                    ? "scale-[1.02] ring-1 ring-sage-200 dark:ring-sage-300/35 dark:opacity-90"
-                    : "scale-[1.02] text-neutral-700 ring-1 ring-neutral-300/80 dark:text-neutral-50 dark:ring-white/20 dark:opacity-90";
+                    ? "scale-[1.02]"
+                    : "scale-[1.02] text-neutral-700 dark:text-neutral-50";
 
                   return (
                     <div
-                      className={`relative flex h-[72px] w-[72px] items-center justify-center overflow-hidden rounded-[14px] transition-all duration-500 ease-out ${baseClasses} ${isActive ? activeClasses : ""}`}
+                      className={`relative flex h-[72px] w-[72px]  items-center justify-center overflow-hidden rounded-[14px] transition-all duration-500 ease-out ${baseClasses} ${isActive ? activeClasses : ""}`}
                     >
                       {isConsentry ? (
                         <div
@@ -145,21 +184,54 @@ function PolicyPreview() {
                           }`}
                         />
                       ) : null}
-                      <item.icon
-                        className="relative z-10 h-8 w-8"
-                        strokeWidth={1}
-                      />
+                      {index === 0 ? (
+                        <div className="relative z-10 h-10 w-10 overflow-hidden rounded-[10px]">
+                          {agentVisuals.map((visual, visualIndex) => {
+                            const isVisible = visualIndex === agentVisualIndex;
+                            return (
+                              <img
+                                key={visual.label}
+                                src={visual.src}
+                                alt={isVisible ? visual.alt : ""}
+                                aria-hidden={!isVisible}
+                                className={`absolute inset-0 h-full w-full rounded-[10px] transition-all duration-500 ${
+                                  reduceMotion
+                                    ? "opacity-100 translate-y-0"
+                                    : isVisible
+                                      ? "opacity-100 translate-y-0 saturate-100"
+                                      : "opacity-0 translate-y-1 saturate-0 brightness-90"
+                                }`}
+                              />
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        <item.icon
+                          className="relative z-10 h-8 w-8"
+                          strokeWidth={1}
+                        />
+                      )}
                     </div>
                   );
                 })()}
 
                 {/* Text Content */}
                 <div className="mt-5 flex flex-col items-center text-center">
-                  <p className="text-[15px] font-semibold tracking-tight text-neutral-900 dark:text-neutral-100">
+                  <p
+                    className={`text-[15px] font-semibold tracking-tight transition-colors duration-500 ${
+                      activeStep === index
+                        ? "text-neutral-900 dark:text-neutral-100"
+                        : "text-neutral-500 dark:text-neutral-400"
+                    }`}
+                  >
                     {item.title}
                   </p>
                   <p
-                    className="mt-1.5 text-[13px] leading-relaxed text-neutral-800 dark:text-neutral-300"
+                    className={`mt-1.5 text-[13px] leading-relaxed transition-colors duration-500 ${
+                      activeStep === index
+                        ? "text-neutral-800 dark:text-neutral-300"
+                        : "text-neutral-400 dark:text-neutral-500"
+                    }`}
                     style={{ textWrap: "balance" }}
                   >
                     {item.detail}
@@ -293,7 +365,7 @@ function ApprovalPreview() {
   return (
     <div className="space-y-4">
       <div className="flex justify-center pb-6">
-        <div className="inline-flex rounded-md border border-white/65 bg-white/70 p-1 shadow-sm backdrop-blur dark:border-neutral-700 dark:bg-neutral-900/70">
+        <div className="inline-flex rounded-md border border-neutral-200 bg-neutral-50/90 p-1 backdrop-blur dark:border-neutral-700 dark:bg-neutral-900/70">
           {[
             { key: "local", label: "Local server", icon: Server },
             { key: "remote", label: "Remote connector", icon: Mail },
@@ -304,13 +376,13 @@ function ApprovalPreview() {
                 key={key}
                 type="button"
                 onClick={() => setMode(key as "local" | "remote")}
-                className={`inline-flex items-center gap-2 rounded-md px-3 py-2 text-[12px] font-medium transition-colors ${
+                className={`inline-flex items-center gap-2 rounded-md border px-3 py-2 text-[12px] font-medium transition-colors ${
                   active
-                    ? "bg-white text-neutral-950 shadow-sm dark:bg-neutral-50 dark:text-neutral-950"
-                    : "text-neutral-500 hover:text-neutral-800 dark:text-neutral-300 dark:hover:text-neutral-100"
+                    ? "border-neutral-200 bg-white text-neutral-950 dark:border-neutral-600 dark:bg-neutral-50 dark:text-neutral-950"
+                    : "border-transparent text-neutral-500 hover:border-neutral-200 hover:text-neutral-800 dark:text-neutral-300 dark:hover:border-neutral-700 dark:hover:text-neutral-100"
                 }`}
               >
-                <Icon className="h-3.5 w-3.5" strokeWidth={1.8} />
+                <Icon className="h-3.5 w-3.5" strokeWidth={1} />
                 {label}
               </button>
             );
@@ -334,7 +406,7 @@ function ApprovalPreview() {
 
           <TranslationConnector />
 
-          <div className="rounded-[4px] bg-white p-5 shadow-sm dark:bg-neutral-950 space-y-5">
+          <div className="rounded-[4px] bg-neutral-50 p-5 dark:bg-neutral-900 space-y-5">
             {[
               {
                 icon: FileText,
@@ -363,7 +435,7 @@ function ApprovalPreview() {
                 className={
                   index === 0
                     ? ""
-                    : "border-t border-neutral-100 pt-5 dark:border-neutral-800"
+                    : "border-t border-neutral-200 pt-5 dark:border-neutral-800"
                 }
               >
                 <IconDetailRow
@@ -391,7 +463,7 @@ function ActivityPreview() {
         <div className="rounded-[4px] bg-emerald-50/70 p-4 text-center dark:bg-emerald-950/30">
           <CheckCircle2
             className="mx-auto h-5 w-5 text-sage-300 dark:text-sage-300"
-            strokeWidth={1.8}
+            strokeWidth={1}
           />
           <p className="mt-3 text-[13px] font-medium text-neutral-900 dark:text-neutral-100">
             Safe requests
@@ -401,7 +473,7 @@ function ActivityPreview() {
           </p>
         </div>
         <div className="rounded-[4px] bg-neutral-800 p-4 text-center text-white dark:bg-neutral-700">
-          <Activity className="mx-auto h-5 w-5" strokeWidth={1.8} />
+          <Activity className="mx-auto h-5 w-5" strokeWidth={1} />
           <p className="mt-3 text-[13px] font-medium text-neutral-100 dark:text-neutral-100">
             Policy engine
           </p>
@@ -412,7 +484,7 @@ function ActivityPreview() {
         <div className="rounded-[4px]  border-amber-200 bg-amber-50/70 p-4 text-center dark:border-amber-900/60 dark:bg-amber-950/30">
           <Pause
             className="mx-auto h-5 w-5 text-amber-600 dark:text-amber-400"
-            strokeWidth={1.8}
+            strokeWidth={1}
           />
           <p className="mt-3 text-[13px] font-medium text-neutral-900 dark:text-neutral-100">
             Exceptions
@@ -729,7 +801,7 @@ export default function WelcomeStep() {
               >
                 <CheckCircle2
                   className="h-4 w-4 text-neutral-500 dark:text-neutral-400"
-                  strokeWidth={1.75}
+                  strokeWidth={1}
                 />
                 <span>{point}</span>
               </div>
@@ -757,7 +829,7 @@ export default function WelcomeStep() {
 
         <div className="space-y-4">
           <div className="space-y-4">
-            <div className="rounded-[4px] bg-[url('/bg-red.png')] bg-cover bg-center bg-no-repeat p-5 dark:bg-[linear-gradient(rgba(10,10,10,0.82),rgba(10,10,10,0.82)),url('/bg-red.png')]">
+            <div className="rounded-[4px] bg-white/80 p-5 dark:bg-[linear-gradient(rgba(10,10,10,0.82),rgba(10,10,10,0.82)),url('/bg-red.png')]">
               <div
                 className="relative overflow-hidden transition-[height] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
                 style={
@@ -776,7 +848,7 @@ export default function WelcomeStep() {
                   <div className="flex items-start gap-4">
                     <visibleDetailTopic.icon
                       className="mt-0.5 h-5 w-5 flex-shrink-0 text-neutral-700 dark:text-neutral-200"
-                      strokeWidth={1.6}
+                      strokeWidth={1}
                     />
                     <div className="min-w-0 flex-1">
                       <div className="mb-4 flex items-center justify-between gap-4">
@@ -791,9 +863,9 @@ export default function WelcomeStep() {
                           }
                         >
                           {isPaused ? (
-                            <Play className="h-3 w-3" strokeWidth={1.8} />
+                            <Play className="h-3 w-3" strokeWidth={1} />
                           ) : (
-                            <Pause className="h-3 w-3" strokeWidth={1.8} />
+                            <Pause className="h-3 w-3" strokeWidth={1} />
                           )}
                           {isPaused ? "Resume" : "Pause"}
                         </button>
@@ -825,7 +897,7 @@ export default function WelcomeStep() {
                   <div className="flex items-start gap-4">
                     <currentTopic.icon
                       className="mt-0.5 h-5 w-5 flex-shrink-0"
-                      strokeWidth={1.6}
+                      strokeWidth={1}
                     />
                     <div className="min-w-0 flex-1">
                       <div className="mb-4 flex items-center justify-between gap-4">
@@ -891,13 +963,13 @@ export default function WelcomeStep() {
               </div>
             </div>
 
-            <div className="rounded-[4px] bg-neutral-100/95 p-5 pb-14 dark:bg-[linear-gradient(rgba(10,10,10,0.84),rgba(10,10,10,0.84)),url('/bg-gray.png')] dark:bg-cover dark:bg-center dark:bg-no-repeat dark:ring-1 dark:ring-white/5">
+            <div className="rounded-[4px] bg-white/80 p-5 pb-14 dark:bg-[linear-gradient(rgba(10,10,10,0.84),rgba(10,10,10,0.84)),url('/bg-gray.png')] dark:bg-cover dark:bg-center dark:bg-no-repeat dark:ring-1 dark:ring-white/5">
               <div>
                 <div className="mb-5">
                   <div className="flex items-start gap-4">
                     <FileTerminal
                       className="mt-0.5 h-5 w-5 flex-shrink-0 text-neutral-800 dark:text-neutral-100"
-                      strokeWidth={1.6}
+                      strokeWidth={1}
                     />
                     <div className="h-5 w-24 rounded-full bg-[radial-gradient(circle_at_1px_1px,rgba(23,23,23,0.18)_1px,transparent_0)] [background-size:8px_8px] dark:bg-[radial-gradient(circle_at_1px_1px,rgba(209,213,219,0.24)_1px,transparent_0)]" />
                   </div>
@@ -936,10 +1008,10 @@ export default function WelcomeStep() {
 
               <div className="mt-4 flex items-start gap-2 pl-9 pt-4 justify-center">
                 <ShieldCheck
-                  className="mt-0.5 h-4 w-4 flex-shrink-0 text-neutral-900 dark:text-neutral-100"
-                  strokeWidth={1.6}
+                  className="mt-0.5 h-4 w-4 flex-shrink-0 text-neutral-700 dark:text-neutral-100"
+                  strokeWidth={1}
                 />
-                <p className="pt-[2px] text-[12px] leading-[1.45] text-neutral-900 dark:text-neutral-200 ">
+                <p className="pt-[2px] text-[12px] leading-[1.45] text-neutral-700 dark:text-neutral-200 ">
                   {currentTopic.outcome}
                 </p>
               </div>

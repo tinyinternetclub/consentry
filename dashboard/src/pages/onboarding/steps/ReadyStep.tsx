@@ -26,7 +26,9 @@ export default function ReadyStep({ state }: Props) {
     detectedClients.openClaw ? { icon: Cpu, label: "OpenClaw" } : null,
     detectedClients.picoClaw ? { icon: Cpu, label: "PicoClaw" } : null,
     detectedClients.zeroClaw ? { icon: Cpu, label: "ZeroClaw" } : null,
-  ].filter((item): item is { icon: typeof Monitor; label: string } => item !== null);
+  ].filter(
+    (item): item is { icon: typeof Monitor; label: string } => item !== null,
+  );
 
   return (
     <StepContainer>
@@ -40,7 +42,9 @@ export default function ReadyStep({ state }: Props) {
             strokeWidth={1}
           />
         </div>
-        <Typography variant="hero" size="large">Ready to Go</Typography>
+        <Typography variant="hero" size="large">
+          Ready to Go
+        </Typography>
         <Typography variant="muted">
           You're set up. Here's what you selected during onboarding.
         </Typography>
@@ -50,25 +54,22 @@ export default function ReadyStep({ state }: Props) {
         className="rounded-xl border border-neutral-200 bg-white divide-y divide-neutral-100 dark:border-neutral-800 dark:bg-neutral-950 dark:divide-neutral-800 onboarding-reveal"
         style={{ ["--reveal-delay" as string]: "120ms" }}
       >
-        <div className="grid gap-3 px-5 py-4 md:grid-cols-[170px_minmax(0,1fr)] md:gap-6">
+        <div className="mt-1 grid gap-3 px-5 py-4 md:grid-cols-[170px_minmax(0,1fr)] md:gap-6">
           <Typography
             variant="small"
             uppercase
-            className="pt-1 tracking-wider text-neutral-500 dark:text-neutral-500"
+            className="tracking-wider text-neutral-500 dark:text-neutral-500"
           >
             AI Clients
           </Typography>
           <div className="space-y-1.5">
             {clientItems.map((item) => (
-              <div
-                key={item.label}
-                className="flex items-center gap-2"
-              >
+              <div key={item.label} className="flex items-start gap-2">
                 <item.icon
-                  className="h-3.5 w-3.5 text-neutral-400 dark:text-neutral-300"
+                  className="mt-0.5 h-3.5 w-3.5 text-neutral-400 dark:text-neutral-300"
                   strokeWidth={1.5}
                 />
-                <Typography variant="muted" size="sm">
+                <Typography variant="muted" className="leading-none">
                   {item.label}
                 </Typography>
               </div>
@@ -80,15 +81,15 @@ export default function ReadyStep({ state }: Props) {
           <Typography
             variant="small"
             uppercase
-            className="pt-1 tracking-wider text-neutral-500 dark:text-neutral-500"
+            className="tracking-wider text-neutral-500 dark:text-neutral-500"
           >
             AI Classification
           </Typography>
           <div className="space-y-1.5">
-            <Typography variant="muted" size="sm" as="p">
+            <Typography variant="muted" as="p" className="leading-none">
               {aiProviderLabel}
             </Typography>
-            <Typography variant="muted" size="sm" as="p" className="font-mono break-all">
+            <Typography variant="muted" as="p" className="font-mono break-all">
               {state.ai.model}
             </Typography>
           </div>
@@ -98,12 +99,16 @@ export default function ReadyStep({ state }: Props) {
           <Typography
             variant="small"
             uppercase
-            className="pt-1 tracking-wider text-neutral-500 dark:text-neutral-500"
+            className="tracking-wider text-neutral-500 dark:text-neutral-500"
           >
             Policy Preset
           </Typography>
           <div className="space-y-1.5">
-            <Typography variant="muted" size="sm" as="p" className="capitalize">
+            <Typography
+              variant="muted"
+              as="p"
+              className="capitalize leading-none"
+            >
               {state.preset}
             </Typography>
           </div>

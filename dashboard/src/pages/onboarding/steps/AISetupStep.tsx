@@ -1,11 +1,8 @@
-import { useMemo, useState } from "react";
-import { CheckCircle2, ChevronDown, Cpu, Globe, KeyRound } from "lucide-react";
+import { ChevronDown, Cpu, Globe, KeyRound } from "lucide-react";
 import type { OnboardingState } from "../OnboardingWizard";
 import StepContainer from "../../../components/ui/StepContainer";
 import SectionHeader from "../../../components/ui/SectionHeader";
 import { Typography } from "../../../components/ui/Typography";
-import Button from "../../../components/ui/Button";
-import { api } from "../../../lib/api";
 import { cn } from "../../../lib/utils";
 
 interface Props {
@@ -126,7 +123,14 @@ function ProviderAccordionItem({
         )}
       >
         <div className="overflow-hidden">
-          <div className="border-t border-neutral-200 px-5 py-5 dark:border-neutral-800">
+          <div
+            className={cn(
+              "px-5 py-5",
+              selected
+                ? "border-t border-sage-200 dark:border-sage-700"
+                : "border-t border-neutral-200 dark:border-neutral-800",
+            )}
+          >
             {children}
           </div>
         </div>
@@ -142,6 +146,7 @@ function Field({
   placeholder,
   type = "text",
   required = false,
+  accent = false,
 }: {
   label: string;
   value: string;
@@ -149,6 +154,7 @@ function Field({
   placeholder?: string;
   type?: string;
   required?: boolean;
+  accent?: boolean;
 }) {
   return (
     <label className="space-y-2">
@@ -156,12 +162,12 @@ function Field({
         <Typography
           variant="small"
           uppercase
-          className="tracking-wider text-neutral-500 dark:text-neutral-500"
+          className="tracking-wider text-neutral-800 dark:text-neutral-200"
         >
           {label}
         </Typography>
         {required ? (
-          <span className="text-[11px] text-neutral-400 dark:text-neutral-600">
+          <span className="text-[11px] text-neutral-600 dark:text-neutral-300">
             Required
           </span>
         ) : null}
@@ -171,30 +177,18 @@ function Field({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="w-full rounded-[4px] border border-neutral-200 bg-white px-3 py-2 text-[14px] text-neutral-800 placeholder:text-neutral-400 focus:outline-none focus:ring-1 focus:ring-neutral-400 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200 dark:placeholder:text-neutral-600 dark:focus:ring-neutral-500"
+        className={cn(
+          "w-full rounded-[4px] bg-white px-3 py-2 text-[14px] text-neutral-800 placeholder:text-neutral-400 focus:outline-none focus:ring-1 dark:bg-neutral-900 dark:text-neutral-200 dark:placeholder:text-neutral-600",
+          accent
+            ? "border border-sage-200 focus:ring-sage-300 dark:border-sage-700 dark:focus:ring-sage-600"
+            : "border border-neutral-200 focus:ring-neutral-400 dark:border-neutral-700 dark:focus:ring-neutral-500",
+        )}
       />
     </label>
   );
 }
 
 export default function AISetupStep({ state, setState }: Props) {
-  const [testState, setTestState] = useState<
-    "idle" | "testing" | "ok" | "error"
-  >("idle");
-  const [testError, setTestError] = useState<string | null>(null);
-
-  const providerConfig = PROVIDER_DEFAULTS[state.ai.provider];
-  const isComplete = useMemo(() => {
-    if (!state.ai.baseUrl.trim() || !state.ai.model.trim()) return false;
-    if (providerConfig.needsKey && !state.ai.apiKey.trim()) return false;
-    return true;
-  }, [
-    providerConfig.needsKey,
-    state.ai.apiKey,
-    state.ai.baseUrl,
-    state.ai.model,
-  ]);
-
   const setAiState = (patch: Partial<OnboardingState["ai"]>) => {
     setState((prev) => ({
       ...prev,
@@ -213,40 +207,6 @@ export default function AISetupStep({ state, setState }: Props) {
       model: defaults.model,
       apiKey: provider === "ollama" ? "" : state.ai.apiKey,
     });
-    setTestState("idle");
-    setTestError(null);
-  };
-
-  const handleTestConnection = async () => {
-    if (!isComplete) return;
-    setTestState("testing");
-    setTestError(null);
-    try {
-      const result = await api.post<{ ok: boolean; error?: string }>(
-        "/intent/test",
-        {
-          provider:
-            state.ai.provider === "ollama"
-              ? "openai-compatible"
-              : state.ai.provider,
-          baseUrl: state.ai.baseUrl.trim(),
-          apiKey:
-            state.ai.provider === "ollama"
-              ? null
-              : state.ai.apiKey.trim() || null,
-          model: state.ai.model.trim(),
-        },
-      );
-      if (result.ok) {
-        setTestState("ok");
-        return;
-      }
-      setTestState("error");
-      setTestError(result.error ?? "Unknown error");
-    } catch (error) {
-      setTestState("error");
-      setTestError(error instanceof Error ? error.message : "Request failed");
-    }
   };
 
   return (
@@ -269,7 +229,7 @@ export default function AISetupStep({ state, setState }: Props) {
         <Typography
           variant="small"
           uppercase
-          className="mb-1 tracking-wider pb-2"
+          className="mb-1 tracking-wider pb-2 text-neutral-800 dark:text-neutral-200"
         >
           AI fallback
         </Typography>
@@ -296,8 +256,8 @@ export default function AISetupStep({ state, setState }: Props) {
                 provider === "ollama"
                   ? Cpu
                   : provider === "anthropic"
-                  ? KeyRound
-                  : Globe
+                    ? KeyRound
+                    : Globe
               }
               label={config.label}
               summary={config.summary}
@@ -310,6 +270,7 @@ export default function AISetupStep({ state, setState }: Props) {
                     onChange={(value) => setAiState({ baseUrl: value })}
                     placeholder={config.baseUrl}
                     required
+                    accent={isSelected}
                   />
                   <Field
                     label="Model"
@@ -317,6 +278,7 @@ export default function AISetupStep({ state, setState }: Props) {
                     onChange={(value) => setAiState({ model: value })}
                     placeholder={config.model}
                     required
+                    accent={isSelected}
                   />
                   {config.needsKey ? (
                     <div className="md:col-span-2">
@@ -327,47 +289,10 @@ export default function AISetupStep({ state, setState }: Props) {
                         placeholder="sk-..."
                         type="password"
                         required
+                        accent={isSelected}
                       />
                     </div>
                   ) : null}
-                </div>
-
-                <div className="space-y-3 border-t border-neutral-200 pt-5 dark:border-neutral-800">
-                  <div className="min-h-[20px]">
-                    {testState === "ok" ? (
-                      <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400">
-                        <CheckCircle2 className="h-4 w-4" strokeWidth={1.5} />
-                        <Typography
-                          variant="muted"
-                          size="sm"
-                          className="text-emerald-600 dark:text-emerald-400"
-                        >
-                          Connection verified.
-                        </Typography>
-                      </div>
-                    ) : testState === "error" ? (
-                      <Typography
-                        variant="muted"
-                        size="sm"
-                        className="text-red-500 dark:text-red-400"
-                      >
-                        {testError}
-                      </Typography>
-                    ) : (
-                      <Typography variant="muted" size="sm">
-                        Test before continuing if you want to confirm the provider
-                        works.
-                      </Typography>
-                    )}
-                  </div>
-                  <Button
-                    variant="outline"
-                    className="w-full md:w-auto"
-                    onClick={handleTestConnection}
-                    disabled={!isComplete || testState === "testing"}
-                  >
-                    {testState === "testing" ? "Testing..." : "Test connection"}
-                  </Button>
                 </div>
               </div>
             </ProviderAccordionItem>
