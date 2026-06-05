@@ -2,7 +2,6 @@ import nodePath from "path";
 import os from "os";
 import { getDb } from "../db/index.js";
 import type { RiskSubtype, RiskType } from "../annotations/index.js";
-import { inferRemoteConnectorRisk } from "../catalog/index.js";
 
 export type ToolDomain =
   | "filesystem"
@@ -48,6 +47,7 @@ interface ToolAnnotationRow {
 
 interface ToolMetadataRow {
   description: string | null;
+  risk_type: string | null;
   risk_subtype: string | null;
   risk_confidence: string | null;
 }
@@ -69,20 +69,16 @@ const CONFIDENCE_ORDER: Record<ClassificationConfidence, number> = {
   none: 1,
 };
 
+// Structural arg-name signals: deterministic inference of the *shape* of a
+// known-domain action (e.g. an arg named "path" → a filesystem path). These
+// only refine display fields once a real classification source has set the
+// tool domain — they never fabricate a risk type from free text.
 const PATH_SIGNALS = ["path", "file", "filepath", "directory", "dir", "folder", "vault", "note"];
 const QUERY_SIGNALS = ["query", "search", "pattern", "term", "keyword", "text", "match"];
 const URL_SIGNALS = ["url", "uri", "endpoint", "domain", "host"];
 const COMMAND_SIGNALS = ["command", "cmd", "script", "shell", "bash"];
 const SCHEDULE_SIGNALS = ["schedule", "cron", "interval"];
 const IDENTIFIER_SIGNALS = ["id", "name", "key", "slug"];
-const FILESYSTEM_TEXT_SIGNALS = ["note", "notes", "vault", "markdown", "file", "folder", "directory", "local"];
-const NETWORK_TEXT_SIGNALS = [
-  "http", "https", "api", "remote", "server", "domain", "url",
-  "gmail", "email", "calendar", "notion", "slack", "github", "figma",
-  "drive", "docs", "sheets", "jira", "confluence", "hubspot", "salesforce", "crm",
-];
-const SHELL_TEXT_SIGNALS = ["shell", "command", "bash", "script", "terminal"];
-const PERSISTENCE_TEXT_SIGNALS = ["schedule", "cron", "timer", "launch agent", "launchd"];
 const SEARCH_TEXT_SIGNALS = ["search", "find", "query", "match", "grep", "scan"];
 
 function expandPath(p: string) {
@@ -114,15 +110,6 @@ function riskTypeToToolDomain(riskType?: string | null): ToolDomain {
     default:
       return "unknown";
   }
-}
-
-function inferToolDomainFromText(toolName: string, description: string): ToolDomain {
-  const haystack = `${toolName} ${description}`.toLowerCase();
-  if (FILESYSTEM_TEXT_SIGNALS.some((signal) => haystack.includes(signal))) return "filesystem";
-  if (NETWORK_TEXT_SIGNALS.some((signal) => haystack.includes(signal))) return "network";
-  if (SHELL_TEXT_SIGNALS.some((signal) => haystack.includes(signal))) return "shell";
-  if (PERSISTENCE_TEXT_SIGNALS.some((signal) => haystack.includes(signal))) return "persistence";
-  return "unknown";
 }
 
 function inferOperationType(toolName: string, description: string, riskSubtype?: string | null): OperationType {
@@ -202,7 +189,7 @@ export function deriveLayeredRiskClassification(params: {
 
   const metadata = db
     .prepare(
-      `SELECT description, risk_subtype, risk_confidence
+      `SELECT description, risk_type, risk_subtype, risk_confidence
        FROM tool_metadata
        WHERE tool_name = ?
        LIMIT 1`,
@@ -219,13 +206,20 @@ export function deriveLayeredRiskClassification(params: {
 
   const rawDomain = riskTypeToToolDomain(params.riskCategory);
   const bestKnownDomain = riskTypeToToolDomain(bestPresent?.riskType ?? bestKnown?.riskType);
+  const metadataDomain = riskTypeToToolDomain(metadata?.risk_type);
   const description = metadata?.description ?? "";
+  // Tool domain comes only from real classification sources, in order of
+  // specificity: the passed risk category → a stored per-argument annotation →
+  // the tool's stored risk_type from the catalog/AI (tool_metadata, used for
+  // no-argument tools that produce no annotation rows). When none of these
+  // know, the domain stays "unknown" and the policy engine routes to consent —
+  // we never guess the domain from free-text keywords.
   const toolDomain =
     rawDomain !== "unknown"
       ? rawDomain
       : bestKnownDomain !== "unknown"
         ? bestKnownDomain
-        : inferToolDomainFromText(params.toolName, description);
+        : metadataDomain;
 
   const riskSubtype =
     params.riskSubtype ??
@@ -467,64 +461,10 @@ export function backfillLayeredRiskFields(limit = 1000): number {
        )`
   ).run().changes;
 
-  // Sweep remote connector events still sitting at 'unknown' — apply verb-prefix inference.
-  // These are events recorded before inferRemoteConnectorRisk was added to the hook handler.
-  const remoteUnknown = db.prepare(
-    `SELECT id, tool_name FROM decision_events
-     WHERE surface_kind = 'remote_connector' AND (risk_category IS NULL OR risk_category = 'unknown')
-     LIMIT ?`
-  ).all(limit) as Array<{ id: string; tool_name: string }>;
-
-  for (const row of remoteUnknown) {
-    const inferred = inferRemoteConnectorRisk(row.tool_name);
-    if (!inferred) continue;
-
-    const opType =
-      inferred.riskSubtype === "read" ? "read"
-      : inferred.riskSubtype === "write" ? "write"
-      : inferred.riskSubtype === "delete" ? "delete"
-      : inferred.riskSubtype === "network_send" ? "send"
-      : "execute";
-
-    changes += db.prepare(
-      `UPDATE decision_events
-       SET risk_category = ?,
-           tool_domain = 'network',
-           operation_type = COALESCE(NULLIF(operation_type, 'unknown'), ?),
-           classification_confidence = COALESCE(NULLIF(classification_confidence, 'none'), 'medium'),
-           risk_subtype = COALESCE(NULLIF(risk_subtype, 'unknown'), ?)
-       WHERE id = ?`
-    ).run(inferred.riskType, opType, inferred.riskSubtype, row.id).changes;
-  }
-
-  // Same sweep for consent_records
-  const remoteUnknownConsent = db.prepare(
-    `SELECT id, tool_name FROM consent_records
-     WHERE surface_kind = 'remote_connector' AND (risk_category IS NULL OR risk_category = 'unknown')
-     LIMIT ?`
-  ).all(limit) as Array<{ id: string; tool_name: string }>;
-
-  for (const row of remoteUnknownConsent) {
-    const inferred = inferRemoteConnectorRisk(row.tool_name);
-    if (!inferred) continue;
-
-    const opType =
-      inferred.riskSubtype === "read" ? "read"
-      : inferred.riskSubtype === "write" ? "write"
-      : inferred.riskSubtype === "delete" ? "delete"
-      : inferred.riskSubtype === "network_send" ? "send"
-      : "execute";
-
-    changes += db.prepare(
-      `UPDATE consent_records
-       SET risk_category = ?,
-           tool_domain = 'network',
-           operation_type = COALESCE(NULLIF(operation_type, 'unknown'), ?),
-           classification_confidence = COALESCE(NULLIF(classification_confidence, 'none'), 'medium'),
-           risk_subtype = COALESCE(NULLIF(risk_subtype, 'unknown'), ?)
-       WHERE id = ?`
-    ).run(inferred.riskType, opType, inferred.riskSubtype, row.id).changes;
-  }
+  // NOTE: remote-connector events left at 'unknown' are intentionally NOT
+  // back-filled with verb-prefix guesses. Verb-prefix inference was removed
+  // (it fabricated risk types from a leading verb); unknown events stay unknown
+  // and are resolved by the seed catalog or BYOK AI on the next live call.
 
   return changes;
 }

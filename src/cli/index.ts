@@ -1065,7 +1065,7 @@ if (subcommand === 'wrap') {
   const { summarizeToolEvent } = await import('../summarizer/index.js');
   const { classifyToolRisk } = await import('../intent/index.js');
   const { loadConsentryConfig } = await import('../hooks/config.js');
-  const { lookupCatalog, lookupConnectorByTool, inferRemoteConnectorRisk } = await import('../catalog/index.js');
+  const { lookupCatalog, lookupConnectorByTool } = await import('../catalog/index.js');
   const crypto = await import('crypto');
 
   await initDatabase();
@@ -1234,13 +1234,11 @@ if (subcommand === 'wrap') {
 
     annotateFromToolCall(serverId, toolName, toolInput ?? {}, catalogEntry);
   } else {
-    // Just-in-time annotation: classify this tool from its name + argument keys.
-    // For UUID-based remote connectors, apply verb-prefix inference as a default
-    // so tools like list_workspaces don't surface as "unknown" risk category.
-    const remoteDefault = originKind === 'mcp_remote'
-      ? inferRemoteConnectorRisk(toolName)
-      : null;
-    annotateFromToolCall(serverId, toolName, toolInput ?? {}, remoteDefault ?? undefined);
+    // Just-in-time annotation: record the tool and its argument keys as unknown.
+    // We no longer seed a verb-prefix guess for remote connectors — an unknown
+    // tool stays unknown (policy → consent) until the seed catalog or BYOK AI
+    // resolves it. Guessing a risk type from the tool name was unreliable.
+    annotateFromToolCall(serverId, toolName, toolInput ?? {});
 
     // AI risk classification: check if we have a cached classification, if not try AI
     const cachedMeta = db.prepare(

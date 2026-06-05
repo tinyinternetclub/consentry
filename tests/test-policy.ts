@@ -272,7 +272,7 @@ test("blocks outbound domains that are not on the allowlist", async () => {
 test("allows remote read-only catalog actions", async () => {
   const serverId = "srv-remote-read";
   annotationsModule.annotateFromToolCall(serverId, "gcal_list_events", {}, {
-    riskType: "none",
+    riskType: "network_target",
     riskSubtype: "read",
     confidence: "high",
     description: "Lists calendar events within a specified time range.",
@@ -286,7 +286,7 @@ test("allows remote read-only catalog actions", async () => {
 test("requires consent for remote write catalog actions", async () => {
   const serverId = "srv-remote-write";
   annotationsModule.annotateFromToolCall(serverId, "gcal_create_event", {}, {
-    riskType: "none",
+    riskType: "network_target",
     riskSubtype: "write",
     confidence: "high",
     description: "Creates a calendar event in the user's Google Calendar.",
@@ -297,22 +297,10 @@ test("requires consent for remote write catalog actions", async () => {
   assert.equal(result.ruleTriggered, "remote_mutation_require_consent");
 });
 
-test("requires consent for remote update actions inferred from metadata", async () => {
-  const serverId = "srv-remote-update";
-  registerTool(serverId, {
-    name: "notion_update_page",
-    description: "Updates a page in Notion.",
-  });
-
-  const result = policyModule.evaluateToolCall(serverId, "notion_update_page", {});
-  assert.equal(result.decision, "require_consent");
-  assert.equal(result.ruleTriggered, "remote_mutation_require_consent");
-});
-
 test("requires consent for remote delete catalog actions", async () => {
   const serverId = "srv-remote-delete";
   annotationsModule.annotateFromToolCall(serverId, "gcal_delete_event", {}, {
-    riskType: "none",
+    riskType: "network_target",
     riskSubtype: "delete",
     confidence: "high",
     description: "Deletes a calendar event from the user's Google Calendar.",
@@ -323,7 +311,23 @@ test("requires consent for remote delete catalog actions", async () => {
   assert.equal(result.ruleTriggered, "remote_mutation_require_consent");
 });
 
-test("requires consent for remote send actions inferred from metadata", async () => {
+// Verb-prefix / semantic inference was removed: an unclassified remote tool
+// (no catalog entry, no AI result) is NOT guessed from its name. It falls to
+// the policy's unknown-action default — here, block — never a fabricated
+// network_target classification. (test-policy fixture uses unknown=block.)
+test("does not infer risk from tool-name verbs — unclassified update falls to unknown policy", async () => {
+  const serverId = "srv-remote-update";
+  registerTool(serverId, {
+    name: "notion_update_page",
+    description: "Updates a page in Notion.",
+  });
+
+  const result = policyModule.evaluateToolCall(serverId, "notion_update_page", {});
+  assert.equal(result.decision, "require_consent");
+  assert.equal(result.ruleTriggered, "unknown_argument_flagged");
+});
+
+test("does not infer risk from tool-name verbs — unclassified send falls to unknown policy", async () => {
   const serverId = "srv-remote-send";
   registerTool(serverId, {
     name: "slack_send_message",
@@ -332,10 +336,10 @@ test("requires consent for remote send actions inferred from metadata", async ()
 
   const result = policyModule.evaluateToolCall(serverId, "slack_send_message", {});
   assert.equal(result.decision, "require_consent");
-  assert.equal(result.ruleTriggered, "remote_mutation_require_consent");
+  assert.equal(result.ruleTriggered, "unknown_argument_flagged");
 });
 
-test("requires consent for remote reply actions inferred from metadata", async () => {
+test("does not infer risk from tool-name verbs — unclassified reply falls to unknown policy", async () => {
   const serverId = "srv-remote-reply";
   registerTool(serverId, {
     name: "github_reply_to_issue",
@@ -344,7 +348,7 @@ test("requires consent for remote reply actions inferred from metadata", async (
 
   const result = policyModule.evaluateToolCall(serverId, "github_reply_to_issue", {});
   assert.equal(result.decision, "require_consent");
-  assert.equal(result.ruleTriggered, "remote_mutation_require_consent");
+  assert.equal(result.ruleTriggered, "unknown_argument_flagged");
 });
 
 test("blocks shell commands on the explicit blocked list", async () => {
