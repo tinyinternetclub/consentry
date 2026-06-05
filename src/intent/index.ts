@@ -428,19 +428,30 @@ function buildClassificationMessage(
   description: string | null,
   parametersJson: string | null,
   connectorName: string | null,
+  serverContext: string | null,
 ): string {
   const lines = [`Tool: ${toolName}`];
   if (connectorName) lines.push(`Connector: ${connectorName}`);
-  // Almost all MCP servers run locally; the prompt instructs the model to ignore
-  // this field for risk type, but it's included so rule 2 can reason about it.
-  lines.push("Server: local process");
+  // Real server context (e.g. "remote server (https://…)" vs "local process
+  // (npx …)") — a strong network_target signal the model should see. The prompt
+  // tells it not to decide risk type from WHERE the server runs, but the
+  // command/URL still helps recognize a known remote service (rule 2).
+  lines.push(`Server: ${serverContext ?? "local process"}`);
   if (description) lines.push(`Description: ${description}`);
+  // Render the full parameter schema — name, type, and description — not just
+  // names. Param descriptions frequently carry the disambiguating signal
+  // (a base_url/api_key param → network; a path example → filesystem).
   if (parametersJson) {
     try {
       const schema = JSON.parse(parametersJson);
-      const paramNames = Object.keys(schema.properties ?? {});
-      if (paramNames.length > 0) {
-        lines.push(`Parameters: ${paramNames.join(", ")}`);
+      const props = (schema.properties ?? {}) as Record<string, { type?: string; description?: string }>;
+      const paramLines = Object.entries(props).map(([name, spec]) => {
+        const type = spec?.type ? ` (${spec.type})` : "";
+        const desc = spec?.description ? `: ${spec.description}` : "";
+        return `  - ${name}${type}${desc}`;
+      });
+      if (paramLines.length > 0) {
+        lines.push("Parameters:", ...paramLines);
       }
     } catch { /* ignore parse errors */ }
   }
@@ -492,9 +503,10 @@ export async function classifyToolRisk(
   parametersJson: string | null,
   config: IntentApiConfig,
   connectorName: string | null = null,
+  serverContext: string | null = null,
   onDiagnostic?: (info: ClassifyDiagnostic) => void,
 ): Promise<RiskClassificationResult | null> {
-  const userMessage = buildClassificationMessage(toolName, description, parametersJson, connectorName);
+  const userMessage = buildClassificationMessage(toolName, description, parametersJson, connectorName, serverContext);
 
   let raw: string;
 

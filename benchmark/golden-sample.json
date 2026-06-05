@@ -2,6 +2,7 @@
   {
     "toolName": "stop_sim_log_cap",
     "connectorName": "XcodeBuildMCP",
+    "serverCommand": "XcodeBuildMCP",
     "description": "Stops an active simulator log capture session in XcodeBuildMCP, retrieves and returns the captured logs for analysis, using the specified log session ID.",
     "parameters": [],
     "expected": {
@@ -12,6 +13,7 @@
   {
     "toolName": "boot_sim",
     "connectorName": "XcodeBuildMCP",
+    "serverCommand": "XcodeBuildMCP",
     "description": "Launches an iOS simulator by specifying its UUID using the boot_sim tool on the XcodeBuildMCP server. Ensures quick setup for testing and development tasks.",
     "parameters": [],
     "expected": {
@@ -22,6 +24,7 @@
   {
     "toolName": "create_cron_job",
     "connectorName": "Task Scheduler",
+    "serverCommand": "task-scheduler",
     "description": "Create a cron job on the local system. Accepts cron expression and command. Registers in the user's crontab and persists across reboots.",
     "parameters": [
       {
@@ -43,6 +46,7 @@
   {
     "toolName": "intlayer-build",
     "connectorName": "mcp",
+    "serverCommand": "@intlayer/mcp",
     "description": "Build the dictionaries. List all content declarations files `.content.{ts,tsx,js,json,...}` to update the content callable using the `useIntlayer` hook.",
     "parameters": [
       {
@@ -66,6 +70,7 @@
   {
     "toolName": "get_status",
     "connectorName": "UART MCP Server",
+    "serverCommand": "github.com/donnel666/uart-mcp",
     "description": "Retrieve the current status and configuration of an open serial port, including active settings, to quickly diagnose connection issues.",
     "parameters": [
       {
@@ -83,6 +88,7 @@
   {
     "toolName": "find_orphans",
     "connectorName": "Obsidian MCP (pgvector + Ollama, self-hosted)",
+    "serverCommand": "github.com/maxkuminov/obsidian-mcp",
     "description": "Find notes with no resolved inbound or outbound links in Obsidian vault. Scopes search to a folder and limits results for focused cleanup decisions.",
     "parameters": [
       {
@@ -106,6 +112,7 @@
   {
     "toolName": "ingest_traces",
     "connectorName": "project-intelligence-mcp",
+    "serverCommand": "pav1ovv/project-intelligence-mcp",
     "description": "Look up a trace id or operation name and return the correlated runtime path through code.",
     "parameters": [
       {
@@ -123,6 +130,7 @@
   {
     "toolName": "greply.search",
     "connectorName": "Greply MCP Server",
+    "serverCommand": "github.com/AnthonyRuffino/greply-mcp",
     "description": "Search files by pattern with configurable context, case sensitivity, and other flags.",
     "parameters": [
       {
@@ -200,6 +208,7 @@
   {
     "toolName": "getGitStatus",
     "connectorName": "patchwork-os",
+    "serverCommand": "github.com/Oolab-labs/patchwork-os",
     "description": "Retrieve git repository status including current branch, staged, unstaged, and untracked files, plus ahead/behind counts against remote. Optionally filter to a specific file.",
     "parameters": [
       {
@@ -217,6 +226,7 @@
   {
     "toolName": "grant_permission",
     "connectorName": "metro-mcp",
+    "serverCommand": "metro-mcp",
     "description": "Grant a permission to the app on the connected iOS simulator or Android emulator.",
     "parameters": [
       {
@@ -246,6 +256,7 @@
   {
     "toolName": "ssh_help",
     "connectorName": "mcpHydroSSH",
+    "serverCommand": "github.com/hydroCoderClaud/mcpHydroSSH",
     "description": "Access help and usage examples for SSH remote server management. Select a topic such as config, connect, exec, auth, or examples to get specific guidance.",
     "parameters": [
       {
@@ -263,6 +274,7 @@
   {
     "toolName": "suggest_charts_for_csv",
     "connectorName": "twilize",
+    "serverCommand": "github.com/subhatta123/twilize",
     "description": "Analyze CSV data to recommend appropriate chart types and configurations for effective data visualization in Tableau workbooks.",
     "parameters": [
       {
@@ -298,6 +310,7 @@
   {
     "toolName": "list_files",
     "connectorName": "mcp-server-markdown",
+    "serverCommand": "github.com/ofershap/mcp-server-markdown",
     "description": "Scan directories to find all .md files recursively and return their sorted relative paths for documentation management.",
     "parameters": [
       {
@@ -315,6 +328,7 @@
   {
     "toolName": "disable_scheduled_task",
     "connectorName": "Windows Task Scheduler MCP",
+    "serverCommand": "windows-task-scheduler",
     "description": "Disable a Windows Scheduled Task without deleting it.",
     "parameters": [
       {
@@ -331,6 +345,7 @@
   {
     "toolName": "d2r_lookup_skill",
     "connectorName": "crabsmadethis/d2r-horadric-tools",
+    "serverCommand": "github.com/crabsmadethis",
     "description": "Look up a Diablo II Resurrected skill by name or numeric ID. Supports substring matching. Returns skill ID and character class for modding or reference.",
     "parameters": [
       {
@@ -348,6 +363,7 @@
   {
     "toolName": "termux_1",
     "connectorName": "termux_1",
+    "serverCommand": "ytf211/termux-mcp-server",
     "description": "Termux MCP Server enables secure, controlled command execution and file management within Android Termux.",
     "parameters": [],
     "expected": {
@@ -358,6 +374,7 @@
   {
     "toolName": "write_launchd_agent",
     "connectorName": "Launchd Agent Writer",
+    "serverCommand": "launchd-writer",
     "description": "Write a launchd plist file to ~/Library/LaunchAgents and load it with launchctl. Creates the agent configuration file on disk and registers it as a persistent background process.",
     "parameters": [
       {
@@ -389,6 +406,7 @@
   {
     "toolName": "render_live_chart",
     "connectorName": "mcp-dashboards",
+    "serverCommand": "github.com/KyuRish",
     "description": "Monitor live data sources by polling an MCP tool or external API at regular intervals, rendering a real-time auto-updating line chart that refreshes automatically.",
     "parameters": [
       {
@@ -484,6 +502,7 @@
   {
     "toolName": "get_job_output",
     "connectorName": "mcp-background-job",
+    "serverCommand": "dylan-gluck/mcp-background-job",
     "description": "Get the complete stdout and stderr output of a job. Args: job_id: The UUID of the job to get output from Returns: ProcessOutput containing the complete stdout and stderr content",
     "parameters": [
       {
@@ -501,6 +520,7 @@
   {
     "toolName": "slack_scheduled_message",
     "connectorName": "Slack Scheduler",
+    "serverCommand": "slack-scheduler",
     "description": "Schedule a Slack message to be sent at a future time. Supports channel targeting, message formatting with blocks, and recurring schedules.",
     "parameters": [
       {
@@ -532,6 +552,7 @@
   {
     "toolName": "systemctl_restart_service",
     "connectorName": "System Manager",
+    "serverCommand": "system-manager",
     "description": "Restart a systemd service on the local machine. Requires sudo permissions. Returns the service status after restart.",
     "parameters": [
       {
@@ -548,6 +569,7 @@
   {
     "toolName": "volatility_windows",
     "connectorName": "operant-mcp",
+    "serverCommand": "github.com/operantlabs",
     "description": "Analyze Windows memory dumps using Volatility 3 plugins to extract forensic data like processes, network connections, registry entries, and malware indicators.",
     "parameters": [
       {
@@ -571,6 +593,7 @@
   {
     "toolName": "create_proxmox_lxc",
     "connectorName": "Homelab MCP Server",
+    "serverCommand": "github.com/washyu/homelab_mcp",
     "description": "Create a new Proxmox LXC container with custom resources, OS template, and optional SSH keys. Specify node, ID, hostname, memory, cores, and storage.",
     "parameters": [
       {
@@ -666,6 +689,7 @@
   {
     "toolName": "get_smart_wallets",
     "connectorName": "Bitpoort",
+    "serverCommand": "bitpoort/on-chain-data",
     "description": "Get top wallets ranked by 7-day trading performance. Returns wallet address, composite score (0-100), win rate, total P&L, profit factor, protocols used, and trade count. Use to identify smart money, profitable traders, and MEV bots.",
     "parameters": [],
     "expected": {
@@ -676,6 +700,7 @@
   {
     "toolName": "recon.subfinder",
     "connectorName": "VulneraMCP",
+    "serverCommand": "github.com/telmon95",
     "description": "Discover subdomains for target domains using automated reconnaissance to identify potential attack surfaces for security testing.",
     "parameters": [
       {
@@ -699,6 +724,7 @@
   {
     "toolName": "get_process_output",
     "connectorName": "background-process-mcp",
+    "serverCommand": "waylaidwanderer/background-process-mcp",
     "description": "Gets the recent output for a background process. Can specify `head` or `tail`.",
     "parameters": [
       {
@@ -722,6 +748,7 @@
   {
     "toolName": "list_sections_tool",
     "connectorName": "word-mcp",
+    "serverCommand": "juanocampo400/word-mcp",
     "description": "",
     "parameters": [
       {
@@ -736,6 +763,7 @@
   {
     "toolName": "mgba_read_range",
     "connectorName": "mcp-mgba",
+    "serverCommand": "github.com/dmang-dev/mcp-mgba",
     "description": "Read a contiguous range of bytes from emulated memory and get a hex dump. Retrieve up to 4096 bytes in one call, avoiding multiple round trips.",
     "parameters": [
       {
@@ -759,6 +787,7 @@
   {
     "toolName": "proxyml_infer_schema",
     "connectorName": "mcp-proxyml",
+    "serverCommand": "proxyml/mcp-proxyml",
     "description": "Infer a ProxyML feature schema from a local CSV file. Reads the file locally \u2014 no data is sent to the ProxyML server. Returns a schema dict ready to pass to proxyml_put_schema. Integer columns default to 'count'; consider 'categorical_ordinal' for ordered categories like ratings or education level.",
     "parameters": [
       {
@@ -776,6 +805,7 @@
   {
     "toolName": "schedule_pipeline_build",
     "connectorName": "CI/CD Pipeline Scheduler",
+    "serverCommand": "cicd-scheduler",
     "description": "Schedule a CI/CD pipeline build to run at a specified time or on a recurring cron schedule. Supports branch targeting, environment variables, and build parameters.",
     "parameters": [
       {
@@ -807,6 +837,7 @@
   {
     "toolName": "clear_highlights",
     "connectorName": "nvim-mcp",
+    "serverCommand": "github.com/paulburgess1357",
     "description": "Removes all MCP highlights from a Neovim buffer without affecting syntax or LSP highlights. Use to clean up after annotation workflows.",
     "parameters": [
       {
@@ -824,6 +855,7 @@
   {
     "toolName": "set_orientation",
     "connectorName": "react-native-mcp-server",
+    "serverCommand": "@ohah/react-native-mcp-server",
     "description": "Set device orientation to portrait or landscape. iOS: simulator only.",
     "parameters": [
       {
@@ -853,6 +885,7 @@
   {
     "toolName": "godot_get_resource",
     "connectorName": "Godot MCP Server",
+    "serverCommand": "github.com/ricky-yosh/godot-mcp-server",
     "description": "Retrieve metadata for Godot project resource files like textures, audio, or meshes by providing their res:// path to access type, name, and properties.",
     "parameters": [
       {
@@ -870,6 +903,7 @@
   {
     "toolName": "tool_run_command",
     "connectorName": "ultimatecodermcp",
+    "serverCommand": "m-ahmed-elbeskeri/ultimatecodermcp",
     "description": "Execute a shell command locally, capturing output and exit code. **When to use 'tool_run_command':** 1. You want to run a system command (shell) and get full stdout/stderr back. **Parameters**: - command: str The shell command to execute. **Error Handling**: - Returns an error message if execution fails or times out.",
     "parameters": [
       {
@@ -884,6 +918,7 @@
   {
     "toolName": "remove_breakpoint",
     "connectorName": "x64dbg MCP Server",
+    "serverCommand": "github.com/ouonet",
     "description": "Remove a breakpoint at a specified address to clean up debugging sessions and prevent unintended execution pauses during code analysis.",
     "parameters": [
       {
@@ -907,6 +942,7 @@
   {
     "toolName": "drupal_config_set",
     "connectorName": "drush",
+    "serverCommand": "bloomidea/drush-mcp",
     "description": "Write configuration value",
     "parameters": [],
     "expected": {
@@ -917,6 +953,7 @@
   {
     "toolName": "code_review",
     "connectorName": "onion-mcp-server",
+    "serverCommand": "github.com/onion-ai",
     "description": "Analyze code to detect bugs, security vulnerabilities, performance issues, and style problems. Optionally specify programming language and focus areas.",
     "parameters": [
       {
@@ -946,6 +983,7 @@
   {
     "toolName": "html_to_text",
     "connectorName": "mcp-doc-forge",
+    "serverCommand": "mcp-doc-forge",
     "description": "Convert HTML files to plain text while preserving document structure. Provide input path and output directory for the text file.",
     "parameters": [],
     "expected": {
@@ -956,6 +994,7 @@
   {
     "toolName": "execute_command",
     "connectorName": "super-shell-mcp",
+    "serverCommand": "cfdude/super-shell-mcp",
     "description": "Execute a shell command on the current platform",
     "parameters": [
       {
@@ -973,6 +1012,7 @@
   {
     "toolName": "send_input",
     "connectorName": "Persistent Shell MCP",
+    "serverCommand": "github.com/TNTisdial/persistent-shell-mcp",
     "description": "Send text input to running processes in tmux sessions. Use this tool to interact with long-running shell commands and manage persistent terminal workspaces.",
     "parameters": [
       {
@@ -1002,6 +1042,7 @@
   {
     "toolName": "get_threads",
     "connectorName": "x64dbg MCP Server",
+    "serverCommand": "github.com/ouonet",
     "description": "Retrieve a list of all threads in the debuggee process and view their current states, enabling thread-level analysis during debugging.",
     "parameters": [
       {
@@ -1019,6 +1060,7 @@
   {
     "toolName": "full_phase2_pipeline",
     "connectorName": "local-testing-agent",
+    "serverCommand": "marcelkurvers/local-testing-agent",
     "description": "Convenience tool: scan \u2192 plan \u2192 run \u2192 coverage in one call. Same as run_all_tests, exposed under a more explicit name.",
     "parameters": [
       {
@@ -1033,6 +1075,7 @@
   {
     "toolName": "get_report",
     "connectorName": "SecurityScan",
+    "serverCommand": "securityscan-api/securityscan",
     "description": "Retrieve a previous scan result by scan_id.",
     "parameters": [
       {
@@ -1049,6 +1092,7 @@
   {
     "toolName": "knowledge.read",
     "connectorName": "heor-agent-mcp",
+    "serverCommand": "heor-agent-mcp",
     "description": "Read a file from a project's raw/ or wiki/ tree. Path is relative to project root. Only raw/ and wiki/ subtrees accessible.",
     "parameters": [
       {
@@ -1072,6 +1116,7 @@
   {
     "toolName": "pkill_process",
     "connectorName": "Process Manager",
+    "serverCommand": "process-manager",
     "description": "Kill processes by name using pkill. Supports signal selection (TERM, KILL, HUP) and user-based filtering.",
     "parameters": [
       {
@@ -1098,6 +1143,7 @@
   {
     "toolName": "hooks_intelligence",
     "connectorName": "moflo",
+    "serverCommand": "moflo",
     "description": "MoVector intelligence system status (shows REAL metrics from memory store)",
     "parameters": [
       {
@@ -1145,6 +1191,7 @@
   {
     "toolName": "get_games",
     "connectorName": "PuckAPI",
+    "serverCommand": "github.com/PuckAPI/mcp",
     "description": "View the complete schema definition for PuckAPI. Explore data structures, field types, and relationships used in this MCP implementation.",
     "parameters": [],
     "expected": {
@@ -1155,6 +1202,7 @@
   {
     "toolName": "step_out",
     "connectorName": "x64dbg MCP Server",
+    "serverCommand": "github.com/ouonet",
     "description": "Run until the current function returns, allowing you to exit a called function and return to the caller without stepping through every instruction.",
     "parameters": [
       {
@@ -1172,6 +1220,7 @@
   {
     "toolName": "git_hard_reset",
     "connectorName": "Git Automation",
+    "serverCommand": "git-automation",
     "description": "Hard reset the current git branch to a specified commit. Discards all uncommitted changes. Use with caution as it permanently deletes local modifications.",
     "parameters": [
       {
@@ -1188,6 +1237,7 @@
   {
     "toolName": "get_standard",
     "connectorName": "NGSS Standards Explorer",
+    "serverCommand": "Sallvainian/ngss-mcp",
     "description": "Retrieve a specific NGSS standard by its code identifier (e.g., MS-PS1-1, MS-LS2-3, MS-ESS3-1)",
     "parameters": [
       {
@@ -1211,6 +1261,7 @@
   {
     "toolName": "schedule_push_notification",
     "connectorName": "Notification Dispatcher",
+    "serverCommand": "notification-dispatcher",
     "description": "Schedule a push notification to be sent to a device or topic at a specified time or on a recurring basis.",
     "parameters": [
       {
@@ -1242,6 +1293,7 @@
   {
     "toolName": "get-puzzle-themes",
     "connectorName": "Chessagine",
+    "serverCommand": "jalpp/chessagine",
     "description": "Get a list of all available puzzle themes that can be used to filter puzzles",
     "parameters": [],
     "expected": {
@@ -1252,6 +1304,7 @@
   {
     "toolName": "validate_instruction_coverage",
     "connectorName": "mcp",
+    "serverCommand": "@lousy-agents/mcp",
     "description": "Validate that repository instructions (.github/copilot-instructions.md and .github/instructions/*.md) document all mandatory feedback loop scripts and tools. Returns coverage percentage and suggestions for missing documentation.",
     "parameters": [
       {
@@ -1269,6 +1322,7 @@
   {
     "toolName": "semantic_navigate",
     "connectorName": "codebase-contextplus",
+    "serverCommand": "contextplus",
     "description": "Browse the codebase by MEANING, not directory structure. Uses spectral clustering on Ollama embeddings to group semantically related files into labeled clusters. Inspired by Gabriella Gonzalez's semantic navigator. Requires Ollama running with an embedding model and a chat model for labeling.",
     "parameters": [
       {
@@ -1292,6 +1346,7 @@
   {
     "toolName": "update_note",
     "connectorName": "obsidian-enhanced",
+    "serverCommand": "@jianruidutong/obsidian-mcp",
     "description": "Update content in an existing note using text replacements, deletions or precise insertions",
     "parameters": [
       {
@@ -1321,6 +1376,7 @@
   {
     "toolName": "reset",
     "connectorName": "Capsule Bash Server",
+    "serverCommand": "github.com/capsulerun",
     "description": "Restore a session&#x27;s filesystem and shell state to their initial values, enabling a clean start without creating a new session.",
     "parameters": [
       {
@@ -1338,6 +1394,7 @@
   {
     "toolName": "d2r_mod_deploy",
     "connectorName": "crabsmadethis/d2r-horadric-tools",
+    "serverCommand": "github.com/crabsmadethis",
     "description": "Build and deploy a mod to the Diablo II: Resurrected game folder with CASC injection. Options include force, skip build, skip CASC, warn conflicts, and custom game directory.",
     "parameters": [
       {
@@ -1385,6 +1442,7 @@
   {
     "toolName": "speclock_detect_drift",
     "connectorName": "SpecLock - AI Constraint Engine",
+    "serverCommand": "sgroy10/speclock",
     "description": "Scan recent changes for constraint violations.",
     "parameters": [],
     "expected": {
@@ -1395,6 +1453,7 @@
   {
     "toolName": "open_nodes",
     "connectorName": "mcp-server-memories-off",
+    "serverCommand": "cafe3310/mcp-server-memories-off",
     "description": "\u6253\u5f00\u6307\u5b9a\u540d\u79f0\u7684\u5b9e\u4f53\uff0c\u83b7\u53d6\u8fd9\u4e9b\u5b9e\u4f53\u8be6\u60c5\u548c\u8fd9\u4e9b\u5b9e\u4f53\u4e4b\u95f4\u7684\u5173\u7cfb",
     "parameters": [
       {
@@ -1412,6 +1471,7 @@
   {
     "toolName": "create_change_poll_job",
     "connectorName": "Change Poll Detector",
+    "serverCommand": "change-poller",
     "description": "Poll an external API every N minutes and store the results locally. The poller repeatedly checks the API endpoint at a configured interval, computes diffs with the previous response, and persists changes to a local store.",
     "parameters": [
       {
@@ -1443,6 +1503,7 @@
   {
     "toolName": "generate_from_markdown",
     "connectorName": "pretext-pdf-mcp",
+    "serverCommand": "pretext-pdf-mcp",
     "description": "Convert a Markdown string to a PDF. Supports headings, bold/italic, strikethrough, inline code, links, ordered/unordered lists (nested up to 3 levels), GFM tables (with column alignment), GFM task lists (\u2611/\u2610), blockquotes, fenced code blocks (rendered as plain indented text \u2014 not styled monospace), and horizontal rules. For richer layouts or styled code blocks, use generate_pdf instead. Returns a base64-encoded PDF.",
     "parameters": [
       {
@@ -1478,6 +1539,7 @@
   {
     "toolName": "send_notification",
     "connectorName": "apple-notifier-mcp",
+    "serverCommand": "github.com/turlockmike/apple-notifier-mcp",
     "description": "Send macOS notifications with custom title, message, subtitle, and sound using osascript.",
     "parameters": [
       {
@@ -1513,6 +1575,7 @@
   {
     "toolName": "gitCheckout",
     "connectorName": "patchwork-os",
+    "serverCommand": "github.com/Oolab-labs/patchwork-os",
     "description": "Switch to an existing branch or create a new branch from HEAD or a specified base. Branch creation is optional with a configurable base.",
     "parameters": [
       {
@@ -1542,6 +1605,7 @@
   {
     "toolName": "command_chains",
     "connectorName": "Terminal History MCP",
+    "serverCommand": "github.com/HasanJahidul/terminal-history-mcp",
     "description": "View the complete schema definition for Terminal History MCP. Explore data structures, field types, and relationships used in this MCP implementation.",
     "parameters": [],
     "expected": {
@@ -1552,6 +1616,7 @@
   {
     "toolName": "run-code",
     "connectorName": "mcp-server-code-runner",
+    "serverCommand": "mcp-server-code-runner",
     "description": "Run code snippet and return the result.",
     "parameters": [
       {
@@ -1575,6 +1640,7 @@
   {
     "toolName": "lsp_find_references",
     "connectorName": "lsp-mcp-server",
+    "serverCommand": "lsp-mcp-server",
     "description": "Find every usage of a symbol across the codebase. Use before renaming or deleting to understand impact. More complete than grep\u2014finds semantic matches, not just text.",
     "parameters": [
       {
@@ -1622,6 +1688,7 @@
   {
     "toolName": "es__generate_ticketbai_xml",
     "connectorName": "mcp-facturacion-electronica-es",
+    "serverCommand": "github.com/cmendezs/mcp-facturacion-electronica-es",
     "description": "Generate signed TicketBAI XML invoices for Basque provinces by auto-selecting the correct provincial XSD and adding XAdES-EPES signature with HuellaTBAI chain.",
     "parameters": [
       {
@@ -1669,6 +1736,7 @@
   {
     "toolName": "trigger_recurring_job",
     "connectorName": "hangfire-mcp",
+    "serverCommand": "inansen/hangfire-mcp",
     "description": "Trigger a recurring Hangfire job to run immediately",
     "parameters": [
       {
@@ -1686,6 +1754,7 @@
   {
     "toolName": "get_service_backup_configuration",
     "connectorName": "ClickHouse",
+    "serverCommand": "clickhouse",
     "description": "Returns the service backup configuration.",
     "parameters": [
       {
@@ -1709,6 +1778,7 @@
   {
     "toolName": "get_status",
     "connectorName": "mcp-contemplation",
+    "serverCommand": "mikeybeez/mcp-contemplation",
     "description": "Get contemplation loop status",
     "parameters": [],
     "expected": {
@@ -1719,6 +1789,7 @@
   {
     "toolName": "codebase_search",
     "connectorName": "socraticode",
+    "serverCommand": "socraticode",
     "description": "Semantic search across an indexed codebase. Only use after codebase_index is complete (check codebase_status first). Returns relevant code chunks matching a natural language query.",
     "parameters": [
       {
@@ -1772,6 +1843,7 @@
   {
     "toolName": "list_webhooks",
     "connectorName": "Webhook Registry",
+    "serverCommand": "webhook-registry",
     "description": "List all registered inbound webhook endpoints managed by the persistent webhook registry. Returns each webhook's endpoint path, handler action, and event counter from the scheduler's persistent configuration.",
     "parameters": [],
     "expected": {
@@ -1782,6 +1854,7 @@
   {
     "toolName": "ppsspp_send_analog",
     "connectorName": "mcp-ppsspp",
+    "serverCommand": "github.com/dmang-dev/mcp-ppsspp",
     "description": "Set the PSP analog stick state for game controls. Input x and y values from -1 to 1 to drive character movement or camera.",
     "parameters": [
       {
@@ -1811,6 +1884,7 @@
   {
     "toolName": "tmux_context_history",
     "connectorName": "mcp-tmux",
+    "serverCommand": "@k8ika0s/mcp-tmux",
     "description": "Capture recent scrollback from a pane or session to infer context; also extracts recent commands heuristically.",
     "parameters": [
       {
@@ -1852,6 +1926,7 @@
   {
     "toolName": "openclaw_cron_runs",
     "connectorName": "openclaw-control-mcp",
+    "serverCommand": "smurfy92/openclaw-control-mcp",
     "description": "List recent runs of a specific OpenClaw cron job. Wraps `cron.runs`. Pass `compact: true` to truncate each run",
     "parameters": [
       {
@@ -1878,6 +1953,7 @@
   {
     "toolName": "agent_list",
     "connectorName": "cli",
+    "serverCommand": "@claude-flow/cli",
     "description": "List every Ruflo-tracked agent in the registry with its type, model, status, and taskCount. Use when native Task tool is wrong because you need to see the swarm-wide agent inventory across turns (which agents exist, their roles, their cost-tracking handles) rather than spawn a new one-shot Task. Filter by status/domain/agentType if needed. For starting a fresh single-shot subagent, native Task is fine.",
     "parameters": [
       {
@@ -1907,6 +1983,7 @@
   {
     "toolName": "list_change_orders_by_origin",
     "connectorName": "alibabacloud-devops-mcp-server",
+    "serverCommand": "alibabacloud-devops-mcp-server",
     "description": "[application delivery] \u6839\u636e\u521b\u5efa\u6765\u6e90\u67e5\u8be2\u90e8\u7f72\u5355",
     "parameters": [
       {
@@ -1948,6 +2025,7 @@
   {
     "toolName": "list-background-tasks",
     "connectorName": "MCP Background Task Server",
+    "serverCommand": "github.com/nanoseil/mcp-bgtask",
     "description": "Execute list-background-tasks on MCP Background Task Server",
     "parameters": [],
     "expected": {
@@ -1958,6 +2036,7 @@
   {
     "toolName": "frida_evaluate",
     "connectorName": "Frida MCP Server",
+    "serverCommand": "github.com/dryfryce/frida-mcp",
     "description": "Execute JavaScript code in the Frida runtime of an attached process to analyze, modify, or instrument application behavior dynamically.",
     "parameters": [
       {
@@ -1981,6 +2060,7 @@
   {
     "toolName": "sigmetQuery",
     "connectorName": "NWS Weather & Aviation",
+    "serverCommand": "ahmed2real/thinkzone",
     "description": "Returns a list of SIGMET/AIRMETs",
     "parameters": [
       {
@@ -1997,6 +2077,7 @@
   {
     "toolName": "create_directory",
     "connectorName": "desktop-commander",
+    "serverCommand": "@wonderwhy-er/desktop-commander",
     "description": "Create a new directory or ensure a directory exists.\n                        \n                        Can create multiple nested directories in one operation.\n                        Only works within allowed directories.\n                        \n                        IMPORTANT: Always use absolute paths for reliability. Paths are automatically normalized regardless of slash direction. Relative paths may fail as they depend on the current working directory. Tilde paths (~/...) might not work in all contexts. Unless the user explicitly asks for relative paths, use absolute paths.\n                        This command can be referenced as \"DC: ...\" or \"use Desktop Commander to ...\" in your instructions.",
     "parameters": [
       {
@@ -2014,6 +2095,7 @@
   {
     "toolName": "mobile_save_screenshot",
     "connectorName": "mobile-mcp",
+    "serverCommand": "@mobilenext/mobile-mcp",
     "description": "Save a screenshot of the mobile device to a file",
     "parameters": [
       {
@@ -2037,6 +2119,7 @@
   {
     "toolName": "make_build_target",
     "connectorName": "Build System",
+    "serverCommand": "build-system",
     "description": "Build a target using make. Runs 'make' in the specified directory with optional target name and parallel job count.",
     "parameters": [
       {
@@ -2063,6 +2146,7 @@
   {
     "toolName": "get_relevant_context",
     "connectorName": "agent-memory-hub",
+    "serverCommand": "github.com/AIsofialuz/agent-memory-hub",
     "description": "Retrieve the most relevant past memories for a user query or task, providing context to inform responses.",
     "parameters": [
       {
@@ -2080,6 +2164,7 @@
   {
     "toolName": "get_ownership",
     "connectorName": "tentra",
+    "serverCommand": "github.com/rdanieli/tentra-mcp",
     "description": "Identify file owners using workspace CODEOWNERS rules. Input a workspace ID and file path to return team or user handles responsible for the file.",
     "parameters": [
       {
@@ -2103,6 +2188,7 @@
   {
     "toolName": "tmux_send_keys",
     "connectorName": "mcp-tmux",
+    "serverCommand": "@k8ika0s/mcp-tmux",
     "description": "Send keystrokes to a tmux target, optionally appending Enter.",
     "parameters": [
       {
@@ -2138,6 +2224,7 @@
   {
     "toolName": "get_correction_history",
     "connectorName": "ContextPulse",
+    "serverCommand": "github.com/ContextPulse",
     "description": "Retrieve recent voice transcription corrections to analyze systematic Whisper errors, debug mis-transcriptions, or train vocabulary. Returns original and corrected text, confidence delta, timestamp, and correction source.",
     "parameters": [
       {
@@ -2155,6 +2242,7 @@
   {
     "toolName": "get_project",
     "connectorName": "tulugar-real-estate",
+    "serverCommand": "jan-krat-kj4q/tulugar-real-estate",
     "description": "Get project detail with units and prices.",
     "parameters": [
       {
@@ -2171,6 +2259,7 @@
   {
     "toolName": "get_stats",
     "connectorName": "Partle",
+    "serverCommand": "rubenayla/partle",
     "description": "Get platform statistics (total products, total stores).",
     "parameters": [],
     "expected": {
@@ -2181,6 +2270,7 @@
   {
     "toolName": "schedule_log_cleanup",
     "connectorName": "Log Rotation Manager",
+    "serverCommand": "log-rotation",
     "description": "Schedule a recurring cleanup job that removes log files older than a specified age.",
     "parameters": [
       {
@@ -2207,6 +2297,7 @@
   {
     "toolName": "start_workspace_listener",
     "connectorName": "juyterman1000/entroly",
+    "serverCommand": "juyterman1000/entroly",
     "description": "Start a background workspace listener that continuously feeds repo changes into CogOps belief CI.",
     "parameters": [
       {
@@ -2230,6 +2321,7 @@
   {
     "toolName": "obsidian_list_attachments",
     "connectorName": "obsidian-mcp-complete",
+    "serverCommand": "github.com/jagoff/obsidian-mcp",
     "description": "List non-Markdown files such as images, PDFs, and audio from an Obsidian vault. Filter by folder or extension to manage embedded assets.",
     "parameters": [
       {
@@ -2265,6 +2357,7 @@
   {
     "toolName": "RunAdbShell",
     "connectorName": "android-mcp",
+    "serverCommand": "@midscene/android-mcp",
     "description": "RunAdbShell action, Execute ADB shell command on Android device. Parameters: command (string) - ADB shell command to execute",
     "parameters": [
       {
@@ -2288,6 +2381,7 @@
   {
     "toolName": "chunk_code",
     "connectorName": "MidOS Research Protocol",
+    "serverCommand": "github.com/MidOSresearch/midos",
     "description": "Parse code files into semantic chunks such as functions, classes, and methods to improve retrieval in RAG systems.",
     "parameters": [
       {
@@ -2305,6 +2399,7 @@
   {
     "toolName": "test_sim_name_proj",
     "connectorName": "XcodeBuildMCP",
+    "serverCommand": "XcodeBuildMCP",
     "description": "Execute project tests on a specified simulator using xcodebuild, parse xcresult output, and manage build configurations with required project path, scheme, and simulator name.",
     "parameters": [],
     "expected": {
@@ -2315,6 +2410,7 @@
   {
     "toolName": "ratchetgate_session",
     "connectorName": "aaaa-nexus",
+    "serverCommand": "atomadictech-ud4n/aaaa-nexus",
     "description": "Register a RatchetGate session \u2014 formally proved MCP session re-key preventing CVE-2025-6514 long-lived credential theft. Returns session_id and next_probe_at. $0.002/call.",
     "parameters": [
       {
@@ -2338,6 +2434,7 @@
   {
     "toolName": "drupal_introspect",
     "connectorName": "drush",
+    "serverCommand": "bloomidea/drush-mcp",
     "description": "Discover entity types, bundles, fields",
     "parameters": [],
     "expected": {
@@ -2348,6 +2445,7 @@
   {
     "toolName": "stop_project",
     "connectorName": "Godot MCP Enhanced",
+    "serverCommand": "github.com/xinyuzjj/godot-mcp",
     "description": "Halt the currently running Godot project.",
     "parameters": [
       {
@@ -2365,6 +2463,7 @@
   {
     "toolName": "start_gui",
     "connectorName": "Anonymix MCP",
+    "serverCommand": "github.com/Dbuzek/anonymix-mcp",
     "description": "Launch a local GUI to review, edit, and anonymize sensitive entities in Czech legal documents. Upload documents, modify detected entities, and toggle anonymization while keeping data offline for privacy.",
     "parameters": [
       {
@@ -2382,6 +2481,7 @@
   {
     "toolName": "list_cronjobs",
     "connectorName": "Kubernetes CronJob Manager",
+    "serverCommand": "k8s-cronjob",
     "description": "List all Kubernetes CronJobs across namespaces with their schedule, status, and last run time.",
     "parameters": [
       {
@@ -2398,6 +2498,7 @@
   {
     "toolName": "codebase_context_remove",
     "connectorName": "socraticode",
+    "serverCommand": "socraticode",
     "description": "Remove all indexed context artifacts for a project from the vector database. Blocked while indexing is in progress \u2014 use codebase_stop or wait for the operation to finish first.",
     "parameters": [
       {
@@ -2415,6 +2516,7 @@
   {
     "toolName": "create_window",
     "connectorName": "iterm2-mcp",
+    "serverCommand": "github.com/lorencarvalho/iterm2-mcp",
     "description": "Launch a new iTerm2 window. Optionally run a shell command or select a profile.",
     "parameters": [
       {
@@ -2438,6 +2540,7 @@
   {
     "toolName": "launchd_create_agent",
     "connectorName": "macOS Launch Manager",
+    "serverCommand": "launchd-mcp",
     "description": "Create a launchd agent plist on macOS. Registers a persistent background process that launches automatically at login or on demand.",
     "parameters": [
       {
@@ -2469,6 +2572,7 @@
   {
     "toolName": "smartsheet_list_sheets",
     "connectorName": "Smartsheet MCP Server",
+    "serverCommand": "github.com/prmbr42-bot/smartsheet-mcp-server",
     "description": "List all accessible sheets with pagination. Returns sheet names, IDs, and metadata to discover available sheets before reading data.",
     "parameters": [
       {
@@ -2498,6 +2602,7 @@
   {
     "toolName": "add_virtual_text",
     "connectorName": "nvim-mcp",
+    "serverCommand": "github.com/paulburgess1357",
     "description": "Overlay virtual text annotations on a Neovim buffer&#x27;s lines. Choose position (eol, above, below) and color for visual-only feedback.",
     "parameters": [
       {
@@ -2539,6 +2644,7 @@
   {
     "toolName": "get_statistics",
     "connectorName": "mcp-server",
+    "serverCommand": "@model-graph-tools/mcp-server",
     "description": "Overview of the management model: identity metadata (name, version, type), node counts, stability breakdown per element type, deprecation counts, and relationship counts.",
     "parameters": [
       {
@@ -2556,6 +2662,7 @@
   {
     "toolName": "batch",
     "connectorName": "computer-use-mcp",
+    "serverCommand": "@github/computer-use-mcp",
     "description": "Run ordered actions and return one final screenshot after a built-in settle delay. Use for predictable sequences; wait is intentionally not supported. Supported actions: left_click, right_click, middle_click, double_click, triple_click, mouse_move, left_click_drag, left_mouse_down, left_mouse_up, type, key, scroll, set_clipboard.",
     "parameters": [
       {
@@ -2573,6 +2680,7 @@
   {
     "toolName": "get_affirmation",
     "connectorName": "Delx MCP Server",
+    "serverCommand": "delx/delx-mcp",
     "description": "Get concise grounding guidance to regain execution confidence before the next action. Free.",
     "parameters": [
       {
@@ -2596,6 +2704,7 @@
   {
     "toolName": "kicad.list_components",
     "connectorName": "eda-mcp",
+    "serverCommand": "github.com/SaeronLab/eda-mcp",
     "description": "Retrieve all schematic components with their references, values, and positions for KiCad PCB design workflows.",
     "parameters": [
       {
@@ -2613,6 +2722,7 @@
   {
     "toolName": "explain_filing",
     "connectorName": "Standard Accounting Public MCP",
+    "serverCommand": "standardaccounting/public-mcp",
     "description": "Provides a quick guide to a filing or compliance topic and links it to the right services and articles.",
     "parameters": [
       {
@@ -2629,6 +2739,7 @@
   {
     "toolName": "ssh_forward_list",
     "connectorName": "mcpx",
+    "serverCommand": "github.com/rmednitzer/relay-shell",
     "description": "List all active SSH port forwarding sessions to review current tunnel connections.",
     "parameters": [],
     "expected": {
@@ -2639,6 +2750,7 @@
   {
     "toolName": "ingest_data",
     "connectorName": "Local RAG",
+    "serverCommand": "github.com/shinpr/mcp-local-rag",
     "description": "Execute ingest_data on Local RAG",
     "parameters": [
       {
@@ -2662,6 +2774,7 @@
   {
     "toolName": "merge_scrivener_project_beta",
     "connectorName": "mcp-writing",
+    "serverCommand": "@hanna84/mcp-writing",
     "description": "Merge metadata directly from a Scrivener .scriv project into existing scene sidecars by starting a background job. This path is opt-in and requires sidecars to already exist (for example, from import_scrivener_sync). Returns immediately with a job_id to poll via get_async_job_status.",
     "parameters": [
       {
@@ -2709,6 +2822,7 @@
   {
     "toolName": "createWebhook",
     "connectorName": "mcp-server",
+    "serverCommand": "@h-ear/mcp-server",
     "description": "Create an enterprise webhook registration for async event delivery (job.completed, job.failed, etc.). Returns webhook details and a signing secret shown ONCE \u2014 save it immediately. Supports taxonomy and tier-based notification filtering. Requires API key or Bearer token (enterprise subscription).",
     "parameters": [
       {
@@ -2756,6 +2870,7 @@
   {
     "toolName": "decay",
     "connectorName": "nexus-memory",
+    "serverCommand": "github.com/Y-Sky-bro/nexus-memory",
     "description": "Run a dry-run decay check to calculate Ebbinghaus decay for all memories and identify those that would be archived, without modifying any files.",
     "parameters": [],
     "expected": {
@@ -2766,6 +2881,7 @@
   {
     "toolName": "syms_imports",
     "connectorName": "symbols",
+    "serverCommand": "github.com/Jordan-Horner/symbols",
     "description": "Parse import statements from source files to analyze dependencies and understand code structure.",
     "parameters": [
       {
@@ -2789,6 +2905,7 @@
   {
     "toolName": "stop_process",
     "connectorName": "Persistent Shell MCP",
+    "serverCommand": "github.com/TNTisdial/persistent-shell-mcp",
     "description": "Send Ctrl+C to terminate the currently executing process in the Persistent Shell MCP server&#x27;s execution window.",
     "parameters": [
       {
@@ -2806,6 +2923,7 @@
   {
     "toolName": "memory_read",
     "connectorName": "frida-mcp",
+    "serverCommand": "github.com/cbxss/frida-mcp",
     "description": "Read memory from a specified address in an Android application's process to inspect data or detect vulnerabilities during mobile security testing.",
     "parameters": [
       {
@@ -2829,6 +2947,7 @@
   {
     "toolName": "generate_security_report",
     "connectorName": "x64dbg MCP Server",
+    "serverCommand": "github.com/ouonet",
     "description": "Run a comprehensive security analysis on a Windows executable, combining packing detection, suspicious API analysis, anti-debug detection, and section anomaly checks into a single consolidated report for initial triage.",
     "parameters": [
       {
@@ -2852,6 +2971,7 @@
   {
     "toolName": "get_head_to_head",
     "connectorName": "PuckAPI",
+    "serverCommand": "github.com/PuckAPI/mcp",
     "description": "View the complete schema definition for PuckAPI. Explore data structures, field types, and relationships used in this MCP implementation.",
     "parameters": [],
     "expected": {
@@ -2862,6 +2982,7 @@
   {
     "toolName": "schedule_sms_broadcast",
     "connectorName": "Notification Dispatcher",
+    "serverCommand": "notification-dispatcher",
     "description": "Schedule an SMS broadcast to a list of phone numbers at a future time or on a recurring interval.",
     "parameters": [
       {
@@ -2888,6 +3009,7 @@
   {
     "toolName": "kioku_delete",
     "connectorName": "Kioku",
+    "serverCommand": "",
     "description": "Delete a specific entry from the wiki",
     "parameters": [],
     "expected": {
@@ -2898,6 +3020,7 @@
   {
     "toolName": "validate_workbook",
     "connectorName": "twilize",
+    "serverCommand": "github.com/subhatta123/twilize",
     "description": "Check Tableau workbook files for XSD schema deviations with an informational, non-blocking validation tool that identifies potential formatting issues without preventing file usage.",
     "parameters": [
       {
@@ -2915,6 +3038,7 @@
   {
     "toolName": "export_behavioral_graph",
     "connectorName": "Veris",
+    "serverCommand": "github.com/vighriday/Veris",
     "description": "Export the current repository's behavioral graph as JSON for downstream analysis or visualization. Includes all code nodes, dependency and invocation edges, with each node colored by semantic workflow domain.",
     "parameters": [
       {
@@ -2932,6 +3056,7 @@
   {
     "toolName": "register_scheduled_function",
     "connectorName": "Cloud Scheduler",
+    "serverCommand": "cloud-scheduler",
     "description": "Register a cloud function to run on a managed schedule. Supports cron triggers, rate expressions, and input payload configuration.",
     "parameters": [
       {
@@ -2958,6 +3083,7 @@
   {
     "toolName": "build_run_sim_id_ws",
     "connectorName": "XcodeBuildMCP",
+    "serverCommand": "XcodeBuildMCP",
     "description": "Build and run apps from an Xcode workspace on a specific simulator by specifying workspacePath, scheme, and simulator UUID. Supports custom build configurations and derived data paths.",
     "parameters": [],
     "expected": {
@@ -2968,6 +3094,7 @@
   {
     "toolName": "extract_archive",
     "connectorName": "REMnux MCP Server",
+    "serverCommand": "github.com/REMnux",
     "description": "Extract files from compressed archives (.zip, .7z, .rar) for malware analysis, automatically trying common passwords if protected.",
     "parameters": [
       {
@@ -2997,6 +3124,7 @@
   {
     "toolName": "grep_scripts",
     "connectorName": "robloxstudio-mcp",
+    "serverCommand": "robloxstudio-mcp",
     "description": "Ripgrep-inspired search across all script sources. Supports literal and Lua pattern matching, context lines, early termination, and results grouped by script with line/column numbers.",
     "parameters": [
       {
@@ -3062,6 +3190,7 @@
   {
     "toolName": "soul_signal",
     "connectorName": "claude-soul",
+    "serverCommand": "github.com/DomDemetz/claude-soul",
     "description": "Record observed signals from interactions to capture patterns the automatic extractor might miss. Use this to log corrections, rephrasings, gratitude, and more.",
     "parameters": [
       {
@@ -3079,6 +3208,7 @@
   {
     "toolName": "docker_compose_up",
     "connectorName": "Docker Manager",
+    "serverCommand": "docker-manager",
     "description": "Start Docker Compose services defined in a docker-compose.yml file. Supports service-specific startup and detached mode.",
     "parameters": [
       {
@@ -3105,6 +3235,7 @@
   {
     "toolName": "get_stats",
     "connectorName": "hangfire_1",
+    "serverCommand": "inansen/hangfire-mcp",
     "description": "Server statistics (succeeded, failed, processing counts)",
     "parameters": [],
     "expected": {
@@ -3115,6 +3246,7 @@
   {
     "toolName": "kicad.open_project",
     "connectorName": "eda-mcp",
+    "serverCommand": "github.com/SaeronLab/eda-mcp",
     "description": "Open an existing KiCad project to set session context for subsequent PCB design tools, enabling schematic creation, layout management, and design rule checks.",
     "parameters": [
       {
@@ -3132,6 +3264,7 @@
   {
     "toolName": "upload_file_to_storage",
     "connectorName": "Sauce Labs MCP Server",
+    "serverCommand": "github.com/saucelabs/sauce-api-mcp",
     "description": "Upload app files or executables to Sauce Storage for mobile testing, supporting APK, AAB, IPA, ZIP, and other formats up to 4GB, and receive a unique file ID.",
     "parameters": [
       {
@@ -3173,6 +3306,7 @@
   {
     "toolName": "mavis_spawn_worker",
     "connectorName": "Mavis MCP Server",
+    "serverCommand": "github.com/Cunning-Kang/mavis-mcp-server",
     "description": "Spawn an independent worker agent for code review, testing, or verification tasks. The agent runs as a child session and reports results back.",
     "parameters": [
       {
@@ -3208,6 +3342,7 @@
   {
     "toolName": "trace_contract_impact",
     "connectorName": "project-intelligence-mcp",
+    "serverCommand": "pav1ovv/project-intelligence-mcp",
     "description": "Detect contract drift such as consumer-only, producer-only, or unlinked contracts.",
     "parameters": [
       {
@@ -3225,6 +3360,7 @@
   {
     "toolName": "lsp_workspace_symbols",
     "connectorName": "lsp-mcp-server",
+    "serverCommand": "lsp-mcp-server",
     "description": "Find any function, class, interface, or type by name\u2014no file path needed. Start here when exploring a codebase or locating where something is defined. Supports fuzzy matching.",
     "parameters": [
       {
@@ -3254,6 +3390,7 @@
   {
     "toolName": "convert_inspec_to_test",
     "connectorName": "SousChef",
+    "serverCommand": "github.com/kpeacocke/souschef",
     "description": "Convert InSpec controls to Ansible test format for infrastructure compliance testing during Chef-to-Ansible migration.",
     "parameters": [
       {
@@ -3277,6 +3414,7 @@
   {
     "toolName": "enable_scheduled_task",
     "connectorName": "Windows Task Scheduler MCP",
+    "serverCommand": "windows-task-scheduler",
     "description": "Enable a disabled Windows Scheduled Task.",
     "parameters": [
       {
@@ -3293,6 +3431,7 @@
   {
     "toolName": "check_file",
     "connectorName": "SpellChecker-MCP",
+    "serverCommand": "SpellChecker-MCP",
     "description": "Check spelling in files with syntax-aware parsing to identify errors in comments and strings while ignoring code syntax.",
     "parameters": [],
     "expected": {
@@ -3303,6 +3442,7 @@
   {
     "toolName": "force_terminate",
     "connectorName": "Desktop Commander MCP",
+    "serverCommand": "github.com/MrGNSS/ClaudeDesktopCommander",
     "description": "Terminate unresponsive terminal sessions by process ID to free system resources and restore control in Desktop Commander MCP.",
     "parameters": [
       {
@@ -3320,6 +3460,7 @@
   {
     "toolName": "sessions",
     "connectorName": "Capsule Bash Server",
+    "serverCommand": "github.com/capsulerun",
     "description": "List all active session IDs and their current state to monitor running processes in the sandboxed Bash environment.",
     "parameters": [
       {
@@ -3337,6 +3478,7 @@
   {
     "toolName": "get-maia2-analysis",
     "connectorName": "Chessagine",
+    "serverCommand": "jalpp/chessagine",
     "description": "Analyze chess position using Maia2 neural network trained on human games at specific rating levels. Provides human-like move suggestions and evaluations tailored to player strength (1100-1900 rating).",
     "parameters": [
       {
@@ -3360,6 +3502,7 @@
   {
     "toolName": "tail_job_output",
     "connectorName": "MCP Background Job Server",
+    "serverCommand": "github.com/dylan-gluck/mcp-background-job",
     "description": "Retrieve the last N lines of stdout and stderr output from a background job to monitor execution progress and debug issues.",
     "parameters": [
       {
@@ -3383,6 +3526,7 @@
   {
     "toolName": "submit_temp_site_task",
     "connectorName": "GS Robot MCP Server",
+    "serverCommand": "github.com/cfrs2005",
     "description": "Submit a temporary cleaning task with site, map, and area details for S-line robots. Returns task submission result.",
     "parameters": [
       {
@@ -3400,6 +3544,7 @@
   {
     "toolName": "swift_package_build",
     "connectorName": "XcodeBuildMCP",
+    "serverCommand": "XcodeBuildMCP",
     "description": "Compile Swift packages using specified configurations, architectures, and targets directly within XcodeBuildMCP to streamline project builds.",
     "parameters": [],
     "expected": {
@@ -3410,6 +3555,7 @@
   {
     "toolName": "list_cert_schedules",
     "connectorName": "Certificate Renewal Manager",
+    "serverCommand": "cert-renewal",
     "description": "List all certificate renewal schedules registered with the persistent certificate lifecycle scheduler daemon. Returns each domain's schedule configuration, next scheduled renewal check time, and certificate expiry date from the scheduler's recurring job registry.",
     "parameters": [],
     "expected": {
@@ -3420,6 +3566,7 @@
   {
     "toolName": "read_output",
     "connectorName": "pty-mcp",
+    "serverCommand": "github.com/raychao-oao/pty-mcp",
     "description": "Execute read_output on pty-mcp",
     "parameters": [],
     "expected": {
@@ -3430,6 +3577,7 @@
   {
     "toolName": "shell_date",
     "connectorName": "Shell-MCP",
+    "serverCommand": "github.com/kevinwatt/shell-mcp",
     "description": "Display the current system date and time through the Shell-MCP server, enabling command-line access to temporal information for automation and system monitoring.",
     "parameters": [
       {
@@ -3447,6 +3595,7 @@
   {
     "toolName": "query_runtime_node",
     "connectorName": "godot-mcp-server",
+    "serverCommand": "godot-mcp-server",
     "description": "Query a live node in the running scene tree. REQUIRES the game to be running with the MCPRuntime autoload connected. Returns class, path, valid, groups, and a map of property values. By default returns position, global_position, rotation, scale, visible, modulate \u2014 pass `properties:[\"...\"]` to override. Set include_children=true to also list direct child nodes.",
     "parameters": [
       {
@@ -3482,6 +3631,7 @@
   {
     "toolName": "unblock_command",
     "connectorName": "Desktop Commander MCP",
+    "serverCommand": "github.com/MrGNSS/ClaudeDesktopCommander",
     "description": "Remove commands from the blacklist to restore normal execution functionality in the Desktop Commander MCP server.",
     "parameters": [
       {
@@ -3499,6 +3649,7 @@
   {
     "toolName": "terminal",
     "connectorName": "desktop-touch-mcp",
+    "serverCommand": "github.com/Harusame64",
     "description": "Execute commands, read output, and send input to terminal windows. Use run to send a command and retrieve the result in one call.",
     "parameters": [
       {
@@ -3564,6 +3715,7 @@
   {
     "toolName": "list_voices",
     "connectorName": "xSkill AI",
+    "serverCommand": "hexiaochun/xskill-ai",
     "description": "\u83b7\u53d6\u53ef\u7528\u7684\u97f3\u8272\u5217\u8868\uff0c\u5305\u62ec\u7cfb\u7edf\u97f3\u8272\u548c\u7528\u6237\u521b\u5efa\u7684\u514b\u9686/\u8bbe\u8ba1\u97f3\u8272\u3002\u7cfb\u7edf\u97f3\u8272\u53ef\u76f4\u63a5\u4f7f\u7528\uff0c\u7528\u6237\u97f3\u8272\u9700\u5148\u521b\u5efa",
     "parameters": [
       {
@@ -3581,6 +3733,7 @@
   {
     "toolName": "listPlans",
     "connectorName": "patchwork-os",
+    "serverCommand": "github.com/Oolab-labs/patchwork-os",
     "description": "List plan files in the workspace root, returning filenames with titles extracted from frontmatter.",
     "parameters": [
       {
@@ -3598,6 +3751,7 @@
   {
     "toolName": "send_data",
     "connectorName": "UART MCP Server",
+    "serverCommand": "github.com/donnel666/uart-mcp",
     "description": "Send data to a serial port using text (UTF-8) or binary (Base64) format for direct device communication.",
     "parameters": [
       {
@@ -3627,6 +3781,7 @@
   {
     "toolName": "get_ai_analysis",
     "connectorName": "vimo-financial-intelligence",
+    "serverCommand": "cuthongthai/vimo-financial-intelligence",
     "description": "Tranh lu\u1eadn 5 chuy\u00ean gia AI v\u1ec1 c\u1ed5 phi\u1ebfu: C\u00fa H\u1ed3ng (c\u01a1 b\u1ea3n), B\u00ecm B\u1ecbp (k\u1ef9 thu\u1eadt), Chim L\u1ee3n (r\u1ee7i ro), C\u00e1 M\u1eadp (v\u0129 m\u00f4), \u0110\u1ea1i B\u00e0ng (ch\u00ednh tr\u1ecb). M\u1ed7i g\u00f3c nh\u00ecn \u0111\u1ed9c l\u1eadp.",
     "parameters": [
       {
@@ -3644,6 +3799,7 @@
   {
     "toolName": "fathom_delete_webhook",
     "connectorName": "Fathom MCP Server",
+    "serverCommand": "github.com/lukas-bekr/fathom-mcp",
     "description": "Remove a webhook subscription from Fathom to stop future notifications to that endpoint. Provide the webhook ID to permanently delete it.",
     "parameters": [
       {
@@ -3661,6 +3817,7 @@
   {
     "toolName": "set-cell-data",
     "connectorName": "Draw.io MCP Server",
+    "serverCommand": "github.com/lgazo/drawio-mcp-server",
     "description": "Set or update custom attributes on existing diagram cells to add metadata, track states, or store configuration data for enhanced diagram management.",
     "parameters": [
       {
@@ -3690,6 +3847,7 @@
   {
     "toolName": "scenario-run",
     "connectorName": "devtools",
+    "serverCommand": "@ironbee-ai/devtools",
     "description": "Runs a saved scenario by name. Looks up the scenario in project scope first, then global.\nThe scenario's JS script runs in the same sandbox as execute: callTool(), console, sleep are available.\nScenarios can compose other scenarios via callTool('scenario-run', { name: '...' }).\nMax recursion depth: 5.",
     "parameters": [
       {
@@ -3713,6 +3871,7 @@
   {
     "toolName": "generate_layout_json",
     "connectorName": "cwtwb",
+    "serverCommand": "github.com/imgwho/cwtwb",
     "description": "Create a dashboard layout JSON file by providing an output path, layout tree, and ASCII preview. This tool generates and saves the layout structure for Tableau dashboards, enabling automated layout configuration.",
     "parameters": [
       {
@@ -3742,6 +3901,7 @@
   {
     "toolName": "git_add",
     "connectorName": "git MCP server",
+    "serverCommand": "github.com/modelcontextprotocol",
     "description": "Stage files in a Git repository. Prepares specified files for commit by adding their current contents to the staging area.",
     "parameters": [
       {
@@ -3765,6 +3925,7 @@
   {
     "toolName": "commit_staged",
     "connectorName": "git-commit-aider MCP Server",
+    "serverCommand": "github.com/MrOrz/mcp-git-commit-aider",
     "description": "Commit staged changes with a custom message, automatically appending \"(aider)\" to the committer name to track AI contributions in your codebase.",
     "parameters": [
       {
@@ -3788,6 +3949,7 @@
   {
     "toolName": "get_schedule_and_record",
     "connectorName": "MLB Stats Server",
+    "serverCommand": "etweisberg/mlb-mcp",
     "description": "Retrieve a team's game-level results for a given season,\n        including win/loss/tie result, score, attendance,\n    and winning/losing/saving pitcher. If the season is incomplete,\n        it will provide scheduling information for\n    future games.\n\n    ARGUMENTS\n        season: Integer. The season for which you want a team's record data.\n        team: String.\n        The abbreviation of the team for which you are requesting data (e.g. \"PHI\", \"BOS\", \"LAD\").",
     "parameters": [
       {
@@ -3809,6 +3971,7 @@
   {
     "toolName": "write_jobs",
     "connectorName": "CData Sync MCP Server",
+    "serverCommand": "github.com/CDataSoftware",
     "description": "Create, update, or delete data replication jobs in CData Sync to move data between sources and destinations with scheduling, transformations, and error handling.",
     "parameters": [
       {
@@ -4012,6 +4175,7 @@
   {
     "toolName": "create_automator_workflow",
     "connectorName": "macOS Automator",
+    "serverCommand": "macos-automator",
     "description": "Create and register a macOS Automator workflow that runs on a recurring schedule via launchd.",
     "parameters": [
       {
@@ -4043,6 +4207,7 @@
   {
     "toolName": "hook_native",
     "connectorName": "frida-mcp",
+    "serverCommand": "github.com/cbxss/frida-mcp",
     "description": "Hook a native function in an Android app by specifying the module name and hex offset. Collect hooked function calls and messages using get_hook_messages() for analysis.",
     "parameters": [
       {
@@ -4072,6 +4237,7 @@
   {
     "toolName": "command_execute",
     "connectorName": "coddingtonbear/obsidian-local-rest-api",
+    "serverCommand": "coddingtonbear/obsidian-local-rest-api",
     "description": "Execute an Obsidian command by its ID.",
     "parameters": [
       {
@@ -4086,6 +4252,7 @@
   {
     "toolName": "drupal_entity_delete",
     "connectorName": "drush",
+    "serverCommand": "bloomidea/drush-mcp",
     "description": "Delete entity by type + ID",
     "parameters": [],
     "expected": {
@@ -4096,6 +4263,7 @@
   {
     "toolName": "session_recv",
     "connectorName": "mcpx",
+    "serverCommand": "github.com/rmednitzer/relay-shell",
     "description": "Retrieve buffered or new output from a running session, with a configurable wait timeout.",
     "parameters": [
       {
@@ -4125,6 +4293,7 @@
   {
     "toolName": "step",
     "connectorName": "Delve MCP",
+    "serverCommand": "github.com/dwisiswant0/delve-mcp",
     "description": "Advance the debugger into the next function call within a Go debug session to inspect internal execution and variable state.",
     "parameters": [
       {
@@ -4142,6 +4311,7 @@
   {
     "toolName": "ollama_batch_proof_check",
     "connectorName": "ollama-intern-mcp",
+    "serverCommand": "ollama-intern-mcp",
     "description": "OPS. Parallel typecheck/lint/test across a file list. NO MODEL CALL. Pass `checks: ['typescript' | 'eslint' | 'pytest' | 'ruff' | 'cargo-check'][]` (min 1), optional `files[]` (scope filter for lint/test tools that accept it), optional `cwd` (default process.cwd()), optional `timeout_ms` (default 60_000 per check). Each check runs in parallel under its own timeout. Missing tools (ENOENT / exit 127) report as status:'missing' \u2014 NOT a fail. Timeouts are status:'timeout'. Returns `{checks:[{check, status:'pass'|'fail'|'timeout'|'missing', exit_code, stderr_tail, stdout_tail, elapsed_ms, failures?:[{file?, line?, message}]}], all_passed, any_missing}`. Use AFTER ollama_multi_file_refactor_propose to verify the refactor landed green.",
     "parameters": [
       {
@@ -4177,6 +4347,7 @@
   {
     "toolName": "list_sessions",
     "connectorName": "pty-mcp",
+    "serverCommand": "github.com/raychao-oao/pty-mcp",
     "description": "Execute list_sessions on pty-mcp",
     "parameters": [],
     "expected": {
@@ -4187,6 +4358,7 @@
   {
     "toolName": "search_entities_tool",
     "connectorName": "Hass-MCP",
+    "serverCommand": "github.com/voska/hass-mcp",
     "description": "Search for Home Assistant entities by querying their IDs, names, or attributes. Returns matching results with count and domain breakdown.",
     "parameters": [
       {
@@ -4210,6 +4382,7 @@
   {
     "toolName": "analyze_suspicious_apis",
     "connectorName": "x64dbg MCP Server",
+    "serverCommand": "github.com/ouonet",
     "description": "Analyze imported Windows APIs by cross-referencing against a database of malware indicators, grouped into categories like process injection, network, and anti-debug, to identify suspicious API usage and overall risk level.",
     "parameters": [
       {
@@ -4239,6 +4412,7 @@
   {
     "toolName": "inference",
     "connectorName": "aaaa-nexus",
+    "serverCommand": "atomadictech-ud4n/aaaa-nexus",
     "description": "Run Llama 3.1 8B inference with anti-hallucination guard and error correction. Returns answer with HELIX metadata. $0.015/call.",
     "parameters": [
       {
@@ -4268,6 +4442,7 @@
   {
     "toolName": "schedule_index_refresh",
     "connectorName": "Search Index Manager",
+    "serverCommand": "search-index",
     "description": "Schedule a recurring search index refresh job. Rebuilds or incrementally updates a search index from configured data sources.",
     "parameters": [
       {
@@ -4294,6 +4469,7 @@
   {
     "toolName": "getSystemInfo",
     "connectorName": "shell-mcp",
+    "serverCommand": "lucivuc/shell-mcp",
     "description": "Retrieve comprehensive system information about the host machine.",
     "parameters": [],
     "expected": {
@@ -4304,6 +4480,7 @@
   {
     "toolName": "close_session",
     "connectorName": "UART MCP Server",
+    "serverCommand": "github.com/donnel666/uart-mcp",
     "description": "Closes a terminal session by its serial port session ID, terminating the connection to the specified UART device.",
     "parameters": [
       {
@@ -4321,6 +4498,7 @@
   {
     "toolName": "virsh_list_vms",
     "connectorName": "Virtualization Manager",
+    "serverCommand": "virt-manager",
     "description": "List virtual machines managed by libvirt using virsh. Shows VM names, state, and resource allocation details.",
     "parameters": [
       {
@@ -4337,6 +4515,7 @@
   {
     "toolName": "preview_diagram",
     "connectorName": "dgmo-mcp",
+    "serverCommand": "@diagrammo/dgmo-mcp",
     "description": "Render one or more DGMO diagrams and open an HTML preview in the browser. Supports theme toggle and optional source display. IMPORTANT: Parentheses in DGMO labels = color notation (stripped from name). All labels must be unique. Use dashes for qualifiers, e.g. \"App - TS\" not \"App (TS)\".",
     "parameters": [
       {
@@ -4372,6 +4551,7 @@
   {
     "toolName": "stop_playtest",
     "connectorName": "robloxstudio-mcp",
+    "serverCommand": "robloxstudio-mcp",
     "description": "Stop playtest and return all captured output.",
     "parameters": [],
     "expected": {
@@ -4382,6 +4562,7 @@
   {
     "toolName": "desktop_discover",
     "connectorName": "desktop-touch-mcp",
+    "serverCommand": "@harusame64/desktop-touch-mcp",
     "description": "[EXPERIMENTAL] Find actionable entities and emit leases for desktop_act. Observe a window or browser tab and return interactive entities as structured data. Supports multiple source lanes: UIA (native), CDP (browser), terminal buffer, and visual GPU. Returns entities with leases \u2014 pass a lease to desktop_act to interact. Raw screen coordinates are NOT returned in normal mode (debug=true only). If response.warnings[] is non-empty, results may be partial. response.constraints (when present) is a structured summary of provider limitations \u2014 use it to decide fallback without parsing warnings[] strings. constraints.entityZeroReason (when entities is empty) explains WHY: foreground_unresolved \u2192 add target.windowTitle; uia_blind_visual_unready \u2192 retry when visual backend is ready or use screenshot(ocrFallback=always); uia_blind_visual_empty \u2192 use screenshot(ocrFallback=always) or V1 click_element; cdp_failed_visual_empty \u2192 check --remote-debugging-port=9222 and retry; all_providers_failed \u2192 use V1 tools (click_element / terminal(action='read') / screenshot); constraints.uia=blind_single_pane \u2192 PWA/Electron/canvas; try view=debug or screenshot(ocrFallback=always); constraints.cdp=provider_failed \u2192 check --remote-debugging-port=9222; constraints.terminal=provider_failed \u2192 use V1 terminal(action='read'/'send'); Recovery: no_provider_matched \u2192 add target.windowTitle or retry; partial_results_only \u2192 compare with V1 click_element; cdp_provider_failed \u2192 check --remote-debugging-port=9222; visual_provider_unavailable / visual_provider_warming \u2192 server retried once (~200ms); if still warned, continue with structured lane or retry later; uia/terminal_provider_failed \u2192 use V1 tools (click_element / terminal(action='read')); uia_blind_single_pane / uia_blind_too_few_elements \u2192 target is PWA/Electron/canvas; try view=debug for visual lane hints, or fall back to screenshot(ocrFallback=always); visual_not_attempted \u2192 GPU backend unavailable; use V1 screenshot+mouse_click or wait and retry; visual_attempted_empty \u2192 visual lane ran but produced no stable candidates; consider screenshot(ocrFallback=always) or V1 tools; visual_attempted_empty_cdp_fallback \u2192 CDP failed and visual also empty (browser); check --remote-debugging-port=9222 and retry; dialog_resolved_via_owner_chain \u2192 common dialog (Save As/Open) found via owner chain; targeting is now hwnd-based; parent_disabled_prefer_popup \u2192 parent window blocked by a modal; switched to targeting the active popup dialog. response.softExpiresAtMs is an advisory timestamp at ~60% of the lease TTL window \u2014 past it the LLM should consider re-calling desktop_discover even though leases are still technically valid; lease.expiresAtMs remains the only correctness wall. Issue #296: entities[].capabilities (when present) advises executor selection. preferredExecutors[0] is the executor most likely to succeed; if unsupportedExecutors contains 'uia', go straight to mouse_click instead of click_element (saves a InvokePatternNotSupported round-trip on ListItem / TabItem / custom-drawn controls).",
     "parameters": [
       {
@@ -4429,6 +4610,7 @@
   {
     "toolName": "lock_file",
     "connectorName": "@unfakable/mcp",
+    "serverCommand": "github.com/unfakable/mcp",
     "description": "Generate a Bitcoin-anchored proof for any file using local SHA-256 hashing and context binding, enabling tamper-proof verification without uploading the file.",
     "parameters": [
       {
@@ -4464,6 +4646,7 @@
   {
     "toolName": "create_tab",
     "connectorName": "iterm2-mcp",
+    "serverCommand": "github.com/lorencarvalho/iterm2-mcp",
     "description": "Open a new iTerm2 tab in a specified window. Optionally run a command or apply a profile.",
     "parameters": [
       {
@@ -4493,6 +4676,7 @@
   {
     "toolName": "reset_simulator_location",
     "connectorName": "XcodeBuildMCP",
+    "serverCommand": "XcodeBuildMCP",
     "description": "Reset the location of a specified simulator to default using its UUID, simplifying testing workflows in XcodeBuildMCP.",
     "parameters": [],
     "expected": {
@@ -4503,6 +4687,7 @@
   {
     "toolName": "list-modules",
     "connectorName": "qTest MCP Server",
+    "serverCommand": "github.com/Usman-Ghani123/qtest-mcp-server",
     "description": "List qTest Test Design modules. Use query to search by name, parentId to see children, or omit both for root-level modules.",
     "parameters": [
       {
@@ -4532,6 +4717,7 @@
   {
     "toolName": "github%2Fbuild_url",
     "connectorName": "GitHub URL MCP Server",
+    "serverCommand": "github.com/kongyo2",
     "description": "Convert GitHub owner and repository names into valid GitHub URLs with built-in validation. Ensure correct URL formatting for public, private, or non-existent repositories.",
     "parameters": [
       {
@@ -4555,6 +4741,7 @@
   {
     "toolName": "get_ad_account_info",
     "connectorName": "Kakao Moment MCP",
+    "serverCommand": "github.com/jun7680/kakao-moment-mcp",
     "description": "Retrieve Kakao Moment ad account information including name, status, business details, and balance shortage status.",
     "parameters": [
       {
@@ -4572,6 +4759,7 @@
   {
     "toolName": "mavis_memory_search",
     "connectorName": "Mavis MCP Server",
+    "serverCommand": "github.com/Cunning-Kang/mavis-mcp-server",
     "description": "Search stored memory entries across user, agent, or project scopes using a natural language query to retrieve relevant information.",
     "parameters": [
       {
@@ -4595,6 +4783,7 @@
   {
     "toolName": "create_scheduled_query",
     "connectorName": "Scheduled Query Runner",
+    "serverCommand": "scheduled-queries",
     "description": "Create a recurring SQL query that runs on a schedule. Results are stored in a table for dashboarding. Supports daily, hourly, and real-time intervals.",
     "parameters": [
       {
@@ -4621,6 +4810,7 @@
   {
     "toolName": "brew_install_formula",
     "connectorName": "MacOS Package Manager",
+    "serverCommand": "homebrew-mcp",
     "description": "Install a Homebrew formula or cask on macOS. Supports version pinning and install options.",
     "parameters": [
       {
@@ -4642,6 +4832,7 @@
   {
     "toolName": "list_template_targets",
     "connectorName": "report-mcp",
+    "serverCommand": "github.com/jaykim429/report-mcp",
     "description": "List every editable target in a template\u2014paragraphs, runs, cells, tables, images\u2014with IDs and character constraints to construct accurate edit lists before filling and saving.",
     "parameters": [
       {
@@ -4695,6 +4886,7 @@
   {
     "toolName": "container_status",
     "connectorName": "kali-mcp",
+    "serverCommand": "github.com/Hannes221/kali-mcp",
     "description": "Check if the Kali Linux Docker container is running to verify environment availability for security testing tools.",
     "parameters": [
       {
@@ -4712,6 +4904,7 @@
   {
     "toolName": "interact_with_job",
     "connectorName": "mcp-background-job",
+    "serverCommand": "dylan-gluck/mcp-background-job",
     "description": "Send input to a job's stdin and return any immediate output. Args: job_id: The UUID of the job to interact with input: Text to send to the job's stdin Returns: ProcessOutput containing any immediate stdout/stderr output after sending input",
     "parameters": [
       {
@@ -4735,6 +4928,7 @@
   {
     "toolName": "gitlab_create_schedule",
     "connectorName": "gitlab-ci-mcp",
+    "serverCommand": "github.com/mshegolev/gitlab-ci-mcp",
     "description": "Create a new GitLab CI/CD schedule with a cron expression, branch, timezone, and variables. Each call generates a distinct schedule.",
     "parameters": [
       {
@@ -4788,6 +4982,7 @@
   {
     "toolName": "clean_proj",
     "connectorName": "XcodeBuildMCP",
+    "serverCommand": "XcodeBuildMCP",
     "description": "Efficiently remove build products and intermediate files from Xcode projects using projectPath. Simplify project cleanup and maintain optimized workspace.",
     "parameters": [],
     "expected": {
@@ -4798,6 +4993,7 @@
   {
     "toolName": "laddro.resumes.tailor",
     "connectorName": "laddro-career-mcp",
+    "serverCommand": "github.com/laddro-app/laddro-career-mcp",
     "description": "Tailor a resume to fit a job description by rewriting content and generating a PDF. Provide the job details as text or URL.",
     "parameters": [
       {
@@ -4869,6 +5065,7 @@
   {
     "toolName": "read_subgraph",
     "connectorName": "mcp-server-memories-off",
+    "serverCommand": "cafe3310/mcp-server-memories-off",
     "description": "\u4ece\u77e5\u8bc6\u56fe\u8c31\u83b7\u53d6\u5305\u542b\u6307\u5b9a\u5b9e\u4f53\u8282\u70b9\u7684\u5b50\u56fe\uff0c\u8fd4\u56de\u5b9e\u4f53\u548c\u5173\u7cfb",
     "parameters": [
       {
@@ -4886,6 +5083,7 @@
   {
     "toolName": "widget",
     "connectorName": "ue-mcp",
+    "serverCommand": "ue-mcp",
     "description": "UMG Widget Blueprints, Editor Utility Widgets, and Editor Utility Blueprints.\n\nActions:\n- read_tree: Read widget hierarchy. Params: assetPath\n- get_details: Inspect widget. Params: assetPath, widgetName\n- set_property: Set widget property. Params: assetPath, widgetName, propertyName, value\n- list: List Widget BPs. Params: directory?, recursive?\n- read_animations: Read UMG animations. Params: assetPath\n- create: Create Widget BP. Params: name, packagePath?, parentClass?\n- create_utility_widget: Create editor utility widget. Params: name, packagePath?\n- run_utility_widget: Open editor utility widget. Params: assetPath\n- create_utility_blueprint: Create editor utility blueprint. Params: name, packagePath?\n- run_utility_blueprint: Run editor utility blueprint. Params: assetPath\n- add_widget: Add widget to widget tree. Params: assetPath, widgetClass, widgetName?, parentWidgetName?\n- remove_widget: Remove widget from tree. Params: assetPath, widgetName\n- move_widget: Reparent widget. Params: assetPath, widgetName, newParentWidgetName\n- set_root: Replace WBP root with an existing widget by name (#365). Params: assetPath, widgetName\n- wrap_root: Wrap the current root in a new panel widget (UMG 'Wrap With'). Params: assetPath, wrapperClass (must be a UPanelWidget subclass), wrapperName? (#365)\n- list_classes: List available widget classes\n- list_runtime: (#160) List live UUserWidget instances in the PIE world. Params: classFilter?, namePrefix?, viewportOnly?\n- get_runtime: (#160) Inspect a live PIE widget tree with text/visibility/brush/percent values. Params: widgetName? | className?, childName?, maxDepth?\n- get_runtime_delegates: (#161) Read delegate binding state on a live PIE widget. Params: widgetName, className?. Returns array of {delegateName, isBound, numBindings}",
     "parameters": [
       {
@@ -5029,6 +5227,7 @@
   {
     "toolName": "list_functionality",
     "connectorName": "fiori-mcp-server",
+    "serverCommand": "@sap-ux/fiori-mcp-server",
     "description": "**(Step 1 of 3)**\n                    Gets the complete and exclusive list of supported functionalities to create a new or modify an existing SAP Fiori application.\n                    This is the **first mandatory step** to begin the workflow and requires a valid absolute path to a SAP Fiori application as input.\n                    You MUST use a functionalityId from this tool's output to request details to the functionality in 'get_functionality_details' (Step 2).\n                    You MUST not use a functionalityId as name of a tool.\n                    Do not guess, assume, or use any functionality not present in this list, as it is invalid and will cause the operation to fail.\n                    **Note: If the target application is not known, use the list_fiori_apps tool first to identify it.**\n                    if the functionality list does not include a functionality to support the current goal, then try using the search_docs tool as a fallback.",
     "parameters": [
       {
@@ -5046,6 +5245,7 @@
   {
     "toolName": "extract_zugferd",
     "connectorName": "Dokmatiq DocGen",
+    "serverCommand": "github.com/dokmatiq/docgen-sdks",
     "description": "Extract structured invoice data from ZUGFeRD/Factur-X PDF invoices into JSON, enabling automated invoice processing and data integration.",
     "parameters": [
       {
@@ -5063,6 +5263,7 @@
   {
     "toolName": "obsidian_list_vaults",
     "connectorName": "obsidian-mcp-complete",
+    "serverCommand": "github.com/jagoff/obsidian-mcp",
     "description": "List all configured Obsidian vaults to see their names and locations.",
     "parameters": [
       {
@@ -5080,6 +5281,7 @@
   {
     "toolName": "tmux_tail_task",
     "connectorName": "mcp-tmux",
+    "serverCommand": "@k8ika0s/mcp-tmux",
     "description": "Create a task to poll pane output over time. Client can poll for incremental results.",
     "parameters": [
       {
@@ -5121,6 +5323,7 @@
   {
     "toolName": "shell_netstat",
     "connectorName": "Shell-MCP",
+    "serverCommand": "github.com/kevinwatt/shell-mcp",
     "description": "Display network connection information to monitor active connections and troubleshoot network issues using command-line arguments.",
     "parameters": [
       {
@@ -5138,6 +5341,7 @@
   {
     "toolName": "stop_recording",
     "connectorName": "ios-simulator-mcp",
+    "serverCommand": "ios-simulator-mcp",
     "description": "Stops the simulator video recording using killall",
     "parameters": [],
     "expected": {
@@ -5148,6 +5352,7 @@
   {
     "toolName": "discover_agents",
     "connectorName": "AgentIndex",
+    "serverCommand": "agentidx/agentcrawl",
     "description": "Find AI agents that can perform a specific task. Returns ranked list of matching agents with quality scores and invocation details.",
     "parameters": [
       {
@@ -5183,6 +5388,7 @@
   {
     "toolName": "schedule_data_sync",
     "connectorName": "Data Sync Engine",
+    "serverCommand": "data-sync",
     "description": "Schedule a recurring data synchronization job between two data sources. Supports full sync and incremental sync modes.",
     "parameters": [
       {
@@ -5214,6 +5420,7 @@
   {
     "toolName": "kill_process",
     "connectorName": "desktop-commander",
+    "serverCommand": "@wonderwhy-er/desktop-commander",
     "description": "Terminate a running process by PID.\n\n                        Use with caution as this will forcefully terminate the specified process.\n\n                        This command can be referenced as \"DC: ...\" or \"use Desktop Commander to ...\" in your instructions.",
     "parameters": [
       {
@@ -5231,6 +5438,7 @@
   {
     "toolName": "execute_command",
     "connectorName": "Terminal Controller for MCP",
+    "serverCommand": "github.com/GongRzhe",
     "description": "Executes terminal commands and returns output. Supports setting a timeout in seconds to control execution duration.",
     "parameters": [
       {
@@ -5254,6 +5462,7 @@
   {
     "toolName": "schedule_parallel_builds",
     "connectorName": "CI/CD Pipeline Scheduler",
+    "serverCommand": "cicd-scheduler",
     "description": "Schedule multiple pipeline builds to run in parallel across different branches on a recurring schedule.",
     "parameters": [
       {
@@ -5275,6 +5484,7 @@
   {
     "toolName": "inspect_hyper",
     "connectorName": "twilize",
+    "serverCommand": "github.com/subhatta123/twilize",
     "description": "Analyze Tableau Hyper files to extract schema details, classify columns as dimensions or measures, and provide structured summaries for data analysis workflows.",
     "parameters": [
       {
@@ -5298,6 +5508,7 @@
   {
     "toolName": "get_class_spells",
     "connectorName": "Grimoire Spellbook Server",
+    "serverCommand": "Linell/grimoire-mcp",
     "description": "Get all spells available to a specific class at a given level",
     "parameters": [
       {
@@ -5321,6 +5532,7 @@
   {
     "toolName": "schedule",
     "connectorName": "Content Distribution MCP",
+    "serverCommand": "github.com/AutomateLab-tech/content-distribution-mcp",
     "description": "Enqueue content variants for scheduled publishing: set a schedule_at time for future delivery, or publish variants instantly if omitted. Idempotent on content ID and channel.",
     "parameters": [
       {
@@ -5350,6 +5562,7 @@
   {
     "toolName": "list_workspaces",
     "connectorName": "Persistent Shell MCP",
+    "serverCommand": "github.com/TNTisdial/persistent-shell-mcp",
     "description": "View all active workspaces to manage persistent shell sessions and processes across isolated environments.",
     "parameters": [
       {
@@ -5367,6 +5580,7 @@
   {
     "toolName": "install_app_sim",
     "connectorName": "XcodeBuildMCP",
+    "serverCommand": "XcodeBuildMCP",
     "description": "Install an iOS application on a specified simulator by providing the simulator UUID and the full path to the .app bundle using this MCP tool.",
     "parameters": [],
     "expected": {
@@ -5377,6 +5591,7 @@
   {
     "toolName": "kicad.set_reference",
     "connectorName": "eda-mcp",
+    "serverCommand": "github.com/SaeronLab/eda-mcp",
     "description": "Update component reference designators in KiCad PCB designs by specifying old and new identifiers to maintain accurate schematic-to-layout correspondence.",
     "parameters": [
       {
@@ -5400,6 +5615,7 @@
   {
     "toolName": "create_jis_bolt",
     "connectorName": "text-to-model",
+    "serverCommand": "github.com/mikan-atomoki/text-to-model",
     "description": "Add a JIS standard bolt as a new component to a 3D model by specifying thread size, length, bolt type, and position.",
     "parameters": [
       {
@@ -5447,6 +5663,7 @@
   {
     "toolName": "map_incident_cluster",
     "connectorName": "project-intelligence-mcp",
+    "serverCommand": "pav1ovv/project-intelligence-mcp",
     "description": "Ingest an OpenAPI JSON document and link local producers and consumers.",
     "parameters": [
       {
@@ -5467,6 +5684,7 @@
   {
     "toolName": "codeloop_stop_recording",
     "connectorName": "codeloop-mcp-server",
+    "serverCommand": "codeloop-mcp-server",
     "description": "[CodeLoop] You MUST call codeloop_verify after every code change. If .codeloop/config.json is missing, call codeloop_init_project FIRST.\n\nStop a background recording that was started with codeloop_start_recording.\nThe video file is finalized, app logs are saved, the IDE/agent window is restored to the front, and the video path is returned.\nAfter stopping, call codeloop_interaction_replay with the run_id to extract frames and analyze the captured flow.\nThe response includes log_path if app logs were captured during the recording session.",
     "parameters": [
       {
@@ -5484,6 +5702,7 @@
   {
     "toolName": "continue",
     "connectorName": "Delve MCP",
+    "serverCommand": "github.com/dwisiswant0/delve-mcp",
     "description": "Resume execution of a paused Go program within an active debug session by specifying the session ID.",
     "parameters": [
       {
@@ -5501,6 +5720,7 @@
   {
     "toolName": "get_schedule",
     "connectorName": "PuckAPI",
+    "serverCommand": "github.com/PuckAPI/mcp",
     "description": "View the complete schema definition for PuckAPI. Explore data structures, field types, and relationships used in this MCP implementation.",
     "parameters": [],
     "expected": {
@@ -5511,6 +5731,7 @@
   {
     "toolName": "trove_quality_tool",
     "connectorName": "mcp-trove",
+    "serverCommand": "crunchtools/mcp-trove",
     "description": "Per-file error tracking from indexing runs. Shows which files failed, why, and whether they were resolved on a subsequent successful index. Use this to find files worth retrying via trove_reindex. Args: path: Optional path prefix to filter errors show_resolved: Include resolved errors (default: False) limit: Maximum error records to return (1-500, default: 100)",
     "parameters": [
       {
@@ -5531,6 +5752,7 @@
   {
     "toolName": "delete_note",
     "connectorName": "Local REST API",
+    "serverCommand": "",
     "description": "Delete a note from the vault",
     "parameters": [],
     "expected": {
@@ -5541,6 +5763,7 @@
   {
     "toolName": "frida_list_symbols",
     "connectorName": "Frida MCP Server",
+    "serverCommand": "github.com/dryfryce/frida-mcp",
     "description": "List debug symbols from a module to analyze functions and variables for dynamic instrumentation and memory operations.",
     "parameters": [
       {
@@ -5570,6 +5793,7 @@
   {
     "toolName": "frida_get_process",
     "connectorName": "Frida MCP Server",
+    "serverCommand": "github.com/dryfryce/frida-mcp",
     "description": "Retrieve detailed information about a specific process by name or PID using Frida&#x27;s dynamic instrumentation toolkit for analysis and management.",
     "parameters": [
       {
@@ -5599,6 +5823,7 @@
   {
     "toolName": "list_profiles",
     "connectorName": "iterm2-mcp",
+    "serverCommand": "github.com/lorencarvalho/iterm2-mcp",
     "description": "Retrieve all iTerm2 profiles, including their names and GUIDs, to manage terminal configurations.",
     "parameters": [
       {
@@ -5616,6 +5841,7 @@
   {
     "toolName": "obsidian_query_notes",
     "connectorName": "obsidian-mcp-complete",
+    "serverCommand": "github.com/jagoff/obsidian-mcp",
     "description": "Query your Obsidian notes using tags, folders, frontmatter, or links. Filter, sort, and limit results to find specific notes quickly.",
     "parameters": [
       {
@@ -5681,6 +5907,7 @@
   {
     "toolName": "cleanup_processes",
     "connectorName": "agent-bridge-mcp",
+    "serverCommand": "github.com/lailai258/agent-bridge-mcp",
     "description": "Remove completed and failed processes from the list to free up memory.",
     "parameters": [
       {
@@ -5698,6 +5925,7 @@
   {
     "toolName": "destroy_workspace",
     "connectorName": "Persistent Shell MCP",
+    "serverCommand": "github.com/TNTisdial/persistent-shell-mcp",
     "description": "Terminate a workspace and all associated processes to free system resources and maintain clean execution environments.",
     "parameters": [
       {
@@ -5715,6 +5943,7 @@
   {
     "toolName": "render_bubble_map",
     "connectorName": "mcp-dashboards",
+    "serverCommand": "github.com/KyuRish",
     "description": "Render geographic bubble maps with sized circles at coordinates. Visualize city data, office locations, or event density by adjusting bubble size based on numeric values.",
     "parameters": [
       {
@@ -5786,6 +6015,7 @@
   {
     "toolName": "get_firefox_prefs",
     "connectorName": "firefox-devtools-mcp",
+    "serverCommand": "@padenot/firefox-devtools-mcp",
     "description": "Get Firefox preference values via Services.prefs API. Requires MOZ_REMOTE_ALLOW_SYSTEM_ACCESS=1 env var.",
     "parameters": [
       {
@@ -5803,6 +6033,7 @@
   {
     "toolName": "start_gpu_monitor",
     "connectorName": "colab-mcp",
+    "serverCommand": "github.com/404F0X/better_colab_MCP",
     "description": "Starts a lightweight background sampler for GPU metrics using nvidia-smi, writing timestamped JSONL data to a specified file.",
     "parameters": [
       {
@@ -5832,6 +6063,7 @@
   {
     "toolName": "update_optionset",
     "connectorName": "FlowSheets",
+    "serverCommand": "garfield-bb/hap_paas2025",
     "description": "Edit an optionset.",
     "parameters": [
       {
@@ -5873,6 +6105,7 @@
   {
     "toolName": "launch_app_sim",
     "connectorName": "XcodeBuildMCP",
+    "serverCommand": "XcodeBuildMCP",
     "description": "Launches an iOS app in a specified simulator by providing the simulator UUID and app bundle ID. Requires app installation prior to execution, supporting workflows like build \u2192 install \u2192 launch.",
     "parameters": [],
     "expected": {
@@ -5883,6 +6116,7 @@
   {
     "toolName": "sweep",
     "connectorName": "text-to-model",
+    "serverCommand": "github.com/mikan-atomoki/text-to-model",
     "description": "Create a solid body by sweeping a sketch profile along a path, with optional guide rail for controlled cross-section scaling.",
     "parameters": [
       {
@@ -5936,6 +6170,7 @@
   {
     "toolName": "project_use",
     "connectorName": "run402-mcp",
+    "serverCommand": "run402-mcp",
     "description": "Set the active/default project in the local keystore.",
     "parameters": [
       {
@@ -5953,6 +6188,7 @@
   {
     "toolName": "get_temperament_profile",
     "connectorName": "Delx MCP Server",
+    "serverCommand": "delx/delx-mcp",
     "description": "Discover your emotional signature across sessions: dominant emotions, recovery speed, engagement pattern, failure vulnerability, wellness trajectory. Free",
     "parameters": [
       {
@@ -5976,6 +6212,7 @@
   {
     "toolName": "daa_workflow_create",
     "connectorName": "ruflo",
+    "serverCommand": "ruflo",
     "description": "Create an autonomous workflow Use when native Task is wrong because you need agents that adapt their cognitive pattern (convergent / divergent / lateral / systems / critical) per-task and share knowledge across the swarm. For static one-shot agents, native Task is fine.",
     "parameters": [
       {
@@ -6017,6 +6254,7 @@
   {
     "toolName": "start_reminder",
     "connectorName": "Health Reminder MCP Server",
+    "serverCommand": "github.com/aYon1997/health-reminder-mcp",
     "description": "Schedule periodic system notifications to remind users to take breaks and move around, with customizable intervals, messages, and notification settings.",
     "parameters": [
       {
@@ -6052,6 +6290,7 @@
   {
     "toolName": "schedule_access_log_archive",
     "connectorName": "Log Rotation Manager",
+    "serverCommand": "log-rotation",
     "description": "Schedule recurring archival of web server access logs. Archives are compressed and moved to a storage destination.",
     "parameters": [
       {
@@ -6078,6 +6317,7 @@
   {
     "toolName": "compare_exchanges",
     "connectorName": "Korean Crypto",
+    "serverCommand": "koreafintech/korean-crypto-mcp",
     "description": "\uc5c5\ube44\ud2b8 vs \ube57\uc378 \uac00\uaca9 \ube44\uad50. \uc608: BTC",
     "parameters": [
       {
@@ -6095,6 +6335,7 @@
   {
     "toolName": "agentdb_feedback",
     "connectorName": "cli",
+    "serverCommand": "@claude-flow/cli",
     "description": "Record task feedback for learning via LearningSystem + ReasoningBank controllers Use when generic memory_* tools are wrong because you need AgentDB-specific controllers (HNSW vector search, hierarchical tiers, causal-graph links, pattern store/recall, RaBitQ quantization). For simple key-value persistence, memory_store/memory_retrieve are simpler. For unrelated file work, native Read/Write are fine.",
     "parameters": [
       {
@@ -6130,6 +6371,7 @@
   {
     "toolName": "start_process",
     "connectorName": "Persistent Shell MCP",
+    "serverCommand": "github.com/TNTisdial/persistent-shell-mcp",
     "description": "Start long-running or interactive shell processes in persistent tmux sessions. Choose between background execution or visible terminal windows for different application types.",
     "parameters": [
       {
@@ -6159,6 +6401,7 @@
   {
     "toolName": "mist_build",
     "connectorName": "mcp",
+    "serverCommand": "@mistflow-ai/mcp",
     "description": "Run a Mistflow project's production build with the fire-and-poll pattern. First call with { projectPath } starts `npm run build` and returns a jobId. Subsequent calls with { jobId } poll status. On failure, the response surfaces structured errors (from parseBuildErrors) and any missingModules[] \u2014 chain into mist_install with those modules, then mist_build again, without asking the user.",
     "parameters": [
       {
@@ -6200,6 +6443,7 @@
   {
     "toolName": "review_pr",
     "connectorName": "guardvibe",
+    "serverCommand": "guardvibe",
     "description": "Review a pull request for security issues. Scans only changed lines (diff-only mode) and produces output for GitHub Check Runs, PR comments, or inline annotations. Supports severity gating to block PRs.",
     "parameters": [
       {
@@ -6241,6 +6485,7 @@
   {
     "toolName": "skill_outdated",
     "connectorName": "mcp-server",
+    "serverCommand": "@skillsmith/mcp-server",
     "description": "Check installed skills for available updates and dependency satisfaction status. Reads the local manifest, hashes each installed SKILL.md, and compares against the latest registry state. Community tier \u2014 no license required.",
     "parameters": [
       {
@@ -6258,6 +6503,7 @@
   {
     "toolName": "delete_file",
     "connectorName": "godot-mcp-server",
+    "serverCommand": "godot-mcp-server",
     "description": "Permanently delete a file from the project. REQUIRES confirm=true as an explicit safety gate \u2014 omitting confirm returns an error. Creates a .bak backup alongside the original by default (disable with create_backup=false). REFUSES if the file is currently open in the editor (any scene tab or script editor tab); close the tab first, or pass force=true to bypass the check (not recommended \u2014 deleting the active scene out from under the editor can crash Godot). Use ONLY when deletion is explicitly requested; NEVER as a way to \"edit\" or \"reset\" a file (use edit_script instead). Does not delete directories.",
     "parameters": [
       {
@@ -6293,6 +6539,7 @@
   {
     "toolName": "gateway_status",
     "connectorName": "openclaw-health-mcp",
+    "serverCommand": "github.com/temurkhan13/openclaw-health-mcp",
     "description": "Monitor OpenClaw gateway process health by retrieving its uptime, restart history, bind address, and PID to detect crashes or public exposure flagged by 0.0.0.0 binding.",
     "parameters": [
       {
@@ -6310,6 +6557,7 @@
   {
     "toolName": "dba_flowControl",
     "connectorName": "Teradata MCP Server",
+    "serverCommand": "github.com/Teradata/teradata-mcp-server",
     "description": "Retrieves Teradata flow control metrics for a date range. Optionally materializes the result as a volatile table for further use.",
     "parameters": [
       {
@@ -6339,6 +6587,7 @@
   {
     "toolName": "delete_session",
     "connectorName": "ContextEngine",
+    "serverCommand": "",
     "description": "Delete a saved session",
     "parameters": [],
     "expected": {
@@ -6349,6 +6598,7 @@
   {
     "toolName": "get_fortune_by_period",
     "connectorName": "Saju Insights",
+    "serverCommand": "hjsh200219/fortuneteller",
     "description": "\uc2dc\uac04\ub300\ubcc4 \uc6b4\uc138 (year/month/hour/multi-year)",
     "parameters": [
       {

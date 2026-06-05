@@ -42,9 +42,20 @@ interface GoldenParameter {
 interface GoldenSample {
   toolName: string;
   connectorName: string | null;
+  serverCommand: string | null;
   description: string | null;
   parameters: GoldenParameter[];
   expected: { riskType: string; riskSubtype: string | null };
+}
+
+// Mirror how the golden labeler (mcp-classifier/src/label.ts) described the
+// server: a URL → remote server; anything else → local process (command). This
+// keeps the benchmark a fair fight — the model sees what the labeler saw.
+function serverContextOf(serverCommand: string | null): string {
+  if (!serverCommand) return "local process";
+  return serverCommand.startsWith("http")
+    ? `remote server (${serverCommand})`
+    : `local process (${serverCommand})`;
 }
 
 const RISK_TYPES = [
@@ -97,11 +108,16 @@ function resolveConfig(args: Record<string, string>): IntentApiConfig {
 }
 
 // Convert the golden parameter array into the JSON-schema shape that
-// buildClassificationMessage expects (it reads `.properties` keys).
+// buildClassificationMessage expects. Preserve each param's type AND
+// description — the description often carries the disambiguating signal, and
+// dropping it (as the original benchmark did) starved the model relative to
+// what the golden labeler saw.
 function parametersToSchemaJson(params: GoldenParameter[]): string | null {
   if (!params || params.length === 0) return null;
   const properties: Record<string, unknown> = {};
-  for (const p of params) properties[p.name] = { type: p.type ?? "string" };
+  for (const p of params) {
+    properties[p.name] = { type: p.type ?? "string", description: p.description };
+  }
   return JSON.stringify({ properties });
 }
 
@@ -158,6 +174,7 @@ async function classifyWithRetry(
       parametersToSchemaJson(sample.parameters),
       config,
       sample.connectorName,
+      serverContextOf(sample.serverCommand),
       (d) => { diagnostic = d; },
     );
 

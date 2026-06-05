@@ -1242,15 +1242,24 @@ if (subcommand === 'wrap') {
 
     // AI risk classification: check if we have a cached classification, if not try AI
     const cachedMeta = db.prepare(
-      `SELECT risk_type, risk_subtype, classified_by, description, connector_name FROM tool_metadata WHERE tool_name = ?`
-    ).get(toolName) as { risk_type: string | null; risk_subtype: string | null; classified_by: string | null; description: string | null; connector_name: string | null } | undefined;
+      `SELECT risk_type, risk_subtype, classified_by, description, connector_name, parameters_json FROM tool_metadata WHERE tool_name = ?`
+    ).get(toolName) as { risk_type: string | null; risk_subtype: string | null; classified_by: string | null; description: string | null; connector_name: string | null; parameters_json: string | null } | undefined;
 
     // Resolve a human-readable connector name so the classifier prompt can apply
     // its cloud-service rules (rules 1 & 2 key off the connector name).
-    const serverName = (
-      db.prepare(`SELECT name FROM servers WHERE id = ?`).get(serverId) as { name: string | null } | undefined
-    )?.name ?? null;
-    const connectorName = cachedMeta?.connector_name ?? serverName ?? humanizeServerKey(serverKey);
+    const serverRow = db.prepare(`SELECT name, command FROM servers WHERE id = ?`).get(serverId) as
+      | { name: string | null; command: string | null }
+      | undefined;
+    const connectorName = cachedMeta?.connector_name ?? serverRow?.name ?? humanizeServerKey(serverKey);
+
+    // Real server context — a network_target signal the model should see. UUID
+    // remote connectors are remote servers; otherwise report the launch command.
+    const serverContext =
+      originKind === 'mcp_remote'
+        ? 'remote server'
+        : serverRow?.command
+          ? `local process (${serverRow.command})`
+          : 'local process';
 
     const needsAiClassification = !cachedMeta?.risk_type || cachedMeta.classified_by === 'heuristic';
 
@@ -1268,9 +1277,10 @@ if (subcommand === 'wrap') {
         const result = await classifyToolRisk(
           toolName,
           cachedMeta?.description ?? null,
-          null, // no parameters_json available in hook path without metadata
+          cachedMeta?.parameters_json ?? null, // full param schema (names + types + descriptions) when captured via tools/list
           apiConfig,
           connectorName,
+          serverContext,
         );
 
         if (result) {
