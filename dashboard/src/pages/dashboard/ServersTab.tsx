@@ -27,7 +27,6 @@ import {
   MessageSquare,
   Layers,
   Palette,
-  Puzzle,
   Search,
   ChevronDown,
   Bot,
@@ -244,8 +243,8 @@ function formatInstalledAt(value: string | null): string {
 
 function ProtectionBadge({
   isProtected,
-  protectedTooltip = "This server's tool calls follow your current Consentry policy.",
-  unprotectedTooltip = "This server's tool calls are not being checked against your Consentry policy.",
+  protectedTooltip = "Policy on",
+  unprotectedTooltip = "Policy off",
 }: {
   isProtected: boolean;
   protectedTooltip?: string;
@@ -255,32 +254,20 @@ function ProtectionBadge({
     <Tooltip content={protectedTooltip}>
       <button
         type="button"
-        className="inline-flex items-center gap-1.5 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-neutral-700 dark:focus-visible:ring-offset-neutral-950"
+        aria-label="Policy on"
+        className="inline-flex items-center rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-neutral-700 dark:focus-visible:ring-offset-neutral-950"
       >
         <ShieldCheck className="w-4 h-4 text-sage-500" strokeWidth={1.5} />
-        <Typography
-          variant="muted"
-          as="span"
-          className="text-[13px] text-sage-600 dark:text-sage-400"
-        >
-          Policy on
-        </Typography>
       </button>
     </Tooltip>
   ) : (
     <Tooltip content={unprotectedTooltip}>
       <button
         type="button"
-        className="inline-flex items-center gap-1.5 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-neutral-700 dark:focus-visible:ring-offset-neutral-950"
+        aria-label="Policy off"
+        className="inline-flex items-center rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-neutral-700 dark:focus-visible:ring-offset-neutral-950"
       >
         <ShieldOff className="w-4 h-4 text-amber-500" strokeWidth={1.5} />
-        <Typography
-          variant="muted"
-          as="span"
-          className="text-[13px] text-amber-600 dark:text-amber-400"
-        >
-          Policy off
-        </Typography>
       </button>
     </Tooltip>
   );
@@ -740,13 +727,23 @@ function AgentAvatarStack({
         return (
           <Tooltip key={name} content={name}>
             <div
-              style={{ zIndex: visible.length - i }}
-              className={`${AVATAR_SIZE} rounded-full border-2 border-white dark:border-neutral-900 bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center flex-shrink-0 overflow-hidden relative ${i > 0 ? "-ml-1.5" : ""}`}
+              style={{
+                zIndex: visible.length - i,
+                animationDelay: `${i * 80}ms`,
+              }}
+              className={`${AVATAR_SIZE} rounded-[4px] border border-neutral-100 dark:border-neutral-700 bg-white dark:bg-neutral-900 flex items-center justify-center flex-shrink-0 relative animate-[fade-in_0.3s_ease-out_both] ${i > 0 ? "-ml-1.5" : ""}`}
             >
               {icon ? (
-                <img src={icon} alt={name} className="w-full h-full object-cover" />
+                <img
+                  src={icon}
+                  alt={name}
+                  className="w-full h-full object-cover p-1"
+                />
               ) : (
-                <Bot className="w-3 h-3 text-neutral-400 dark:text-neutral-500" strokeWidth={1.5} />
+                <Bot
+                  className="w-3 h-3 text-neutral-400 dark:text-neutral-500"
+                  strokeWidth={1.5}
+                />
               )}
             </div>
           </Tooltip>
@@ -754,8 +751,12 @@ function AgentAvatarStack({
       })}
       {overflow > 0 && (
         <Tooltip content={overflowNames}>
-          <div className={`${AVATAR_SIZE} rounded-full border-2 border-white dark:border-neutral-900 bg-neutral-200 dark:bg-neutral-700 flex items-center justify-center flex-shrink-0 -ml-1.5`}>
-            <span className="text-[9px] font-medium text-neutral-500 dark:text-neutral-400">+{overflow}</span>
+          <div
+            className={`${AVATAR_SIZE} rounded-[4px] border-2 border-white dark:border-neutral-900 bg-neutral-200 dark:bg-neutral-700 flex items-center justify-center flex-shrink-0 -ml-1.5`}
+          >
+            <span className="text-[9px] font-medium text-neutral-500 dark:text-neutral-400">
+              +{overflow}
+            </span>
           </div>
         </Tooltip>
       )}
@@ -786,7 +787,7 @@ function ConnectorCard({
           <div className="w-9 h-9 rounded-[4px] bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center">
             <Icon
               className="w-[18px] h-[18px] text-neutral-500 dark:text-neutral-400"
-              strokeWidth={1.5}
+              strokeWidth={1}
             />
           </div>
           <AgentAvatarStack agents={agents} agentIcons={agentIcons} />
@@ -1103,57 +1104,6 @@ function ExtensionDetailPanel({
   );
 }
 
-function ExtensionCard({
-  extension,
-  onClick,
-}: {
-  extension: ExtensionEntry;
-  onClick: () => void;
-}) {
-  return (
-    <Card
-      hover
-      onClick={onClick}
-      className="dark:bg-neutral-900 dark:border-neutral-800 flex flex-col justify-between"
-    >
-      <div>
-        <div className="w-9 h-9 rounded-lg bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center mb-3">
-          <Puzzle
-            className="w-[18px] h-[18px] text-neutral-500 dark:text-neutral-400"
-            strokeWidth={1.5}
-          />
-        </div>
-        <Typography
-          variant="body"
-          weight="medium"
-          className="text-neutral-900 dark:text-neutral-100 text-sm mb-1"
-        >
-          {extension.displayName}
-        </Typography>
-        <Typography
-          variant="muted"
-          size="sm"
-          className="text-xs leading-relaxed line-clamp-2"
-        >
-          {extension.description}
-        </Typography>
-      </div>
-      <div className="mt-4 pt-3 border-t border-neutral-100 dark:border-neutral-800 space-y-2">
-        <div className="flex items-center justify-between">
-          <ProtectionBadge
-            isProtected={false}
-            unprotectedTooltip="Consentry can detect this extension, but it does not currently intercept or review the extension's tool calls."
-          />
-          <Typography variant="muted" size="sm" className="text-xs">
-            {extension.tools.length}{" "}
-            {extension.tools.length === 1 ? "tool" : "tools"}
-          </Typography>
-        </div>
-      </div>
-    </Card>
-  );
-}
-
 // ---------------------------------------------------------------------------
 // Main export
 // ---------------------------------------------------------------------------
@@ -1186,14 +1136,18 @@ const ServersTab = forwardRef(function ServersTab(
   const [serverAgents, setServerAgents] = useState<Record<string, string[]>>(
     {},
   );
-  const [agentIconMap, setAgentIconMap] = useState<Record<string, string | null>>({});
+  const [agentIconMap, setAgentIconMap] = useState<
+    Record<string, string | null>
+  >({});
   useEffect(() => {
     api
       .get<Record<string, string[]>>("/servers/agents")
       .then(setServerAgents)
       .catch(() => setServerAgents({}));
     api
-      .get<Array<{ name: string; alias: string | null; icon: string | null }>>("/agents")
+      .get<Array<{ name: string; alias: string | null; icon: string | null }>>(
+        "/agents",
+      )
       .then((agents) => {
         const map: Record<string, string | null> = {};
         for (const a of agents) {
@@ -1204,11 +1158,8 @@ const ServersTab = forwardRef(function ServersTab(
       })
       .catch(() => {});
   }, []);
-  const {
-    extensions,
-    loading: extensionsLoading,
-    error: extensionsError,
-  } = useExtensions();
+  const { loading: extensionsLoading, error: extensionsError } =
+    useExtensions();
   const [daemonActive, setDaemonActive] = useState<boolean | null>(null);
   const [autoWrapEnabled, setAutoWrapEnabled] = useState(true);
   const [syncingServers, setSyncingServers] = useState(false);
@@ -1486,7 +1437,7 @@ const ServersTab = forwardRef(function ServersTab(
                       placeholder="Search…"
                       value={localServerSearch}
                       onChange={(e) => setLocalServerSearch(e.target.value)}
-                      className="h-9 w-full border-0 border-b border-neutral-200 bg-transparent px-0 pr-7 text-[13px] text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-400 focus:outline-none focus:ring-0 dark:border-neutral-800 dark:text-neutral-100"
+                      className="h-9 w-full border-0 border-b border-neutral-200 bg-transparent pl-1 pr-7 text-[13px] text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-400 focus:outline-none focus:ring-0 dark:border-neutral-800 dark:text-neutral-100"
                     />
                   </div>
                   <Button
@@ -1561,6 +1512,7 @@ const ServersTab = forwardRef(function ServersTab(
                     variant="ghost"
                     size="sm"
                     onClick={() => setSetupHelpOpen(true)}
+                    className="hover:underline underline-offset-4"
                   >
                     Setup reminder
                   </Button>
@@ -1641,7 +1593,7 @@ const ServersTab = forwardRef(function ServersTab(
                         placeholder="Search…"
                         value={interceptedSearch}
                         onChange={(e) => setInterceptedSearch(e.target.value)}
-                        className="h-9 w-full border-0 border-b border-neutral-200 bg-transparent px-0 pr-7 text-[13px] text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-400 focus:outline-none focus:ring-0 dark:border-neutral-800 dark:text-neutral-100"
+                        className="h-9 w-full border-0 border-b border-neutral-200 bg-transparent pl-1 pr-7 text-[13px] text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-400 focus:outline-none focus:ring-0 dark:border-neutral-800 dark:text-neutral-100"
                       />
                     </div>
                     <Button
@@ -1743,7 +1695,9 @@ const ServersTab = forwardRef(function ServersTab(
                     <div className="overflow-hidden">
                       <div className="pt-4 space-y-4">
                         <Typography variant="muted" size="sm">
-                          These services are connected to an AI client, but their calls run on the provider's servers. Consentry cannot intercept them.
+                          These services are connected to an AI client, but
+                          their calls run on the provider's servers. Consentry
+                          cannot intercept them.
                         </Typography>
                         <div className="grid grid-cols-2 gap-3">
                           {chatOnly.map((connector) => (

@@ -20,7 +20,8 @@ function formatDate(value: string) {
 
 export function formatDateRangeLabel(dateFrom: string, dateTo: string) {
   if (!dateFrom && !dateTo) return "All time";
-  if (dateFrom && dateTo) return `${formatDate(dateFrom)} - ${formatDate(dateTo)}`;
+  if (dateFrom && dateTo)
+    return `${formatDate(dateFrom)} - ${formatDate(dateTo)}`;
   if (dateFrom) return `From ${formatDate(dateFrom)}`;
   return `Until ${formatDate(dateTo)}`;
 }
@@ -77,7 +78,10 @@ export default function DateRangeDropdown({
       return;
     }
 
-    const timeout = window.setTimeout(() => setIsRendered(false), exitDurationMs);
+    const timeout = window.setTimeout(
+      () => setIsRendered(false),
+      exitDurationMs,
+    );
     return () => window.clearTimeout(timeout);
   }, [open]);
 
@@ -87,7 +91,7 @@ export default function DateRangeDropdown({
         type="button"
         onClick={() => setOpen((value) => !value)}
         className={cn(
-          "flex h-9 w-full items-center justify-between gap-3 border-0 border-b bg-transparent px-0 py-2 text-left text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-0",
+          "flex h-9 w-full items-center justify-between gap-3 border-0 border-b bg-transparent pl-1 pr-0 py-2 text-left text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-0",
           isActive
             ? "border-neutral-400 text-neutral-700 hover:border-neutral-400 dark:border-neutral-600 dark:text-neutral-200 dark:hover:border-neutral-500"
             : "border-neutral-200 text-neutral-500 hover:border-neutral-300 hover:text-neutral-700 dark:border-neutral-800 dark:text-neutral-400 dark:hover:border-neutral-700 dark:hover:text-neutral-300",
@@ -105,7 +109,9 @@ export default function DateRangeDropdown({
         <CalendarRange
           className={cn(
             "mr-[3px] h-4 w-4 flex-shrink-0",
-            isActive ? "text-neutral-500 dark:text-neutral-300" : "text-neutral-400",
+            isActive
+              ? "text-neutral-500 dark:text-neutral-300"
+              : "text-neutral-400",
           )}
           strokeWidth={1.6}
         />
@@ -172,7 +178,7 @@ export default function DateRangeDropdown({
                 className="w-full rounded-[4px] border border-neutral-200 bg-white px-3 py-2 text-[14px] text-neutral-700 focus:outline-none focus:ring-1 focus:ring-neutral-400 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300"
               />
             </div>
-            {(dateFrom || dateTo) ? (
+            {dateFrom || dateTo ? (
               <button
                 type="button"
                 onClick={() => {

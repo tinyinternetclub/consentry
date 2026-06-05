@@ -1917,31 +1917,121 @@ export function startApi(options?: {
 
   app.get("/api/agents", (_req, res) => {
     refreshDb();
-    const agents = getDb()
+    const db = getDb();
+    const agentsByName = new Map<
+      string,
+      { name: string; last_seen: string | null; integrationKeys: Set<string> }
+    >();
+
+    const ensureAgent = (name: string) => {
+      const existing = agentsByName.get(name);
+      if (existing) return existing;
+      const created = {
+        name,
+        last_seen: null as string | null,
+        integrationKeys: new Set<string>(),
+      };
+      agentsByName.set(name, created);
+      return created;
+    };
+
+    const shouldIncludeAgent = (value: string | null | undefined): value is string =>
+      typeof value === "string" &&
+      value.trim() !== "" &&
+      value.trim().toLowerCase() !== "unknown";
+
+    const updateLastSeen = (
+      target: { last_seen: string | null },
+      candidate: string | null | undefined,
+    ) => {
+      if (!candidate) return;
+      if (!target.last_seen || candidate > target.last_seen) {
+        target.last_seen = candidate;
+      }
+    };
+
+    const decisionAgentRows = db
       .prepare(
         `SELECT COALESCE(de.agent_name, s.agent_name) as name,
-                MAX(de.timestamp) as last_seen,
-                COUNT(DISTINCT de.server_id) as integration_count
+                de.server_id as integration_key,
+                de.timestamp as observed_at
          FROM decision_events de
          LEFT JOIN sessions s ON s.id = de.session_id
          WHERE COALESCE(de.agent_name, s.agent_name) IS NOT NULL
            AND TRIM(COALESCE(de.agent_name, s.agent_name)) != ''
-           AND TRIM(COALESCE(de.agent_name, s.agent_name)) != 'Unknown'
-         GROUP BY COALESCE(de.agent_name, s.agent_name)
-         ORDER BY last_seen DESC`,
+           AND TRIM(COALESCE(de.agent_name, s.agent_name)) != 'Unknown'`,
       )
-      .all() as Array<{ name: string; last_seen: string | null }>;
+      .all() as Array<{
+      name: string;
+      integration_key: string | null;
+      observed_at: string | null;
+    }>;
+
+    for (const row of decisionAgentRows) {
+      if (!shouldIncludeAgent(row.name)) continue;
+      const agent = ensureAgent(row.name);
+      updateLastSeen(agent, row.observed_at);
+      if (row.integration_key) agent.integrationKeys.add(`de:${row.integration_key}`);
+    }
+
+    const hookAgentRows = db
+      .prepare(
+        `SELECT COALESCE(s.agent_name, ho.client_context) as name,
+                COALESCE(ho.server_id, ho.server_key, ho.surface_label) as integration_key,
+                ho.observed_at
+         FROM hook_observations ho
+         LEFT JOIN sessions s ON s.id = ho.session_id
+         WHERE COALESCE(s.agent_name, ho.client_context) IS NOT NULL
+           AND TRIM(COALESCE(s.agent_name, ho.client_context)) != ''
+           AND TRIM(COALESCE(s.agent_name, ho.client_context)) != 'Unknown'`,
+      )
+      .all() as Array<{
+      name: string;
+      integration_key: string | null;
+      observed_at: string | null;
+    }>;
+
+    for (const row of hookAgentRows) {
+      if (!shouldIncludeAgent(row.name)) continue;
+      const agent = ensureAgent(row.name);
+      updateLastSeen(agent, row.observed_at);
+      if (row.integration_key) agent.integrationKeys.add(`ho:${row.integration_key}`);
+    }
+
+    const sessionRows = db
+      .prepare(
+        `SELECT agent_name, MAX(COALESCE(end_time, start_time)) as last_seen
+         FROM sessions
+         WHERE agent_name IS NOT NULL
+           AND TRIM(agent_name) != ''
+           AND TRIM(agent_name) != 'Unknown'
+         GROUP BY agent_name`,
+      )
+      .all() as Array<{ agent_name: string; last_seen: string | null }>;
+
+    for (const row of sessionRows) {
+      if (!shouldIncludeAgent(row.agent_name)) continue;
+      const agent = ensureAgent(row.agent_name);
+      updateLastSeen(agent, row.last_seen);
+    }
+
+    const agents = [...agentsByName.values()]
+      .map((agent) => ({
+        name: agent.name,
+        last_seen: agent.last_seen,
+        integration_count: agent.integrationKeys.size,
+      }))
+      .sort((a, b) => {
+        if (a.last_seen && b.last_seen) return b.last_seen.localeCompare(a.last_seen);
+        if (a.last_seen) return -1;
+        if (b.last_seen) return 1;
+        return a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
+      });
     const aliases = readAgentAliases();
     const icons = readAgentIcons();
     const groups = readAgentGroups();
     res.json(
-      (
-        agents as Array<{
-          name: string;
-          last_seen: string | null;
-          integration_count: number;
-        }>
-      ).map((a) => ({
+      agents.map((a) => ({
         id: a.name,
         name: a.name,
         last_seen: a.last_seen,

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { LucideIcon } from "lucide-react";
 import { Typography } from "../../components/ui/Typography";
+import { useReducedMotion } from "../../context/ReducedMotionContext";
 
 interface StatsCardProps {
   label: string;
@@ -10,6 +11,7 @@ interface StatsCardProps {
 }
 
 function AnimatedNumber({ value }: { value: number | string }) {
+  const { reduceMotion } = useReducedMotion();
   const numericValue = typeof value === "number" ? value : Number(value);
   const isNumeric = Number.isFinite(numericValue);
   const [displayValue, setDisplayValue] = useState(isNumeric ? 0 : value);
@@ -17,6 +19,11 @@ function AnimatedNumber({ value }: { value: number | string }) {
   useEffect(() => {
     if (!isNumeric) {
       setDisplayValue(value);
+      return;
+    }
+
+    if (reduceMotion) {
+      setDisplayValue(numericValue);
       return;
     }
 
@@ -35,7 +42,7 @@ function AnimatedNumber({ value }: { value: number | string }) {
 
     const animationId = window.requestAnimationFrame(frame);
     return () => window.cancelAnimationFrame(animationId);
-  }, [isNumeric, numericValue, value]);
+  }, [isNumeric, numericValue, reduceMotion, value]);
 
   return <>{displayValue}</>;
 }

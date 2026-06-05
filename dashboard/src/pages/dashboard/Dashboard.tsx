@@ -1,4 +1,11 @@
-import { useState, useRef, useLayoutEffect, useCallback, useMemo, useEffect } from "react";
+import {
+  useState,
+  useRef,
+  useLayoutEffect,
+  useCallback,
+  useMemo,
+  useEffect,
+} from "react";
 import { Activity, ClipboardList, Server } from "lucide-react";
 import {
   DASHBOARD_HANDOFF_EVENT,
@@ -34,7 +41,12 @@ import SettingsScreen from "./SettingsScreen";
 import PolicyTab from "./PolicyTab";
 import AgentsTab from "./AgentsTab";
 import { useAgents } from "../../hooks/useAgents";
-import { useActivityEvents, useAllEvents, useEventMetadata, type ApiEvent } from "../../hooks/useEvents";
+import {
+  useActivityEvents,
+  useAllEvents,
+  useEventMetadata,
+  type ApiEvent,
+} from "../../hooks/useEvents";
 import { useConsentRequests } from "../../hooks/useDashboardApi";
 import { useActivityFilters } from "../../hooks/useActivityFilters";
 import type { ConsentRequest } from "../../types";
@@ -73,14 +85,25 @@ function apiEventToRow(e: ApiEvent): EventRow {
     agentContext: e.trigger_source ? formatLabel(e.trigger_source) : undefined,
     server: e.server_name
       ? formatServerName(e.server_name)
-      : (e.surface_label ? formatServerName(e.surface_label) : (e.server_id || undefined)),
-    connector: e.surface_kind === "remote_connector"
-      ? (e.server_name
+      : e.surface_label
+        ? formatServerName(e.surface_label)
+        : e.server_id || undefined,
+    connector:
+      e.surface_kind === "remote_connector"
+        ? e.server_name
           ? formatServerName(e.server_name)
-          : (e.connector_name ? formatServerName(e.connector_name) : (e.surface_label ? formatServerName(e.surface_label) : undefined)))
-      : (e.connector_name
+          : e.connector_name
+            ? formatServerName(e.connector_name)
+            : e.surface_label
+              ? formatServerName(e.surface_label)
+              : undefined
+        : e.connector_name
           ? formatServerName(e.connector_name)
-          : (e.server_name ? formatServerName(e.server_name) : (e.surface_label ? formatServerName(e.surface_label) : undefined))),
+          : e.server_name
+            ? formatServerName(e.server_name)
+            : e.surface_label
+              ? formatServerName(e.surface_label)
+              : undefined,
     tool: e.tool_name,
     risk: (e.risk_level ?? "low") as EventRow["risk"],
     category: e.risk_category || undefined,
@@ -141,11 +164,14 @@ function deriveOutcome(e: ApiEvent): string | null {
 }
 
 function parseDeclaredIntentTypes(raw: unknown): string[] | undefined {
-  if (typeof raw !== 'string' || !raw.trim()) return undefined;
+  if (typeof raw !== "string" || !raw.trim()) return undefined;
   try {
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return undefined;
-    const values = parsed.filter((value): value is string => typeof value === 'string' && value.trim().length > 0);
+    const values = parsed.filter(
+      (value): value is string =>
+        typeof value === "string" && value.trim().length > 0,
+    );
     return values.length > 0 ? values : undefined;
   } catch {
     return undefined;
@@ -159,22 +185,25 @@ function consentRequestToRow(req: ConsentRequest): ConsentRow {
     id: req.id,
     timestamp: req.created_at,
     timestampValue: req.created_at,
-    server: typeof details.server_name === "string" && details.server_name
-      ? formatServerName(details.server_name)
-      : (typeof details.surface_label === "string" ? formatServerName(details.surface_label) : undefined),
-    connector: typeof details.server_name === "string" && details.server_name
-      ? formatServerName(details.server_name)
-      : (typeof details.connector_name === "string" && details.connector_name
+    server:
+      typeof details.server_name === "string" && details.server_name
+        ? formatServerName(details.server_name)
+        : typeof details.surface_label === "string"
+          ? formatServerName(details.surface_label)
+          : undefined,
+    connector:
+      typeof details.server_name === "string" && details.server_name
+        ? formatServerName(details.server_name)
+        : typeof details.connector_name === "string" && details.connector_name
           ? formatServerName(details.connector_name)
-          : (typeof details.surface_label === "string"
-              ? formatServerName(details.surface_label)
-              : undefined)),
+          : typeof details.surface_label === "string"
+            ? formatServerName(details.surface_label)
+            : undefined,
     serverSource: (details.server_source as string) || undefined,
-    tool:
-      (details.tool_name as string) ||
-      event?.tool_name ||
-      "unknown.tool",
-    risk: (((details.risk_level as string) || "medium").toLowerCase() as ConsentRow["risk"]),
+    tool: (details.tool_name as string) || event?.tool_name || "unknown.tool",
+    risk: (
+      (details.risk_level as string) || "medium"
+    ).toLowerCase() as ConsentRow["risk"],
     status: req.status,
     reason: req.reason,
     summary: (details.human_summary as string) || req.reason,
@@ -183,20 +212,28 @@ function consentRequestToRow(req: ConsentRequest): ConsentRow {
     operationType: (details.operation_type as string) || undefined,
     targetType: (details.target_type as string) || undefined,
     targetScope: (details.target_scope as string) || undefined,
-    classificationConfidence: (details.classification_confidence as string) || undefined,
+    classificationConfidence:
+      (details.classification_confidence as string) || undefined,
     riskSubtype: (details.risk_subtype as string) || undefined,
     subtypeConfidence: (details.subtype_confidence as string) || undefined,
-    policyRuleTriggered: Array.isArray(details.policy_rules) && details.policy_rules.length === 1
-      ? ((details.policy_rules[0] as { rule?: string }).rule || undefined)
-      : undefined,
+    policyRuleTriggered:
+      Array.isArray(details.policy_rules) && details.policy_rules.length === 1
+        ? (details.policy_rules[0] as { rule?: string }).rule || undefined
+        : undefined,
     policyDecisionDetails:
       (details.policy_decision_details as ConsentRow["policyDecisionDetails"]) ||
       (Array.isArray(details.policy_rules) && details.policy_rules.length === 1
-        ? ((details.policy_rules[0] as { decisionDetails?: ConsentRow["policyDecisionDetails"] }).decisionDetails ?? undefined)
+        ? ((
+            details.policy_rules[0] as {
+              decisionDetails?: ConsentRow["policyDecisionDetails"];
+            }
+          ).decisionDetails ?? undefined)
         : undefined),
     agent: (details.agent_name as string) || undefined,
     declaredIntent: (details.declared_intent as string) || undefined,
-    declaredIntentTypes: parseDeclaredIntentTypes(details.declared_intent_types),
+    declaredIntentTypes: parseDeclaredIntentTypes(
+      details.declared_intent_types,
+    ),
     intentMatch: (details.intent_match as string) || undefined,
     intentMatchReason: (details.intent_match_reason as string) || undefined,
     intentAnalysisTier: (details.intent_analysis_tier as string) || undefined,
@@ -239,75 +276,156 @@ export default function Dashboard() {
   }, []);
   const { resolveAgentName } = useAgents();
 
-  const { events: todaysEvents, refetch: refetchTodaysEvents } = useAllEvents({ dateFrom: todayMidnight });
-  const { events: recentEvents, refetch: refetchRecentEvents } = useAllEvents({ dateFrom: fortyEightHoursAgo });
+  const { events: todaysEvents, refetch: refetchTodaysEvents } = useAllEvents({
+    dateFrom: todayMidnight,
+  });
+  const { events: recentEvents, refetch: refetchRecentEvents } = useAllEvents({
+    dateFrom: fortyEightHoursAgo,
+  });
   const {
     requests: pendingRequests,
     loading: pendingLoading,
     refetch: refetchPendingRequests,
   } = useConsentRequests("pending");
-  const toolCallsToday = useMemo(
-    () => todaysEvents.length,
-    [todaysEvents],
-  );
+  const toolCallsToday = useMemo(() => todaysEvents.length, [todaysEvents]);
   const blockedToday = useMemo(
     () => todaysEvents.filter((e) => e.decision === "blocked").length,
     [todaysEvents],
   );
 
-  const resolveRow = useCallback((row: EventRow): EventRow => ({
-    ...row,
-    agent: resolveAgentName(row.agent) ?? row.agent,
-  }), [resolveAgentName]);
+  const resolveRow = useCallback(
+    (row: EventRow): EventRow => ({
+      ...row,
+      agent: resolveAgentName(row.agent) ?? row.agent,
+    }),
+    [resolveAgentName],
+  );
 
-  const recentRows = useMemo(() => recentEvents.map(apiEventToRow).map(resolveRow), [recentEvents, resolveRow]);
+  const recentRows = useMemo(
+    () => recentEvents.map(apiEventToRow).map(resolveRow),
+    [recentEvents, resolveRow],
+  );
   const elevatedRows = useMemo(
-    () => recentEvents
-      .filter((e) => e.risk_level === "high")
-      .map(apiEventToRow).map(resolveRow),
+    () =>
+      recentEvents
+        .filter((e) => e.risk_level === "high")
+        .map(apiEventToRow)
+        .map(resolveRow),
     [recentEvents, resolveRow],
   );
   const pendingRows = useMemo(
-    () => pendingRequests.map((r) => {
-      const row = consentRequestToRow(r);
-      return { ...row, agent: row.agent ? (resolveAgentName(row.agent) ?? row.agent) : row.agent };
-    }),
+    () =>
+      pendingRequests.map((r) => {
+        const row = consentRequestToRow(r);
+        return {
+          ...row,
+          agent: row.agent
+            ? (resolveAgentName(row.agent) ?? row.agent)
+            : row.agent,
+        };
+      }),
     [pendingRequests, resolveAgentName],
   );
-  const isFirstRunEmpty = !pendingLoading && pendingRows.length === 0 && recentRows.length === 0;
+  const isFirstRunEmpty =
+    !pendingLoading && pendingRows.length === 0 && recentRows.length === 0;
   const {
     filters: activityFilters,
     updateFilters: updateActivityFilters,
     clearFilters: clearActivityFilters,
   } = useActivityFilters();
-  const { events: filteredActivityEvents, total: filteredActivityTotal, loading: filteredActivityLoading, refetch: refetchFilteredActivityEvents } = useActivityEvents(activityFilters);
   const { metadata: eventMetadata } = useEventMetadata();
-  const filterOptions = useMemo(() => ({
-    Agent: eventMetadata.agents,
-    Server: eventMetadata.servers,
-    Categories: eventMetadata.categories,
-    Level: [...RISK_LEVEL_LABELS],
-    Resolution: RESOLUTION_OPTIONS.map((option) => option.value),
-  }), [eventMetadata]);
+  const agentFilterMap = useMemo(() => {
+    const map = new Map<string, string[]>();
+
+    for (const rawAgentName of eventMetadata.agents) {
+      const displayName = resolveAgentName(rawAgentName) ?? rawAgentName;
+      const existing = map.get(displayName);
+      if (existing) {
+        if (!existing.includes(rawAgentName)) existing.push(rawAgentName);
+      } else {
+        map.set(displayName, [rawAgentName]);
+      }
+    }
+
+    return map;
+  }, [eventMetadata.agents, resolveAgentName]);
+  const displayAgentFilters = useMemo(() => {
+    const seen = new Set<string>();
+    return activityFilters.agent
+      .filter((value) => {
+        const displayValue = resolveAgentName(value) ?? value;
+        if (seen.has(displayValue)) return false;
+        seen.add(displayValue);
+        return true;
+      })
+      .map((value) => resolveAgentName(value) ?? value);
+  }, [activityFilters.agent, resolveAgentName]);
+  const expandedAgentFilters = useMemo(() => {
+    const expanded = new Set<string>();
+
+    for (const value of activityFilters.agent) {
+      const displayValue = resolveAgentName(value) ?? value;
+      const rawValues = agentFilterMap.get(displayValue) ?? [value];
+      rawValues.forEach((rawValue) => expanded.add(rawValue));
+    }
+
+    return [...expanded];
+  }, [activityFilters.agent, agentFilterMap, resolveAgentName]);
+  const {
+    events: filteredActivityEvents,
+    total: filteredActivityTotal,
+    loading: filteredActivityLoading,
+    refetch: refetchFilteredActivityEvents,
+  } = useActivityEvents({
+    ...activityFilters,
+    agent: expandedAgentFilters,
+  });
+  const filterOptions = useMemo(
+    () => ({
+      Agent: [...agentFilterMap.keys()],
+      Server: eventMetadata.servers,
+      Categories: eventMetadata.categories,
+      Level: [...RISK_LEVEL_LABELS],
+      Resolution: RESOLUTION_OPTIONS.map((option) => option.value),
+    }),
+    [agentFilterMap, eventMetadata],
+  );
+  const eventTableFilters = useMemo(
+    () => ({
+      ...activityFilters,
+      agent: displayAgentFilters,
+    }),
+    [activityFilters, displayAgentFilters],
+  );
   const filteredActivityRows = useMemo(
     () => filteredActivityEvents.map(apiEventToRow).map(resolveRow),
     [filteredActivityEvents, resolveRow],
   );
   const [detailRow, setDetailRow] = useState<ConsentRow | null>(null);
-  const [selectedEventRow, setSelectedEventRow] = useState<EventRow | null>(null);
+  const [selectedEventRow, setSelectedEventRow] = useState<EventRow | null>(
+    null,
+  );
   const [selectedServer, setSelectedServer] = useState<ServerEntry | null>(
     null,
   );
   const [selectedConnector, setSelectedConnector] =
     useState<ConnectorEntry | null>(null);
   const serversTabRef = useRef<ServersTabHandle>(null);
-  const [serverAgents, setServerAgents] = useState<Record<string, string[]>>({});
-  const [agentIconMap, setAgentIconMap] = useState<Record<string, string | null>>({});
+  const [serverAgents, setServerAgents] = useState<Record<string, string[]>>(
+    {},
+  );
+  const [agentIconMap, setAgentIconMap] = useState<
+    Record<string, string | null>
+  >({});
   useEffect(() => {
-    api.get<Record<string, string[]>>('/servers/agents')
+    api
+      .get<Record<string, string[]>>("/servers/agents")
       .then(setServerAgents)
       .catch(() => setServerAgents({}));
-    api.get<Array<{ name: string; alias: string | null; icon: string | null }>>('/agents')
+    api
+      .get<Array<{ name: string; alias: string | null; icon: string | null }>>(
+        "/agents",
+      )
       .then((agents) => {
         const map: Record<string, string | null> = {};
         for (const a of agents) {
@@ -324,15 +442,24 @@ export default function Dashboard() {
     );
     await serversTabRef.current?.reload();
   }, []);
-  const handlePendingResolved = useCallback(async (resolvedIds: string[]) => {
-    if (detailRow?.id && resolvedIds.includes(detailRow.id)) {
-      setDetailRow(null);
-    }
-    await refetchPendingRequests(false);
-    refetchTodaysEvents(false);
-    refetchRecentEvents(false);
-    refetchFilteredActivityEvents(false);
-  }, [detailRow?.id, refetchFilteredActivityEvents, refetchPendingRequests, refetchRecentEvents, refetchTodaysEvents]);
+  const handlePendingResolved = useCallback(
+    async (resolvedIds: string[]) => {
+      if (detailRow?.id && resolvedIds.includes(detailRow.id)) {
+        setDetailRow(null);
+      }
+      await refetchPendingRequests(false);
+      refetchTodaysEvents(false);
+      refetchRecentEvents(false);
+      refetchFilteredActivityEvents(false);
+    },
+    [
+      detailRow?.id,
+      refetchFilteredActivityEvents,
+      refetchPendingRequests,
+      refetchRecentEvents,
+      refetchTodaysEvents,
+    ],
+  );
   const [prevTab, setPrevTab] = useState(0);
   const [animating, setAnimating] = useState(false);
   const [indicator, setIndicator] = useState<TabIndicatorState>({
@@ -382,7 +509,9 @@ export default function Dashboard() {
     if (!node) return;
 
     const updateScrollState = () => {
-      setCanScrollTabsRight(node.scrollLeft + node.clientWidth < node.scrollWidth - 1);
+      setCanScrollTabsRight(
+        node.scrollLeft + node.clientWidth < node.scrollWidth - 1,
+      );
     };
 
     updateScrollState();
@@ -437,12 +566,20 @@ export default function Dashboard() {
             },
             {
               content: (
-                <StatsCard icon={Activity} label="Tool calls today" value={toolCallsToday} />
+                <StatsCard
+                  icon={Activity}
+                  label="Tool calls today"
+                  value={toolCallsToday}
+                />
               ),
             },
             {
               content: (
-                <StatsCard icon={Server} label="Blocked today" value={blockedToday} />
+                <StatsCard
+                  icon={Server}
+                  label="Blocked today"
+                  value={blockedToday}
+                />
               ),
             },
           ]}
@@ -464,7 +601,9 @@ export default function Dashboard() {
         ) : pendingRows.length === 0 ? (
           <EmptyState
             size="lg"
-            title={isFirstRunEmpty ? "No approvals yet" : "No pending approvals"}
+            title={
+              isFirstRunEmpty ? "No approvals yet" : "No pending approvals"
+            }
             description={
               isFirstRunEmpty
                 ? "Approvals will appear here after you use a protected server or connector for the first time."
@@ -472,7 +611,11 @@ export default function Dashboard() {
             }
             action={
               isFirstRunEmpty ? (
-                <Button variant="secondary" size="sm" onClick={() => handleTabChange(2)}>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => handleTabChange(2)}
+                >
                   Go to Servers
                 </Button>
               ) : undefined
@@ -504,7 +647,11 @@ export default function Dashboard() {
             }
             action={
               isFirstRunEmpty ? (
-                <Button variant="secondary" size="sm" onClick={() => handleTabChange(2)}>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => handleTabChange(2)}
+                >
                   Explore Servers
                 </Button>
               ) : undefined
@@ -518,7 +665,11 @@ export default function Dashboard() {
             paginate
             agentIcons={agentIconMap}
             footerRight={
-              <Button variant="ghost" size="sm" onClick={() => handleTabChange(1)}>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => handleTabChange(1)}
+              >
                 View all
               </Button>
             }
@@ -578,7 +729,7 @@ export default function Dashboard() {
           onRowClick={setSelectedEventRow}
           showFilterBar
           filterOptions={filterOptions}
-          filters={activityFilters}
+          filters={eventTableFilters}
           onFiltersChange={updateActivityFilters}
           onClearFilters={clearActivityFilters}
           isLoading={filteredActivityLoading}
@@ -648,9 +799,7 @@ export default function Dashboard() {
           style={{ minWidth: "max-content" }}
         >
           <Divider className="absolute bottom-0 left-0 right-0" />
-          <span
-            className="relative pb-2.5 font-normal leading-tight tracking-tight text-[22px] min-[400px]:text-[25px] sm:text-[28px] text-neutral-900 dark:text-neutral-100 cursor-default select-none"
-          >
+          <span className="relative pb-2.5 font-normal leading-tight tracking-tight text-[22px] min-[400px]:text-[25px] sm:text-[28px] text-neutral-900 dark:text-neutral-100 cursor-default select-none">
             Settings
           </span>
         </nav>
@@ -711,7 +860,10 @@ export default function Dashboard() {
         `}</style>
       </PageShell>
       <ConsentDetailPanel row={detailRow} onClose={() => setDetailRow(null)} />
-      <EventDetailPanel row={selectedEventRow} onClose={() => setSelectedEventRow(null)} />
+      <EventDetailPanel
+        row={selectedEventRow}
+        onClose={() => setSelectedEventRow(null)}
+      />
       <ServerDetailPanel
         server={selectedServer}
         agents={selectedServer ? (serverAgents[selectedServer.id] ?? []) : []}
@@ -720,7 +872,9 @@ export default function Dashboard() {
       />
       <ConnectorDetailPanel
         connector={selectedConnector}
-        agents={selectedConnector ? (serverAgents[selectedConnector.id] ?? []) : []}
+        agents={
+          selectedConnector ? (serverAgents[selectedConnector.id] ?? []) : []
+        }
         onClose={() => setSelectedConnector(null)}
       />
     </div>

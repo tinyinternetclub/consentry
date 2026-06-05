@@ -9,13 +9,13 @@ import {
   FolderMinus,
   Folder,
   Pencil,
+  ChevronDown,
 } from "lucide-react";
 import * as RadixDropdownMenu from "@radix-ui/react-dropdown-menu";
 import SectionHeader from "../../components/ui/SectionHeader";
 import EmptyState from "../../components/ui/EmptyState";
 import Card from "../../components/ui/Card";
 import SidePanel from "../../components/ui/SidePanel";
-import Badge from "../../components/ui/Badge";
 import Modal from "../../components/ui/Modal";
 import { Typography } from "../../components/ui/Typography";
 import { useAgents, type Agent } from "../../hooks/useAgents";
@@ -114,11 +114,11 @@ function AgentAvatar({
         <img
           src={icon}
           alt={name}
-          className={`${dim} rounded-[4px] border border-neutral-100 dark:border-neutral-800 border-1 p-2 object-cover`}
+          className={`${dim} rounded-[4px] border border-neutral-100 dark:border-neutral-800 border-1 p-2 object-cover animate-[fade-in_0.3s_ease-out_both]`}
         />
       ) : (
         <div
-          className={`${dim} rounded-[4px] bg-neutral-0 dark:bg-neutral-800 border border-neutral-100 border-1 flex items-center justify-center`}
+          className={`${dim} rounded-[4px] bg-neutral-0 dark:bg-neutral-800 border border-neutral-100 border-1 flex items-center justify-center animate-[fade-in_0.3s_ease-out_both]`}
         >
           <Bot
             className={`${iconDim} text-neutral-500 dark:text-neutral-400`}
@@ -207,14 +207,11 @@ function AliasEditor({
   }
 
   return (
-    <button
-      onClick={startEdit}
-      className="group/edit flex items-center gap-1.5 text-left"
-    >
+    <button onClick={startEdit} className="flex items-end gap-1.5 text-left">
       <span className="text-[14px] text-neutral-700 dark:text-neutral-300">
         {agent.alias ?? agent.name}
       </span>
-      <span className="text-[11px] text-neutral-400 opacity-0 group-hover/edit:opacity-100 transition-opacity">
+      <span className="pb-[1px] text-[11px] text-neutral-400 dark:text-neutral-500">
         Edit
       </span>
     </button>
@@ -472,48 +469,60 @@ function AgentDetailPanel({
             </Typography>
           </div>
 
-          {integrations.length > 0 && (
-            <div className="pt-4">
-              <Typography variant="small" uppercase className="mb-2">
-                Integrations
+          <div className="pt-4">
+            <div className="mb-4 flex items-baseline justify-between gap-3">
+              <Typography
+                variant="h2"
+                as="h2"
+                className="leading-none text-neutral-900 dark:text-neutral-100"
+              >
+                Connected surfaces
               </Typography>
-              <div>
-                {integrations.map((item, i) => (
-                  <div
-                    key={i}
-                    className={`onboarding-reveal flex items-center justify-between gap-3 py-2.5 ${
-                      i < integrations.length - 1
-                        ? "border-b border-neutral-100 dark:border-neutral-800/60"
-                        : ""
-                    }`}
-                    style={{ ["--reveal-delay" as string]: `${i * 60}ms` }}
-                  >
-                    <div className="min-w-0">
+              <span className="text-[13px] text-neutral-500 dark:text-neutral-400">
+                {integrations.length}{" "}
+                {integrations.length === 1 ? "surface" : "surfaces"}
+              </span>
+            </div>
+            <div className="pl-4">
+              {integrations.length === 0 ? (
+                <Typography
+                  variant="muted"
+                  size="sm"
+                  className="text-neutral-500 dark:text-neutral-400"
+                >
+                  No connected surfaces recorded.
+                </Typography>
+              ) : (
+                <div className="space-y-4">
+                  {integrations.map((item, i) => (
+                    <div
+                      key={i}
+                      className="onboarding-reveal space-y-1"
+                      style={{ ["--reveal-delay" as string]: `${i * 60}ms` }}
+                    >
                       <Typography
-                        variant="muted"
-                        className="text-[13px] text-neutral-800 dark:text-neutral-200 truncate"
+                        variant="body"
+                        weight="medium"
+                        className="text-[14px] text-neutral-800 dark:text-neutral-200"
                       >
                         {formatServerName(item.display_name)}
                       </Typography>
-                      <p className="text-[11px] text-neutral-400 dark:text-neutral-600 mt-0.5">
-                        First seen {formatFirstSeen(item.first_seen)}
-                      </p>
+                      <Typography
+                        variant="muted"
+                        size="sm"
+                        className="text-neutral-500 dark:text-neutral-400"
+                      >
+                        {isRemote(item.surface_kind)
+                          ? "Remote surface"
+                          : "Local server"}{" "}
+                        · First seen {formatFirstSeen(item.first_seen)}
+                      </Typography>
                     </div>
-                    <Badge
-                      variant={
-                        isRemote(item.surface_kind) ? "status" : "neutral"
-                      }
-                      status={
-                        isRemote(item.surface_kind) ? "pending" : undefined
-                      }
-                    >
-                      {isRemote(item.surface_kind) ? "Remote" : "Local"}
-                    </Badge>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              )}
             </div>
-          )}
+          </div>
         </div>
       )}
     </SidePanel>
@@ -548,6 +557,7 @@ function GroupDetailPanel({
   const [memberIntegrations, setMemberIntegrations] = useState<
     MemberIntegrations[]
   >([]);
+  const [openMemberId, setOpenMemberId] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -566,6 +576,20 @@ function GroupDetailPanel({
       ),
     ).then(setMemberIntegrations);
   }, [group?.name, group?.members.length]);
+
+  useEffect(() => {
+    if (!group || group.members.length === 0) {
+      setOpenMemberId(null);
+      return;
+    }
+    setOpenMemberId((current) => {
+      if (!current) return null;
+      if (group.members.some((member) => member.id === current)) {
+        return current;
+      }
+      return null;
+    });
+  }, [group]);
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!group) return;
@@ -684,78 +708,114 @@ function GroupDetailPanel({
           {/* Integrations grouped by member */}
           {memberIntegrations.length > 0 && (
             <div className="pt-6">
-              <Typography variant="small" uppercase className="mb-6">
-                Integrations
-              </Typography>
-              {/* <Typography variant="small" uppercase className="mb-2">
-                Integrations
-              </Typography> */}
-              <div className="space-y-10">
+              <div className="mb-6 flex items-baseline justify-between gap-3">
+                <Typography
+                  variant="h2"
+                  as="h2"
+                  className="leading-none text-neutral-900 dark:text-neutral-100"
+                >
+                  Connected agents
+                </Typography>
+                <span className="text-[13px] text-neutral-500 dark:text-neutral-400">
+                  {group.members.length}{" "}
+                  {group.members.length === 1 ? "agent" : "agents"}
+                </span>
+              </div>
+              <div className="space-y-3">
                 {(() => {
                   let globalIdx = 0;
                   return memberIntegrations.map(({ agent, integrations }) => (
-                  <div key={agent.id}>
-                    {/* Member sub-header */}
-                    <div className="flex items-center justify-between mb-1.5">
-                      <span className="text-[11px] uppercase font-medium text-neutral-500 dark:text-neutral-500 truncate min-w-0 pr-2">
-                        {agent.name}
-                      </span>
+                    <div
+                      key={agent.id}
+                      className="border-b border-neutral-200 pb-3 last:border-b-0 last:pb-0 dark:border-neutral-800"
+                    >
                       <button
-                        onClick={() => void onRemoveMember(agent.id)}
-                        className="text-[11px] text-neutral-400 hover:text-red-500 dark:hover:text-red-400 transition-colors flex-shrink-0"
+                        type="button"
+                        onClick={() =>
+                          setOpenMemberId((current) =>
+                            current === agent.id ? null : agent.id,
+                          )
+                        }
+                        className="flex w-full items-start justify-between gap-4 py-1 text-left"
                       >
-                        Remove from group
-                      </button>
-                    </div>
-
-                    {integrations.length === 0 ? (
-                      <p className="text-[12px] text-neutral-400 dark:text-neutral-600 pl-0 pb-1">
-                        No integrations recorded.
-                      </p>
-                    ) : (
-                      <div className="pl-4 border-neutral-100 dark:border-neutral-800 overflow-hidden">
-                        {integrations.map((item, i) => {
-                          const delay = globalIdx++ * 60;
-                          return (
-                          <div
-                            key={i}
-                            className={`onboarding-reveal flex items-center justify-between gap-3 px-0 py-2.5 ${
-                              i < integrations.length - 1
-                                ? "border-b border-neutral-100 dark:border-neutral-800"
-                                : ""
-                            }`}
-                            style={{ ["--reveal-delay" as string]: `${delay}ms` }}
+                        <div className="min-w-0">
+                          <Typography
+                            variant="muted"
+                            className="text-[15px] text-neutral-700 dark:text-neutral-300"
                           >
-                            <div className="min-w-0">
-                              <Typography
-                                variant="muted"
-                                className="text-[13px] text-neutral-800 dark:text-neutral-200 truncate"
-                              >
-                                {formatServerName(item.display_name)}
-                              </Typography>
-                              <p className="text-[11px] text-neutral-400 dark:text-neutral-600 mt-0.5">
-                                First seen {formatFirstSeen(item.first_seen)}
-                              </p>
-                            </div>
-                            <Badge
-                              variant={
-                                isRemote(item.surface_kind)
-                                  ? "status"
-                                  : "neutral"
-                              }
-                              status={
-                                isRemote(item.surface_kind)
-                                  ? "pending"
-                                  : undefined
-                              }
+                            {agent.name}
+                          </Typography>
+                          <Typography
+                            variant="muted"
+                            size="sm"
+                            className="pt-1 text-neutral-500 dark:text-neutral-400"
+                          >
+                            {integrations.length === 0
+                              ? "No connected surfaces recorded."
+                              : `${integrations.length} ${integrations.length === 1 ? "surface" : "surfaces"} recorded.`}
+                          </Typography>
+                        </div>
+                        <ChevronDown
+                          className={`mt-1 h-4 w-4 flex-shrink-0 text-neutral-400 transition-transform duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] ${
+                            openMemberId === agent.id ? "rotate-180" : ""
+                          }`}
+                        />
+                      </button>
+
+                      {openMemberId === agent.id && (
+                        <div className="space-y-4 pt-4 pl-4">
+                          {integrations.length === 0 ? (
+                            <Typography
+                              variant="muted"
+                              size="sm"
+                              className="text-neutral-500 dark:text-neutral-400"
                             >
-                              {isRemote(item.surface_kind) ? "Remote" : "Local"}
-                            </Badge>
-                          </div>
-                        );})}
-                      </div>
-                    )}
-                  </div>
+                              No connected surfaces recorded.
+                            </Typography>
+                          ) : (
+                            <div className="space-y-4">
+                              {integrations.map((item, i) => {
+                                const delay = globalIdx++ * 60;
+                                return (
+                                  <div
+                                    key={i}
+                                    className="onboarding-reveal space-y-1"
+                                    style={{
+                                      ["--reveal-delay" as string]: `${delay}ms`,
+                                    }}
+                                  >
+                                    <Typography
+                                      variant="body"
+                                      weight="medium"
+                                      className="text-[14px] text-neutral-800 dark:text-neutral-200"
+                                    >
+                                      {formatServerName(item.display_name)}
+                                    </Typography>
+                                    <Typography
+                                      variant="muted"
+                                      size="sm"
+                                      className="text-neutral-500 dark:text-neutral-400"
+                                    >
+                                      {isRemote(item.surface_kind)
+                                        ? "Remote surface"
+                                        : "Local server"}{" "}
+                                      · First seen{" "}
+                                      {formatFirstSeen(item.first_seen)}
+                                    </Typography>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
+                          <button
+                            onClick={() => void onRemoveMember(agent.id)}
+                            className="pt-1 text-[11px] uppercase tracking-[0.14em] text-neutral-500 transition-colors hover:text-red-500 dark:text-neutral-400 dark:hover:text-red-400"
+                          >
+                            Remove from group
+                          </button>
+                        </div>
+                      )}
+                    </div>
                   ));
                 })()}
               </div>
@@ -851,7 +911,11 @@ function GroupMenu({
 
   return (
     <>
-      <RadixDropdownMenu.Root modal={false} open={open} onOpenChange={onOpenChange}>
+      <RadixDropdownMenu.Root
+        modal={false}
+        open={open}
+        onOpenChange={onOpenChange}
+      >
         <RadixDropdownMenu.Trigger asChild>
           <button
             onClick={(e) => e.stopPropagation()}
@@ -965,12 +1029,10 @@ function GroupCard({
       <div>
         <div className="flex items-start justify-between mb-3">
           <AgentAvatar name={group.name} icon={group.icon} />
-          {group.integration_count > 0 && (
-            <span className="text-[11px] text-neutral-400 dark:text-neutral-600 mt-0.5 leading-none">
-              {group.integration_count}{" "}
-              {group.integration_count === 1 ? "integration" : "integrations"}
-            </span>
-          )}
+          <span className="text-[11px] text-neutral-400 dark:text-neutral-600 mt-0.5 leading-none">
+            {group.members.length}{" "}
+            {group.members.length === 1 ? "agent" : "agents"}
+          </span>
         </div>
         <Typography
           variant="body"
@@ -1028,12 +1090,12 @@ function AgentCard({
         <div className="flex items-start justify-between mb-3">
           <AgentAvatar name={agent.alias ?? agent.name} icon={agent.icon} />
           <div className="grid">
-            {agent.integration_count > 0 && (
-              <span className={`col-start-1 row-start-1 self-start justify-self-end text-[11px] text-neutral-400 dark:text-neutral-600 mt-0.5 leading-none whitespace-nowrap transition-opacity duration-150 ${menuOpen ? "opacity-0" : "group-hover:opacity-0"}`}>
-                {agent.integration_count}{" "}
-                {agent.integration_count === 1 ? "integration" : "integrations"}
-              </span>
-            )}
+            <span
+              className={`col-start-1 row-start-1 self-start justify-self-end text-[11px] text-neutral-400 dark:text-neutral-600 mt-0.5 leading-none whitespace-nowrap transition-opacity duration-150 ${menuOpen ? "opacity-0" : "group-hover:opacity-0"}`}
+            >
+              {agent.integration_count}{" "}
+              {agent.integration_count === 1 ? "integration" : "integrations"}
+            </span>
             <div className="col-start-1 row-start-1 self-start justify-self-end">
               <GroupMenu
                 agent={agent}

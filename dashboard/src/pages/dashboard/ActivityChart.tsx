@@ -11,6 +11,7 @@ import { useEvents } from "../../hooks/useEvents";
 import { Typography } from "../../components/ui/Typography";
 import { usePalette } from "../../context/PaletteContext";
 import { useTheme } from "../../context/ThemeContext";
+import { useReducedMotion } from "../../context/ReducedMotionContext";
 import { cn } from "../../lib/utils";
 import EmptyState from "../../components/ui/EmptyState";
 
@@ -54,6 +55,7 @@ export default function ActivityChart({
   const { data, loading, error } = useEvents({ dateFrom, dateTo });
   const { theme } = usePalette();
   const { resolvedTheme } = useTheme();
+  const { reduceMotion } = useReducedMotion();
   const chartColors =
     resolvedTheme === "dark"
       ? {
@@ -108,7 +110,7 @@ export default function ActivityChart({
       >
         <BarChart
           data={data}
-          margin={{ top: 16, right: 8, left: 0, bottom: 8 }}
+          margin={{ top: 16, right: 8, left: 4, bottom: 8 }}
           barCategoryGap="22%"
         >
           <CartesianGrid
@@ -130,7 +132,7 @@ export default function ActivityChart({
             axisLine={false}
             tick={{ fontSize: 11, fill: "currentColor" }}
             className="text-neutral-600 dark:text-neutral-400"
-            width={24}
+            width={40}
             allowDecimals={false}
           />
           <ChartTooltip
@@ -196,22 +198,26 @@ export default function ActivityChart({
             stackId="activity"
             fill="var(--color-allowed)"
             radius={[0, 0, 2, 2]}
+            isAnimationActive={!reduceMotion}
           />
           <Bar
             dataKey="approvalFlow"
             stackId="activity"
             fill="var(--color-approvalFlow)"
+            isAnimationActive={!reduceMotion}
           />
           <Bar
             dataKey="blocked"
             stackId="activity"
             fill="var(--color-blocked)"
+            isAnimationActive={!reduceMotion}
           />
           <Bar
             dataKey="expired"
             stackId="activity"
             fill="var(--color-expired)"
             radius={[2, 2, 0, 0]}
+            isAnimationActive={!reduceMotion}
           />
         </BarChart>
       </ChartContainer>

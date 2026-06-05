@@ -8,7 +8,13 @@ import {
   Search,
   X,
 } from "lucide-react";
-import { cn, formatLabel, formatServerName, isServerId, parseDashboardTimestamp } from "../../lib/utils";
+import {
+  cn,
+  formatLabel,
+  formatServerName,
+  isServerId,
+  parseDashboardTimestamp,
+} from "../../lib/utils";
 import { useTimeFormat } from "../../context/TimeFormatContext";
 import RiskBadge, { RiskLevel, RISK_LEVEL_ICONS } from "./RiskBadge";
 import Badge from "./Badge";
@@ -16,7 +22,10 @@ import ActivityFilterDropdown from "./ActivityFilterDropdown";
 import DateRangeDropdown, { formatDateRangeLabel } from "./DateRangeDropdown";
 import EmptyState from "./EmptyState";
 import { Typography } from "./Typography";
-import type { ActivityFilterOptions, ActivityFilters } from "../../hooks/useActivityFilters";
+import type {
+  ActivityFilterOptions,
+  ActivityFilters,
+} from "../../hooks/useActivityFilters";
 import RiskCategoryBadge from "./RiskCategoryBadge";
 import { getDecisionRiskCategoryIcon } from "./riskCategoryIcons";
 
@@ -97,14 +106,17 @@ function SortChevron({ active, dir }: { active: boolean; dir: SortDir }) {
       ? "text-neutral-700 dark:text-neutral-200"
       : "text-neutral-500 dark:text-neutral-400"
   }`;
-  return dir === "asc" && active
-    ? <ChevronUp className={cls} strokeWidth={1.5} />
-    : <ChevronDown className={cls} strokeWidth={1.5} />;
+  return dir === "asc" && active ? (
+    <ChevronUp className={cls} strokeWidth={1.5} />
+  ) : (
+    <ChevronDown className={cls} strokeWidth={1.5} />
+  );
 }
 
 const PER_PAGE_OPTIONS = [10, 20, 50] as const;
 
-const thBase = "pb-3 pr-4 text-left whitespace-nowrap tracking-wide select-none";
+const thBase =
+  "pb-3 pr-4 text-left whitespace-nowrap tracking-wide select-none";
 
 function HeaderLabel({
   label,
@@ -152,7 +164,11 @@ function TruncatedCell({
   );
 }
 
-function formatTimestamp(timestamp: string, timestampValue: string | undefined, formatTime: (date: Date) => string) {
+function formatTimestamp(
+  timestamp: string,
+  timestampValue: string | undefined,
+  formatTime: (date: Date) => string,
+) {
   const parsed = parseDashboardTimestamp(timestampValue ?? timestamp);
   if (Number.isNaN(parsed.getTime())) return timestamp;
   return `${parsed.toLocaleDateString("en-US", { month: "short", day: "numeric" })}, ${formatTime(parsed)}`;
@@ -162,33 +178,40 @@ const STATUS_MAP: Record<string, { label: string; className: string }> = {
   // Policy outcome set by Consentry without user input
   allow: {
     label: "Allowed",
-    className: "text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/30",
+    className:
+      "text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/30",
   },
   allowed: {
     label: "Allowed",
-    className: "text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/30",
+    className:
+      "text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/30",
   },
   // Consent was required, so the status reflects the request state rather than the user resolution
   require_consent: {
     label: "Approval requested",
-    className: "text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/30",
+    className:
+      "text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/30",
   },
   requires_consent: {
     label: "Approval requested",
-    className: "text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/30",
+    className:
+      "text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/30",
   },
   allowed_once: {
     label: "Approved",
-    className: "text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/30",
+    className:
+      "text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/30",
   },
   allowed_session: {
     label: "Approved for session",
-    className: "text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/30",
+    className:
+      "text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/30",
   },
   // Still being evaluated or awaiting consent
   pending: {
     label: "Approval requested",
-    className: "text-neutral-600 dark:text-neutral-400 bg-neutral-100 dark:bg-neutral-800",
+    className:
+      "text-neutral-600 dark:text-neutral-400 bg-neutral-100 dark:bg-neutral-800",
   },
   // Policy hard-block
   blocked: {
@@ -247,8 +270,10 @@ function getRiskRank(risk: RiskLevel) {
 function compareEventRows(a: EventRow, b: EventRow, sortBy: SortCol) {
   switch (sortBy) {
     case "timestamp":
-      return parseDashboardTimestamp(a.timestampValue ?? a.timestamp).getTime()
-        - parseDashboardTimestamp(b.timestampValue ?? b.timestamp).getTime();
+      return (
+        parseDashboardTimestamp(a.timestampValue ?? a.timestamp).getTime() -
+        parseDashboardTimestamp(b.timestampValue ?? b.timestamp).getTime()
+      );
     case "agent":
       return compareText(a.agent, b.agent);
     case "server":
@@ -261,8 +286,14 @@ function compareEventRows(a: EventRow, b: EventRow, sortBy: SortCol) {
       return getRiskRank(a.risk) - getRiskRank(b.risk);
     case "status":
       return compareText(
-        a.policyDecision ? STATUS_MAP[a.policyDecision]?.label ?? formatLabel(a.policyDecision) : "",
-        b.policyDecision ? STATUS_MAP[b.policyDecision]?.label ?? formatLabel(b.policyDecision) : "",
+        a.policyDecision
+          ? (STATUS_MAP[a.policyDecision]?.label ??
+              formatLabel(a.policyDecision))
+          : "",
+        b.policyDecision
+          ? (STATUS_MAP[b.policyDecision]?.label ??
+              formatLabel(b.policyDecision))
+          : "",
       );
     case "resolution":
       return compareText(
@@ -310,7 +341,8 @@ export default function EventTable({
   const [localSortBy, setLocalSortBy] = useState<SortCol>("timestamp");
   const [localSortDir, setLocalSortDir] = useState<SortDir>("desc");
   const [localPage, setLocalPage] = useState(1);
-  const [localPerPage, setLocalPerPage] = useState<(typeof PER_PAGE_OPTIONS)[number]>(10);
+  const [localPerPage, setLocalPerPage] =
+    useState<(typeof PER_PAGE_OPTIONS)[number]>(10);
   const controlledFilters: ActivityFilters = filters ?? {
     search: "",
     level: [],
@@ -338,7 +370,9 @@ export default function EventTable({
 
     const handleScroll = () => {
       setHeaderElevated(node.scrollTop > 0);
-      setCanScrollRight(node.scrollLeft + node.clientWidth < node.scrollWidth - 1);
+      setCanScrollRight(
+        node.scrollLeft + node.clientWidth < node.scrollWidth - 1,
+      );
     };
 
     handleScroll();
@@ -399,7 +433,9 @@ export default function EventTable({
     value: option,
     icon: (() => {
       const Icon = getDecisionRiskCategoryIcon(option);
-      return Icon ? <Icon size={14} strokeWidth={1.75} aria-hidden="true" /> : undefined;
+      return Icon ? (
+        <Icon size={14} strokeWidth={1.75} aria-hidden="true" />
+      ) : undefined;
     })(),
   }));
   const categoryFilterOptions = hasRowsWithoutCategory
@@ -410,7 +446,9 @@ export default function EventTable({
           value: CATEGORY_NONE_VALUE,
           icon: (() => {
             const Icon = getDecisionRiskCategoryIcon("none");
-            return Icon ? <Icon size={14} strokeWidth={1.75} aria-hidden="true" /> : undefined;
+            return Icon ? (
+              <Icon size={14} strokeWidth={1.75} aria-hidden="true" />
+            ) : undefined;
           })(),
         },
       ]
@@ -426,7 +464,9 @@ export default function EventTable({
   }, [activeSortBy, activeSortDir, isControlled, rows]);
 
   const totalVisibleRows = totalRows ?? rows.length;
-  const totalPages = paginate ? Math.max(1, Math.ceil(totalVisibleRows / activePerPage)) : 1;
+  const totalPages = paginate
+    ? Math.max(1, Math.ceil(totalVisibleRows / activePerPage))
+    : 1;
   const clampedPage = Math.min(activePage, totalPages);
   const displayRows = useMemo(() => {
     if (!paginate || isControlled) return sortedRows;
@@ -434,7 +474,12 @@ export default function EventTable({
     return sortedRows.slice(start, start + activePerPage);
   }, [activePerPage, clampedPage, isControlled, paginate, sortedRows]);
 
-  const startIdx = totalVisibleRows === 0 ? 0 : paginate ? (clampedPage - 1) * activePerPage + 1 : 1;
+  const startIdx =
+    totalVisibleRows === 0
+      ? 0
+      : paginate
+        ? (clampedPage - 1) * activePerPage + 1
+        : 1;
   const endIdx = paginate
     ? Math.min(clampedPage * activePerPage, totalVisibleRows)
     : totalVisibleRows;
@@ -481,48 +526,65 @@ export default function EventTable({
     ...controlledFilters.level.map((value) => ({
       key: `level-${value}`,
       label: `Level: ${value}`,
-      onRemove: () => onFiltersChange?.({
-        level: controlledFilters.level.filter((entry) => entry !== value),
-        page: 1,
-      }),
+      onRemove: () =>
+        onFiltersChange?.({
+          level: controlledFilters.level.filter((entry) => entry !== value),
+          page: 1,
+        }),
     })),
     ...controlledFilters.category.map((value) => ({
       key: `category-${value}`,
       label: `Category: ${value === CATEGORY_NONE_VALUE ? "None" : formatLabel(value)}`,
-      onRemove: () => onFiltersChange?.({
-        category: controlledFilters.category.filter((entry) => entry !== value),
-        page: 1,
-      }),
+      onRemove: () =>
+        onFiltersChange?.({
+          category: controlledFilters.category.filter(
+            (entry) => entry !== value,
+          ),
+          page: 1,
+        }),
     })),
     ...controlledFilters.resolution.map((value) => ({
       key: `resolution-${value}`,
       label: `Outcome: ${formatResolution(value)}`,
-      onRemove: () => onFiltersChange?.({
-        resolution: controlledFilters.resolution.filter((entry) => entry !== value),
-        page: 1,
-      }),
+      onRemove: () =>
+        onFiltersChange?.({
+          resolution: controlledFilters.resolution.filter(
+            (entry) => entry !== value,
+          ),
+          page: 1,
+        }),
     })),
     ...controlledFilters.agent.map((value) => ({
       key: `agent-${value}`,
       label: `Agent: ${value}`,
-      onRemove: () => onFiltersChange?.({
-        agent: controlledFilters.agent.filter((entry) => entry !== value),
-        page: 1,
-      }),
+      onRemove: () =>
+        onFiltersChange?.({
+          agent: controlledFilters.agent.filter((entry) => entry !== value),
+          page: 1,
+        }),
     })),
     ...controlledFilters.server.map((value) => ({
       key: `server-${value}`,
       label: `Server: ${formatServerName(value)}`,
-      onRemove: () => onFiltersChange?.({
-        server: controlledFilters.server.filter((entry) => entry !== value),
-        page: 1,
-      }),
+      onRemove: () =>
+        onFiltersChange?.({
+          server: controlledFilters.server.filter((entry) => entry !== value),
+          page: 1,
+        }),
     })),
-    ...(controlledFilters.dateFrom || controlledFilters.dateTo ? [{
-      key: "date-range",
-      label: formatDateRangeLabel(controlledFilters.dateFrom, controlledFilters.dateTo),
-      onRemove: () => onFiltersChange?.({ dateFrom: "", dateTo: "", page: 1 }),
-    }] : []),
+    ...(controlledFilters.dateFrom || controlledFilters.dateTo
+      ? [
+          {
+            key: "date-range",
+            label: formatDateRangeLabel(
+              controlledFilters.dateFrom,
+              controlledFilters.dateTo,
+            ),
+            onRemove: () =>
+              onFiltersChange?.({ dateFrom: "", dateTo: "", page: 1 }),
+          },
+        ]
+      : []),
   ];
 
   return (
@@ -554,7 +616,7 @@ export default function EventTable({
                       onFiltersChange?.({ search: e.target.value, page: 1 });
                     }}
                     placeholder="Search tools, agents, or servers"
-                    className="h-9 w-full border-0 border-b border-neutral-200 bg-transparent px-0 pr-7 text-[13px] text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-400 focus:outline-none focus:ring-0 dark:border-neutral-800 dark:text-neutral-100"
+                    className="h-9 w-full border-0 border-b border-neutral-200 bg-transparent pl-1 pr-7 text-[13px] text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-400 focus:outline-none focus:ring-0 dark:border-neutral-800 dark:text-neutral-100"
                   />
                 </div>
                 <div className="w-full md:w-[240px]">
@@ -584,7 +646,10 @@ export default function EventTable({
                     }))}
                     value={controlledFilters.agent}
                     onChange={(value) => {
-                      onFiltersChange?.({ agent: (value ?? []) as string[], page: 1 });
+                      onFiltersChange?.({
+                        agent: (value ?? []) as string[],
+                        page: 1,
+                      });
                     }}
                   />
                 )}
@@ -601,7 +666,10 @@ export default function EventTable({
                     }))}
                     value={controlledFilters.server}
                     onChange={(value) => {
-                      onFiltersChange?.({ server: (value ?? []) as string[], page: 1 });
+                      onFiltersChange?.({
+                        server: (value ?? []) as string[],
+                        page: 1,
+                      });
                     }}
                   />
                 )}
@@ -614,7 +682,10 @@ export default function EventTable({
                     options={categoryFilterOptions}
                     value={controlledFilters.category}
                     onChange={(value) => {
-                      onFiltersChange?.({ category: value as string[], page: 1 });
+                      onFiltersChange?.({
+                        category: value as string[],
+                        page: 1,
+                      });
                     }}
                   />
                 )}
@@ -628,8 +699,15 @@ export default function EventTable({
                       label: o,
                       value: o,
                       icon: (() => {
-                        const Icon = RISK_LEVEL_ICONS[o.toLowerCase() as RiskLevel];
-                        return Icon ? <Icon size={14} strokeWidth={1.75} aria-hidden="true" /> : undefined;
+                        const Icon =
+                          RISK_LEVEL_ICONS[o.toLowerCase() as RiskLevel];
+                        return Icon ? (
+                          <Icon
+                            size={14}
+                            strokeWidth={1.75}
+                            aria-hidden="true"
+                          />
+                        ) : undefined;
                       })(),
                     }))}
                     value={controlledFilters.level}
@@ -650,7 +728,10 @@ export default function EventTable({
                     }))}
                     value={controlledFilters.resolution}
                     onChange={(value) => {
-                      onFiltersChange?.({ resolution: value as string[], page: 1 });
+                      onFiltersChange?.({
+                        resolution: value as string[],
+                        page: 1,
+                      });
                     }}
                   />
                 )}
@@ -691,11 +772,22 @@ export default function EventTable({
         </div>
       )}
 
-      <div className={cn("relative overflow-hidden rounded-[4px] transition-opacity duration-200", isLoading && "opacity-50")}>
+      <div
+        className={cn(
+          "relative overflow-hidden rounded-[4px] transition-opacity duration-200",
+          isLoading && "opacity-50",
+        )}
+      >
         {canScrollRight && (
           <div className="pointer-events-none absolute inset-y-0 right-0 z-20 w-24 bg-gradient-to-r from-transparent via-neutral-50/70 to-neutral-50 dark:via-neutral-950/70 dark:to-neutral-950" />
         )}
-        <div ref={scrollRef} className={cn("max-h-[720px] overflow-auto scrollbar-thin", displayRows.length === 0 && "hidden")}>
+        <div
+          ref={scrollRef}
+          className={cn(
+            "max-h-[720px] overflow-auto scrollbar-thin",
+            displayRows.length === 0 && "hidden",
+          )}
+        >
           <table className="w-max min-w-[978px] border-collapse table-fixed">
             <colgroup>
               <col style={{ width: "152px" }} />
@@ -725,9 +817,14 @@ export default function EventTable({
                 >
                   <HeaderLabel
                     label="Timestamp"
-                    chevron={showSortIndicators ? (
-                      <SortChevron active={activeSortBy === "timestamp"} dir={activeSortDir} />
-                    ) : null}
+                    chevron={
+                      showSortIndicators ? (
+                        <SortChevron
+                          active={activeSortBy === "timestamp"}
+                          dir={activeSortDir}
+                        />
+                      ) : null
+                    }
                   />
                 </Typography>
                 <Typography
@@ -739,9 +836,14 @@ export default function EventTable({
                 >
                   <HeaderLabel
                     label="Agent"
-                    chevron={showSortIndicators ? (
-                      <SortChevron active={activeSortBy === "agent"} dir={activeSortDir} />
-                    ) : null}
+                    chevron={
+                      showSortIndicators ? (
+                        <SortChevron
+                          active={activeSortBy === "agent"}
+                          dir={activeSortDir}
+                        />
+                      ) : null
+                    }
                   />
                 </Typography>
                 <Typography
@@ -753,9 +855,14 @@ export default function EventTable({
                 >
                   <HeaderLabel
                     label="Resolution"
-                    chevron={showSortIndicators ? (
-                      <SortChevron active={activeSortBy === "resolution"} dir={activeSortDir} />
-                    ) : null}
+                    chevron={
+                      showSortIndicators ? (
+                        <SortChevron
+                          active={activeSortBy === "resolution"}
+                          dir={activeSortDir}
+                        />
+                      ) : null
+                    }
                   />
                 </Typography>
                 <Typography
@@ -767,9 +874,14 @@ export default function EventTable({
                 >
                   <HeaderLabel
                     label="Server"
-                    chevron={showSortIndicators ? (
-                      <SortChevron active={activeSortBy === "server"} dir={activeSortDir} />
-                    ) : null}
+                    chevron={
+                      showSortIndicators ? (
+                        <SortChevron
+                          active={activeSortBy === "server"}
+                          dir={activeSortDir}
+                        />
+                      ) : null
+                    }
                   />
                 </Typography>
                 <Typography
@@ -780,9 +892,14 @@ export default function EventTable({
                 >
                   <HeaderLabel
                     label="Tool"
-                    chevron={showSortIndicators ? (
-                      <SortChevron active={activeSortBy === "tool"} dir={activeSortDir} />
-                    ) : null}
+                    chevron={
+                      showSortIndicators ? (
+                        <SortChevron
+                          active={activeSortBy === "tool"}
+                          dir={activeSortDir}
+                        />
+                      ) : null
+                    }
                   />
                 </Typography>
                 <Typography
@@ -794,9 +911,14 @@ export default function EventTable({
                 >
                   <HeaderLabel
                     label="Category"
-                    chevron={showSortIndicators ? (
-                      <SortChevron active={activeSortBy === "category"} dir={activeSortDir} />
-                    ) : null}
+                    chevron={
+                      showSortIndicators ? (
+                        <SortChevron
+                          active={activeSortBy === "category"}
+                          dir={activeSortDir}
+                        />
+                      ) : null
+                    }
                   />
                 </Typography>
                 <Typography
@@ -808,9 +930,14 @@ export default function EventTable({
                 >
                   <HeaderLabel
                     label="Risk"
-                    chevron={showSortIndicators ? (
-                      <SortChevron active={activeSortBy === "risk"} dir={activeSortDir} />
-                    ) : null}
+                    chevron={
+                      showSortIndicators ? (
+                        <SortChevron
+                          active={activeSortBy === "risk"}
+                          dir={activeSortDir}
+                        />
+                      ) : null
+                    }
                   />
                 </Typography>
                 <Typography
@@ -822,9 +949,14 @@ export default function EventTable({
                 >
                   <HeaderLabel
                     label="Policy Decision"
-                    chevron={showSortIndicators ? (
-                      <SortChevron active={activeSortBy === "status"} dir={activeSortDir} />
-                    ) : null}
+                    chevron={
+                      showSortIndicators ? (
+                        <SortChevron
+                          active={activeSortBy === "status"}
+                          dir={activeSortDir}
+                        />
+                      ) : null
+                    }
                   />
                 </Typography>
               </tr>
@@ -843,7 +975,14 @@ export default function EventTable({
                 >
                   <td className="px-4 py-3 pr-4 align-middle whitespace-nowrap">
                     <div className="flex min-h-[40px] min-w-0 items-center text-sm leading-tight text-neutral-900 dark:text-neutral-100">
-                      <TruncatedCell value={formatTimestamp(row.timestamp, row.timestampValue, formatTime)} className="w-[120px]" />
+                      <TruncatedCell
+                        value={formatTimestamp(
+                          row.timestamp,
+                          row.timestampValue,
+                          formatTime,
+                        )}
+                        className="w-[120px]"
+                      />
                     </div>
                   </td>
                   <td className="py-3 pr-4 align-middle whitespace-nowrap">
@@ -851,11 +990,18 @@ export default function EventTable({
                       {(() => {
                         const icon = agentIcons[row.agent] ?? null;
                         return (
-                          <div className="w-5 h-5 rounded-full border border-neutral-200 dark:border-neutral-700 bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center flex-shrink-0 overflow-hidden">
+                          <div className="w-5 h-5 rounded-[4px] border border-neutral-100 dark:border-neutral-700 bg-white dark:bg-neutral-800 flex items-center justify-center flex-shrink-0 overflow-hidden">
                             {icon ? (
-                              <img src={icon} alt={row.agent} className="w-full h-full object-cover" />
+                              <img
+                                src={icon}
+                                alt={row.agent}
+                                className=" p-0.5 animate-[fade-in_0.3s_ease-out_both]"
+                              />
                             ) : (
-                              <Bot className="w-3 h-3 text-neutral-400 dark:text-neutral-500" strokeWidth={1.5} />
+                              <Bot
+                                className="w-3 h-3 text-neutral-400 dark:text-neutral-500 animate-[fade-in_0.3s_ease-out_both]"
+                                strokeWidth={1.5}
+                              />
                             )}
                           </div>
                         );
@@ -937,7 +1083,9 @@ export default function EventTable({
         )}
       </div>
 
-      {displayRows.length > 0 && <div className="h-px bg-neutral-200 dark:bg-neutral-800 mt-0" />}
+      {displayRows.length > 0 && (
+        <div className="h-px bg-neutral-200 dark:bg-neutral-800 mt-0" />
+      )}
 
       {showFooter && displayRows.length > 0 && (
         <div className="mt-3 flex items-center justify-between gap-4 flex-wrap px-4">

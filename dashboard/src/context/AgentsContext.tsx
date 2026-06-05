@@ -64,16 +64,18 @@ export function AgentsProvider({ children }: { children: ReactNode }) {
     setAgents((prev) => prev.map((a) => a.group === oldName ? { ...a, group: newName.trim() } : a));
   }, []);
 
-  const aliasMap = useMemo(() => {
+  const displayNameMap = useMemo(() => {
     const map = new Map<string, string>();
-    for (const a of agents) map.set(a.name, a.alias ?? a.name);
+    for (const a of agents) {
+      map.set(a.name, a.group?.trim() || (a.alias ?? a.name));
+    }
     return map;
   }, [agents]);
 
   const resolveAgentName = useCallback((raw: string | undefined | null): string | undefined => {
     if (!raw) return undefined;
-    return aliasMap.get(raw) ?? raw;
-  }, [aliasMap]);
+    return displayNameMap.get(raw) ?? raw;
+  }, [displayNameMap]);
 
   const value = useMemo(() => ({ agents, loading, refetch, setAlias, setIcon, removeIcon, setGroup, renameGroup, resolveAgentName }), [
     agents, loading, refetch, setAlias, setIcon, removeIcon, setGroup, renameGroup, resolveAgentName,
