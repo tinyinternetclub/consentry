@@ -31,6 +31,7 @@ import {
   initDatabase,
   reconcileConsentReferences,
 } from '../db/index.js';
+import { loadConsentryConfig } from '../hooks/config.js';
 import { computeServerId, humanizeServerKey, resolveRemoteConnectorDisplayName } from '../utils/index.js';
 import type { ReconcileServerRowsResult } from '../config/index.js';
 
@@ -104,6 +105,35 @@ function appendHookDebugLog(entry: Record<string, unknown>): void {
   } catch {
     // Best-effort diagnostics only — never break hook execution on log failure.
   }
+}
+
+function printAiConfigurationGuidance(): void {
+  const cfg = loadConsentryConfig();
+  const intentAnalysis = cfg.intentAnalysis;
+
+  if (intentAnalysis?.baseUrl && intentAnalysis.model) {
+    const providerLabel =
+      intentAnalysis.baseUrl.includes('11434')
+        ? 'Ollama'
+        : intentAnalysis.provider === 'anthropic'
+          ? 'Anthropic'
+          : 'OpenAI-compatible';
+    console.log(
+      `\nAI classification — configured (${providerLabel}, ${intentAnalysis.model}).`,
+    );
+    console.log(
+      'Consentry will use the catalog first, then AI for tools that are not yet classified.',
+    );
+    return;
+  }
+
+  console.log('\nAI classification — not configured yet.');
+  console.log(
+    'Consentry now expects AI classification to be available for tools that are missing from the built-in catalog.',
+  );
+  console.log(
+    'Recommended: use Ollama at http://localhost:11434/v1 with a local model, or configure any OpenAI-compatible / Anthropic provider from the dashboard Settings screen.',
+  );
 }
 
 // ─── consentry wrap ───────────────────────────────────────────────────────────
@@ -185,6 +215,7 @@ if (subcommand === 'wrap') {
 
   console.log('\nTip: Run "consentry daemon" to auto-wrap any new MCP servers added in the future.');
   console.log('     For persistent protection, add it to your shell profile or a LaunchAgent.');
+  printAiConfigurationGuidance();
 
 // ─── consentry validate ──────────────────────────────────────────────────────
 
@@ -239,6 +270,7 @@ if (subcommand === 'wrap') {
   }
 
   console.log('Next step: trigger one real tool call in the client you care about, then confirm it appears in Consentry activity or pending approvals.');
+  printAiConfigurationGuidance();
 
 // ─── consentry list ───────────────────────────────────────────────────────────
 

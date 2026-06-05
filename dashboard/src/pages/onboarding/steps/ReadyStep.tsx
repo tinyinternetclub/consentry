@@ -1,4 +1,4 @@
-import { CheckCircle2, Monitor, Terminal, ShieldCheck, Cpu } from "lucide-react";
+import { CheckCircle2, Monitor, Terminal, Cpu } from "lucide-react";
 import type { OnboardingState } from "../OnboardingWizard";
 import StepContainer from "../../../components/ui/StepContainer";
 import { Typography } from "../../../components/ui/Typography";
@@ -10,6 +10,23 @@ interface Props {
 
 export default function ReadyStep({ state }: Props) {
   const { detected: detectedClients } = useDetectedClients();
+  const aiProviderLabel =
+    state.ai.provider === "ollama"
+      ? "Ollama (local)"
+      : state.ai.provider === "anthropic"
+        ? "Anthropic"
+        : "OpenAI-compatible";
+  const clientItems = [
+    state.clients.includes("claude-desktop")
+      ? { icon: Monitor, label: "Claude Desktop" }
+      : null,
+    state.clients.includes("claude-code")
+      ? { icon: Terminal, label: "Claude Code" }
+      : null,
+    detectedClients.openClaw ? { icon: Cpu, label: "OpenClaw" } : null,
+    detectedClients.picoClaw ? { icon: Cpu, label: "PicoClaw" } : null,
+    detectedClients.zeroClaw ? { icon: Cpu, label: "ZeroClaw" } : null,
+  ].filter((item): item is { icon: typeof Monitor; label: string } => item !== null);
 
   return (
     <StepContainer>
@@ -33,59 +50,59 @@ export default function ReadyStep({ state }: Props) {
         className="rounded-xl border border-neutral-200 bg-white divide-y divide-neutral-100 dark:border-neutral-800 dark:bg-neutral-950 dark:divide-neutral-800 onboarding-reveal"
         style={{ ["--reveal-delay" as string]: "120ms" }}
       >
-        <div className="px-5 py-4 flex items-start gap-3">
-          <Monitor
-            className="mt-0.5 h-6 w-6 text-neutral-400 dark:text-neutral-300"
-            strokeWidth={1}
-          />
-          <div className="flex-1 space-y-2">
-            <Typography variant="body" weight="medium" as="p">
-              AI Clients
-            </Typography>
-            <div className="flex flex-col gap-1">
-              {state.clients.includes("claude-desktop") && (
-                <div className="flex items-center gap-1.5">
-                  <Monitor className="h-3.5 w-3.5 text-neutral-400 dark:text-neutral-300" strokeWidth={1.5} />
-                  <Typography variant="muted" size="sm">Claude Desktop</Typography>
-                </div>
-              )}
-              {state.clients.includes("claude-code") && (
-                <div className="flex items-center gap-1.5">
-                  <Terminal className="h-3.5 w-3.5 text-neutral-400 dark:text-neutral-300" strokeWidth={1.5} />
-                  <Typography variant="muted" size="sm">Claude Code</Typography>
-                </div>
-              )}
-              {detectedClients.openClaw && (
-                <div className="flex items-center gap-1.5">
-                  <Cpu className="h-3.5 w-3.5 text-neutral-400 dark:text-neutral-300" strokeWidth={1.5} />
-                  <Typography variant="muted" size="sm">OpenClaw</Typography>
-                </div>
-              )}
-              {detectedClients.picoClaw && (
-                <div className="flex items-center gap-1.5">
-                  <Cpu className="h-3.5 w-3.5 text-neutral-400 dark:text-neutral-300" strokeWidth={1.5} />
-                  <Typography variant="muted" size="sm">PicoClaw</Typography>
-                </div>
-              )}
-              {detectedClients.zeroClaw && (
-                <div className="flex items-center gap-1.5">
-                  <Cpu className="h-3.5 w-3.5 text-neutral-400 dark:text-neutral-300" strokeWidth={1.5} />
-                  <Typography variant="muted" size="sm">ZeroClaw</Typography>
-                </div>
-              )}
-            </div>
+        <div className="grid gap-3 px-5 py-4 md:grid-cols-[170px_minmax(0,1fr)] md:gap-6">
+          <Typography
+            variant="small"
+            uppercase
+            className="pt-1 tracking-wider text-neutral-500 dark:text-neutral-500"
+          >
+            AI Clients
+          </Typography>
+          <div className="space-y-1.5">
+            {clientItems.map((item) => (
+              <div
+                key={item.label}
+                className="flex items-center gap-2"
+              >
+                <item.icon
+                  className="h-3.5 w-3.5 text-neutral-400 dark:text-neutral-300"
+                  strokeWidth={1.5}
+                />
+                <Typography variant="muted" size="sm">
+                  {item.label}
+                </Typography>
+              </div>
+            ))}
           </div>
         </div>
 
-        <div className="px-5 py-4 flex items-center gap-3">
-          <ShieldCheck
-            className="h-6 w-6 text-neutral-400 dark:text-neutral-300"
-            strokeWidth={1}
-          />
-          <div className="flex-1 space-y-2">
-            <Typography variant="body" weight="medium" as="p">
-              Policy Preset
+        <div className="grid gap-3 px-5 py-4 md:grid-cols-[170px_minmax(0,1fr)] md:gap-6">
+          <Typography
+            variant="small"
+            uppercase
+            className="pt-1 tracking-wider text-neutral-500 dark:text-neutral-500"
+          >
+            AI Classification
+          </Typography>
+          <div className="space-y-1.5">
+            <Typography variant="muted" size="sm" as="p">
+              {aiProviderLabel}
             </Typography>
+            <Typography variant="muted" size="sm" as="p" className="font-mono break-all">
+              {state.ai.model}
+            </Typography>
+          </div>
+        </div>
+
+        <div className="grid gap-3 px-5 py-4 md:grid-cols-[170px_minmax(0,1fr)] md:gap-6">
+          <Typography
+            variant="small"
+            uppercase
+            className="pt-1 tracking-wider text-neutral-500 dark:text-neutral-500"
+          >
+            Policy Preset
+          </Typography>
+          <div className="space-y-1.5">
             <Typography variant="muted" size="sm" as="p" className="capitalize">
               {state.preset}
             </Typography>

@@ -8,6 +8,7 @@ import {
 } from "../../App";
 import WelcomeStep from "./steps/WelcomeStep";
 import ImportConfigStep from "./steps/ImportConfigStep";
+import AISetupStep, { type AIProviderOption } from "./steps/AISetupStep";
 import PresetStep from "./steps/PresetStep";
 import ReadyStep from "./steps/ReadyStep";
 import Tabs from "../../components/ui/Tabs";
@@ -19,9 +20,15 @@ import PageShell from "../../components/layout/PageShell";
 export interface OnboardingState {
   clients: ("claude-desktop" | "claude-code" | "picoclaw" | "zeroclaw")[];
   preset: PolicyPreset;
+  ai: {
+    provider: AIProviderOption;
+    baseUrl: string;
+    apiKey: string;
+    model: string;
+  };
 }
 
-const steps = ["Welcome", "Connect", "Preset", "Ready"];
+const steps = ["Welcome", "Connect", "AI", "Preset", "Ready"];
 const getFooterVariantForStep = (step: number) =>
   step === 0 || step === steps.length - 1 ? "full-width" : "split";
 const CONTENT_ANIMATION_MS = 220;
@@ -39,11 +46,26 @@ export default function OnboardingWizard() {
   const [state, setState] = useState<OnboardingState>({
     clients: ["claude-desktop", "claude-code"],
     preset: "balanced",
+    ai: {
+      provider: "ollama",
+      baseUrl: "http://localhost:11434/v1",
+      apiKey: "",
+      model: "qwen2.5:7b",
+    },
   });
 
   const canAdvance = () => {
     if (currentStep === 0) return true;
     if (currentStep === 1) return state.clients.length > 0;
+    if (currentStep === 2) {
+      if (!state.ai.baseUrl.trim() || !state.ai.model.trim()) return false;
+      if (
+        state.ai.provider !== "ollama" &&
+        !state.ai.apiKey.trim()
+      ) {
+        return false;
+      }
+    }
     return true;
   };
 
@@ -74,6 +96,18 @@ export default function OnboardingWizard() {
     window.dispatchEvent(new Event(DASHBOARD_HANDOFF_EVENT));
     try {
       await api.put("/config", {
+        intentAnalysis: {
+          provider:
+            state.ai.provider === "ollama"
+              ? "openai-compatible"
+              : state.ai.provider,
+          baseUrl: state.ai.baseUrl.trim(),
+          apiKey:
+            state.ai.provider === "ollama"
+              ? null
+              : state.ai.apiKey.trim() || null,
+          model: state.ai.model.trim(),
+        },
         onboarding: {
           completed: true,
           completedAt: new Date().toISOString(),
@@ -158,9 +192,12 @@ export default function OnboardingWizard() {
             <ImportConfigStep state={state} />
           )}
           {currentStep === 2 && (
-            <PresetStep state={state} setState={setState} />
+            <AISetupStep state={state} setState={setState} />
           )}
           {currentStep === 3 && (
+            <PresetStep state={state} setState={setState} />
+          )}
+          {currentStep === 4 && (
             <ReadyStep state={state} />
           )}
         </div>

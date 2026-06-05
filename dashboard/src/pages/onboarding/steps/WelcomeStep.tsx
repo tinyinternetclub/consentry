@@ -751,9 +751,7 @@ export default function WelcomeStep() {
           </Typography>
           <div className="hidden bg-neutral-200 dark:bg-neutral-800 md:block" />
           <Typography variant="muted" className="leading-relaxed md:pl-6">
-            Follow the flow to see where Consentry can intercept requests, where
-            it can only observe connected surfaces, and how it turns raw tool
-            traffic into readable approvals.
+            See how Consentry reviews tool activity before actions run.
           </Typography>
         </div>
 
