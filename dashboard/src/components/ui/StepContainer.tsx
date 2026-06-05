@@ -1,15 +1,16 @@
-import type { ReactNode } from 'react';
-import { cn } from '../../lib/utils';
+import type { ReactNode } from "react";
+import { cn } from "../../lib/utils";
 
 interface StepContainerProps {
   children: ReactNode;
   className?: string;
 }
 
-export default function StepContainer({ children, className }: StepContainerProps) {
+export default function StepContainer({
+  children,
+  className,
+}: StepContainerProps) {
   return (
-    <div className={cn("space-y-6 font-normal", className)}>
-      {children}
-    </div>
+    <div className={cn("space-y-6 font-normal", className)}>{children}</div>
   );
 }

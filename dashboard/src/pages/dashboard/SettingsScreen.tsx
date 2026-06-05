@@ -110,7 +110,6 @@ function DisplaySection() {
   );
 }
 
-
 // ─── Intent Analysis provider defaults ───────────────────────────────────────
 
 type ProviderOption = "anthropic" | "openai-compatible" | "ollama";
@@ -194,7 +193,7 @@ export default function SettingsScreen() {
     useState<IntentSettingsSnapshot | null>(null);
 
   // ── Intent save / test state ──────────────────────────────────────────────
-type SaveState = "idle" | "saving" | "saved" | "error";
+  type SaveState = "idle" | "saving" | "saved" | "error";
   type TestState = "idle" | "testing" | "ok" | "error";
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [testState, setTestState] = useState<TestState>("idle");
@@ -202,12 +201,14 @@ type SaveState = "idle" | "saving" | "saved" | "error";
   const [validationErrors, setValidationErrors] = useState<
     Record<string, string>
   >({});
-  const [sessionLimitError, setSessionLimitError] = useState<string | undefined>(
-    undefined,
-  );
+  const [sessionLimitError, setSessionLimitError] = useState<
+    string | undefined
+  >(undefined);
   const [sessionLimitSaveState, setSessionLimitSaveState] =
     useState<SaveState>("idle");
-  const [serverSyncMessage, setServerSyncMessage] = useState<string | null>(null);
+  const [serverSyncMessage, setServerSyncMessage] = useState<string | null>(
+    null,
+  );
 
   // ── Load config on mount ──────────────────────────────────────────────────
   useEffect(() => {
@@ -296,7 +297,9 @@ type SaveState = "idle" | "saving" | "saved" | "error";
             `Protected ${syncResult.wrapped.length} server${syncResult.wrapped.length === 1 ? "" : "s"}. Restart Claude Desktop to apply changes.`,
           );
         } else {
-          setServerSyncMessage("No unprotected Claude Desktop servers were found.");
+          setServerSyncMessage(
+            "No unprotected Claude Desktop servers were found.",
+          );
         }
       }
     } catch {
@@ -555,7 +558,9 @@ type SaveState = "idle" | "saving" | "saved" | "error";
         </Row>
         <div className="py-3 space-y-2">
           <Typography variant="muted" size="sm" className="leading-relaxed">
-            Consentry always watches for Claude Desktop server changes. When this setting is off, new servers still appear in the dashboard, but they stay unprotected until you protect them manually.
+            Consentry always watches for Claude Desktop server changes. When
+            this setting is off, new servers still appear in the dashboard, but
+            they stay unprotected until you protect them manually.
           </Typography>
           {serverSyncMessage && (
             <Typography variant="muted" size="sm" className="leading-relaxed">

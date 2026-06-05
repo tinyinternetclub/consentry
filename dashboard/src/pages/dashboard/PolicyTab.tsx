@@ -351,9 +351,7 @@ function ScopeSection({
         className={`grid transition-[grid-template-rows] duration-200 ease-out ${open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}
       >
         <div className="overflow-hidden">
-          <div className="pb-5 space-y-px pl-6">
-            {children}
-          </div>
+          <div className="pb-5 space-y-px pl-6">{children}</div>
         </div>
       </div>
     </div>
@@ -726,8 +724,6 @@ export default function PolicyTab() {
                     ))}
                   </ul>
                 </div>
-
-
               </button>
             );
           })}
@@ -889,7 +885,9 @@ export default function PolicyTab() {
                               restricted_paths: v,
                             })
                           }
-                          placeholder={"e.g. ~/.ssh\ne.g. ~/.aws\ne.g. ~/.gnupg"}
+                          placeholder={
+                            "e.g. ~/.ssh\ne.g. ~/.aws\ne.g. ~/.gnupg"
+                          }
                         />
                       </div>
                     </Panel>
@@ -942,7 +940,9 @@ export default function PolicyTab() {
                                 allowed_domains: v,
                               })
                             }
-                            placeholder={"e.g. api.example.com\ne.g. *.mycompany.com"}
+                            placeholder={
+                              "e.g. api.example.com\ne.g. *.mycompany.com"
+                            }
                           />
                         </div>
                       </Panel>

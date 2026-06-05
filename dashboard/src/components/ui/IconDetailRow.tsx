@@ -19,7 +19,7 @@ export default function IconDetailRow({
   title,
   description,
   badge,
-  iconStrokeWidth = 1.5,
+  iconStrokeWidth = 1,
   iconClassName,
   iconBoxClassName,
   className,

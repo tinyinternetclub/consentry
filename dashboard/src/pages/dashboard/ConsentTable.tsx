@@ -92,7 +92,8 @@ function SortChevron({ active, dir }: { active: boolean; dir: SortDir }) {
   );
 }
 
-const thBase = "px-4 pb-3 pt-3 text-left whitespace-nowrap tracking-wide select-none";
+const thBase =
+  "px-4 pb-3 pt-3 text-left whitespace-nowrap tracking-wide select-none";
 
 function HeaderLabel({
   label,
@@ -109,29 +110,28 @@ function HeaderLabel({
   );
 }
 
-function TruncatedCellText({
-  value,
-}: {
-  value: string;
-}) {
+function TruncatedCellText({ value }: { value: string }) {
   return (
-    <span
-      className="block w-full truncate whitespace-nowrap"
-      title={value}
-    >
+    <span className="block w-full truncate whitespace-nowrap" title={value}>
       {value}
     </span>
   );
 }
 
-function formatTimestamp(timestamp: string, timestampValue: string | undefined, formatTime: (date: Date) => string) {
+function formatTimestamp(
+  timestamp: string,
+  timestampValue: string | undefined,
+  formatTime: (date: Date) => string,
+) {
   const parsed = parseDashboardTimestamp(timestampValue ?? timestamp);
   if (Number.isNaN(parsed.getTime())) return timestamp;
   return `${parsed.toLocaleDateString("en-US", { month: "short", day: "numeric" })}, ${formatTime(parsed)}`;
 }
 
 function getRowKey(row: ConsentRow, index: number) {
-  return row.id ?? `${row.timestampValue ?? row.timestamp}-${row.tool}-${index}`;
+  return (
+    row.id ?? `${row.timestampValue ?? row.timestamp}-${row.tool}-${index}`
+  );
 }
 
 interface ConsentTableProps {
@@ -140,22 +140,21 @@ interface ConsentTableProps {
   onResolved?: (resolvedIds: string[]) => void | Promise<void>;
 }
 
-export default function ConsentTable({ rows, onRowClick, onResolved }: ConsentTableProps) {
+export default function ConsentTable({
+  rows,
+  onRowClick,
+  onResolved,
+}: ConsentTableProps) {
   const { formatTime } = useTimeFormat();
   const [sortBy, setSortBy] = useState<SortKey>("timestamp");
   const [sortDir, setSortDir] = useState<SortDir>("desc");
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState<(typeof PER_PAGE_OPTIONS)[number]>(10);
   const rowKeys = useMemo(
-    () =>
-      rows.map(
-        (row, index) => getRowKey(row, index),
-      ),
+    () => rows.map((row, index) => getRowKey(row, index)),
     [rows],
   );
-  const [checked, setChecked] = useState<Set<string>>(
-    () => new Set(rowKeys),
-  );
+  const [checked, setChecked] = useState<Set<string>>(() => new Set(rowKeys));
   const [resolution, setResolution] = useState(RESOLUTION_OPTIONS[0].value);
   const [submitting, setSubmitting] = useState(false);
   const selectAllRef = useRef<HTMLInputElement>(null);
@@ -178,25 +177,35 @@ export default function ConsentTable({ rows, onRowClick, onResolved }: ConsentTa
     return rows
       .map((row, index) => ({ row, rowKey: rowKeys[index] }))
       .sort((a, b) => {
-      let comparison = 0;
-      switch (sortBy) {
-        case "timestamp":
-          comparison =
-            parseDashboardTimestamp(a.row.timestampValue ?? a.row.timestamp).getTime()
-            - parseDashboardTimestamp(b.row.timestampValue ?? b.row.timestamp).getTime();
-          break;
-        case "server":
-          comparison = (a.row.server ?? "").localeCompare(b.row.server ?? "", undefined, { sensitivity: "base" });
-          break;
-        case "tool":
-          comparison = a.row.tool.localeCompare(b.row.tool, undefined, { sensitivity: "base" });
-          break;
-        case "risk":
-          comparison = rankedRisk(a.row.risk) - rankedRisk(b.row.risk);
-          break;
-      }
-      return sortDir === "asc" ? comparison : -comparison;
-    });
+        let comparison = 0;
+        switch (sortBy) {
+          case "timestamp":
+            comparison =
+              parseDashboardTimestamp(
+                a.row.timestampValue ?? a.row.timestamp,
+              ).getTime() -
+              parseDashboardTimestamp(
+                b.row.timestampValue ?? b.row.timestamp,
+              ).getTime();
+            break;
+          case "server":
+            comparison = (a.row.server ?? "").localeCompare(
+              b.row.server ?? "",
+              undefined,
+              { sensitivity: "base" },
+            );
+            break;
+          case "tool":
+            comparison = a.row.tool.localeCompare(b.row.tool, undefined, {
+              sensitivity: "base",
+            });
+            break;
+          case "risk":
+            comparison = rankedRisk(a.row.risk) - rankedRisk(b.row.risk);
+            break;
+        }
+        return sortDir === "asc" ? comparison : -comparison;
+      });
   }, [rowKeys, rows, sortBy, sortDir]);
 
   const totalPages = Math.max(1, Math.ceil(sortedRows.length / perPage));
@@ -205,7 +214,8 @@ export default function ConsentTable({ rows, onRowClick, onResolved }: ConsentTa
     const start = (clampedPage - 1) * perPage;
     return sortedRows.slice(start, start + perPage);
   }, [clampedPage, perPage, sortedRows]);
-  const startIdx = sortedRows.length === 0 ? 0 : (clampedPage - 1) * perPage + 1;
+  const startIdx =
+    sortedRows.length === 0 ? 0 : (clampedPage - 1) * perPage + 1;
   const endIdx = Math.min(clampedPage * perPage, sortedRows.length);
 
   const allChecked = checked.size === rows.length;
@@ -226,10 +236,10 @@ export default function ConsentTable({ rows, onRowClick, onResolved }: ConsentTa
         return new Set(rowKeys);
       }
 
-      const next = new Set(
-        [...prev].filter((key) => nextRowKeySet.has(key)),
+      const next = new Set([...prev].filter((key) => nextRowKeySet.has(key)));
+      const hadAllPreviouslySelected = previousRowKeys.every((key) =>
+        prev.has(key),
       );
-      const hadAllPreviouslySelected = previousRowKeys.every((key) => prev.has(key));
 
       if (hadAllPreviouslySelected) {
         return new Set(rowKeys);
@@ -246,7 +256,9 @@ export default function ConsentTable({ rows, onRowClick, onResolved }: ConsentTa
     if (!node) return;
 
     const handleScroll = () => {
-      setCanScrollRight(node.scrollLeft + node.clientWidth < node.scrollWidth - 1);
+      setCanScrollRight(
+        node.scrollLeft + node.clientWidth < node.scrollWidth - 1,
+      );
     };
 
     handleScroll();
@@ -300,7 +312,9 @@ export default function ConsentTable({ rows, onRowClick, onResolved }: ConsentTa
   const handleSave = async () => {
     if (submitting || checked.size === 0) return;
 
-    const selectedRows = rows.filter((row, index) => checked.has(rowKeys[index]) && row.id);
+    const selectedRows = rows.filter(
+      (row, index) => checked.has(rowKeys[index]) && row.id,
+    );
     const selectedIds = selectedRows
       .map((row) => row.id)
       .filter((value): value is string => Boolean(value));
@@ -345,79 +359,134 @@ export default function ConsentTable({ rows, onRowClick, onResolved }: ConsentTa
           <div className="pointer-events-none absolute inset-y-0 right-0 z-20 w-20 bg-gradient-to-r from-transparent via-neutral-50/70 to-neutral-50 dark:via-neutral-950/70 dark:to-neutral-950" />
         )}
         <div ref={scrollRef} className="overflow-x-auto scrollbar-thin">
-        <table className="w-full min-w-[540px] border-collapse table-fixed">
-          <colgroup>
-            <col className="w-12" />
-            <col className="w-[30%]" />
-            <col className="w-[18%]" />
-            <col className="w-[34%]" />
-            <col className="w-[18%]" />
-          </colgroup>
-          <thead>
-            <tr className="border-b border-neutral-200 dark:border-neutral-800">
-              <th className="w-12 px-4 pb-3 pt-3 text-left align-middle">
-                <input
-                  ref={selectAllRef}
-                  type="checkbox"
-                  checked={allChecked}
-                  onChange={toggleAll}
-                  className="h-3.5 w-3.5 rounded-sm border-neutral-300 dark:border-neutral-600 accent-neutral-900 dark:accent-neutral-100 cursor-pointer"
-                />
-              </th>
-              <Typography variant="small" uppercase as="th" onClick={() => toggleSort("timestamp")} className={`${thBase} cursor-pointer hover:text-neutral-700 dark:hover:text-neutral-300`}>
-                <HeaderLabel label="Timestamp" chevron={<SortChevron active={sortBy === "timestamp"} dir={sortDir} />} />
-              </Typography>
-              <Typography variant="small" uppercase as="th" onClick={() => toggleSort("server")} className={`${thBase} cursor-pointer hover:text-neutral-700 dark:hover:text-neutral-300`}>
-                <HeaderLabel label="Server" chevron={<SortChevron active={sortBy === "server"} dir={sortDir} />} />
-              </Typography>
-              <Typography variant="small" uppercase as="th" onClick={() => toggleSort("tool")} className={`${thBase} cursor-pointer hover:text-neutral-700 dark:hover:text-neutral-300`}>
-                <HeaderLabel label="Tool" chevron={<SortChevron active={sortBy === "tool"} dir={sortDir} />} />
-              </Typography>
-              <Typography variant="small" uppercase as="th" onClick={() => toggleSort("risk")} className={`${thBase} text-right cursor-pointer hover:text-neutral-700 dark:hover:text-neutral-300`}>
-                <HeaderLabel label="Risk" chevron={<SortChevron active={sortBy === "risk"} dir={sortDir} />} />
-              </Typography>
-            </tr>
-          </thead>
-          <tbody>
-            {displayRows.map(({ row, rowKey }, i) => (
-              <tr
-                key={rowKey}
-                onClick={() => onRowClick?.(row)}
-                className={`hover:bg-neutral-50 dark:hover:bg-neutral-900/40 transition-colors cursor-pointer${i < displayRows.length - 1 ? " border-b border-neutral-100 dark:border-neutral-800/60" : ""}`}
-              >
-                <td className="px-4 py-3 align-middle">
+          <table className="w-full min-w-[540px] border-collapse table-fixed">
+            <colgroup>
+              <col className="w-12" />
+              <col className="w-[30%]" />
+              <col className="w-[18%]" />
+              <col className="w-[34%]" />
+              <col className="w-[18%]" />
+            </colgroup>
+            <thead>
+              <tr className="border-b border-neutral-200 dark:border-neutral-800">
+                <th className="w-12 px-4 pb-3 pt-3 text-left align-middle">
                   <input
+                    ref={selectAllRef}
                     type="checkbox"
-                    checked={checked.has(rowKey)}
-                    onChange={() => toggleRow(rowKey)}
-                    onClick={(e) => e.stopPropagation()}
+                    checked={allChecked}
+                    onChange={toggleAll}
                     className="h-3.5 w-3.5 rounded-sm border-neutral-300 dark:border-neutral-600 accent-neutral-900 dark:accent-neutral-100 cursor-pointer"
                   />
-                </td>
-                <td className="px-4 py-3 align-middle text-sm text-neutral-900 dark:text-neutral-100 whitespace-nowrap">
-                  <div className="flex min-h-[40px] min-w-0 items-center">
-                    <TruncatedCellText value={formatTimestamp(row.timestamp, row.timestampValue, formatTime)} />
-                  </div>
-                </td>
-                <td className="px-4 py-3 align-middle text-sm text-neutral-600 dark:text-neutral-400 whitespace-nowrap">
-                  <div className="flex min-h-[40px] min-w-0 items-center">
-                    <TruncatedCellText value={row.server ? formatServerName(row.server) : "—"} />
-                  </div>
-                </td>
-                <td className="px-4 py-3 align-middle font-mono text-[13px] text-neutral-900 dark:text-neutral-100">
-                  <div className="flex min-h-[40px] min-w-0 items-center">
-                    <TruncatedCellText value={row.tool} />
-                  </div>
-                </td>
-                <td className="px-4 py-3 align-middle whitespace-nowrap">
-                  <div className="flex min-h-[40px] items-center justify-end">
-                    <RiskBadge risk={row.risk} />
-                  </div>
-                </td>
+                </th>
+                <Typography
+                  variant="small"
+                  uppercase
+                  as="th"
+                  onClick={() => toggleSort("timestamp")}
+                  className={`${thBase} cursor-pointer hover:text-neutral-700 dark:hover:text-neutral-300`}
+                >
+                  <HeaderLabel
+                    label="Timestamp"
+                    chevron={
+                      <SortChevron
+                        active={sortBy === "timestamp"}
+                        dir={sortDir}
+                      />
+                    }
+                  />
+                </Typography>
+                <Typography
+                  variant="small"
+                  uppercase
+                  as="th"
+                  onClick={() => toggleSort("server")}
+                  className={`${thBase} cursor-pointer hover:text-neutral-700 dark:hover:text-neutral-300`}
+                >
+                  <HeaderLabel
+                    label="Server"
+                    chevron={
+                      <SortChevron active={sortBy === "server"} dir={sortDir} />
+                    }
+                  />
+                </Typography>
+                <Typography
+                  variant="small"
+                  uppercase
+                  as="th"
+                  onClick={() => toggleSort("tool")}
+                  className={`${thBase} cursor-pointer hover:text-neutral-700 dark:hover:text-neutral-300`}
+                >
+                  <HeaderLabel
+                    label="Tool"
+                    chevron={
+                      <SortChevron active={sortBy === "tool"} dir={sortDir} />
+                    }
+                  />
+                </Typography>
+                <Typography
+                  variant="small"
+                  uppercase
+                  as="th"
+                  onClick={() => toggleSort("risk")}
+                  className={`${thBase} text-right cursor-pointer hover:text-neutral-700 dark:hover:text-neutral-300`}
+                >
+                  <HeaderLabel
+                    label="Risk"
+                    chevron={
+                      <SortChevron active={sortBy === "risk"} dir={sortDir} />
+                    }
+                  />
+                </Typography>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {displayRows.map(({ row, rowKey }, i) => (
+                <tr
+                  key={rowKey}
+                  onClick={() => onRowClick?.(row)}
+                  className={`hover:bg-neutral-50 dark:hover:bg-neutral-900/40 transition-colors cursor-pointer${i < displayRows.length - 1 ? " border-b border-neutral-100 dark:border-neutral-800/60" : ""}`}
+                >
+                  <td className="px-4 py-3 align-middle">
+                    <input
+                      type="checkbox"
+                      checked={checked.has(rowKey)}
+                      onChange={() => toggleRow(rowKey)}
+                      onClick={(e) => e.stopPropagation()}
+                      className="h-3.5 w-3.5 rounded-sm border-neutral-300 dark:border-neutral-600 accent-neutral-900 dark:accent-neutral-100 cursor-pointer"
+                    />
+                  </td>
+                  <td className="px-4 py-3 align-middle text-sm text-neutral-900 dark:text-neutral-100 whitespace-nowrap">
+                    <div className="flex min-h-[40px] min-w-0 items-center">
+                      <TruncatedCellText
+                        value={formatTimestamp(
+                          row.timestamp,
+                          row.timestampValue,
+                          formatTime,
+                        )}
+                      />
+                    </div>
+                  </td>
+                  <td className="px-4 py-3 align-middle text-sm text-neutral-600 dark:text-neutral-400 whitespace-nowrap">
+                    <div className="flex min-h-[40px] min-w-0 items-center">
+                      <TruncatedCellText
+                        value={row.server ? formatServerName(row.server) : "—"}
+                      />
+                    </div>
+                  </td>
+                  <td className="px-4 py-3 align-middle font-mono text-[13px] text-neutral-900 dark:text-neutral-100">
+                    <div className="flex min-h-[40px] min-w-0 items-center">
+                      <TruncatedCellText value={row.tool} />
+                    </div>
+                  </td>
+                  <td className="px-4 py-3 align-middle whitespace-nowrap">
+                    <div className="flex min-h-[40px] items-center justify-end">
+                      <RiskBadge risk={row.risk} />
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </div>
 
@@ -455,20 +524,30 @@ export default function ConsentTable({ rows, onRowClick, onResolved }: ConsentTa
                 <div className="flex items-center gap-0.5 whitespace-nowrap">
                   <button
                     disabled={clampedPage <= 1}
-                    onClick={() => setPage((current) => Math.max(1, current - 1))}
+                    onClick={() =>
+                      setPage((current) => Math.max(1, current - 1))
+                    }
                     className="rounded p-0.5 text-neutral-400 transition-colors hover:text-neutral-700 disabled:cursor-not-allowed disabled:opacity-30 dark:hover:text-neutral-300"
                   >
-                    <ChevronDown className="h-3.5 w-3.5 rotate-90" strokeWidth={1.5} />
+                    <ChevronDown
+                      className="h-3.5 w-3.5 rotate-90"
+                      strokeWidth={1.5}
+                    />
                   </button>
                   <span>
                     Page {clampedPage} of {totalPages}
                   </span>
                   <button
                     disabled={clampedPage >= totalPages}
-                    onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
+                    onClick={() =>
+                      setPage((current) => Math.min(totalPages, current + 1))
+                    }
                     className="rounded p-0.5 text-neutral-400 transition-colors hover:text-neutral-700 disabled:cursor-not-allowed disabled:opacity-30 dark:hover:text-neutral-300"
                   >
-                    <ChevronDown className="h-3.5 w-3.5 -rotate-90" strokeWidth={1.5} />
+                    <ChevronDown
+                      className="h-3.5 w-3.5 -rotate-90"
+                      strokeWidth={1.5}
+                    />
                   </button>
                 </div>
               </div>
@@ -528,17 +607,25 @@ export default function ConsentTable({ rows, onRowClick, onResolved }: ConsentTa
                   onClick={() => setPage((current) => Math.max(1, current - 1))}
                   className="rounded p-0.5 text-neutral-400 transition-colors hover:text-neutral-700 disabled:cursor-not-allowed disabled:opacity-30 dark:hover:text-neutral-300"
                 >
-                  <ChevronDown className="h-3.5 w-3.5 rotate-90" strokeWidth={1.5} />
+                  <ChevronDown
+                    className="h-3.5 w-3.5 rotate-90"
+                    strokeWidth={1.5}
+                  />
                 </button>
                 <span>
                   Page {clampedPage} of {totalPages}
                 </span>
                 <button
                   disabled={clampedPage >= totalPages}
-                  onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
+                  onClick={() =>
+                    setPage((current) => Math.min(totalPages, current + 1))
+                  }
                   className="rounded p-0.5 text-neutral-400 transition-colors hover:text-neutral-700 disabled:cursor-not-allowed disabled:opacity-30 dark:hover:text-neutral-300"
                 >
-                  <ChevronDown className="h-3.5 w-3.5 -rotate-90" strokeWidth={1.5} />
+                  <ChevronDown
+                    className="h-3.5 w-3.5 -rotate-90"
+                    strokeWidth={1.5}
+                  />
                 </button>
               </div>
               <DropdownMenu
