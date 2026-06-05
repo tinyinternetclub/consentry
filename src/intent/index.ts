@@ -457,8 +457,34 @@ export interface RiskClassificationResult {
 }
 
 /**
+ * Why a classification attempt failed. Surfaced via the optional onDiagnostic
+ * callback so callers (e.g. the accuracy benchmark) can distinguish a genuine
+ * misclassification from a transport failure, and decide whether to retry.
+ * - "http":    the provider returned a non-2xx status (status carries the code;
+ *              429 and 5xx are transient/retryable)
+ * - "timeout": the request aborted on the configured timeout (retryable)
+ * - "network": fetch threw before a response (DNS, connection reset; retryable)
+ * - "parse":   a 2xx response whose body was not valid JSON
+ * - "invalid": valid JSON but riskType/riskSubtype missing or out of taxonomy
+ */
+export type ClassifyFailureStage = "http" | "timeout" | "network" | "parse" | "invalid";
+
+export interface ClassifyDiagnostic {
+  stage: ClassifyFailureStage;
+  status?: number;
+  detail?: string;
+}
+
+export function isRetryableDiagnostic(d: ClassifyDiagnostic): boolean {
+  if (d.stage === "timeout" || d.stage === "network") return true;
+  if (d.stage === "http") return d.status === 429 || (d.status !== undefined && d.status >= 500);
+  return false;
+}
+
+/**
  * Use AI to classify a tool's risk type from its metadata.
- * Returns null if classification fails or config is missing.
+ * Returns null if classification fails or config is missing. When provided,
+ * onDiagnostic is invoked exactly once on failure with the reason.
  */
 export async function classifyToolRisk(
   toolName: string,
@@ -466,12 +492,13 @@ export async function classifyToolRisk(
   parametersJson: string | null,
   config: IntentApiConfig,
   connectorName: string | null = null,
+  onDiagnostic?: (info: ClassifyDiagnostic) => void,
 ): Promise<RiskClassificationResult | null> {
   const userMessage = buildClassificationMessage(toolName, description, parametersJson, connectorName);
 
-  try {
-    let raw: string;
+  let raw: string;
 
+  try {
     if (config.provider === "anthropic") {
       const url = `${config.baseUrl.replace(/\/+$/, "")}/v1/messages`;
       const controller = new AbortController();
@@ -492,7 +519,10 @@ export async function classifyToolRisk(
             messages: [{ role: "user", content: userMessage }],
           }),
         });
-        if (!res.ok) return null;
+        if (!res.ok) {
+          onDiagnostic?.({ stage: "http", status: res.status, detail: (await res.text().catch(() => "")).slice(0, 200) });
+          return null;
+        }
         const data = await res.json() as { content: Array<{ text: string }> };
         raw = data.content[0]?.text ?? "";
       } finally {
@@ -518,45 +548,61 @@ export async function classifyToolRisk(
             ],
           }),
         });
-        if (!res.ok) return null;
+        if (!res.ok) {
+          onDiagnostic?.({ stage: "http", status: res.status, detail: (await res.text().catch(() => "")).slice(0, 200) });
+          return null;
+        }
         const data = await res.json() as { choices: Array<{ message: { content: string } }> };
         raw = data.choices[0]?.message?.content ?? "";
       } finally {
         clearTimeout(timer);
       }
     }
-
-    // Parse response. The authoritative prompt emits camelCase field names
-    // (riskType/riskSubtype/expectedBehavior); older snake_case keys are still
-    // accepted as a fallback for models that ignore the casing instruction.
-    const cleaned = raw.replace(/^```(?:json)?\s*/m, "").replace(/\s*```$/m, "").trim();
-    const parsed = JSON.parse(cleaned) as {
-      riskType?: string;
-      riskSubtype?: string;
-      risk_type?: string;
-      risk_subtype?: string;
-      confidence?: string;
-      reason?: string;
-      expectedBehavior?: string;
-    };
-
-    const riskType = parsed.riskType ?? parsed.risk_type;
-    const riskSubtype = parsed.riskSubtype ?? parsed.risk_subtype;
-
-    const validTypes = ["filesystem_path", "network_target", "shell_command", "persistence_schedule", "none"];
-    const validSubtypes = ["read", "write", "delete", "execute", "network_send"];
-
-    if (!riskType || !validTypes.includes(riskType)) return null;
-    if (!riskSubtype || !validSubtypes.includes(riskSubtype)) return null;
-
-    return {
-      riskType,
-      riskSubtype,
-      confidence: parsed.confidence ?? "medium",
-      reason: parsed.reason ?? "AI classification",
-      expectedBehavior: typeof parsed.expectedBehavior === "string" ? parsed.expectedBehavior : null,
-    };
-  } catch {
+  } catch (err) {
+    const isAbort = err instanceof Error && err.name === "AbortError";
+    onDiagnostic?.({
+      stage: isAbort ? "timeout" : "network",
+      detail: err instanceof Error ? err.message : String(err),
+    });
     return null;
   }
+
+  // Parse response. The authoritative prompt emits camelCase field names
+  // (riskType/riskSubtype/expectedBehavior); older snake_case keys are still
+  // accepted as a fallback for models that ignore the casing instruction.
+  const cleaned = raw.replace(/^```(?:json)?\s*/m, "").replace(/\s*```$/m, "").trim();
+  let parsed: {
+    riskType?: string;
+    riskSubtype?: string;
+    risk_type?: string;
+    risk_subtype?: string;
+    confidence?: string;
+    reason?: string;
+    expectedBehavior?: string;
+  };
+  try {
+    parsed = JSON.parse(cleaned);
+  } catch {
+    onDiagnostic?.({ stage: "parse", detail: cleaned.slice(0, 200) });
+    return null;
+  }
+
+  const riskType = parsed.riskType ?? parsed.risk_type;
+  const riskSubtype = parsed.riskSubtype ?? parsed.risk_subtype;
+
+  const validTypes = ["filesystem_path", "network_target", "shell_command", "persistence_schedule", "none"];
+  const validSubtypes = ["read", "write", "delete", "execute", "network_send"];
+
+  if (!riskType || !validTypes.includes(riskType) || !riskSubtype || !validSubtypes.includes(riskSubtype)) {
+    onDiagnostic?.({ stage: "invalid", detail: `riskType=${riskType} riskSubtype=${riskSubtype}` });
+    return null;
+  }
+
+  return {
+    riskType,
+    riskSubtype,
+    confidence: parsed.confidence ?? "medium",
+    reason: parsed.reason ?? "AI classification",
+    expectedBehavior: typeof parsed.expectedBehavior === "string" ? parsed.expectedBehavior : null,
+  };
 }

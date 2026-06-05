@@ -22,7 +22,12 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { classifyToolRisk, type IntentApiConfig } from "../src/intent/index.js";
+import {
+  classifyToolRisk,
+  isRetryableDiagnostic,
+  type ClassifyDiagnostic,
+  type IntentApiConfig,
+} from "../src/intent/index.js";
 import { loadConsentryConfig } from "../src/hooks/config.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -128,6 +133,48 @@ async function runPool<T, R>(
   return results;
 }
 
+// ─── Classification with retry ─────────────────────────────────────────────
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * Classify one tool, retrying transient transport failures (429 / 5xx / timeout
+ * / network) with exponential backoff + jitter. This is a benchmark-only policy:
+ * the live hook path never retries, because it must not block a tool call. The
+ * last diagnostic is returned so the report can attribute genuine failures.
+ */
+async function classifyWithRetry(
+  sample: GoldenSample,
+  config: IntentApiConfig,
+  maxAttempts: number,
+): Promise<{ result: Awaited<ReturnType<typeof classifyToolRisk>>; lastDiagnostic: ClassifyDiagnostic | null }> {
+  let lastDiagnostic: ClassifyDiagnostic | null = null;
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    let diagnostic: ClassifyDiagnostic | null = null;
+    const result = await classifyToolRisk(
+      sample.toolName,
+      sample.description,
+      parametersToSchemaJson(sample.parameters),
+      config,
+      sample.connectorName,
+      (d) => { diagnostic = d; },
+    );
+
+    if (result !== null) return { result, lastDiagnostic: null };
+
+    lastDiagnostic = diagnostic;
+    if (!diagnostic || !isRetryableDiagnostic(diagnostic) || attempt === maxAttempts) {
+      return { result: null, lastDiagnostic };
+    }
+    // Exponential backoff (0.5s, 1s, 2s, 4s…) with up to 50% jitter.
+    const backoff = 500 * 2 ** (attempt - 1);
+    await sleep(backoff + Math.random() * backoff * 0.5);
+  }
+
+  return { result: null, lastDiagnostic };
+}
+
 // ─── Main ──────────────────────────────────────────────────────────────────
 
 interface Outcome {
@@ -136,13 +183,15 @@ interface Outcome {
   expectedSubtype: string | null;
   predictedSubtype: string | null;
   toolName: string;
-  error: boolean;
+  // null when a valid classification was returned; otherwise the failure reason
+  failure: ClassifyDiagnostic | null;
 }
 
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   const config = resolveConfig(args);
-  const concurrency = args["concurrency"] ? Number(args["concurrency"]) : 4;
+  const concurrency = args["concurrency"] ? Number(args["concurrency"]) : 3;
+  const maxAttempts = args["retries"] ? Number(args["retries"]) + 1 : 4;
   const limit = args["limit"] ? Number(args["limit"]) : undefined;
 
   const fixturePath = path.join(__dirname, "golden-sample.json");
@@ -152,7 +201,9 @@ async function main() {
   console.log(
     `Benchmarking ${samples.length} tools against ${config.provider} / ${config.model}`,
   );
-  console.log(`Base URL: ${config.baseUrl}  •  concurrency: ${concurrency}\n`);
+  console.log(
+    `Base URL: ${config.baseUrl}  •  concurrency: ${concurrency}  •  retries: ${maxAttempts - 1}\n`,
+  );
 
   const started = Date.now();
 
@@ -160,20 +211,14 @@ async function main() {
     samples,
     concurrency,
     async (sample) => {
-      const result = await classifyToolRisk(
-        sample.toolName,
-        sample.description,
-        parametersToSchemaJson(sample.parameters),
-        config,
-        sample.connectorName,
-      );
+      const { result, lastDiagnostic } = await classifyWithRetry(sample, config, maxAttempts);
       return {
         expectedType: sample.expected.riskType,
         predictedType: result?.riskType ?? null,
         expectedSubtype: sample.expected.riskSubtype,
         predictedSubtype: result?.riskSubtype ?? null,
         toolName: sample.toolName,
-        error: result === null,
+        failure: result === null ? lastDiagnostic ?? { stage: "network", detail: "unknown" } : null,
       };
     },
     (done, total) => {
@@ -185,69 +230,98 @@ async function main() {
   const elapsed = ((Date.now() - started) / 1000).toFixed(1);
 
   // ─── Tally ───────────────────────────────────────────────────────────────
+  // A tool is "answered" if the model returned a valid in-taxonomy
+  // classification. Accuracy is measured over answered tools; transport
+  // failures (rate limits, timeouts) are reported separately so they don't
+  // masquerade as the model being wrong.
   let typeCorrect = 0;
   let exactCorrect = 0;
-  let errors = 0;
-  const perType: Record<string, { total: number; correct: number }> = {};
+  let answered = 0;
+  const failuresByStage: Record<string, number> = {};
+  const perType: Record<string, { answered: number; correct: number; failed: number }> = {};
   const confusion: Record<string, Record<string, number>> = {};
   for (const rt of RISK_TYPES) {
-    perType[rt] = { total: 0, correct: 0 };
+    perType[rt] = { answered: 0, correct: 0, failed: 0 };
     confusion[rt] = {};
   }
 
   for (const o of outcomes) {
-    if (o.error) errors++;
-    perType[o.expectedType] ??= { total: 0, correct: 0 };
-    perType[o.expectedType].total++;
+    perType[o.expectedType] ??= { answered: 0, correct: 0, failed: 0 };
 
-    const typeMatch = o.predictedType === o.expectedType;
-    if (typeMatch) {
+    if (o.failure) {
+      const key = o.failure.stage === "http" ? `http ${o.failure.status ?? "?"}` : o.failure.stage;
+      failuresByStage[key] = (failuresByStage[key] ?? 0) + 1;
+      perType[o.expectedType].failed++;
+      continue;
+    }
+
+    answered++;
+    perType[o.expectedType].answered++;
+
+    if (o.predictedType === o.expectedType) {
       typeCorrect++;
       perType[o.expectedType].correct++;
       if (o.predictedSubtype === o.expectedSubtype) exactCorrect++;
     }
 
-    const predKey = o.predictedType ?? "(error/invalid)";
+    const predKey = o.predictedType ?? "(invalid)";
     confusion[o.expectedType] ??= {};
     confusion[o.expectedType][predKey] = (confusion[o.expectedType][predKey] ?? 0) + 1;
   }
 
   const n = outcomes.length;
-  const pct = (x: number) => `${((x / n) * 100).toFixed(1)}%`;
+  const failed = n - answered;
+  const pctOf = (x: number, base: number) =>
+    base === 0 ? "n/a" : `${((x / base) * 100).toFixed(1)}%`;
 
   // ─── Report ──────────────────────────────────────────────────────────────
   console.log("═".repeat(60));
   console.log("RESULTS");
   console.log("═".repeat(60));
   console.log(`Tools tested:        ${n}`);
-  console.log(`riskType accuracy:   ${typeCorrect}/${n}  (${pct(typeCorrect)})`);
-  console.log(`type+subtype exact:  ${exactCorrect}/${n}  (${pct(exactCorrect)})`);
-  if (errors > 0) {
-    console.log(`errors/invalid:      ${errors}  (counted as wrong)`);
-  }
-  console.log(`elapsed:             ${elapsed}s\n`);
+  console.log(`Answered:            ${answered}/${n}  (${pctOf(answered, n)} coverage)`);
+  console.log(`riskType accuracy:   ${typeCorrect}/${answered}  (${pctOf(typeCorrect, answered)} of answered)`);
+  console.log(`type+subtype exact:  ${exactCorrect}/${answered}  (${pctOf(exactCorrect, answered)} of answered)`);
+  console.log(`elapsed:             ${elapsed}s`);
 
-  console.log("Per-class riskType accuracy:");
+  if (failed > 0) {
+    const parts = Object.entries(failuresByStage)
+      .sort((a, b) => b[1] - a[1])
+      .map(([stage, count]) => `${stage}×${count}`)
+      .join(", ");
+    console.log(`\n⚠️  ${failed} tools could not be classified (NOT counted in accuracy):`);
+    console.log(`    ${parts}`);
+    if (Object.keys(failuresByStage).some((k) => k.startsWith("http 429"))) {
+      console.log(
+        `    → 429s are provider rate limits. Lower --concurrency or raise --retries for a clean run.`,
+      );
+    }
+  }
+
+  console.log("\nPer-class riskType accuracy (of answered):");
   for (const rt of RISK_TYPES) {
-    const { total, correct } = perType[rt];
-    if (total === 0) continue;
-    const bar = "█".repeat(Math.round((correct / total) * 20)).padEnd(20, "░");
-    console.log(
-      `  ${rt.padEnd(22)} ${bar} ${correct}/${total} (${((correct / total) * 100).toFixed(0)}%)`,
-    );
+    const { answered: a, correct, failed: f } = perType[rt];
+    if (a === 0 && f === 0) continue;
+    const bar = a === 0 ? "░".repeat(20) : "█".repeat(Math.round((correct / a) * 20)).padEnd(20, "░");
+    const acc = a === 0 ? "n/a" : `${((correct / a) * 100).toFixed(0)}%`;
+    const failNote = f > 0 ? `  (${f} unanswered)` : "";
+    console.log(`  ${rt.padEnd(22)} ${bar} ${correct}/${a} (${acc})${failNote}`);
   }
 
   console.log("\nConfusion (expected → predicted, only where wrong):");
+  let anyWrong = false;
   for (const rt of RISK_TYPES) {
     const row = confusion[rt];
     const wrong = Object.entries(row).filter(([pred]) => pred !== rt);
     if (wrong.length === 0) continue;
+    anyWrong = true;
     const parts = wrong
       .sort((a, b) => b[1] - a[1])
       .map(([pred, count]) => `${pred}×${count}`)
       .join(", ");
     console.log(`  ${rt.padEnd(22)} → ${parts}`);
   }
+  if (!anyWrong) console.log("  (none — every answered tool matched)");
   console.log("");
 }
 
