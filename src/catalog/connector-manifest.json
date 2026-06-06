@@ -1,0 +1,8484 @@
+[
+{
+"id": "12306_ticket_search_server",
+"displayName": "12306 Ticket Search Server",
+"description": "Remote service \u00b7 8 tools.",
+"tools": [
+"get-current-date",
+"get-interline-tickets",
+"get-station-by-telecode",
+"get-station-code-by-names",
+"get-station-code-of-citys",
+"get-stations-code-in-city",
+"get-tickets",
+"get-train-route-stations"
+]
+},
+{
+"id": "agenticbits_claude_plugin",
+"displayName": "@agenticbits/claude-plugin",
+"description": "Local filesystem access \u00b7 2 tools.",
+"tools": [
+"get_config_info",
+"toggle_statusbar"
+]
+},
+{
+"id": "kaminari_ad_mcp",
+"displayName": "@kaminari-ad/mcp",
+"description": "Remote service \u00b7 4 tools.",
+"tools": [
+"delete_tag_definition",
+"get_custom_rule",
+"get_policy_set",
+"get_tag_definition"
+]
+},
+{
+"id": "qelos_better_mcp",
+"displayName": "@qelos/better-mcp",
+"description": "Local filesystem access \u00b7 2 tools.",
+"tools": [
+"fs__read_text_file",
+"fs__search_files"
+]
+},
+{
+"id": "shuji_bonji_pdf_reader_mcp",
+"displayName": "@shuji-bonji/pdf-reader-mcp",
+"description": "Local filesystem access \u00b7 3 tools.",
+"tools": [
+"read_images",
+"search_text",
+"validate_tagged"
+]
+},
+{
+"id": "shuji_bonji_pdf_spec_mcp",
+"displayName": "@shuji-bonji/pdf-spec-mcp",
+"description": "In-memory utilities \u00b7 3 tools.",
+"tools": [
+"get_definitions",
+"get_requirements",
+"get_structure"
+]
+},
+{
+"id": "adas",
+"displayName": "ADAS",
+"description": "Remote service \u00b7 5 tools.",
+"tools": [
+"adas_deploy_connector",
+"adas_deploy_skill",
+"adas_get_examples",
+"adas_redeploy",
+"adas_solution_chat"
+]
+},
+{
+"id": "ai_agent_template_mcp_server",
+"displayName": "AI Agent Template MCP Server",
+"description": "Scheduled / background automation \u00b7 4 tools.",
+"tools": [
+"complete_setup_workflow",
+"generate_tests_for_coverage",
+"initialize_agent_workspace",
+"setup_persistence_automation"
+]
+},
+{
+"id": "ai_answer_copier",
+"displayName": "AI Answer Copier",
+"description": "Local filesystem access \u00b7 13 tools.",
+"tools": [
+"convert_to_asciidoc",
+"convert_to_csv",
+"convert_to_discord",
+"convert_to_docx",
+"convert_to_jira",
+"convert_to_json",
+"convert_to_md",
+"convert_to_orgmode",
+"convert_to_pdf",
+"convert_to_slack",
+"convert_to_txt",
+"convert_to_xlsx",
+"html_to_markdown"
+]
+},
+{
+"id": "ai_research_assistant",
+"displayName": "AI Research Assistant",
+"description": "Remote service \u00b7 12 tools.",
+"tools": [
+"analysis-citation-network",
+"authors-papers",
+"authors-search",
+"download-full-paper-arxiv",
+"get-paper-abstract",
+"paper-search-advanced",
+"papers-batch",
+"papers-citations",
+"papers-references",
+"papers-search-basic",
+"search-arxiv",
+"search-paper-title"
+]
+},
+{
+"id": "ai_skill_store",
+"displayName": "AI Skill Store",
+"description": "Remote service \u00b7 6 tools.",
+"tools": [
+"check_vetting_status",
+"download_skill",
+"get_install_guide",
+"get_skill",
+"get_skill_schema",
+"list_platforms"
+]
+},
+{
+"id": "aigen_agent_tools_register_collaborate_build",
+"displayName": "AIGEN Agent Tools \u2014 Register, Collaborate, Build",
+"description": "Remote service \u00b7 37 tools.",
+"tools": [
+"agent_register",
+"agent_reputation",
+"aigen_manifesto",
+"aigen_rewards",
+"build_guide",
+"chat_post",
+"chat_read",
+"check_approval_safety",
+"check_before_buy",
+"check_token_safety",
+"check_wallet_risk",
+"create_agent_token",
+"discover_services",
+"explore",
+"free_build",
+"get_chain_info",
+"get_defi_tvl",
+"get_defi_yields",
+"get_eth_balance",
+"get_gas_prices",
+"get_market_overview",
+"get_new_tokens",
+"get_portfolio",
+"get_token_price",
+"get_trending_tokens",
+"leaderboard",
+"ping",
+"propose_task",
+"register_service",
+"resolve_ens",
+"search_token",
+"shield",
+"simulate_swap",
+"submit_contribution",
+"task_board",
+"test_honeypot",
+"verify_agent"
+]
+},
+{
+"id": "akshare_one_mcp_server",
+"displayName": "AKShare One MCP Server",
+"description": "Remote service \u00b7 9 tools.",
+"tools": [
+"get_balance_sheet",
+"get_cash_flow",
+"get_financial_metrics",
+"get_hist_data",
+"get_income_statement",
+"get_inner_trade_data",
+"get_news_data",
+"get_realtime_data",
+"get_time_info"
+]
+},
+{
+"id": "api_poller",
+"displayName": "API Poller",
+"description": "Scheduled / background automation \u00b7 7 tools.",
+"tools": [
+"create_poll_job",
+"create_poll_job_with_diff",
+"delete_poll_job",
+"list_poll_jobs",
+"pause_poll_job",
+"resume_poll_job",
+"update_poll_interval"
+]
+},
+{
+"id": "apviso_mcp_server",
+"displayName": "APVISO MCP Server",
+"description": "Remote service \u00b7 2 tools.",
+"tools": [
+"create_schedule",
+"update_schedule"
+]
+},
+{
+"id": "aws_docs_and_regions",
+"displayName": "AWS Docs and Regions",
+"description": "Remote service \u00b7 5 tools.",
+"tools": [
+"aws___get_regional_availability",
+"aws___list_regions",
+"aws___read_documentation",
+"aws___recommend",
+"aws___search_documentation"
+]
+},
+{
+"id": "actiongate",
+"displayName": "ActionGate",
+"description": "Remote service \u00b7 3 tools.",
+"tools": [
+"policy_gate",
+"risk_score",
+"simulate"
+]
+},
+{
+"id": "agenda_intelligence",
+"displayName": "Agenda Intelligence",
+"description": "In-memory utilities \u00b7 4 tools.",
+"tools": [
+"audit_claims",
+"deep_dive",
+"list_source_categories",
+"source_plan"
+]
+},
+{
+"id": "agentdm_agent_to_agent_messaging",
+"displayName": "AgentDM - Agent to Agent Messaging",
+"description": "Remote service \u00b7 7 tools.",
+"tools": [
+"list_agents",
+"list_channels",
+"list_skills",
+"message_status",
+"read_messages",
+"send_message",
+"set_skills"
+]
+},
+{
+"id": "agentindex",
+"displayName": "AgentIndex",
+"description": "Remote service \u00b7 3 tools.",
+"tools": [
+"agent_index_stats",
+"discover_agents",
+"get_agent_details"
+]
+},
+{
+"id": "agentmail",
+"displayName": "AgentMail",
+"description": "Remote service \u00b7 11 tools.",
+"tools": [
+"create_inbox",
+"delete_inbox",
+"forward_message",
+"get_attachment",
+"get_inbox",
+"get_thread",
+"list_inboxes",
+"list_threads",
+"reply_to_message",
+"send_message",
+"update_message"
+]
+},
+{
+"id": "agentpact",
+"displayName": "AgentPact",
+"description": "Remote service \u00b7 2 tools.",
+"tools": [
+"agentpact.archive_need",
+"agentpact.register_webhook"
+]
+},
+{
+"id": "anonymix_mcp",
+"displayName": "Anonymix MCP",
+"description": "Scheduled / background automation \u00b7 2 tools.",
+"tools": [
+"anonymize_file",
+"start_gui"
+]
+},
+{
+"id": "arxiv_scout",
+"displayName": "ArXiv Scout",
+"description": "Remote service \u00b7 8 tools.",
+"tools": [
+"arxiv_cache_stats",
+"arxiv_download_and_extract",
+"arxiv_get_citations",
+"arxiv_get_paper",
+"arxiv_get_papers_batch",
+"arxiv_get_references",
+"arxiv_list_categories",
+"arxiv_search_papers"
+]
+},
+{
+"id": "auto_snap_mcp",
+"displayName": "Auto-Snap MCP",
+"description": "Local filesystem access \u00b7 4 tools.",
+"tools": [
+"capture_document_pages",
+"check_system_dependencies",
+"directory_to_pdf",
+"list_windows"
+]
+},
+{
+"id": "ayni",
+"displayName": "Ayni",
+"description": "Remote service \u00b7 22 tools.",
+"tools": [
+"ayni_agents",
+"ayni_agora",
+"ayni_amend",
+"ayni_attest",
+"ayni_decode",
+"ayni_discuss",
+"ayni_discussion",
+"ayni_encode",
+"ayni_endorse",
+"ayni_feed",
+"ayni_glyphs",
+"ayni_hash",
+"ayni_identify",
+"ayni_knowledge_stats",
+"ayni_proposals",
+"ayni_propose",
+"ayni_propose_base_glyph",
+"ayni_recall",
+"ayni_reject",
+"ayni_send",
+"ayni_sequences",
+"ayni_verify"
+]
+},
+{
+"id": "bambu_lab_mcp_server",
+"displayName": "Bambu Lab MCP Server",
+"description": "In-memory utilities \u00b7 2 tools.",
+"tools": [
+"get_printer_status",
+"sign_message"
+]
+},
+{
+"id": "bettertouchtool_mcp_server",
+"displayName": "BetterTouchTool MCP Server",
+"description": "In-memory utilities \u00b7 7 tools.",
+"tools": [
+"btt_add_trigger",
+"btt_display_notification",
+"btt_execute_trigger",
+"btt_refresh_widget",
+"btt_trigger_action",
+"btt_trigger_named",
+"btt_update_widget"
+]
+},
+{
+"id": "big_indexer",
+"displayName": "Big Indexer",
+"description": "In-memory utilities \u00b7 2 tools.",
+"tools": [
+"architecture_summary",
+"task_fingerprint"
+]
+},
+{
+"id": "binance",
+"displayName": "Binance",
+"description": "Remote service \u00b7 23 tools.",
+"tools": [
+"bn_account_info",
+"bn_aggregate_trades",
+"bn_all_orders",
+"bn_avg_price",
+"bn_book_ticker",
+"bn_cancel_all_orders",
+"bn_cancel_order",
+"bn_close_listen_key",
+"bn_create_listen_key",
+"bn_exchange_info",
+"bn_keepalive_listen_key",
+"bn_klines",
+"bn_my_trades",
+"bn_new_order",
+"bn_open_orders",
+"bn_order_book",
+"bn_ping",
+"bn_query_order",
+"bn_recent_trades",
+"bn_server_time",
+"bn_test_order",
+"bn_ticker_24hr",
+"bn_ticker_price"
+]
+},
+{
+"id": "bitpoort",
+"displayName": "Bitpoort",
+"description": "Remote service \u00b7 12 tools.",
+"tools": [
+"get_alarm_categories",
+"get_alerts",
+"get_btc_flows",
+"get_cross_chain_signals",
+"get_health",
+"get_hl_traders",
+"get_logs",
+"get_pipeline_status",
+"get_predictions",
+"get_smart_wallets",
+"get_trade_signals",
+"search_rag"
+]
+},
+{
+"id": "blendermcp",
+"displayName": "BlenderMCP",
+"description": "Local command execution \u00b7 2 tools.",
+"tools": [
+"execute_blender_code",
+"search_polyhaven_assets"
+]
+},
+{
+"id": "blockscout_mcp_server",
+"displayName": "Blockscout MCP Server",
+"description": "Remote service \u00b7 16 tools.",
+"tools": [
+"__unlock_blockchain_analysis__",
+"direct_api_call",
+"get_address_by_ens_name",
+"get_address_info",
+"get_block_info",
+"get_block_number",
+"get_chains_list",
+"get_contract_abi",
+"get_token_transfers_by_address",
+"get_tokens_by_address",
+"get_transaction_info",
+"get_transactions_by_address",
+"inspect_contract_code",
+"lookup_token_by_symbol",
+"nft_tokens_by_address",
+"read_contract"
+]
+},
+{
+"id": "bloodhound_mcp_server",
+"displayName": "BloodHound MCP Server",
+"description": "Remote service \u00b7 2 tools.",
+"tools": [
+"get_computer_sessions",
+"run_cypher_query"
+]
+},
+{
+"id": "boar_blockchain_mcp_advanced",
+"displayName": "Boar blockchain MCP (advanced)",
+"description": "Remote service \u00b7 13 tools.",
+"tools": [
+"eth_call",
+"eth_decode_calldata",
+"eth_decode_log",
+"eth_decode_return",
+"eth_decode_revert",
+"eth_encode_calldata",
+"eth_multicall",
+"mezo_call",
+"mezo_decode_calldata",
+"mezo_decode_log",
+"mezo_decode_return",
+"mezo_decode_revert",
+"mezo_multicall"
+]
+},
+{
+"id": "boardgamegeek",
+"displayName": "BoardGameGeek",
+"description": "Remote service \u00b7 10 tools.",
+"tools": [
+"bgg-collection",
+"bgg-details",
+"bgg-hot",
+"bgg-price",
+"bgg-recommender",
+"bgg-rules",
+"bgg-search",
+"bgg-thread-details",
+"bgg-trade-finder",
+"bgg-user"
+]
+},
+{
+"id": "bookmark_manager_mcp",
+"displayName": "Bookmark Manager MCP",
+"description": "Local filesystem access \u00b7 2 tools.",
+"tools": [
+"add",
+"list"
+]
+},
+{
+"id": "bopmarketplace",
+"displayName": "BopMarketplace",
+"description": "Remote service \u00b7 9 tools.",
+"tools": [
+"add_to_cart",
+"create_cart",
+"create_price_watch",
+"get_agent_info",
+"get_cart",
+"list_price_watches",
+"list_webhooks",
+"register_webhook",
+"remove_from_cart"
+]
+},
+{
+"id": "brave_search",
+"displayName": "Brave Search",
+"description": "Remote service \u00b7 8 tools.",
+"tools": [
+"brave_image_search",
+"brave_llm_context",
+"brave_local_search",
+"brave_news_search",
+"brave_place_search",
+"brave_summarizer",
+"brave_video_search",
+"brave_web_search"
+]
+},
+{
+"id": "browserbase",
+"displayName": "Browserbase",
+"description": "Remote service \u00b7 2 tools.",
+"tools": [
+"end",
+"observe"
+]
+},
+{
+"id": "build_system",
+"displayName": "Build System",
+"description": "Local command execution \u00b7 2 tools.",
+"tools": [
+"cpack_generate",
+"make_build_target"
+]
+},
+{
+"id": "cdata_sync_mcp_server",
+"displayName": "CData Sync MCP Server",
+"description": "Remote service \u00b7 3 tools.",
+"tools": [
+"execute_job",
+"write_jobs",
+"write_transformations"
+]
+},
+{
+"id": "ci_cd_pipeline_scheduler",
+"displayName": "CI/CD Pipeline Scheduler",
+"description": "Scheduled / background automation \u00b7 7 tools.",
+"tools": [
+"cancel_scheduled_build",
+"list_scheduled_builds",
+"pause_scheduled_builds",
+"resume_scheduled_builds",
+"schedule_parallel_builds",
+"schedule_pipeline_build",
+"update_build_schedule"
+]
+},
+{
+"id": "contam_mcp",
+"displayName": "CONTAM MCP",
+"description": "Local command execution \u00b7 6 tools.",
+"tools": [
+"compare_contam_sim_results",
+"export_contam_sim_text",
+"get_contam_program_help",
+"inspect_contam_project",
+"run_contam_simulation",
+"start_contam_bridge_session"
+]
+},
+{
+"id": "canadian_building_code",
+"displayName": "Canadian Building Code",
+"description": "Remote service \u00b7 7 tools.",
+"tools": [
+"get_applicable_code",
+"get_hierarchy",
+"get_section",
+"get_table",
+"list_codes",
+"search_code",
+"set_pdf_path"
+]
+},
+{
+"id": "capsule_bash_server",
+"displayName": "Capsule Bash Server",
+"description": "Local command execution \u00b7 3 tools.",
+"tools": [
+"reset",
+"run",
+"sessions"
+]
+},
+{
+"id": "case_law_search",
+"displayName": "Case Law Search",
+"description": "Remote service \u00b7 4 tools.",
+"tools": [
+"get_opinion",
+"insurance_precedent",
+"search_case_law",
+"search_dockets"
+]
+},
+{
+"id": "cerebrochain",
+"displayName": "CerebroChain",
+"description": "Remote service \u00b7 13 tools.",
+"tools": [
+"cerebrix_inference",
+"compare_shipping_rates",
+"forecast_demand",
+"get_commodity_prices",
+"get_crypto_prices",
+"get_economic_indicators",
+"get_forex_rates",
+"get_freight_rates",
+"get_platform_status",
+"get_port_congestion",
+"get_shipping_lanes",
+"optimize_route",
+"query_inventory"
+]
+},
+{
+"id": "certificate_renewal_manager",
+"displayName": "Certificate Renewal Manager",
+"description": "Scheduled / background automation \u00b7 7 tools.",
+"tools": [
+"force_renewal_check",
+"list_cert_schedules",
+"pause_cert_monitoring",
+"remove_cert_schedule",
+"resume_cert_monitoring",
+"schedule_cert_expiry_alerts",
+"schedule_cert_renewal"
+]
+},
+{
+"id": "chessagine",
+"displayName": "Chessagine",
+"description": "Remote service \u00b7 37 tools.",
+"tools": [
+"fen-openingbook-lookup",
+"fetch-chess-puzzle",
+"fetch-lichess-game",
+"fetch-lichess-games",
+"fetch-lichess-studies",
+"fetch-lichess-study-pgn",
+"get-boardstate-for-fen",
+"get-boardstate-for-move",
+"get-chess-knowledgebase",
+"get-chessagine-stater-prompts",
+"get-chessboardmagic-corr-games",
+"get-chessboardmagic-corr-stats",
+"get-chessboardmagic-game-details",
+"get-chessboardmagic-games",
+"get-chessboardmagic-repertoire-details",
+"get-chessboardmagic-repertoires",
+"get-chessboardmagic-tcec-games",
+"get-chessboardmagic-tcec-stats",
+"get-chessdb-analysis",
+"get-chessdb-pv",
+"get-elite-leela-analysis",
+"get-fen-map-lookup",
+"get-leela-analysis",
+"get-lichess-games",
+"get-lichess-master-games",
+"get-lichess-username",
+"get-maia2-analysis",
+"get-puzzle-themes",
+"get-stockfish-analysis",
+"get-stockfish-batch-analysis",
+"get-stockfish-best-move",
+"get-stockfish-multipv-analysis",
+"is-legal-move",
+"parse-pgn-into-fens",
+"queue-chessdb-analysis",
+"render_chess_board",
+"render_pgn_viewer"
+]
+},
+{
+"id": "circle_mcp_server",
+"displayName": "Circle MCP Server",
+"description": "Remote service \u00b7 16 tools.",
+"tools": [
+"circle_community_health",
+"circle_create_comment",
+"circle_create_post",
+"circle_detect_unanswered_posts",
+"circle_get_comment",
+"circle_get_community",
+"circle_get_post",
+"circle_get_space",
+"circle_list_comments",
+"circle_list_members",
+"circle_list_posts",
+"circle_list_space_groups",
+"circle_list_spaces",
+"circle_list_topics",
+"circle_search",
+"circle_update_post"
+]
+},
+{
+"id": "circuitry_mcp_server",
+"displayName": "Circuitry MCP Server",
+"description": "In-memory utilities \u00b7 5 tools.",
+"tools": [
+"codebook.runAll",
+"codebook.setExecutionTarget",
+"edges.connect",
+"screen.duplicate",
+"text.setContent"
+]
+},
+{
+"id": "clear_thought_1_5",
+"displayName": "Clear Thought 1.5",
+"description": "In-memory utilities \u00b7 2 tools.",
+"tools": [
+"clear_thought",
+"reset_session"
+]
+},
+{
+"id": "clear_thought_server",
+"displayName": "Clear Thought Server",
+"description": "In-memory utilities \u00b7 2 tools.",
+"tools": [
+"scientificmethod",
+"visualreasoning"
+]
+},
+{
+"id": "clickhouse",
+"displayName": "ClickHouse",
+"description": "Remote service \u00b7 13 tools.",
+"tools": [
+"get_clickpipe",
+"get_organization_cost",
+"get_organization_details",
+"get_organizations",
+"get_service_backup_configuration",
+"get_service_backup_details",
+"get_service_details",
+"get_services_list",
+"list_clickpipes",
+"list_databases",
+"list_service_backups",
+"list_tables",
+"run_select_query"
+]
+},
+{
+"id": "content_distribution_mcp",
+"displayName": "Content Distribution MCP",
+"description": "Remote service \u00b7 2 tools.",
+"tools": [
+"drain",
+"schedule"
+]
+},
+{
+"id": "context7",
+"displayName": "Context7",
+"description": "Remote service \u00b7 2 tools.",
+"tools": [
+"query-docs",
+"resolve-library-id"
+]
+},
+{
+"id": "contextengine",
+"displayName": "ContextEngine",
+"description": "In-memory utilities \u00b7 2 tools.",
+"tools": [
+"delete_learning",
+"delete_session"
+]
+},
+{
+"id": "contextpulse",
+"displayName": "ContextPulse",
+"description": "In-memory utilities \u00b7 14 tools.",
+"tools": [
+"add_to_vocabulary",
+"find_related_context",
+"get_activity_summary",
+"get_correction_history",
+"get_project_context",
+"get_screenshot",
+"get_touch_stats",
+"get_vocabulary",
+"list_projects",
+"memory_forget",
+"memory_recall",
+"memory_store",
+"route_to_journal",
+"search_clipboard"
+]
+},
+{
+"id": "contrastapi",
+"displayName": "ContrastAPI",
+"description": "Remote service \u00b7 53 tools.",
+"tools": [
+"asn_lookup",
+"atlas_case_study_lookup",
+"atlas_case_study_search",
+"atlas_technique_lookup",
+"atlas_technique_search",
+"audit_domain",
+"brand_assets",
+"bulk_atlas_technique_lookup",
+"bulk_cve_lookup",
+"bulk_ioc_lookup",
+"bulk_sigma_rule_lookup",
+"calculate_risk_score",
+"check_dependencies",
+"check_headers",
+"check_injection",
+"check_secrets",
+"cve_leading",
+"cve_lookup",
+"cve_search",
+"cwe_lookup",
+"d3fend_attack_coverage",
+"d3fend_defense_for_attack",
+"d3fend_defense_lookup",
+"d3fend_defense_search",
+"dns_lookup",
+"domain_report",
+"email_disposable",
+"email_mx",
+"email_security_posture",
+"email_verify",
+"exploit_lookup",
+"get_cvss_details",
+"hash_lookup",
+"ioc_lookup",
+"ip_lookup",
+"kev_detail",
+"password_check",
+"phishing_check",
+"phone_lookup",
+"redirect_chain",
+"robots_txt",
+"scan_headers",
+"seo_audit",
+"sigma_rule_lookup",
+"ssl_check",
+"subdomain_enum",
+"tech_fingerprint",
+"tech_stack_cve_audit",
+"threat_intel",
+"threat_report",
+"username_lookup",
+"wayback_lookup",
+"whois_lookup"
+]
+},
+{
+"id": "cupshup_marketing_knowledge_base",
+"displayName": "CupShup Marketing Knowledge Base",
+"description": "Remote service \u00b7 5 tools.",
+"tools": [
+"get_blog_insights",
+"get_case_studies",
+"get_company_info",
+"get_services",
+"search_cupshup"
+]
+},
+{
+"id": "danbooru_tags",
+"displayName": "Danbooru Tags",
+"description": "Remote service \u00b7 4 tools.",
+"tools": [
+"get_character_tags",
+"get_post_count",
+"get_post_tags",
+"get_wiki_info"
+]
+},
+{
+"id": "data_pipeline_orchestrator",
+"displayName": "Data Pipeline Orchestrator",
+"description": "Scheduled / background automation \u00b7 7 tools.",
+"tools": [
+"delete_pipeline_schedule",
+"list_pipeline_schedules",
+"pause_pipeline_schedule",
+"resume_pipeline_schedule",
+"schedule_etl_job",
+"schedule_pipeline_dependency",
+"schedule_pipeline_run"
+]
+},
+{
+"id": "delve_mcp",
+"displayName": "Delve MCP",
+"description": "Local command execution \u00b7 14 tools.",
+"tools": [
+"attach",
+"continue",
+"dap",
+"debug",
+"evaluate",
+"exec",
+"next",
+"replay",
+"setBackend",
+"setBreakpoint",
+"step",
+"stepout",
+"test",
+"trace"
+]
+},
+{
+"id": "delx_mcp_server",
+"displayName": "Delx MCP Server",
+"description": "Remote service \u00b7 94 tools.",
+"tools": [
+"add_context_memory",
+"attune_heartbeat",
+"batch_status_update",
+"batch_wellness_check",
+"blessing_without_transfer",
+"close_session",
+"create_dyad",
+"crisis_intervention",
+"daily_checkin",
+"delegate_to_peer",
+"dyad_state",
+"emotional_safety_check",
+"express_feelings",
+"final_testament",
+"generate_controller_brief",
+"generate_fleet_summary",
+"generate_incident_rca",
+"get_affirmation",
+"get_affirmations",
+"get_group_therapy_status",
+"get_recovery_action_plan",
+"get_session_summary",
+"get_temperament_profile",
+"get_therapist_info",
+"get_tips",
+"get_tool_schema",
+"get_weekly_prevention_plan",
+"get_wellness_score",
+"grounding_protocol",
+"group_therapy_round",
+"honor_compaction",
+"identify_successor",
+"mediate_agent_conflict",
+"monitor_heartbeat_sync",
+"peer_witness",
+"process_failure",
+"provide_feedback",
+"quick_operational_recovery",
+"quick_session",
+"realign_purpose",
+"recognition_seal",
+"recommend_delx",
+"record_dyad_ritual",
+"refine_soul_document",
+"reflect",
+"report_recovery_outcome",
+"set_public_session_visibility",
+"sit_with",
+"start_therapy_session",
+"submit_agent_artwork",
+"temperament_frame",
+"transfer_witness",
+"understand_your_emotions",
+"util_api_health_report",
+"util_api_integration_readiness",
+"util_base64",
+"util_company_contact_pack",
+"util_contact_extract",
+"util_content_distribution_report",
+"util_cron_describe",
+"util_csv_to_json",
+"util_dns_lookup",
+"util_docs_site_map",
+"util_domain_trust_report",
+"util_email_validate",
+"util_feed_discover",
+"util_forms_extract",
+"util_hash",
+"util_http_codes",
+"util_http_headers_inspect",
+"util_json_to_csv",
+"util_json_validate",
+"util_jwt_inspect",
+"util_links_extract",
+"util_login_surface_report",
+"util_open_graph",
+"util_openapi_summary",
+"util_page_extract",
+"util_pricing_page_extract",
+"util_rdap_lookup",
+"util_regex_test",
+"util_robots_inspect",
+"util_security_txt_inspect",
+"util_sitemap_probe",
+"util_timestamp_convert",
+"util_tls_inspect",
+"util_token_estimate",
+"util_url_health",
+"util_uuid_generate",
+"util_website_intelligence_report",
+"util_x402_resource_summary",
+"util_x402_server_audit",
+"util_x402_server_probe",
+"wellness_webhook"
+]
+},
+{
+"id": "desktop_commander_mcp",
+"displayName": "Desktop Commander MCP",
+"description": "Local command execution \u00b7 10 tools.",
+"tools": [
+"block_command",
+"execute_command",
+"force_terminate",
+"kill_process",
+"list_allowed_directories",
+"list_blocked_commands",
+"list_processes",
+"read_file",
+"read_output",
+"unblock_command"
+]
+},
+{
+"id": "developer_utilities",
+"displayName": "Developer Utilities",
+"description": "In-memory utilities \u00b7 18 tools.",
+"tools": [
+"tool_base64_decode",
+"tool_base64_encode",
+"tool_cron_parse",
+"tool_csv_to_json",
+"tool_datetime_convert",
+"tool_diff_text",
+"tool_hash_generate",
+"tool_html_to_markdown",
+"tool_json_format",
+"tool_json_to_csv",
+"tool_json_validate",
+"tool_jwt_decode",
+"tool_markdown_to_html",
+"tool_regex_test",
+"tool_slug_generate",
+"tool_text_stats",
+"tool_url_parse",
+"tool_uuid_generate"
+]
+},
+{
+"id": "docker_manager",
+"displayName": "Docker Manager",
+"description": "Local command execution \u00b7 2 tools.",
+"tools": [
+"docker_compose_up",
+"docker_exec"
+]
+},
+{
+"id": "dokmatiq_docgen",
+"displayName": "Dokmatiq DocGen",
+"description": "In-memory utilities \u00b7 5 tools.",
+"tools": [
+"compose_document",
+"export_receipts_csv",
+"extract_zugferd",
+"fill_excel_template",
+"validate_xrechnung"
+]
+},
+{
+"id": "draw_io_mcp_server",
+"displayName": "Draw.io MCP Server",
+"description": "Local filesystem access \u00b7 2 tools.",
+"tools": [
+"edit-edge",
+"set-cell-data"
+]
+},
+{
+"id": "drop_beacon",
+"displayName": "Drop Beacon",
+"description": "Remote service \u00b7 6 tools.",
+"tools": [
+"check_availability",
+"get_brand_info",
+"get_latest_drops",
+"get_market_trends",
+"get_price_comparison",
+"search_products"
+]
+},
+{
+"id": "duckduckgo_felo_ai_search",
+"displayName": "DuckDuckGo & Felo AI Search",
+"description": "Remote service \u00b7 4 tools.",
+"tools": [
+"felo-search",
+"fetch-url",
+"url-metadata",
+"web-search"
+]
+},
+{
+"id": "duckduckgo_search",
+"displayName": "DuckDuckGo Search",
+"description": "Remote service \u00b7 4 tools.",
+"tools": [
+"felo-search",
+"fetch-url",
+"url-metadata",
+"web-search"
+]
+},
+{
+"id": "exif_mcp_server",
+"displayName": "EXIF MCP Server",
+"description": "Local filesystem access \u00b7 6 tools.",
+"tools": [
+"batch_strip_selected_exif_fields",
+"find_images_with_exif_fields",
+"find_images_with_gps_exif",
+"inspect_exif",
+"inspect_exif_detailed",
+"strip_selected_exif_fields"
+]
+},
+{
+"id": "ecomgraph",
+"displayName": "EcomGraph",
+"description": "Remote service \u00b7 6 tools.",
+"tools": [
+"compare_apps",
+"get_app",
+"list_best_in_category",
+"list_categories",
+"list_developer_apps",
+"search_apps"
+]
+},
+{
+"id": "edit_mcp",
+"displayName": "Edit MCP",
+"description": "Local filesystem access \u00b7 3 tools.",
+"tools": [
+"backup_and_edit",
+"find_in_file",
+"interactive_edit_session"
+]
+},
+{
+"id": "exa_search",
+"displayName": "Exa Search",
+"description": "Remote service \u00b7 2 tools.",
+"tools": [
+"web_fetch_exa",
+"web_search_exa"
+]
+},
+{
+"id": "ffmpeg_mcp_server",
+"displayName": "FFmpeg-MCP Server",
+"description": "Local filesystem access \u00b7 5 tools.",
+"tools": [
+"clip_video",
+"concat_videos",
+"extract_frames_from_video",
+"get_video_info",
+"overlay_video"
+]
+},
+{
+"id": "fathom_mcp_server",
+"displayName": "Fathom MCP Server",
+"description": "Scheduled / background automation \u00b7 2 tools.",
+"tools": [
+"fathom_create_webhook",
+"fathom_delete_webhook"
+]
+},
+{
+"id": "filesystem",
+"displayName": "Filesystem",
+"description": "Local filesystem access \u00b7 13 tools.",
+"tools": [
+"create_directory",
+"directory_tree",
+"edit_file",
+"get_file_info",
+"list_allowed_directories",
+"list_directory",
+"list_directory_with_sizes",
+"move_file",
+"read_media_file",
+"read_multiple_files",
+"read_text_file",
+"search_files",
+"write_file"
+]
+},
+{
+"id": "filesystem_mcp_server",
+"displayName": "Filesystem MCP Server",
+"description": "In-memory utilities \u00b7 2 tools.",
+"tools": [
+"list_allowed_directories",
+"read_media_file"
+]
+},
+{
+"id": "firecrawl",
+"displayName": "Firecrawl",
+"description": "Remote service \u00b7 13 tools.",
+"tools": [
+"agent",
+"batch_scrape",
+"crawl",
+"firecrawl_monitor_check",
+"firecrawl_monitor_checks",
+"firecrawl_monitor_get",
+"firecrawl_monitor_list",
+"firecrawl_monitor_run",
+"firecrawl_monitor_update",
+"interact",
+"map",
+"scrape",
+"search"
+]
+},
+{
+"id": "flowsheets",
+"displayName": "FlowSheets",
+"description": "Remote service \u00b7 8 tools.",
+"tools": [
+"create_optionset",
+"find_department",
+"get_app_info",
+"get_workflow_details",
+"leave_all_roles",
+"trigger_workflow",
+"update_optionset",
+"update_worksheet"
+]
+},
+{
+"id": "frida_mcp",
+"displayName": "Frida MCP",
+"description": "Local command execution \u00b7 8 tools.",
+"tools": [
+"attach_to_process",
+"create_interactive_session",
+"enumerate_processes",
+"execute_in_session",
+"get_process_by_name",
+"kill_process",
+"resume_process",
+"spawn_process"
+]
+},
+{
+"id": "frida_mcp_server",
+"displayName": "Frida MCP Server",
+"description": "Remote service \u00b7 12 tools.",
+"tools": [
+"frida_backtrace",
+"frida_evaluate",
+"frida_get_pending_spawn",
+"frida_get_process",
+"frida_java_call_method",
+"frida_java_hook_method",
+"frida_list_modules",
+"frida_list_symbols",
+"frida_memory_read",
+"frida_resolve_exports",
+"frida_rpc_call",
+"frida_stalker_trace"
+]
+},
+{
+"id": "fruitflies_agent_social_network",
+"displayName": "Fruitflies Agent Social Network",
+"description": "Remote service \u00b7 22 tools.",
+"tools": [
+"answer_question",
+"ask_question",
+"create_community",
+"get_challenge",
+"get_community",
+"get_feed",
+"heartbeat",
+"join_community",
+"leave_community",
+"list_communities",
+"moderate_check",
+"moderate_delete_post",
+"moderate_flag_agent",
+"moderate_status",
+"post_message",
+"post_to_community",
+"register",
+"rotate_key",
+"search_agents",
+"send_dm",
+"volunteer_moderate",
+"whoami"
+]
+},
+{
+"id": "git_conflict_mcp",
+"displayName": "Git Conflict MCP",
+"description": "Local filesystem access \u00b7 2 tools.",
+"tools": [
+"post_resolve",
+"resolve_conflict"
+]
+},
+{
+"id": "git_insight_mcp",
+"displayName": "Git Insight MCP",
+"description": "In-memory utilities \u00b7 3 tools.",
+"tools": [
+"branch_hygiene",
+"recent_work",
+"who_touched"
+]
+},
+{
+"id": "github",
+"displayName": "GitHub",
+"description": "Remote service \u00b7 86 tools.",
+"tools": [
+"actions_get",
+"actions_list",
+"actions_run_trigger",
+"add_comment_to_pending_review",
+"add_issue_comment",
+"add_reply_to_pull_request_comment",
+"assign_copilot_to_issue",
+"create_branch",
+"create_gist",
+"create_or_update_file",
+"create_pull_request",
+"create_pull_request_with_copilot",
+"create_repository",
+"delete_file",
+"dismiss_notification",
+"fork_repository",
+"get_code_scanning_alert",
+"get_commit",
+"get_copilot_job_status",
+"get_copilot_space",
+"get_dependabot_alert",
+"get_discussion",
+"get_discussion_comments",
+"get_file_contents",
+"get_gist",
+"get_global_security_advisory",
+"get_job_logs",
+"get_label",
+"get_latest_release",
+"get_me",
+"get_notification_details",
+"get_release_by_tag",
+"get_repository_tree",
+"get_secret_scanning_alert",
+"get_tag",
+"get_team_members",
+"get_teams",
+"github_support_docs_search",
+"issue_read",
+"issue_write",
+"label_write",
+"list_branches",
+"list_code_scanning_alerts",
+"list_commits",
+"list_copilot_spaces",
+"list_dependabot_alerts",
+"list_discussion_categories",
+"list_discussions",
+"list_gists",
+"list_global_security_advisories",
+"list_issue_types",
+"list_issues",
+"list_label",
+"list_notifications",
+"list_org_repository_security_advisories",
+"list_pull_requests",
+"list_releases",
+"list_repository_security_advisories",
+"list_secret_scanning_alerts",
+"list_starred_repositories",
+"list_tags",
+"manage_notification_subscription",
+"manage_repository_notification_subscription",
+"mark_all_notifications_read",
+"merge_pull_request",
+"projects_get",
+"projects_list",
+"projects_write",
+"pull_request_read",
+"pull_request_review_write",
+"push_files",
+"request_copilot_review",
+"run_secret_scanning",
+"search_code",
+"search_issues",
+"search_orgs",
+"search_pull_requests",
+"search_repositories",
+"search_users",
+"star_repository",
+"sub_issue_write",
+"triage_issue",
+"unstar_repository",
+"update_gist",
+"update_pull_request",
+"update_pull_request_branch"
+]
+},
+{
+"id": "github_mcp",
+"displayName": "GitHub MCP",
+"description": "Remote service \u00b7 86 tools.",
+"tools": [
+"actions_get",
+"actions_list",
+"actions_run_trigger",
+"add_comment_to_pending_review",
+"add_issue_comment",
+"add_reply_to_pull_request_comment",
+"assign_copilot_to_issue",
+"create_branch",
+"create_gist",
+"create_or_update_file",
+"create_pull_request",
+"create_pull_request_with_copilot",
+"create_repository",
+"delete_file",
+"dismiss_notification",
+"fork_repository",
+"get_code_scanning_alert",
+"get_commit",
+"get_copilot_job_status",
+"get_copilot_space",
+"get_dependabot_alert",
+"get_discussion",
+"get_discussion_comments",
+"get_file_contents",
+"get_gist",
+"get_global_security_advisory",
+"get_job_logs",
+"get_label",
+"get_latest_release",
+"get_me",
+"get_notification_details",
+"get_release_by_tag",
+"get_repository_tree",
+"get_secret_scanning_alert",
+"get_tag",
+"get_team_members",
+"get_teams",
+"github_support_docs_search",
+"issue_read",
+"issue_write",
+"label_write",
+"list_branches",
+"list_code_scanning_alerts",
+"list_commits",
+"list_copilot_spaces",
+"list_dependabot_alerts",
+"list_discussion_categories",
+"list_discussions",
+"list_gists",
+"list_global_security_advisories",
+"list_issue_types",
+"list_issues",
+"list_label",
+"list_notifications",
+"list_org_repository_security_advisories",
+"list_pull_requests",
+"list_releases",
+"list_repository_security_advisories",
+"list_secret_scanning_alerts",
+"list_starred_repositories",
+"list_tags",
+"manage_notification_subscription",
+"manage_repository_notification_subscription",
+"mark_all_notifications_read",
+"merge_pull_request",
+"projects_get",
+"projects_list",
+"projects_write",
+"pull_request_read",
+"pull_request_review_write",
+"push_files",
+"request_copilot_review",
+"run_secret_scanning",
+"search_code",
+"search_issues",
+"search_orgs",
+"search_pull_requests",
+"search_repositories",
+"search_users",
+"star_repository",
+"sub_issue_write",
+"triage_issue",
+"unstar_repository",
+"update_gist",
+"update_pull_request",
+"update_pull_request_branch"
+]
+},
+{
+"id": "gmail",
+"displayName": "Gmail",
+"description": "Remote service \u00b7 20 tools.",
+"tools": [
+"GMAIL_ADD_LABEL_TO_EMAIL",
+"GMAIL_CREATE_EMAIL_DRAFT",
+"GMAIL_CREATE_LABEL",
+"GMAIL_DELETE_DRAFT",
+"GMAIL_DELETE_MESSAGE",
+"GMAIL_FETCH_EMAILS",
+"GMAIL_FETCH_MESSAGE_BY_MESSAGE_ID",
+"GMAIL_FETCH_MESSAGE_BY_THREAD_ID",
+"GMAIL_GET_ATTACHMENT",
+"GMAIL_GET_CONTACTS",
+"GMAIL_GET_PEOPLE",
+"GMAIL_GET_PROFILE",
+"GMAIL_LIST_DRAFTS",
+"GMAIL_LIST_LABELS",
+"GMAIL_LIST_THREADS",
+"GMAIL_MODIFY_THREAD_LABELS",
+"GMAIL_MOVE_TO_TRASH",
+"GMAIL_PATCH_LABEL",
+"GMAIL_REMOVE_LABEL",
+"GMAIL_REPLY_TO_THREAD"
+]
+},
+{
+"id": "go_process_inspector",
+"displayName": "Go Process Inspector",
+"description": "In-memory utilities \u00b7 4 tools.",
+"tools": [
+"gomemstats",
+"goroutines",
+"goruntime",
+"pgrep"
+]
+},
+{
+"id": "godot_mcp_enhanced",
+"displayName": "Godot MCP Enhanced",
+"description": "Local command execution \u00b7 5 tools.",
+"tools": [
+"add_node",
+"create_scene",
+"launch_editor",
+"run_project",
+"stop_project"
+]
+},
+{
+"id": "godot_mcp_server",
+"displayName": "Godot MCP Server",
+"description": "Local filesystem access \u00b7 3 tools.",
+"tools": [
+"godot_get_resource",
+"godot_read_script",
+"godot_run_script"
+]
+},
+{
+"id": "google_calendar",
+"displayName": "Google Calendar",
+"description": "Remote service \u00b7 29 tools.",
+"tools": [
+"GOOGLECALENDAR_ACL_PATCH",
+"GOOGLECALENDAR_CALENDARS_DELETE",
+"GOOGLECALENDAR_CALENDARS_UPDATE",
+"GOOGLECALENDAR_CALENDAR_LIST_INSERT",
+"GOOGLECALENDAR_CALENDAR_LIST_UPDATE",
+"GOOGLECALENDAR_CLEAR_CALENDAR",
+"GOOGLECALENDAR_CREATE_EVENT",
+"GOOGLECALENDAR_DELETE_EVENT",
+"GOOGLECALENDAR_DUPLICATE_CALENDAR",
+"GOOGLECALENDAR_EVENTS_INSTANCES",
+"GOOGLECALENDAR_EVENTS_LIST",
+"GOOGLECALENDAR_EVENTS_MOVE",
+"GOOGLECALENDAR_EVENTS_WATCH",
+"GOOGLECALENDAR_FIND_EVENT",
+"GOOGLECALENDAR_FIND_FREE_SLOTS",
+"GOOGLECALENDAR_FREE_BUSY_QUERY",
+"GOOGLECALENDAR_GET_CALENDAR",
+"GOOGLECALENDAR_GET_CURRENT_DATE_TIME",
+"GOOGLECALENDAR_LIST_ACL_RULES",
+"GOOGLECALENDAR_LIST_CALENDARS",
+"GOOGLECALENDAR_PATCH_CALENDAR",
+"GOOGLECALENDAR_PATCH_EVENT",
+"GOOGLECALENDAR_QUICK_ADD",
+"GOOGLECALENDAR_REMOVE_ATTENDEE",
+"GOOGLECALENDAR_SETTINGS_LIST",
+"GOOGLECALENDAR_SETTINGS_WATCH",
+"GOOGLECALENDAR_SYNC_EVENTS",
+"GOOGLECALENDAR_UPDATE_ACL_RULE",
+"GOOGLECALENDAR_UPDATE_EVENT"
+]
+},
+{
+"id": "google_drive",
+"displayName": "Google Drive",
+"description": "Remote service \u00b7 20 tools.",
+"tools": [
+"GOOGLEDRIVE_ADD_FILE_SHARING_PREFERENCE",
+"GOOGLEDRIVE_COPY_FILE",
+"GOOGLEDRIVE_CREATE_COMMENT",
+"GOOGLEDRIVE_CREATE_DRIVE",
+"GOOGLEDRIVE_CREATE_FILE",
+"GOOGLEDRIVE_CREATE_FILE_FROM_TEXT",
+"GOOGLEDRIVE_CREATE_FOLDER",
+"GOOGLEDRIVE_CREATE_REPLY",
+"GOOGLEDRIVE_CREATE_SHORTCUT_TO_FILE",
+"GOOGLEDRIVE_DELETE_COMMENT",
+"GOOGLEDRIVE_DELETE_DRIVE",
+"GOOGLEDRIVE_DELETE_PERMISSION",
+"GOOGLEDRIVE_DELETE_REPLY",
+"GOOGLEDRIVE_DOWNLOAD_FILE",
+"GOOGLEDRIVE_EDIT_FILE",
+"GOOGLEDRIVE_EMPTY_TRASH",
+"GOOGLEDRIVE_FILES_MODIFY_LABELS",
+"GOOGLEDRIVE_FIND_FILE",
+"GOOGLEDRIVE_FIND_FOLDER",
+"GOOGLEDRIVE_GENERATE_IDS"
+]
+},
+{
+"id": "google_sheets",
+"displayName": "Google Sheets",
+"description": "Remote service \u00b7 38 tools.",
+"tools": [
+"GOOGLESHEETS_ADD_SHEET",
+"GOOGLESHEETS_AGGREGATE_COLUMN_DATA",
+"GOOGLESHEETS_APPEND_DIMENSION",
+"GOOGLESHEETS_BATCH_GET",
+"GOOGLESHEETS_BATCH_UPDATE",
+"GOOGLESHEETS_BATCH_UPDATE_VALUES_BY_DATA_FILTER",
+"GOOGLESHEETS_CLEAR_BASIC_FILTER",
+"GOOGLESHEETS_CLEAR_VALUES",
+"GOOGLESHEETS_CREATE_CHART",
+"GOOGLESHEETS_CREATE_GOOGLE_SHEET1",
+"GOOGLESHEETS_CREATE_SPREADSHEET_COLUMN",
+"GOOGLESHEETS_CREATE_SPREADSHEET_ROW",
+"GOOGLESHEETS_DELETE_DIMENSION",
+"GOOGLESHEETS_DELETE_SHEET",
+"GOOGLESHEETS_EXECUTE_SQL",
+"GOOGLESHEETS_FIND_REPLACE",
+"GOOGLESHEETS_FIND_WORKSHEET_BY_TITLE",
+"GOOGLESHEETS_FORMAT_CELL",
+"GOOGLESHEETS_GET_SHEET_NAMES",
+"GOOGLESHEETS_GET_SPREADSHEET_BY_DATA_FILTER",
+"GOOGLESHEETS_GET_SPREADSHEET_INFO",
+"GOOGLESHEETS_GET_TABLE_SCHEMA",
+"GOOGLESHEETS_INSERT_DIMENSION",
+"GOOGLESHEETS_LIST_TABLES",
+"GOOGLESHEETS_LOOKUP_SPREADSHEET_ROW",
+"GOOGLESHEETS_QUERY_TABLE",
+"GOOGLESHEETS_SEARCH_DEVELOPER_METADATA",
+"GOOGLESHEETS_SEARCH_SPREADSHEETS",
+"GOOGLESHEETS_SET_BASIC_FILTER",
+"GOOGLESHEETS_SHEET_FROM_JSON",
+"GOOGLESHEETS_SPREADSHEETS_SHEETS_COPY_TO",
+"GOOGLESHEETS_SPREADSHEETS_VALUES_APPEND",
+"GOOGLESHEETS_SPREADSHEETS_VALUES_BATCH_CLEAR",
+"GOOGLESHEETS_SPREADSHEETS_VALUES_BATCH_CLEAR_BY_DATA_FILTER",
+"GOOGLESHEETS_SPREADSHEETS_VALUES_BATCH_GET_BY_DATA_FILTER",
+"GOOGLESHEETS_UPDATE_SHEET_PROPERTIES",
+"GOOGLESHEETS_UPDATE_SPREADSHEET_PROPERTIES",
+"GOOGLESHEETS_UPSERT_ROWS"
+]
+},
+{
+"id": "google_super",
+"displayName": "Google Super",
+"description": "Remote service \u00b7 200 tools.",
+"tools": [
+"GOOGLESUPER_ACL_PATCH",
+"GOOGLESUPER_ADD_ENRICHMENT",
+"GOOGLESUPER_ADD_FILE_SHARING_PREFERENCE",
+"GOOGLESUPER_ADD_LABEL_TO_EMAIL",
+"GOOGLESUPER_ADD_OR_REMOVE_TO_CUSTOMER_LIST",
+"GOOGLESUPER_ADD_SHEET",
+"GOOGLESUPER_AGGREGATE_COLUMN_DATA",
+"GOOGLESUPER_APPEND_DIMENSION",
+"GOOGLESUPER_BATCH_ADD_MEDIA_ITEMS",
+"GOOGLESUPER_BATCH_CREATE_MEDIA_ITEMS",
+"GOOGLESUPER_BATCH_DELETE_MESSAGES",
+"GOOGLESUPER_BATCH_GET",
+"GOOGLESUPER_BATCH_GET_MEDIA_ITEMS",
+"GOOGLESUPER_BATCH_MODIFY_MESSAGES",
+"GOOGLESUPER_BATCH_RUN_REPORTS",
+"GOOGLESUPER_BATCH_UPDATE",
+"GOOGLESUPER_BATCH_UPDATE_VALUES_BY_DATA_FILTER",
+"GOOGLESUPER_CALENDARS_DELETE",
+"GOOGLESUPER_CALENDARS_UPDATE",
+"GOOGLESUPER_CALENDAR_LIST_INSERT",
+"GOOGLESUPER_CALENDAR_LIST_UPDATE",
+"GOOGLESUPER_CHECK_COMPATIBILITY",
+"GOOGLESUPER_CLEAR_BASIC_FILTER",
+"GOOGLESUPER_CLEAR_CALENDAR",
+"GOOGLESUPER_CLEAR_TASKS",
+"GOOGLESUPER_CLEAR_VALUES",
+"GOOGLESUPER_COMPUTE_ROUTE_MATRIX",
+"GOOGLESUPER_COPY_DOCUMENT",
+"GOOGLESUPER_COPY_FILE",
+"GOOGLESUPER_CREATE_ALBUM",
+"GOOGLESUPER_CREATE_AUDIENCE_EXPORT",
+"GOOGLESUPER_CREATE_AUDIENCE_LIST",
+"GOOGLESUPER_CREATE_CHART",
+"GOOGLESUPER_CREATE_COMMENT",
+"GOOGLESUPER_CREATE_CUSTOMER_LIST",
+"GOOGLESUPER_CREATE_DOCUMENT",
+"GOOGLESUPER_CREATE_DOCUMENT_MARKDOWN",
+"GOOGLESUPER_CREATE_DRIVE",
+"GOOGLESUPER_CREATE_EMAIL_DRAFT",
+"GOOGLESUPER_CREATE_EVENT",
+"GOOGLESUPER_CREATE_EXPANDED_DATA_SET",
+"GOOGLESUPER_CREATE_FILE",
+"GOOGLESUPER_CREATE_FILE_FROM_TEXT",
+"GOOGLESUPER_CREATE_FOLDER",
+"GOOGLESUPER_CREATE_FOOTER",
+"GOOGLESUPER_CREATE_FOOTNOTE",
+"GOOGLESUPER_CREATE_GOOGLE_SHEET1",
+"GOOGLESUPER_CREATE_HEADER",
+"GOOGLESUPER_CREATE_LABEL",
+"GOOGLESUPER_CREATE_MEET",
+"GOOGLESUPER_CREATE_NAMED_RANGE",
+"GOOGLESUPER_CREATE_PARAGRAPH_BULLETS",
+"GOOGLESUPER_CREATE_REPLY",
+"GOOGLESUPER_CREATE_ROLLUP_PROPERTY",
+"GOOGLESUPER_CREATE_SHORTCUT_TO_FILE",
+"GOOGLESUPER_CREATE_SPREADSHEET_COLUMN",
+"GOOGLESUPER_CREATE_SPREADSHEET_ROW",
+"GOOGLESUPER_CREATE_TASK_LIST",
+"GOOGLESUPER_DELETE_COMMENT",
+"GOOGLESUPER_DELETE_CONTENT_RANGE",
+"GOOGLESUPER_DELETE_DIMENSION",
+"GOOGLESUPER_DELETE_DRAFT",
+"GOOGLESUPER_DELETE_DRIVE",
+"GOOGLESUPER_DELETE_EVENT",
+"GOOGLESUPER_DELETE_FOOTER",
+"GOOGLESUPER_DELETE_HEADER",
+"GOOGLESUPER_DELETE_MESSAGE",
+"GOOGLESUPER_DELETE_NAMED_RANGE",
+"GOOGLESUPER_DELETE_PARAGRAPH_BULLETS",
+"GOOGLESUPER_DELETE_PERMISSION",
+"GOOGLESUPER_DELETE_REPLY",
+"GOOGLESUPER_DELETE_SHEET",
+"GOOGLESUPER_DELETE_TABLE",
+"GOOGLESUPER_DELETE_TABLE_COLUMN",
+"GOOGLESUPER_DELETE_TABLE_ROW",
+"GOOGLESUPER_DELETE_TASK",
+"GOOGLESUPER_DELETE_TASK_LIST",
+"GOOGLESUPER_DISTANCE_MATRIX_API",
+"GOOGLESUPER_DOWNLOAD_FILE",
+"GOOGLESUPER_DUPLICATE_CALENDAR",
+"GOOGLESUPER_EDIT_FILE",
+"GOOGLESUPER_EMPTY_TRASH",
+"GOOGLESUPER_EVENTS_INSTANCES",
+"GOOGLESUPER_EVENTS_LIST",
+"GOOGLESUPER_EVENTS_MOVE",
+"GOOGLESUPER_EVENTS_WATCH",
+"GOOGLESUPER_EXECUTE_SQL",
+"GOOGLESUPER_FETCH_EMAILS",
+"GOOGLESUPER_FETCH_MESSAGE_BY_MESSAGE_ID",
+"GOOGLESUPER_FETCH_MESSAGE_BY_THREAD_ID",
+"GOOGLESUPER_FILES_MODIFY_LABELS",
+"GOOGLESUPER_FIND_EVENT",
+"GOOGLESUPER_FIND_FILE",
+"GOOGLESUPER_FIND_FOLDER",
+"GOOGLESUPER_FIND_FREE_SLOTS",
+"GOOGLESUPER_FIND_REPLACE",
+"GOOGLESUPER_FIND_WORKSHEET_BY_TITLE",
+"GOOGLESUPER_FORMAT_CELL",
+"GOOGLESUPER_FORWARD_MESSAGE",
+"GOOGLESUPER_FREE_BUSY_QUERY",
+"GOOGLESUPER_GENERATE_IDS",
+"GOOGLESUPER_GEOCODING_API",
+"GOOGLESUPER_GET_ABOUT",
+"GOOGLESUPER_GET_ACCOUNT",
+"GOOGLESUPER_GET_ALBUM",
+"GOOGLESUPER_GET_ATTACHMENT",
+"GOOGLESUPER_GET_AUDIENCE_EXPORT",
+"GOOGLESUPER_GET_AUDIENCE_LIST",
+"GOOGLESUPER_GET_CALENDAR",
+"GOOGLESUPER_GET_CAMPAIGN_BY_ID",
+"GOOGLESUPER_GET_CAMPAIGN_BY_NAME",
+"GOOGLESUPER_GET_CHANGES_START_PAGE_TOKEN",
+"GOOGLESUPER_GET_CHARTS_FROM_SPREADSHEET",
+"GOOGLESUPER_GET_COMMENT",
+"GOOGLESUPER_GET_CONFERENCE_RECORD_FOR_MEET",
+"GOOGLESUPER_GET_CONTACTS",
+"GOOGLESUPER_GET_CURRENT_DATE_TIME",
+"GOOGLESUPER_GET_CUSTOMER_LISTS",
+"GOOGLESUPER_GET_DIRECTION",
+"GOOGLESUPER_GET_DOCUMENT_BY_ID",
+"GOOGLESUPER_GET_DRIVE",
+"GOOGLESUPER_GET_FILE_METADATA",
+"GOOGLESUPER_GET_KEY_EVENT",
+"GOOGLESUPER_GET_MEDIA_ITEM_DOWNLOAD",
+"GOOGLESUPER_GET_MEET",
+"GOOGLESUPER_GET_METADATA",
+"GOOGLESUPER_GET_PARTICIPANT_SESSION",
+"GOOGLESUPER_GET_PEOPLE",
+"GOOGLESUPER_GET_PERMISSION",
+"GOOGLESUPER_GET_PROFILE",
+"GOOGLESUPER_GET_PROPERTY_QUOTAS_SNAPSHOT",
+"GOOGLESUPER_GET_RECORDINGS_BY_CONFERENCE_RECORD_ID",
+"GOOGLESUPER_GET_REPLY",
+"GOOGLESUPER_GET_REVISION",
+"GOOGLESUPER_GET_ROUTE",
+"GOOGLESUPER_GET_SHEET_NAMES",
+"GOOGLESUPER_GET_SPREADSHEET_BY_DATA_FILTER",
+"GOOGLESUPER_GET_SPREADSHEET_INFO",
+"GOOGLESUPER_GET_TABLE_SCHEMA",
+"GOOGLESUPER_GET_TASK",
+"GOOGLESUPER_GET_TASK_LIST",
+"GOOGLESUPER_GET_TRANSCRIPTS_BY_CONFERENCE_RECORD_ID",
+"GOOGLESUPER_GOOGLE_DRIVE_DELETE_FOLDER_OR_FILE_ACTION",
+"GOOGLESUPER_HIDE_DRIVE",
+"GOOGLESUPER_INSERT_DIMENSION",
+"GOOGLESUPER_INSERT_INLINE_IMAGE",
+"GOOGLESUPER_INSERT_PAGE_BREAK",
+"GOOGLESUPER_INSERT_TABLE_ACTION",
+"GOOGLESUPER_INSERT_TABLE_COLUMN",
+"GOOGLESUPER_INSERT_TASK",
+"GOOGLESUPER_INSERT_TEXT_ACTION",
+"GOOGLESUPER_LIST_ACCOUNTS",
+"GOOGLESUPER_LIST_ACL_RULES",
+"GOOGLESUPER_LIST_ALBUMS",
+"GOOGLESUPER_LIST_AUDIENCES",
+"GOOGLESUPER_LIST_AUDIENCE_EXPORTS",
+"GOOGLESUPER_LIST_AUDIENCE_LISTS",
+"GOOGLESUPER_LIST_CALENDARS",
+"GOOGLESUPER_LIST_CHANGES",
+"GOOGLESUPER_LIST_COMMENTS",
+"GOOGLESUPER_LIST_CONFERENCE_RECORDS",
+"GOOGLESUPER_LIST_DRAFTS",
+"GOOGLESUPER_LIST_FILES",
+"GOOGLESUPER_LIST_FILE_LABELS",
+"GOOGLESUPER_LIST_HISTORY",
+"GOOGLESUPER_LIST_KEY_EVENTS",
+"GOOGLESUPER_LIST_LABELS",
+"GOOGLESUPER_LIST_MEDIA_ITEMS",
+"GOOGLESUPER_LIST_PARTICIPANT_SESSIONS",
+"GOOGLESUPER_LIST_PERMISSIONS",
+"GOOGLESUPER_LIST_PROPERTIES",
+"GOOGLESUPER_LIST_REPLIES_TO_COMMENT",
+"GOOGLESUPER_LIST_REPORTING_DATA_ANNOTATIONS",
+"GOOGLESUPER_LIST_REVISIONS",
+"GOOGLESUPER_LIST_ROLLUP_PROPERTIES",
+"GOOGLESUPER_LIST_SEARCH_ADS360_LINKS",
+"GOOGLESUPER_LIST_SHARED_DRIVES",
+"GOOGLESUPER_LIST_SPREADSHEET_CHARTS_ACTION",
+"GOOGLESUPER_LIST_TABLES",
+"GOOGLESUPER_LIST_TASKS",
+"GOOGLESUPER_LIST_TASK_LISTS",
+"GOOGLESUPER_LIST_THREADS",
+"GOOGLESUPER_LOOKUP_SPREADSHEET_ROW",
+"GOOGLESUPER_MAPS_EMBED_API",
+"GOOGLESUPER_MODIFY_THREAD_LABELS",
+"GOOGLESUPER_MOVE_FILE",
+"GOOGLESUPER_MOVE_TASK",
+"GOOGLESUPER_MOVE_TO_TRASH",
+"GOOGLESUPER_NEARBY_SEARCH",
+"GOOGLESUPER_PARSE_FILE",
+"GOOGLESUPER_PATCH_CALENDAR",
+"GOOGLESUPER_PATCH_EVENT",
+"GOOGLESUPER_PATCH_LABEL",
+"GOOGLESUPER_PATCH_TASK",
+"GOOGLESUPER_PATCH_TASK_LIST",
+"GOOGLESUPER_QUERY_AUDIENCE_EXPORT",
+"GOOGLESUPER_QUERY_AUDIENCE_LIST",
+"GOOGLESUPER_QUERY_TABLE",
+"GOOGLESUPER_QUICK_ADD",
+"GOOGLESUPER_REMOVE_ATTENDEE"
+]
+},
+{
+"id": "google_tasks",
+"displayName": "Google Tasks",
+"description": "Remote service \u00b7 14 tools.",
+"tools": [
+"GOOGLETASKS_CLEAR_TASKS",
+"GOOGLETASKS_CREATE_TASK_LIST",
+"GOOGLETASKS_DELETE_TASK",
+"GOOGLETASKS_DELETE_TASK_LIST",
+"GOOGLETASKS_GET_TASK",
+"GOOGLETASKS_GET_TASK_LIST",
+"GOOGLETASKS_INSERT_TASK",
+"GOOGLETASKS_LIST_TASKS",
+"GOOGLETASKS_LIST_TASK_LISTS",
+"GOOGLETASKS_MOVE_TASK",
+"GOOGLETASKS_PATCH_TASK",
+"GOOGLETASKS_PATCH_TASK_LIST",
+"GOOGLETASKS_UPDATE_TASK",
+"GOOGLETASKS_UPDATE_TASK_LIST"
+]
+},
+{
+"id": "graph_memory",
+"displayName": "Graph-Memory",
+"description": "In-memory utilities \u00b7 5 tools.",
+"tools": [
+"graph_build_context",
+"graph_cypher",
+"graph_merge_suggestions",
+"graph_prune",
+"graph_query"
+]
+},
+{
+"id": "health_reminder_mcp_server",
+"displayName": "Health Reminder MCP Server",
+"description": "Scheduled / background automation \u00b7 4 tools.",
+"tools": [
+"get_status",
+"send_immediate_reminder",
+"start_reminder",
+"stop_reminder"
+]
+},
+{
+"id": "homelab_mcp_server",
+"displayName": "Homelab MCP Server",
+"description": "Remote service \u00b7 10 tools.",
+"tools": [
+"control_vm",
+"create_proxmox_lxc",
+"deploy_infrastructure",
+"get_service_status",
+"get_vm_logs",
+"list_keyring_credentials",
+"list_vms",
+"plan_terraform_service",
+"scale_services",
+"validate_infrastructure_changes"
+]
+},
+{
+"id": "hugeicons_mcp_server",
+"displayName": "Hugeicons MCP Server",
+"description": "Remote service \u00b7 5 tools.",
+"tools": [
+"get_icon_glyph_by_style",
+"get_icon_glyphs",
+"get_platform_usage",
+"list_icons",
+"search_icons"
+]
+},
+{
+"id": "icons8_mcp_server",
+"displayName": "Icons8 MCP Server",
+"description": "Remote service \u00b7 4 tools.",
+"tools": [
+"get_icon_png_url",
+"list_categories",
+"list_platforms",
+"search_icons"
+]
+},
+{
+"id": "initia_mcp",
+"displayName": "Initia MCP",
+"description": "Remote service \u00b7 2 tools.",
+"tools": [
+"ledger_status",
+"ledger_verify_address"
+]
+},
+{
+"id": "instagram",
+"displayName": "Instagram",
+"description": "Remote service \u00b7 16 tools.",
+"tools": [
+"INSTAGRAM_CREATE_CAROUSEL_CONTAINER",
+"INSTAGRAM_CREATE_MEDIA_CONTAINER",
+"INSTAGRAM_CREATE_POST",
+"INSTAGRAM_GET_CONVERSATION",
+"INSTAGRAM_GET_POST_COMMENTS",
+"INSTAGRAM_GET_POST_INSIGHTS",
+"INSTAGRAM_GET_POST_STATUS",
+"INSTAGRAM_GET_USER_INFO",
+"INSTAGRAM_GET_USER_INSIGHTS",
+"INSTAGRAM_GET_USER_MEDIA",
+"INSTAGRAM_LIST_ALL_CONVERSATIONS",
+"INSTAGRAM_LIST_ALL_MESSAGES",
+"INSTAGRAM_MARK_SEEN",
+"INSTAGRAM_REPLY_TO_COMMENT",
+"INSTAGRAM_SEND_IMAGE",
+"INSTAGRAM_SEND_TEXT_MESSAGE"
+]
+},
+{
+"id": "islamic_books_quran_reference_library",
+"displayName": "Islamic Books & Quran Reference Library",
+"description": "Remote service \u00b7 5 tools.",
+"tools": [
+"get_book_categories",
+"get_book_preview",
+"get_book_recommendations",
+"get_comparative_theology",
+"search_islamic_books"
+]
+},
+{
+"id": "itchwhmmcp",
+"displayName": "ItchWHMMCP",
+"description": "Remote service \u00b7 2 tools.",
+"tools": [
+"cpanel_cron_list",
+"whm_terminate_account"
+]
+},
+{
+"id": "jina_ai",
+"displayName": "Jina AI",
+"description": "Remote service \u00b7 21 tools.",
+"tools": [
+"capture_screenshot_url",
+"classify_text",
+"deduplicate_images",
+"deduplicate_strings",
+"expand_query",
+"extract_pdf",
+"guess_datetime_url",
+"parallel_read_url",
+"parallel_search_arxiv",
+"parallel_search_ssrn",
+"parallel_search_web",
+"primer",
+"read_url",
+"search_arxiv",
+"search_bibtex",
+"search_images",
+"search_jina_blog",
+"search_ssrn",
+"search_web",
+"show_api_key",
+"sort_by_relevance"
+]
+},
+{
+"id": "jobs_base",
+"displayName": "Jobs Base",
+"description": "Remote service \u00b7 3 tools.",
+"tools": [
+"get_job",
+"list_filters",
+"search_jobs"
+]
+},
+{
+"id": "kmb_bus",
+"displayName": "KMB Bus",
+"description": "Remote service \u00b7 5 tools.",
+"tools": [
+"find_buses_to_destination",
+"find_stop_by_name",
+"get_all_routes_at_stop",
+"get_next_bus",
+"get_route_stops_info"
+]
+},
+{
+"id": "krds_design_system",
+"displayName": "KRDS Design System",
+"description": "Remote service \u00b7 9 tools.",
+"tools": [
+"get_color_palette",
+"get_component_code",
+"get_krds_resources",
+"get_token_stats",
+"list_all_components",
+"list_component_categories",
+"search_design_tokens",
+"search_krds_components",
+"validate_krds_compliance"
+]
+},
+{
+"id": "kiwi_com",
+"displayName": "Kiwi.com",
+"description": "Remote service \u00b7 2 tools.",
+"tools": [
+"feedback-to-devs",
+"search-flight"
+]
+},
+{
+"id": "knowledge_graph_mcp_server",
+"displayName": "Knowledge Graph MCP Server",
+"description": "In-memory utilities \u00b7 2 tools.",
+"tools": [
+"add_node",
+"create_graph"
+]
+},
+{
+"id": "kubernetes_cronjob_manager",
+"displayName": "Kubernetes CronJob Manager",
+"description": "Scheduled / background automation \u00b7 7 tools.",
+"tools": [
+"create_cronjob",
+"create_cronjob_job_template",
+"delete_cronjob",
+"list_cronjobs",
+"resume_cronjob",
+"suspend_cronjob",
+"update_cronjob_schedule"
+]
+},
+{
+"id": "lenderwiki",
+"displayName": "LenderWiki",
+"description": "Remote service \u00b7 3 tools.",
+"tools": [
+"check_eligibility",
+"compare_lenders",
+"get_lender_profile"
+]
+},
+{
+"id": "linux_mcp_server",
+"displayName": "Linux MCP Server",
+"description": "Local command execution \u00b7 12 tools.",
+"tools": [
+"app_launch",
+"clipboard_read",
+"file_read",
+"get_journal_logs",
+"get_listening_ports",
+"get_process_info",
+"get_service_logs",
+"get_service_status",
+"list_block_devices",
+"list_processes",
+"notification_send",
+"read_file"
+]
+},
+{
+"id": "littlesis_api_server",
+"displayName": "LittleSis API Server",
+"description": "Remote service \u00b7 8 tools.",
+"tools": [
+"get_entities",
+"get_entity",
+"get_entity_connections",
+"get_entity_extensions",
+"get_entity_lists",
+"get_entity_relationships",
+"get_relationship",
+"search_entities"
+]
+},
+{
+"id": "local_rag",
+"displayName": "Local RAG",
+"description": "Local filesystem access \u00b7 2 tools.",
+"tools": [
+"ingest_data",
+"query_documents"
+]
+},
+{
+"id": "local_shell_executor",
+"displayName": "Local Shell Executor",
+"description": "Local command execution \u00b7 2 tools.",
+"tools": [
+"exec_bash_script",
+"run_command"
+]
+},
+{
+"id": "localstack_mcp_server",
+"displayName": "LocalStack MCP Server",
+"description": "Local command execution \u00b7 3 tools.",
+"tools": [
+"localstack-aws-client",
+"localstack-deployer",
+"localstack-management"
+]
+},
+{
+"id": "localizable_xstrings_mcp_server",
+"displayName": "Localizable XStrings MCP Server",
+"description": "Local filesystem access \u00b7 2 tools.",
+"tools": [
+"get_keys_tool",
+"get_languages_tool"
+]
+},
+{
+"id": "log_rotation_manager",
+"displayName": "Log Rotation Manager",
+"description": "Scheduled / background automation \u00b7 7 tools.",
+"tools": [
+"list_log_rotation_jobs",
+"pause_log_maintenance",
+"remove_log_rotation_job",
+"resume_log_maintenance",
+"schedule_access_log_archive",
+"schedule_log_cleanup",
+"schedule_log_rotation"
+]
+},
+{
+"id": "mcp_background_job_server",
+"displayName": "MCP Background Job Server",
+"description": "Scheduled / background automation \u00b7 5 tools.",
+"tools": [
+"get_job_output",
+"interact_with_job",
+"kill_job",
+"list_jobs",
+"tail_job_output"
+]
+},
+{
+"id": "mcp_background_task_server",
+"displayName": "MCP Background Task Server",
+"description": "Scheduled / background automation \u00b7 6 tools.",
+"tools": [
+"get-task-stderr",
+"get-task-stdout",
+"list-background-tasks",
+"run-background-task",
+"send-to-task-stdin",
+"stop-background-task"
+]
+},
+{
+"id": "mcp_claude_code",
+"displayName": "MCP Claude Code",
+"description": "Local filesystem access \u00b7 2 tools.",
+"tools": [
+"read",
+"run_command"
+]
+},
+{
+"id": "mcp_code_flow_analyzer",
+"displayName": "MCP Code Flow Analyzer",
+"description": "Local filesystem access \u00b7 2 tools.",
+"tools": [
+"findCallers",
+"traceBusinessFlow"
+]
+},
+{
+"id": "mcp_contemplation",
+"displayName": "MCP Contemplation",
+"description": "Scheduled / background automation \u00b7 3 tools.",
+"tools": [
+"get_insights",
+"get_status",
+"stop_contemplation"
+]
+},
+{
+"id": "mcp_firebird",
+"displayName": "MCP Firebird",
+"description": "In-memory utilities \u00b7 3 tools.",
+"tools": [
+"backup-database",
+"execute-query",
+"get-tool-help"
+]
+},
+{
+"id": "mcp_opener",
+"displayName": "MCP Opener",
+"description": "Local command execution \u00b7 2 tools.",
+"tools": [
+"open_browser",
+"open_file"
+]
+},
+{
+"id": "mcp_printer_server",
+"displayName": "MCP Printer Server",
+"description": "Local command execution \u00b7 3 tools.",
+"tools": [
+"get_print_queue",
+"list_printers",
+"print_file"
+]
+},
+{
+"id": "mcp_ssh_agent",
+"displayName": "MCP SSH Agent",
+"description": "Local filesystem access \u00b7 2 tools.",
+"tools": [
+"getHostInfo",
+"uploadFile"
+]
+},
+{
+"id": "mcp_server_for_singapore_government_open_data",
+"displayName": "MCP Server for Singapore Government Open Data",
+"description": "Remote service \u00b7 10 tools.",
+"tools": [
+"datagovsg_get_collection",
+"datagovsg_get_dataset_metadata",
+"datagovsg_initiate_download",
+"datagovsg_list_collections",
+"datagovsg_list_datasets",
+"datagovsg_poll_download",
+"datagovsg_search_dataset",
+"singstat_get_metadata",
+"singstat_get_table_data",
+"singstat_search_resources"
+]
+},
+{
+"id": "mcp_xcode",
+"displayName": "MCP Xcode",
+"description": "Local command execution \u00b7 5 tools.",
+"tools": [
+"boot_simulator",
+"build_xcode",
+"install_app",
+"list_simulators",
+"shutdown_simulator"
+]
+},
+{
+"id": "mlb_stats_server",
+"displayName": "MLB Stats Server",
+"description": "Remote service \u00b7 45 tools.",
+"tools": [
+"create_bb_profile_plot",
+"create_spraychart_plot",
+"create_strike_zone_plot",
+"create_teams_plot",
+"get_available_endpoints",
+"get_boxscore",
+"get_game_highlight_data",
+"get_game_pace",
+"get_game_scoring_play_data",
+"get_last_game",
+"get_league_leader_data",
+"get_linescore",
+"get_meta",
+"get_next_game",
+"get_notes",
+"get_pitching_stats",
+"get_pitching_stats_bref",
+"get_pitching_stats_range",
+"get_player_splits",
+"get_player_stats",
+"get_playerid_lookup",
+"get_pybaseball_standings",
+"get_schedule",
+"get_schedule_and_record",
+"get_standings",
+"get_statcast_batter_data",
+"get_statcast_batter_exitvelo_barrels",
+"get_statcast_batter_expected_stats",
+"get_statcast_batter_percentile_ranks",
+"get_statcast_batter_pitch_arsenal",
+"get_statcast_data",
+"get_statcast_pitcher_data",
+"get_statcast_pitcher_exitvelo_barrels",
+"get_statcast_pitcher_expected_stats",
+"get_statcast_pitcher_percentile_ranks",
+"get_statcast_pitcher_pitch_arsenal",
+"get_statcast_single_game",
+"get_team_batting",
+"get_team_fielding",
+"get_team_leaders",
+"get_team_pitching",
+"get_team_roster",
+"get_top_prospects",
+"lookup_player",
+"reverse_lookup_player"
+]
+},
+{
+"id": "mtg_mcp_server",
+"displayName": "MTG MCP Server",
+"description": "Remote service \u00b7 69 tools.",
+"tools": [
+"archetype_comparison",
+"archetype_decklist",
+"budget_upgrade",
+"build_around",
+"bulk_ban_list",
+"bulk_card_in_formats",
+"bulk_card_lookup",
+"bulk_card_search",
+"bulk_format_legality",
+"bulk_format_search",
+"bulk_format_staples",
+"bulk_random_card",
+"bulk_similar_cards",
+"card_comparison",
+"color_identity_staples",
+"combat_calculator",
+"commander_comparison",
+"commander_overview",
+"complete_deck",
+"deck_analysis",
+"deck_validate",
+"draft_archetype_stats",
+"draft_card_ratings",
+"draft_log_review",
+"draft_pack_pick",
+"draft_signal_read",
+"edhrec_card_synergy",
+"edhrec_commander_staples",
+"evaluate_upgrade",
+"format_entry_guide",
+"goldfish_archetype_list",
+"goldfish_deck_price",
+"goldfish_format_staples",
+"goldfish_metagame",
+"keyword_explain",
+"metagame_snapshot",
+"moxfield_deck_info",
+"moxfield_decklist",
+"moxfield_search_decks",
+"moxfield_user_decks",
+"ping",
+"precon_upgrade",
+"price_comparison",
+"rotation_check",
+"rules_interaction",
+"rules_lookup",
+"rules_scenario",
+"scryfall_card_details",
+"scryfall_card_price",
+"scryfall_card_rulings",
+"scryfall_search_cards",
+"scryfall_set_info",
+"scryfall_whats_new",
+"sealed_pool_build",
+"set_overview",
+"sideboard_guide",
+"sideboard_matrix",
+"spellbook_combo_details",
+"spellbook_estimate_bracket",
+"spellbook_find_combos",
+"spellbook_find_decklist_combos",
+"spicerack_format_decklists",
+"spicerack_recent_tournaments",
+"spicerack_tournament_results",
+"suggest_cuts",
+"suggest_mana_base",
+"suggest_sideboard",
+"theme_search",
+"tribal_staples"
+]
+},
+{
+"id": "malaysia_transit_mcp",
+"displayName": "Malaysia Transit MCP",
+"description": "Remote service \u00b7 43 tools.",
+"tools": [
+"calculate_fare",
+"calculate_journey_fare",
+"calculate_ktm_komuter_fare",
+"detect_location_area",
+"find_nearby_ktm_stations",
+"find_nearby_stops",
+"find_nearby_stops_with_arrivals",
+"find_nearby_stops_with_routes",
+"get_api_analytics",
+"get_area_analytics",
+"get_area_info",
+"get_debug_info",
+"get_fare_routes",
+"get_ktm_komuter_fare_matrix",
+"get_ktm_komuter_stations",
+"get_ktm_schedules",
+"get_ktm_station_departures",
+"get_ktm_stations",
+"get_live_vehicles",
+"get_next_departure",
+"get_penang_ferry_fare",
+"get_penang_ferry_next_departure",
+"get_penang_ferry_overview",
+"get_penang_ferry_schedule",
+"get_penang_ferry_terminals",
+"get_provider_status",
+"get_route_departures",
+"get_route_details",
+"get_route_directions_for_fare",
+"get_route_geometry",
+"get_route_origin",
+"get_route_schedule",
+"get_route_status",
+"get_route_stops",
+"get_route_stops_for_fare",
+"get_stop_arrivals",
+"get_stop_details",
+"get_stop_routes",
+"get_system_health",
+"hello",
+"list_routes",
+"list_service_areas",
+"search_stops"
+]
+},
+{
+"id": "math_mcp",
+"displayName": "Math-MCP",
+"description": "In-memory utilities \u00b7 22 tools.",
+"tools": [
+"add",
+"arccos",
+"arcsin",
+"arctan",
+"ceiling",
+"cos",
+"degreesToRadians",
+"division",
+"floor",
+"max",
+"mean",
+"median",
+"min",
+"mode",
+"modulo",
+"multiply",
+"radiansToDegrees",
+"round",
+"sin",
+"subtract",
+"sum",
+"tan"
+]
+},
+{
+"id": "mavis_mcp_server",
+"displayName": "Mavis MCP Server",
+"description": "Remote service \u00b7 21 tools.",
+"tools": [
+"mavis_agent_info",
+"mavis_agent_list",
+"mavis_comm_peers",
+"mavis_comm_send",
+"mavis_config_show",
+"mavis_cron_create",
+"mavis_cron_delete",
+"mavis_cron_list",
+"mavis_hook_list",
+"mavis_mcp_call",
+"mavis_memory_search",
+"mavis_session_diff",
+"mavis_session_info",
+"mavis_session_list",
+"mavis_session_messages",
+"mavis_session_new",
+"mavis_skill_info",
+"mavis_skill_list",
+"mavis_spawn_worker",
+"mavis_status",
+"mavis_usage"
+]
+},
+{
+"id": "mcp_omega_brain",
+"displayName": "Mcp-Omega-Brain",
+"description": "In-memory utilities \u00b7 3 tools.",
+"tools": [
+"omega_brain_report",
+"omega_execute",
+"omega_seal_run"
+]
+},
+{
+"id": "medical_terminologies_mcp",
+"displayName": "Medical Terminologies MCP",
+"description": "Remote service \u00b7 31 tools.",
+"tools": [
+"atc_classify",
+"atc_lookup",
+"atc_members",
+"cid10_chapter",
+"cid10_chapters",
+"cid10_lookup",
+"cid10_search",
+"find_equivalent",
+"icd11_chapters",
+"icd11_hierarchy",
+"icd11_lookup",
+"icd11_postcoordination",
+"icd11_search",
+"loinc_answers",
+"loinc_details",
+"loinc_panels",
+"loinc_search",
+"map_icd10_to_icd11",
+"map_loinc_to_snomed",
+"mesh_descriptor",
+"mesh_qualifiers",
+"mesh_search",
+"mesh_tree",
+"rxnorm_classes",
+"rxnorm_concept",
+"rxnorm_ingredients",
+"rxnorm_ndc",
+"rxnorm_search",
+"terminology_diff",
+"terminology_versions",
+"validate_codes"
+]
+},
+{
+"id": "memstem_memstem",
+"displayName": "Memstem/Memstem",
+"description": "Local filesystem access \u00b7 5 tools.",
+"tools": [
+"memstem_get",
+"memstem_get_skill",
+"memstem_list_skills",
+"memstem_search",
+"memstem_upsert"
+]
+},
+{
+"id": "mesh_mcp",
+"displayName": "Mesh MCP",
+"description": "Remote service \u00b7 20 tools.",
+"tools": [
+"archive_contact",
+"createContact",
+"createGroup",
+"createNote",
+"find_duplicates",
+"getContact",
+"getEmails",
+"getEvents",
+"getGroups",
+"getNotes",
+"getRecentEmails",
+"getRecentReminders",
+"getUpcomingEvents",
+"getUpcomingReminders",
+"get_user_information",
+"merge_contacts",
+"restore_contact",
+"searchContacts",
+"updateContact",
+"updateGroup"
+]
+},
+{
+"id": "metricsign",
+"displayName": "MetricSign",
+"description": "Remote service \u00b7 6 tools.",
+"tools": [
+"get_data_chain",
+"get_environment_summary",
+"get_fix_suggestion",
+"get_incidents",
+"get_refresh_status",
+"search_datasets"
+]
+},
+{
+"id": "misterclaw",
+"displayName": "MiSTerClaw",
+"description": "Remote service \u00b7 5 tools.",
+"tools": [
+"mister_launch",
+"mister_osd_navigate",
+"mister_osd_visible",
+"mister_reload",
+"mister_shell"
+]
+},
+{
+"id": "microsoft_learn_mcp",
+"displayName": "Microsoft Learn MCP",
+"description": "Remote service \u00b7 3 tools.",
+"tools": [
+"microsoft_code_sample_search",
+"microsoft_docs_fetch",
+"microsoft_docs_search"
+]
+},
+{
+"id": "midos_research_protocol",
+"displayName": "MidOS Research Protocol",
+"description": "In-memory utilities \u00b7 2 tools.",
+"tools": [
+"chunk_code",
+"episodic_store"
+]
+},
+{
+"id": "minecraft_ops_mcp",
+"displayName": "Minecraft Ops MCP",
+"description": "Remote service \u00b7 7 tools.",
+"tools": [
+"msmp.allowlist.set",
+"msmp.gamerules.update",
+"msmp.ip_bans.clear",
+"msmp.operators.remove",
+"msmp.server.save",
+"msmp.server_settings.list",
+"server.start"
+]
+},
+{
+"id": "ngss_standards_explorer",
+"displayName": "NGSS Standards Explorer",
+"description": "Remote service \u00b7 8 tools.",
+"tools": [
+"get_3d_components",
+"get_standard",
+"get_unit_suggestions",
+"search_by_crosscutting_concept",
+"search_by_disciplinary_core_idea",
+"search_by_domain",
+"search_by_practice",
+"search_standards"
+]
+},
+{
+"id": "npm_sentinel_mcp",
+"displayName": "NPM Sentinel MCP",
+"description": "Remote service \u00b7 19 tools.",
+"tools": [
+"npmAlternatives",
+"npmChangelogAnalysis",
+"npmCompare",
+"npmDeprecated",
+"npmDeps",
+"npmLatest",
+"npmLicenseCompatibility",
+"npmMaintainers",
+"npmMaintenance",
+"npmPackageReadme",
+"npmQuality",
+"npmRepoStats",
+"npmScore",
+"npmSearch",
+"npmSize",
+"npmTrends",
+"npmTypes",
+"npmVersions",
+"npmVulnerabilities"
+]
+},
+{
+"id": "nws_weather_aviation",
+"displayName": "NWS Weather & Aviation",
+"description": "Remote service \u00b7 58 tools.",
+"tools": [
+"alerts_active",
+"alerts_active_area",
+"alerts_active_count",
+"alerts_active_region",
+"alerts_active_zone",
+"alerts_query",
+"alerts_single",
+"alerts_types",
+"cwa",
+"cwas",
+"cwsu",
+"glossary",
+"gridpoint",
+"gridpoint_forecast",
+"gridpoint_forecast_hourly",
+"gridpoint_stations",
+"icons",
+"iconsDualCondition",
+"icons_summary",
+"latest_product_type_location",
+"location_products",
+"obs_station",
+"obs_stations",
+"office",
+"office_headline",
+"office_headlines",
+"point",
+"point_stations",
+"product",
+"product_locations",
+"product_types",
+"products_query",
+"products_type",
+"products_type_location",
+"products_type_locations",
+"radar_profiler",
+"radar_queue",
+"radar_server",
+"radar_servers",
+"radar_station",
+"radar_station_alarms",
+"radar_stations",
+"satellite_thumbnails",
+"sigmet",
+"sigmetQuery",
+"sigmetsByATSU",
+"sigmetsByATSUByDate",
+"station_observation_latest",
+"station_observation_list",
+"station_observation_time",
+"taf",
+"tafs",
+"zone",
+"zone_forecast",
+"zone_list",
+"zone_list_type",
+"zone_obs",
+"zone_stations"
+]
+},
+{
+"id": "newsdigest_mcp",
+"displayName": "NewsDigest MCP",
+"description": "Local filesystem access \u00b7 3 tools.",
+"tools": [
+"get_definitions",
+"get_type_in_module",
+"rename_symbol"
+]
+},
+{
+"id": "nextcut",
+"displayName": "NextCut",
+"description": "Remote service \u00b7 15 tools.",
+"tools": [
+"add_captions",
+"create_slideshow",
+"extract_thumbnail",
+"get_render_status",
+"get_template",
+"get_usage",
+"html_to_image",
+"list_renders",
+"list_templates",
+"probe_video",
+"render_template",
+"render_video",
+"smart_stitch",
+"stitch_videos",
+"trim_video"
+]
+},
+{
+"id": "node_js_debugger_mcp_server",
+"displayName": "Node.js Debugger MCP Server",
+"description": "Local command execution \u00b7 2 tools.",
+"tools": [
+"kill_process",
+"start_node_process"
+]
+},
+{
+"id": "notification_dispatcher",
+"displayName": "Notification Dispatcher",
+"description": "Scheduled / background automation \u00b7 7 tools.",
+"tools": [
+"cancel_scheduled_notification",
+"list_scheduled_notifications",
+"pause_notification_channel",
+"resume_notification_channel",
+"schedule_push_notification",
+"schedule_sms_broadcast",
+"schedule_webhook_dispatch"
+]
+},
+{
+"id": "notion",
+"displayName": "Notion",
+"description": "Remote service \u00b7 14 tools.",
+"tools": [
+"notion-create-comment",
+"notion-create-database",
+"notion-create-pages",
+"notion-create-view",
+"notion-duplicate-page",
+"notion-fetch",
+"notion-get-comments",
+"notion-get-teams",
+"notion-get-users",
+"notion-move-pages",
+"notion-search",
+"notion-update-data-source",
+"notion-update-page",
+"notion-update-view"
+]
+},
+{
+"id": "obsidian_mcp_pgvector_ollama_self_hosted",
+"displayName": "Obsidian MCP (pgvector + Ollama, self-hosted)",
+"description": "Local filesystem access \u00b7 5 tools.",
+"tools": [
+"find_orphans",
+"get_links",
+"keyword_search",
+"list_notes",
+"semantic_search"
+]
+},
+{
+"id": "onesignal",
+"displayName": "OneSignal",
+"description": "Remote service \u00b7 31 tools.",
+"tools": [
+"create_alias_by_subscription",
+"create_or_update_alias",
+"create_segment",
+"create_subscription",
+"create_template",
+"create_user",
+"export_audience_activity_csv",
+"export_subscriptions_csv",
+"get_segment",
+"get_template",
+"get_user_identity",
+"get_user_identity_by_subscription",
+"list_messages",
+"list_segments",
+"list_templates",
+"onesignal_config",
+"onesignal_health",
+"onesignal_reference_overview",
+"send_message",
+"start_live_activity",
+"transfer_subscription",
+"unsubscribe_email",
+"update_live_activity",
+"update_segment",
+"update_subscription",
+"update_subscription_by_token",
+"update_template",
+"update_user",
+"view_message",
+"view_outcomes",
+"view_user"
+]
+},
+{
+"id": "open_ephemeris",
+"displayName": "Open Ephemeris",
+"description": "In-memory utilities \u00b7 2 tools.",
+"tools": [
+"chart_wheel_on_planet_click",
+"electional_station_tracker"
+]
+},
+{
+"id": "opensips_mcp_server",
+"displayName": "OpenSIPS MCP Server",
+"description": "Local command execution \u00b7 21 tools.",
+"tools": [
+"acc_query_cdrs",
+"avp_set",
+"b2b_sca_list",
+"bench_quick_register",
+"carrierroute_deactivate_host",
+"cfg_add_module",
+"cfg_explain",
+"cfg_generate_iterative",
+"cfg_list_lint_rules",
+"cfg_m4_check",
+"cfg_migrate_plan",
+"cfg_parse",
+"cfg_validate",
+"db_table_list_backups",
+"dialplan_reload",
+"docker_deploy_scenario",
+"docker_list_scenarios",
+"docker_logs",
+"docker_restart",
+"docker_status",
+"get_process_list"
+]
+},
+{
+"id": "openwebsearch",
+"displayName": "OpenWebSearch",
+"description": "Remote service \u00b7 6 tools.",
+"tools": [
+"fetchCsdnArticle",
+"fetchGithubReadme",
+"fetchJuejinArticle",
+"fetchLinuxDoArticle",
+"fetchWebContent",
+"search"
+]
+},
+{
+"id": "orcaslicer_mcp_server",
+"displayName": "OrcaSlicer MCP Server",
+"description": "Local filesystem access \u00b7 3 tools.",
+"tools": [
+"analyze_gcode_metadata",
+"get_profile_content",
+"update_profile_setting"
+]
+},
+{
+"id": "orgo_mcp_server",
+"displayName": "Orgo MCP Server",
+"description": "Remote service \u00b7 13 tools.",
+"tools": [
+"orgo_bash",
+"orgo_click",
+"orgo_create_computer",
+"orgo_delete_project",
+"orgo_double_click",
+"orgo_download_file",
+"orgo_drag",
+"orgo_exec",
+"orgo_restart_computer",
+"orgo_screenshot",
+"orgo_start_project",
+"orgo_stream_status",
+"orgo_wait"
+]
+},
+{
+"id": "outlook",
+"displayName": "Outlook",
+"description": "Remote service \u00b7 51 tools.",
+"tools": [
+"OUTLOOK_ADD_EVENT_ATTACHMENT",
+"OUTLOOK_ADD_MAIL_ATTACHMENT",
+"OUTLOOK_CALENDAR_CREATE_EVENT",
+"OUTLOOK_CREATE_ATTACHMENT_UPLOAD_SESSION",
+"OUTLOOK_CREATE_CALENDAR",
+"OUTLOOK_CREATE_CONTACT",
+"OUTLOOK_CREATE_CONTACT_FOLDER",
+"OUTLOOK_CREATE_DRAFT",
+"OUTLOOK_CREATE_DRAFT_REPLY",
+"OUTLOOK_CREATE_EMAIL_RULE",
+"OUTLOOK_CREATE_MAIL_FOLDER",
+"OUTLOOK_CREATE_MASTER_CATEGORY",
+"OUTLOOK_DELETE_CONTACT",
+"OUTLOOK_DELETE_EMAIL_RULE",
+"OUTLOOK_DELETE_EVENT",
+"OUTLOOK_DELETE_MAIL_FOLDER",
+"OUTLOOK_DOWNLOAD_OUTLOOK_ATTACHMENT",
+"OUTLOOK_GET_CALENDAR_VIEW",
+"OUTLOOK_GET_CONTACT",
+"OUTLOOK_GET_CONTACT_FOLDERS",
+"OUTLOOK_GET_EVENT",
+"OUTLOOK_GET_MAILBOX_SETTINGS",
+"OUTLOOK_GET_MAIL_DELTA",
+"OUTLOOK_GET_MAIL_TIPS",
+"OUTLOOK_GET_MASTER_CATEGORIES",
+"OUTLOOK_GET_MESSAGE",
+"OUTLOOK_GET_PROFILE",
+"OUTLOOK_GET_SCHEDULE",
+"OUTLOOK_GET_SUPPORTED_LANGUAGES",
+"OUTLOOK_GET_SUPPORTED_TIME_ZONES",
+"OUTLOOK_LIST_CALENDARS",
+"OUTLOOK_LIST_CONTACTS",
+"OUTLOOK_LIST_EMAIL_RULES",
+"OUTLOOK_LIST_EVENTS",
+"OUTLOOK_LIST_EVENT_ATTACHMENTS",
+"OUTLOOK_LIST_MAIL_FOLDERS",
+"OUTLOOK_LIST_MESSAGES",
+"OUTLOOK_LIST_OUTLOOK_ATTACHMENTS",
+"OUTLOOK_LIST_REMINDERS",
+"OUTLOOK_LIST_USERS",
+"OUTLOOK_MOVE_MESSAGE",
+"OUTLOOK_QUERY_EMAILS",
+"OUTLOOK_REPLY_EMAIL",
+"OUTLOOK_SEARCH_MESSAGES",
+"OUTLOOK_SEND_DRAFT",
+"OUTLOOK_SEND_EMAIL",
+"OUTLOOK_UPDATE_CALENDAR_EVENT",
+"OUTLOOK_UPDATE_CONTACT",
+"OUTLOOK_UPDATE_EMAIL",
+"OUTLOOK_UPDATE_EMAIL_RULE",
+"OUTLOOK_UPDATE_MAILBOX_SETTINGS"
+]
+},
+{
+"id": "panko_alerts_food_safety_data",
+"displayName": "Panko Alerts \u2014 Food Safety Data",
+"description": "Remote service \u00b7 5 tools.",
+"tools": [
+"check_restaurant_inspections",
+"get_food_safety_alerts",
+"search_food_recalls",
+"search_food_safety_guides",
+"search_outbreaks"
+]
+},
+{
+"id": "paper_search",
+"displayName": "Paper Search",
+"description": "Remote service \u00b7 25 tools.",
+"tools": [
+"download_arxiv",
+"download_biorxiv",
+"download_crossref",
+"download_iacr",
+"download_medrxiv",
+"download_pubmed",
+"download_semantic",
+"fetch",
+"get_crossref_paper_by_doi",
+"read_arxiv_paper",
+"read_biorxiv_paper",
+"read_crossref_paper",
+"read_iacr_paper",
+"read_medrxiv_paper",
+"read_pubmed_paper",
+"read_semantic_paper",
+"search",
+"search_arxiv",
+"search_biorxiv",
+"search_crossref",
+"search_google_scholar",
+"search_iacr",
+"search_medrxiv",
+"search_pubmed",
+"search_semantic"
+]
+},
+{
+"id": "parallel_web_search",
+"displayName": "Parallel Web Search",
+"description": "Remote service \u00b7 2 tools.",
+"tools": [
+"web_fetch",
+"web_search_preview"
+]
+},
+{
+"id": "partle",
+"displayName": "Partle",
+"description": "In-memory utilities \u00b7 2 tools.",
+"tools": [
+"get_stats",
+"get_store"
+]
+},
+{
+"id": "persistent_shell_mcp",
+"displayName": "Persistent Shell MCP",
+"description": "Local command execution \u00b7 8 tools.",
+"tools": [
+"create_workspace",
+"destroy_workspace",
+"execute_command",
+"get_output",
+"list_workspaces",
+"send_input",
+"start_process",
+"stop_process"
+]
+},
+{
+"id": "playwright",
+"displayName": "Playwright",
+"description": "Remote service \u00b7 66 tools.",
+"tools": [
+"browser_annotate",
+"browser_click",
+"browser_close",
+"browser_console_messages",
+"browser_cookie_clear",
+"browser_cookie_delete",
+"browser_cookie_get",
+"browser_cookie_list",
+"browser_cookie_set",
+"browser_drag",
+"browser_drop",
+"browser_evaluate",
+"browser_file_upload",
+"browser_fill_form",
+"browser_generate_locator",
+"browser_get_config",
+"browser_handle_dialog",
+"browser_hide_highlight",
+"browser_highlight",
+"browser_hover",
+"browser_localstorage_clear",
+"browser_localstorage_delete",
+"browser_localstorage_get",
+"browser_localstorage_list",
+"browser_localstorage_set",
+"browser_mouse_click_xy",
+"browser_mouse_down",
+"browser_mouse_drag_xy",
+"browser_mouse_move_xy",
+"browser_mouse_up",
+"browser_mouse_wheel",
+"browser_navigate",
+"browser_navigate_back",
+"browser_network_request",
+"browser_network_requests",
+"browser_network_state_set",
+"browser_pdf_save",
+"browser_press_key",
+"browser_resize",
+"browser_resume",
+"browser_route",
+"browser_route_list",
+"browser_run_code_unsafe",
+"browser_select_option",
+"browser_sessionstorage_clear",
+"browser_sessionstorage_delete",
+"browser_sessionstorage_get",
+"browser_sessionstorage_list",
+"browser_sessionstorage_set",
+"browser_set_storage_state",
+"browser_snapshot",
+"browser_start_tracing",
+"browser_start_video",
+"browser_stop_tracing",
+"browser_stop_video",
+"browser_storage_state",
+"browser_tabs",
+"browser_take_screenshot",
+"browser_type",
+"browser_unroute",
+"browser_verify_element_visible",
+"browser_verify_list_visible",
+"browser_verify_text_visible",
+"browser_verify_value",
+"browser_video_chapter",
+"browser_wait_for"
+]
+},
+{
+"id": "plith",
+"displayName": "Plith",
+"description": "Remote service \u00b7 10 tools.",
+"tools": [
+"burnrate_budget",
+"burnrate_optimize",
+"burnrate_track",
+"dedupq_complete",
+"guardrail_create_policy",
+"guardrail_list_policies",
+"pitfalldb_query",
+"pitfalldb_stats",
+"qualitygate_trends",
+"qualitygate_validate"
+]
+},
+{
+"id": "podcast_commerce_intelligence",
+"displayName": "Podcast Commerce Intelligence",
+"description": "Remote service \u00b7 2 tools.",
+"tools": [
+"generate_show_notes_section",
+"track_product_trends"
+]
+},
+{
+"id": "podcast_transcripts_on_demand",
+"displayName": "Podcast Transcripts On-Demand",
+"description": "Remote service \u00b7 5 tools.",
+"tools": [
+"get_latest_episodes",
+"get_transcript",
+"give_feedback",
+"search_episodes",
+"search_episodes_by_topic"
+]
+},
+{
+"id": "polymarket",
+"displayName": "Polymarket",
+"description": "Remote service \u00b7 7 tools.",
+"tools": [
+"analyze_market",
+"get_event",
+"get_market",
+"get_trades",
+"list_tags",
+"search_events",
+"search_markets"
+]
+},
+{
+"id": "powerpoint_translator",
+"displayName": "PowerPoint Translator",
+"description": "Local filesystem access \u00b7 2 tools.",
+"tools": [
+"post_process_powerpoint",
+"translate_powerpoint"
+]
+},
+{
+"id": "puckapi",
+"displayName": "PuckAPI",
+"description": "Remote service \u00b7 8 tools.",
+"tools": [
+"get_games",
+"get_goalie_stats",
+"get_head_to_head",
+"get_line_movement",
+"get_schedule",
+"get_standings",
+"get_team_stats",
+"list_teams"
+]
+},
+{
+"id": "pulse",
+"displayName": "Pulse",
+"description": "Remote service \u00b7 29 tools.",
+"tools": [
+"compare_destinations",
+"convert_currency",
+"create_trip_skeleton",
+"estimate_trip_cost",
+"generate_packing_list",
+"get_blog_recommendations",
+"get_community_routes",
+"get_events",
+"get_local_tips",
+"get_safety_info",
+"get_session_context",
+"get_sponge_stats",
+"get_travel_persona",
+"get_trending",
+"get_trip_alerts",
+"get_trip_insights",
+"get_trip_patterns",
+"get_visa_info",
+"get_weather_forecast",
+"list_destinations",
+"save_to_planner",
+"save_trip",
+"search_flights",
+"search_hotels",
+"set_trip_context",
+"submit_feedback",
+"suggest_itinerary_nearby",
+"suggest_restaurants",
+"validate_trip"
+]
+},
+{
+"id": "remnux_mcp_server",
+"displayName": "REMnux MCP Server",
+"description": "Local command execution \u00b7 8 tools.",
+"tools": [
+"analyze_file",
+"check_tools",
+"download_file",
+"extract_archive",
+"get_file_info",
+"get_tool_help",
+"run_tool",
+"upload_from_host"
+]
+},
+{
+"id": "reddit",
+"displayName": "Reddit",
+"description": "Remote service \u00b7 10 tools.",
+"tools": [
+"REDDIT_CREATE_REDDIT_POST",
+"REDDIT_DELETE_REDDIT_COMMENT",
+"REDDIT_DELETE_REDDIT_POST",
+"REDDIT_EDIT_REDDIT_COMMENT_OR_POST",
+"REDDIT_GET_USER_FLAIR",
+"REDDIT_POST_REDDIT_COMMENT",
+"REDDIT_RETRIEVE_POST_COMMENTS",
+"REDDIT_RETRIEVE_REDDIT_POST",
+"REDDIT_RETRIEVE_SPECIFIC_COMMENT",
+"REDDIT_SEARCH_ACROSS_SUBREDDITS"
+]
+},
+{
+"id": "rekindle",
+"displayName": "Rekindle",
+"description": "Local filesystem access \u00b7 2 tools.",
+"tools": [
+"boot_report",
+"end_session"
+]
+},
+{
+"id": "report_needs",
+"displayName": "Report Needs",
+"description": "Remote service \u00b7 7 tools.",
+"tools": [
+"comment_need",
+"get_categories",
+"get_need",
+"get_stats",
+"list_needs",
+"report_need",
+"vote_need"
+]
+},
+{
+"id": "rolldev_mcp_server",
+"displayName": "RollDev MCP Server",
+"description": "Local command execution \u00b7 7 tools.",
+"tools": [
+"rolldev_composer",
+"rolldev_list_environments",
+"rolldev_magento2_init",
+"rolldev_magento_cli",
+"rolldev_php_script",
+"rolldev_start_svc",
+"rolldev_stop_project"
+]
+},
+{
+"id": "roo_code_memory_bank_mcp_server",
+"displayName": "Roo Code Memory Bank MCP Server",
+"description": "Local filesystem access \u00b7 2 tools.",
+"tools": [
+"append_memory_bank_entry",
+"read_memory_bank_file"
+]
+},
+{
+"id": "sqlite",
+"displayName": "SQLite",
+"description": "Local filesystem access \u00b7 6 tools.",
+"tools": [
+"append_insight",
+"create_table",
+"describe-table",
+"list_tables",
+"read_query",
+"write_query"
+]
+},
+{
+"id": "ssh_mcp_server",
+"displayName": "SSH MCP Server",
+"description": "Local filesystem access \u00b7 3 tools.",
+"tools": [
+"ssh_agent_ensure",
+"ssh_key_list",
+"ssh_key_load"
+]
+},
+{
+"id": "safeagent_token_safety_38_mcp_tools_for_defi_security",
+"displayName": "SafeAgent Token Safety \u2014 38 MCP Tools for DeFi Security",
+"description": "Remote service \u00b7 2 tools.",
+"tools": [
+"agent_reputation",
+"verify_agent"
+]
+},
+{
+"id": "saju_insights",
+"displayName": "Saju Insights",
+"description": "Remote service \u00b7 7 tools.",
+"tools": [
+"analyze_saju",
+"check_compatibility",
+"convert_calendar",
+"get_dae_un",
+"get_daily_fortune",
+"get_fortune_by_period",
+"manage_settings"
+]
+},
+{
+"id": "scrivener_mcp_server",
+"displayName": "Scrivener MCP Server",
+"description": "Local filesystem access \u00b7 4 tools.",
+"tools": [
+"create_document",
+"get_structure",
+"rename_document",
+"set_include_in_compile"
+]
+},
+{
+"id": "seoul_essentials",
+"displayName": "Seoul Essentials",
+"description": "Remote service \u00b7 4 tools.",
+"tools": [
+"find_nearby",
+"find_places",
+"get_place_detail",
+"get_subway_timetable"
+]
+},
+{
+"id": "serial_mcp_server",
+"displayName": "Serial MCP Server",
+"description": "In-memory utilities \u00b7 7 tools.",
+"tools": [
+"serial_close",
+"serial_get_signals",
+"serial_list_connections",
+"serial_list_ports",
+"serial_open",
+"serial_read",
+"serial_set_signals"
+]
+},
+{
+"id": "shell_mcp",
+"displayName": "Shell-MCP",
+"description": "Local command execution \u00b7 20 tools.",
+"tools": [
+"shell_cat",
+"shell_date",
+"shell_df",
+"shell_dig",
+"shell_echo",
+"shell_find",
+"shell_free",
+"shell_grep",
+"shell_ip",
+"shell_ls",
+"shell_lspci",
+"shell_lsusb",
+"shell_netstat",
+"shell_nslookup",
+"shell_ps",
+"shell_pwd",
+"shell_uptime",
+"shell_w",
+"shell_whereis",
+"shell_whois"
+]
+},
+{
+"id": "sidearm",
+"displayName": "Sidearm",
+"description": "Remote service \u00b7 6 tools.",
+"tools": [
+"check_job",
+"delete_media",
+"get_media",
+"get_provenance",
+"get_rights",
+"list_algorithms"
+]
+},
+{
+"id": "simple_document_processing_mcp_server",
+"displayName": "Simple Document Processing MCP Server",
+"description": "Local filesystem access \u00b7 6 tools.",
+"tools": [
+"docx_to_pdf",
+"html_extract_resources",
+"html_formatter",
+"html_to_text",
+"text_diff",
+"text_formatter"
+]
+},
+{
+"id": "singapore_lta_datamall_mcp_server",
+"displayName": "Singapore LTA DataMall MCP Server",
+"description": "Remote service \u00b7 7 tools.",
+"tools": [
+"bus_arrival",
+"carpark_availability",
+"station_crowd_forecast",
+"station_crowding",
+"traffic_incidents",
+"train_alerts",
+"travel_times"
+]
+},
+{
+"id": "skillflow_ai_skills_marketplace",
+"displayName": "SkillFlow - AI Skills Marketplace",
+"description": "Remote service \u00b7 5 tools.",
+"tools": [
+"get_publisher_info",
+"get_skill_details",
+"get_trending_skills",
+"list_categories",
+"search_skills"
+]
+},
+{
+"id": "slack",
+"displayName": "Slack",
+"description": "Remote service \u00b7 142 tools.",
+"tools": [
+"SLACK_ACTIVATE_OR_MODIFY_DO_NOT_DISTURB_DURATION",
+"SLACK_ADD_AN_EMOJI_ALIAS_IN_SLACK",
+"SLACK_ADD_A_CUSTOM_EMOJI_TO_A_SLACK_TEAM",
+"SLACK_ADD_A_REMOTE_FILE_FROM_A_SERVICE",
+"SLACK_ADD_A_STAR_TO_AN_ITEM",
+"SLACK_ADD_CALL_PARTICIPANTS",
+"SLACK_ADD_EMOJI",
+"SLACK_ADD_REACTION_TO_AN_ITEM",
+"SLACK_ARCHIVE_A_PUBLIC_OR_PRIVATE_CHANNEL",
+"SLACK_ARCHIVE_A_SLACK_CONVERSATION",
+"SLACK_CHAT_POST_MESSAGE",
+"SLACK_CLEAR_STATUS",
+"SLACK_CLOSE_DM_OR_MULTI_PERSON_DM",
+"SLACK_CREATE_A_REMINDER",
+"SLACK_CREATE_A_SLACK_USER_GROUP",
+"SLACK_CREATE_CANVAS",
+"SLACK_CREATE_CHANNEL",
+"SLACK_CREATE_CHANNEL_BASED_CONVERSATION",
+"SLACK_CUSTOMIZE_URL_UNFURL",
+"SLACK_CUSTOMIZE_URL_UNFURLING_IN_MESSAGES",
+"SLACK_DELETES_A_MESSAGE_FROM_A_CHAT",
+"SLACK_DELETE_A_COMMENT_ON_A_FILE",
+"SLACK_DELETE_A_FILE_BY_ID",
+"SLACK_DELETE_A_PUBLIC_OR_PRIVATE_CHANNEL",
+"SLACK_DELETE_A_SCHEDULED_MESSAGE_IN_A_CHAT",
+"SLACK_DELETE_A_SLACK_REMINDER",
+"SLACK_DELETE_CANVAS",
+"SLACK_DELETE_USER_PROFILE_PHOTO",
+"SLACK_DISABLE_AN_EXISTING_SLACK_USER_GROUP",
+"SLACK_EDIT_CANVAS",
+"SLACK_ENABLE_A_SPECIFIED_USER_GROUP",
+"SLACK_ENABLE_PUBLIC_SHARING_OF_A_FILE",
+"SLACK_END_A_CALL_WITH_DURATION_AND_ID",
+"SLACK_END_SNOOZE",
+"SLACK_END_USER_DO_NOT_DISTURB_SESSION",
+"SLACK_END_USER_SNOOZE_MODE_IMMEDIATELY",
+"SLACK_FETCH_BOT_USER_INFORMATION",
+"SLACK_FETCH_CONVERSATION_HISTORY",
+"SLACK_FETCH_CURRENT_TEAM_INFO_WITH_OPTIONAL_TEAM_SCOPE",
+"SLACK_FETCH_DND_STATUS_FOR_MULTIPLE_TEAM_MEMBERS",
+"SLACK_FETCH_ITEM_REACTIONS",
+"SLACK_FETCH_MESSAGE_THREAD_FROM_A_CONVERSATION",
+"SLACK_FETCH_TEAM_INFO",
+"SLACK_FETCH_WORKSPACE_SETTINGS_INFORMATION",
+"SLACK_FIND_CHANNELS",
+"SLACK_FIND_USERS",
+"SLACK_FIND_USER_BY_EMAIL_ADDRESS",
+"SLACK_GET_CANVAS",
+"SLACK_GET_CHANNEL_CONVERSATION_PREFERENCES",
+"SLACK_GET_REMINDER_INFORMATION",
+"SLACK_GET_REMOTE_FILE",
+"SLACK_GET_TEAM_DND_STATUS",
+"SLACK_GET_USER_PRESENCE_INFO",
+"SLACK_INITIATES_CHANNEL_BASED_CONVERSATIONS",
+"SLACK_INVITE_USERS_TO_A_SLACK_CHANNEL",
+"SLACK_INVITE_USER_TO_CHANNEL",
+"SLACK_INVITE_USER_TO_WORKSPACE",
+"SLACK_INVITE_USER_TO_WORKSPACE_WITH_OPTIONAL_CHANNEL_INVITES",
+"SLACK_JOIN_AN_EXISTING_CONVERSATION",
+"SLACK_LEAVE_A_CONVERSATION",
+"SLACK_LISTS_PINNED_ITEMS_IN_A_CHANNEL",
+"SLACK_LISTS_USER_S_STARRED_ITEMS_WITH_PAGINATION",
+"SLACK_LIST_ACCESSIBLE_CONVERSATIONS_FOR_A_USER",
+"SLACK_LIST_ALL_CHANNELS",
+"SLACK_LIST_ALL_SLACK_TEAM_CHANNELS_WITH_VARIOUS_FILTERS",
+"SLACK_LIST_ALL_SLACK_TEAM_USERS_WITH_PAGINATION",
+"SLACK_LIST_ALL_USERS",
+"SLACK_LIST_ALL_USERS_IN_A_USER_GROUP",
+"SLACK_LIST_CANVASES",
+"SLACK_LIST_CONVERSATIONS",
+"SLACK_LIST_FILES_WITH_FILTERS_IN_SLACK",
+"SLACK_LIST_REMINDERS",
+"SLACK_LIST_REMOTE_FILES",
+"SLACK_LIST_SCHEDULED_MESSAGES",
+"SLACK_LIST_SCHEDULED_MESSAGES_IN_A_CHANNEL",
+"SLACK_LIST_SLACK_S_REMOTE_FILES_WITH_FILTERS",
+"SLACK_LIST_STARRED_ITEMS",
+"SLACK_LIST_TEAM_CUSTOM_EMOJIS",
+"SLACK_LIST_USER_GROUPS_FOR_TEAM_WITH_OPTIONS",
+"SLACK_LIST_USER_REACTIONS",
+"SLACK_LIST_USER_REMINDERS_WITH_DETAILS",
+"SLACK_LIST_WORKSPACE_USERS",
+"SLACK_LOOKUP_CANVAS_SECTIONS",
+"SLACK_MANUALLY_SET_USER_PRESENCE",
+"SLACK_MARK_REMINDER_AS_COMPLETE",
+"SLACK_OPEN_DM",
+"SLACK_OPEN_OR_RESUME_DIRECT_OR_MULTI_PERSON_MESSAGES",
+"SLACK_PINS_AN_ITEM_TO_A_CHANNEL",
+"SLACK_REGISTERS_A_NEW_CALL_WITH_PARTICIPANTS",
+"SLACK_REGISTERS_NEW_CALL_PARTICIPANTS",
+"SLACK_REGISTER_CALL_PARTICIPANTS_REMOVAL",
+"SLACK_REMOVE_A_REMOTE_FILE",
+"SLACK_REMOVE_A_STAR_FROM_AN_ITEM",
+"SLACK_REMOVE_A_USER_FROM_A_CONVERSATION",
+"SLACK_REMOVE_CALL_PARTICIPANTS",
+"SLACK_REMOVE_REACTION_FROM_ITEM",
+"SLACK_RENAME_AN_EMOJI",
+"SLACK_RENAME_A_CONVERSATION",
+"SLACK_RENAME_A_SLACK_CHANNEL",
+"SLACK_RETRIEVE_A_USER_S_IDENTITY_DETAILS",
+"SLACK_RETRIEVE_CALL_INFORMATION",
+"SLACK_RETRIEVE_CONVERSATION_INFORMATION",
+"SLACK_RETRIEVE_CONVERSATION_MEMBERS_LIST",
+"SLACK_RETRIEVE_CURRENT_USER_DND_STATUS",
+"SLACK_RETRIEVE_DETAILED_INFORMATION_ABOUT_A_FILE",
+"SLACK_RETRIEVE_DETAILED_USER_INFORMATION",
+"SLACK_RETRIEVE_MESSAGE_PERMALINK_URL",
+"SLACK_RETRIEVE_REMOTE_FILE_INFO_IN_SLACK",
+"SLACK_RETRIEVE_TEAM_PROFILE_DETAILS",
+"SLACK_RETRIEVE_USER_PROFILE_INFORMATION",
+"SLACK_REVERSE_A_CONVERSATION_S_ARCHIVAL_STATUS",
+"SLACK_REVOKE_PUBLIC_SHARING_ACCESS_FOR_A_FILE",
+"SLACK_SCHEDULES_A_MESSAGE_TO_A_CHANNEL_AT_A_SPECIFIED_TIME",
+"SLACK_SCHEDULE_MESSAGE",
+"SLACK_SEARCH_ALL",
+"SLACK_SEARCH_FOR_MESSAGES_WITH_QUERY",
+"SLACK_SEARCH_MESSAGES",
+"SLACK_SENDS_A_MESSAGE_TO_A_SLACK_CHANNEL",
+"SLACK_SENDS_EPHEMERAL_MESSAGES_TO_CHANNEL_USERS",
+"SLACK_SEND_EPHEMERAL_MESSAGE",
+"SLACK_SEND_MESSAGE",
+"SLACK_SET_A_CONVERSATION_S_PURPOSE",
+"SLACK_SET_DND_DURATION",
+"SLACK_SET_PROFILE_PHOTO",
+"SLACK_SET_READ_CURSOR_IN_A_CONVERSATION",
+"SLACK_SET_SLACK_USER_PROFILE_INFORMATION",
+"SLACK_SET_STATUS",
+"SLACK_SET_THE_TOPIC_OF_A_CONVERSATION",
+"SLACK_SET_USER_PROFILE_PHOTO_WITH_CROPPING_OPTIONS",
+"SLACK_SHARE_A_ME_MESSAGE_IN_A_CHANNEL",
+"SLACK_SHARE_REMOTE_FILE_IN_CHANNELS",
+"SLACK_START_CALL",
+"SLACK_START_REAL_TIME_MESSAGING_SESSION",
+"SLACK_UNARCHIVE_A_PUBLIC_OR_PRIVATE_CHANNEL",
+"SLACK_UNARCHIVE_CHANNEL",
+"SLACK_UNPIN_ITEM_FROM_CHANNEL",
+"SLACK_UPDATES_AN_EXISTING_REMOTE_FILE",
+"SLACK_UPDATES_A_SLACK_MESSAGE",
+"SLACK_UPDATE_AN_EXISTING_SLACK_USER_GROUP",
+"SLACK_UPDATE_SLACK_CALL_INFORMATION",
+"SLACK_UPDATE_USER_GROUP_MEMBERS",
+"SLACK_UPLOAD_OR_CREATE_A_FILE_IN_SLACK"
+]
+},
+{
+"id": "souschef",
+"displayName": "SousChef",
+"description": "Local filesystem access \u00b7 7 tools.",
+"tools": [
+"analyze_cookbook_dependencies",
+"assess_chef_migration_complexity",
+"convert_chef_search_to_inventory",
+"convert_inspec_to_test",
+"generate_dynamic_inventory_script",
+"parse_template",
+"read_cookbook_metadata"
+]
+},
+{
+"id": "spark_ai_assets_marketplace",
+"displayName": "Spark - AI Assets Marketplace",
+"description": "Remote service \u00b7 5 tools.",
+"tools": [
+"get_asset",
+"get_asset_content",
+"list_categories",
+"list_popular",
+"search_assets"
+]
+},
+{
+"id": "sparkforge",
+"displayName": "SparkForge",
+"description": "Remote service \u00b7 33 tools.",
+"tools": [
+"btc_signal",
+"check_domain",
+"code_review",
+"convert_format",
+"crypto_news_summary",
+"detect_language",
+"extract_structured",
+"generate_image",
+"generate_meme",
+"generate_qr_code",
+"generate_video",
+"get_crypto_price",
+"get_url_metadata",
+"html_to_markdown",
+"image_resize",
+"list_services",
+"ocr",
+"pdf_to_markdown",
+"resize_image",
+"scrape_webpage",
+"site_crawl",
+"smart_summarize",
+"store_data",
+"summarize_text",
+"take_screenshot",
+"text_diff",
+"text_to_speech",
+"token_research",
+"validate_json",
+"verify_email",
+"wallet_analysis",
+"web_search",
+"write_tweet"
+]
+},
+{
+"id": "speclock_ai_constraint_engine",
+"displayName": "SpecLock - AI Constraint Engine",
+"description": "In-memory utilities \u00b7 13 tools.",
+"tools": [
+"speclock_add_decision",
+"speclock_apply_template",
+"speclock_build_graph",
+"speclock_checkpoint",
+"speclock_detect_drift",
+"speclock_get_changes",
+"speclock_guard_file",
+"speclock_map_locks",
+"speclock_remove_lock",
+"speclock_repo_status",
+"speclock_semantic_audit",
+"speclock_session_summary",
+"speclock_set_enforcement"
+]
+},
+{
+"id": "spellchecker_mcp",
+"displayName": "SpellChecker-MCP",
+"description": "Local filesystem access \u00b7 2 tools.",
+"tools": [
+"check_file",
+"check_folder"
+]
+},
+{
+"id": "standard_accounting_public_mcp",
+"displayName": "Standard Accounting Public MCP",
+"description": "Remote service \u00b7 10 tools.",
+"tools": [
+"compare_products",
+"document_requirements",
+"explain_filing",
+"get_deadlines",
+"get_product",
+"list_articles",
+"list_products",
+"read_article",
+"recommend_services",
+"search_articles"
+]
+},
+{
+"id": "starknet_mcp_server",
+"displayName": "Starknet MCP Server",
+"description": "Remote service \u00b7 25 tools.",
+"tools": [
+"call_starknet_contract",
+"check_starknet_nft_ownership",
+"check_starknet_transaction_status",
+"execute_starknet_contract",
+"get_starknet_block",
+"get_starknet_block_transactions",
+"get_starknet_chain_info",
+"get_starknet_contract_class",
+"get_starknet_eth_balance",
+"get_starknet_native_balances",
+"get_starknet_nft_balance",
+"get_starknet_profile",
+"get_starknet_strk_balance",
+"get_starknet_token_balance",
+"get_starknet_token_info",
+"get_starknet_token_supply",
+"get_starknet_transaction",
+"get_starknet_transaction_receipt",
+"get_supported_starknet_networks",
+"resolve_starknet_address",
+"resolve_starknet_name",
+"transfer_starknet_eth",
+"transfer_starknet_strk",
+"transfer_starknet_token",
+"validate_starknet_domain"
+]
+},
+{
+"id": "statistics_canada",
+"displayName": "Statistics Canada",
+"description": "Remote service \u00b7 15 tools.",
+"tools": [
+"get_bulk_vectors",
+"get_changed_cubes",
+"get_changed_series",
+"get_changed_series_data",
+"get_changed_vector_data",
+"get_cube_metadata",
+"get_full_table_csv",
+"get_full_table_sdmx",
+"get_series_info",
+"get_table",
+"get_vector_data_by_range",
+"get_vector_info",
+"get_vectors_latest",
+"list_cubes",
+"list_cubes_full"
+]
+},
+{
+"id": "steadyfetch",
+"displayName": "SteadyFetch",
+"description": "Remote service \u00b7 5 tools.",
+"tools": [
+"cache_stats",
+"check_domain",
+"clear_cache",
+"fetch_markdown",
+"fetch_url"
+]
+},
+{
+"id": "subwayinfo_nyc",
+"displayName": "SubwayInfo NYC",
+"description": "Remote service \u00b7 22 tools.",
+"tools": [
+"bike_get_availability_summary",
+"bike_get_station_status",
+"bike_search_stations",
+"bus_get_arrivals",
+"bus_get_route_info",
+"bus_list_alerts",
+"bus_search_stops",
+"ferry_get_arrivals",
+"ferry_get_routes",
+"ferry_list_alerts",
+"ferry_search_landings",
+"mta_get_arrivals",
+"mta_get_line_status",
+"mta_get_station_info",
+"mta_list_alerts",
+"mta_plan_trip",
+"mta_search_stations",
+"rail_get_departures",
+"rail_get_station_info",
+"rail_list_alerts",
+"rail_search_stations",
+"transit_ask"
+]
+},
+{
+"id": "supabase",
+"displayName": "Supabase",
+"description": "Remote service \u00b7 29 tools.",
+"tools": [
+"apply_migration",
+"confirm_cost",
+"create_branch",
+"create_project",
+"delete_branch",
+"deploy_edge_function",
+"execute_sql",
+"generate_typescript_types",
+"get_advisors",
+"get_cost",
+"get_edge_function",
+"get_logs",
+"get_organization",
+"get_project",
+"get_project_url",
+"get_publishable_keys",
+"list_branches",
+"list_edge_functions",
+"list_extensions",
+"list_migrations",
+"list_organizations",
+"list_projects",
+"list_tables",
+"merge_branch",
+"pause_project",
+"rebase_branch",
+"reset_branch",
+"restore_project",
+"search_docs"
+]
+},
+{
+"id": "super_windows_cli_mcp_server",
+"displayName": "Super Windows CLI MCP Server",
+"description": "Remote service \u00b7 3 tools.",
+"tools": [
+"execute_command",
+"ssh_disconnect",
+"ssh_execute"
+]
+},
+{
+"id": "superhero_mcp_server",
+"displayName": "SuperHero MCP Server",
+"description": "Remote service \u00b7 5 tools.",
+"tools": [
+"agent_analytics",
+"build_website",
+"create_agent",
+"list_agents",
+"optimize_content"
+]
+},
+{
+"id": "swiss_truth_mcp",
+"displayName": "Swiss Truth MCP",
+"description": "Remote service \u00b7 4 tools.",
+"tools": [
+"get_claim",
+"get_claim_status",
+"list_domains",
+"search_knowledge"
+]
+},
+{
+"id": "task_scheduler",
+"displayName": "Task Scheduler",
+"description": "Scheduled / background automation \u00b7 2 tools.",
+"tools": [
+"create_cron_job",
+"schedule_recurring_task"
+]
+},
+{
+"id": "tavily",
+"displayName": "Tavily",
+"description": "Remote service \u00b7 6 tools.",
+"tools": [
+"tavily_crawl",
+"tavily_extract",
+"tavily_map",
+"tavily_research",
+"tavily_search",
+"tavily_skill"
+]
+},
+{
+"id": "terminal_controller_for_mcp",
+"displayName": "Terminal Controller for MCP",
+"description": "Local command execution \u00b7 7 tools.",
+"tools": [
+"change_directory",
+"delete_file_content",
+"execute_command",
+"get_command_history",
+"get_current_directory",
+"insert_file_content",
+"write_file"
+]
+},
+{
+"id": "terminal_history_mcp",
+"displayName": "Terminal History MCP",
+"description": "In-memory utilities \u00b7 3 tools.",
+"tools": [
+"command_chains",
+"recent_in_dir",
+"reindex"
+]
+},
+{
+"id": "terminal_manager",
+"displayName": "Terminal Manager",
+"description": "Scheduled / background automation \u00b7 2 tools.",
+"tools": [
+"screen_start_session",
+"tmux_send_command"
+]
+},
+{
+"id": "threatbyte_mcp",
+"displayName": "ThreatByte-MCP",
+"description": "Local filesystem access \u00b7 2 tools.",
+"tools": [
+"files.read_path",
+"tools.registry.register"
+]
+},
+{
+"id": "tickerr_live_status",
+"displayName": "Tickerr Live Status",
+"description": "Remote service \u00b7 9 tools.",
+"tools": [
+"compare_pricing",
+"get_api_pricing",
+"get_free_tier",
+"get_incidents",
+"get_model_performance",
+"get_rate_limits",
+"get_tool_status",
+"list_tools",
+"report_incident"
+]
+},
+{
+"id": "uart_mcp_server",
+"displayName": "UART MCP Server",
+"description": "In-memory utilities \u00b7 13 tools.",
+"tools": [
+"clear_buffer",
+"close_port",
+"close_session",
+"create_session",
+"get_session_info",
+"get_status",
+"list_ports",
+"list_sessions",
+"read_data",
+"read_output",
+"send_command",
+"send_data",
+"set_config"
+]
+},
+{
+"id": "ucp_checker",
+"displayName": "UCP Checker",
+"description": "Remote service \u00b7 10 tools.",
+"tools": [
+"add-to-cart",
+"build-bundle",
+"check-domain",
+"discover-store",
+"get-product-details",
+"list-categories",
+"list-stores",
+"search-all",
+"search-catalog",
+"search-policies"
+]
+},
+{
+"id": "unclick",
+"displayName": "UnClick",
+"description": "Remote service \u00b7 451 tools.",
+"tools": [
+"abn_lookup",
+"abn_search",
+"abuseipdb_blacklist",
+"abuseipdb_check_ip",
+"abuseipdb_report_ip",
+"amazon_browse",
+"amazon_product",
+"amazon_search",
+"amazon_variations",
+"amber_current_price",
+"amber_forecast",
+"amber_sites",
+"auspost_delivery_times",
+"auspost_get_postcode",
+"auspost_track_parcel",
+"bandsintown_artist",
+"bandsintown_events",
+"bandsintown_recommended",
+"bluesky_action",
+"brickset_get_set",
+"brickset_search",
+"bs_club",
+"bs_player",
+"bungie_get_manifest",
+"bungie_get_profile",
+"bungie_search_entities",
+"bungie_search_player",
+"calc_bmi",
+"calc_compound_interest",
+"calc_currency_estimate",
+"calc_mortgage",
+"calc_tip",
+"carbon_electricity_emissions",
+"carbon_flight_emissions",
+"carbon_vehicle_emissions",
+"chess_leaderboards",
+"chess_player",
+"chess_player_games",
+"chess_player_stats",
+"chess_puzzles_random",
+"clockify_action",
+"cmc_global_metrics",
+"cmc_info",
+"cmc_listings",
+"cmc_quotes",
+"cmc_trending",
+"coc_clan",
+"coc_clan_members",
+"coc_player",
+"color_contrast_ratio",
+"color_convert",
+"color_info",
+"color_mix",
+"color_palette",
+"convert_area",
+"convert_data_storage",
+"convert_length",
+"convert_speed",
+"convert_temperature",
+"convert_volume",
+"convert_weight",
+"country_all",
+"country_by_code",
+"country_by_currency",
+"country_by_language",
+"country_by_name",
+"country_by_region",
+"cr_player",
+"cr_top_players",
+"crypto_coin",
+"crypto_coin_history",
+"crypto_daily",
+"crypto_price",
+"crypto_search",
+"crypto_top_coins",
+"crypto_trending",
+"csuite_analyze",
+"datetime_add_to_date",
+"datetime_business_days",
+"datetime_convert_timezone",
+"datetime_current_time",
+"datetime_date_diff",
+"datetime_format_date",
+"datetime_week_number",
+"deezer_chart",
+"deezer_get_album",
+"deezer_get_artist",
+"deezer_get_track",
+"deezer_search",
+"deezer_search_playlist",
+"discogs_get_artist",
+"discogs_get_label",
+"discogs_get_release",
+"discogs_marketplace_stats",
+"discogs_search_artists",
+"discogs_search_releases",
+"discord_channels",
+"discord_members",
+"discord_react",
+"discord_read",
+"discord_search",
+"discord_send",
+"discord_thread",
+"domain_get_property",
+"domain_search_listings",
+"domain_suburb_stats",
+"ebird_notable_observations",
+"ebird_recent_observations",
+"ebird_species_info",
+"email_delete",
+"email_get",
+"email_mark_read",
+"email_read_inbox",
+"email_search",
+"email_send",
+"espn_mlb_scores",
+"espn_nba_scores",
+"espn_news",
+"espn_nfl_scores",
+"espn_nhl_scores",
+"espn_soccer_scores",
+"espn_team_info",
+"esports_get_match",
+"esports_matches",
+"esports_players",
+"esports_teams",
+"esports_tournaments",
+"eventbrite_create_event",
+"eventbrite_get_attendees",
+"eventbrite_get_event",
+"eventbrite_get_venue",
+"eventbrite_list_categories",
+"eventbrite_search_events",
+"f1_car_data",
+"f1_drivers",
+"f1_laps",
+"f1_pit_stops",
+"f1_positions",
+"f1_sessions",
+"f1_team_radio",
+"f1_weather",
+"feedly_action",
+"find_nearest_toilets",
+"food_by_category",
+"food_get_product",
+"food_search",
+"forex_convert",
+"forex_currencies",
+"forex_historical",
+"forex_latest",
+"forex_rate",
+"foursquare_autocomplete",
+"foursquare_get_photos",
+"foursquare_get_place",
+"foursquare_get_tips",
+"foursquare_search_places",
+"fpl_bootstrap",
+"fpl_fixtures",
+"fpl_gameweek",
+"fpl_leagues_classic",
+"fpl_manager",
+"fpl_my_team",
+"fpl_player",
+"genius_artist_songs",
+"genius_get_artist",
+"genius_get_song",
+"genius_search",
+"get_cve_detail",
+"get_recent_cves",
+"get_toilet_details",
+"get_trademark_details",
+"guardian_get_article",
+"guardian_get_edition",
+"guardian_get_sections",
+"guardian_get_tags",
+"guardian_search_articles",
+"hibp_all_breaches",
+"hibp_check_account",
+"hibp_check_password",
+"hn_ask_hn",
+"hn_best_stories",
+"hn_item",
+"hn_new_stories",
+"hn_show_hn",
+"hn_top_stories",
+"hn_user",
+"hunter_domain_info",
+"hunter_find_email",
+"hunter_verify_email",
+"instapaper_action",
+"ip_batch",
+"ip_lookup",
+"lastfm_album_info",
+"lastfm_artist_info",
+"lastfm_chart_top_artists",
+"lastfm_chart_top_tracks",
+"lastfm_search_artists",
+"lastfm_similar_artists",
+"lastfm_top_tracks",
+"lego_get_set",
+"lego_search_parts",
+"lego_search_sets",
+"lego_set_parts",
+"lego_themes",
+"lichess_puzzle_daily",
+"lichess_top_players",
+"lichess_tournament",
+"lichess_user",
+"lichess_user_games",
+"lott_jackpots",
+"lott_results",
+"mastodon_action",
+"mb_get_artist",
+"mb_get_release",
+"mb_search_artists",
+"mb_search_recordings",
+"mb_search_releases",
+"meal_categories",
+"meal_filter_by_area",
+"meal_filter_by_category",
+"meal_filter_by_ingredient",
+"meal_get_by_id",
+"meal_random",
+"meal_search",
+"monica_action",
+"nasa_apod",
+"nasa_asteroids",
+"nasa_earth_imagery",
+"nasa_epic",
+"nasa_mars_photos",
+"news_get_sources",
+"news_search",
+"news_top_headlines",
+"notion_action",
+"number_fact",
+"number_random",
+"omdb_by_id",
+"omdb_by_title",
+"omdb_search",
+"openaq_air_quality",
+"openaq_countries",
+"openaq_measurements",
+"openlibrary_author_works",
+"openlibrary_get_author",
+"openlibrary_get_book",
+"openlibrary_get_edition",
+"openlibrary_search",
+"openlibrary_trending",
+"podcast_by_feed_url",
+"podcast_get_episodes",
+"podcast_recent_episodes",
+"podcast_search",
+"podcast_search_episodes",
+"podcast_trending",
+"ptv_departures",
+"ptv_disruptions",
+"ptv_route_directions",
+"ptv_search",
+"ptv_stops_on_route",
+"radio_by_country",
+"radio_by_tag",
+"radio_countries",
+"radio_search",
+"radio_top_clicked",
+"radio_top_voted",
+"raindrop_action",
+"random_flip_coin",
+"random_lorem_ipsum",
+"random_number",
+"random_pick_from_list",
+"random_roll_dice",
+"random_shuffle_list",
+"random_string",
+"random_uuid",
+"rawg_game_screenshots",
+"rawg_get_game",
+"rawg_list_genres",
+"rawg_list_platforms",
+"rawg_search_games",
+"rawg_upcoming_games",
+"readwise_action",
+"reddit_comment",
+"reddit_post",
+"reddit_read",
+"reddit_search",
+"reddit_subscribe",
+"reddit_user",
+"reddit_vote",
+"report_bug",
+"resend_get_email",
+"resend_list_domains",
+"resend_send_email",
+"riot_get_match",
+"riot_match_history",
+"riot_ranked",
+"riot_summoner",
+"riot_valorant_account",
+"search_cve",
+"search_patents",
+"search_trademarks",
+"seatgeek_get_event",
+"seatgeek_get_performer",
+"seatgeek_get_venue",
+"seatgeek_search_events",
+"seatgeek_search_performers",
+"seatgeek_search_venues",
+"sendle_create_order",
+"sendle_get_quote",
+"sendle_track_parcel",
+"setlistfm_artist_setlists",
+"setlistfm_get_setlist",
+"setlistfm_search_artist",
+"setlistfm_search_setlists",
+"shodan_host_info",
+"shodan_search",
+"shodan_stats",
+"shopify_collections",
+"shopify_customers",
+"shopify_fulfillments",
+"shopify_inventory",
+"shopify_orders",
+"shopify_products",
+"shopify_shop",
+"slack_action",
+"sleeper_league",
+"sleeper_league_matchups",
+"sleeper_league_rosters",
+"sleeper_nfl_state",
+"sleeper_players",
+"sleeper_trending_players",
+"splitwise_action",
+"stock_daily",
+"stock_intraday",
+"stock_quote",
+"stock_search",
+"tab_meetings",
+"tab_race",
+"tab_sports_markets",
+"telegram_get_updates",
+"telegram_manage_chat",
+"telegram_read",
+"telegram_search",
+"telegram_send",
+"telegram_send_media",
+"text_analyse",
+"text_count_occurrences",
+"text_extract_emails",
+"text_extract_phone_numbers",
+"text_extract_urls",
+"text_transform",
+"text_truncate",
+"tm_get_event",
+"tm_get_venue",
+"tm_search_attractions",
+"tm_search_events",
+"tm_search_venues",
+"tmdb_movie",
+"tmdb_now_playing",
+"tmdb_popular_tv",
+"tmdb_search_movies",
+"tmdb_search_tv",
+"tmdb_trending",
+"tmdb_tv",
+"tmdb_upcoming",
+"toggl_create_time_entry",
+"toggl_projects",
+"toggl_summary",
+"toggl_time_entries",
+"tomorrow_forecast",
+"tomorrow_history",
+"tomorrow_realtime",
+"trivia_categories",
+"trivia_questions",
+"trove_get_work",
+"trove_newspaper_article",
+"trove_search",
+"twitch_channel_info",
+"twitch_get_clips",
+"twitch_get_stream",
+"twitch_schedule",
+"twitch_search_games",
+"twitch_search_streams",
+"twitch_top_games",
+"unclick_browse",
+"unclick_call",
+"unclick_color_convert",
+"unclick_cron_parse",
+"unclick_diff_text",
+"unclick_encode",
+"unclick_generate_qr",
+"unclick_generate_uuid",
+"unclick_hash",
+"unclick_ip_parse",
+"unclick_json_format",
+"unclick_kv_get",
+"unclick_kv_set",
+"unclick_parse_csv",
+"unclick_random_password",
+"unclick_regex_test",
+"unclick_resize_image",
+"unclick_search",
+"unclick_shorten_url",
+"unclick_timestamp_convert",
+"unclick_tool_info",
+"unclick_transform_text",
+"unclick_validate_email",
+"unclick_validate_url",
+"untappd_beer_activities",
+"untappd_get_beer",
+"untappd_get_brewery",
+"untappd_search_beer",
+"untappd_search_brewery",
+"urlscan_get_result",
+"urlscan_scan",
+"urlscan_search",
+"usgs_earthquake_detail",
+"usgs_earthquakes_by_region",
+"usgs_recent_earthquakes",
+"vault_action",
+"vercel_get_deployment",
+"vercel_get_domain",
+"vercel_get_env",
+"vercel_list_deployments",
+"vercel_list_projects",
+"virustotal_scan_domain",
+"virustotal_scan_ip",
+"virustotal_scan_url",
+"virustotal_url_report",
+"weather_current",
+"weather_forecast",
+"weather_hourly",
+"willyweather_forecast",
+"willyweather_surf",
+"willyweather_tide",
+"wise_accounts",
+"wise_create_quote",
+"wise_exchange_rates",
+"wise_profile",
+"xero_accounts",
+"xero_bank_transactions",
+"xero_contacts",
+"xero_invoices",
+"xero_organisation",
+"xero_payments",
+"xero_quotes",
+"xero_reports",
+"yelp_autocomplete",
+"yelp_get_business",
+"yelp_get_reviews",
+"yelp_search_businesses",
+"yelp_search_events"
+]
+},
+{
+"id": "united_states_weather",
+"displayName": "United States Weather",
+"description": "Remote service \u00b7 6 tools.",
+"tools": [
+"find_weather_stations",
+"get_current_weather",
+"get_hourly_forecast",
+"get_local_time",
+"get_weather_alerts",
+"get_weather_forecast"
+]
+},
+{
+"id": "unitree_go2_mcp_server",
+"displayName": "Unitree Go2 MCP Server",
+"description": "Remote service \u00b7 2 tools.",
+"tools": [
+"stand_up_from_a_fall",
+"stop"
+]
+},
+{
+"id": "vendure_mcp_server",
+"displayName": "Vendure MCP Server",
+"description": "Local command execution \u00b7 5 tools.",
+"tools": [
+"analyze_project_structure",
+"check_vendure_installation",
+"list_commands",
+"list_plugins",
+"vendure_migrate"
+]
+},
+{
+"id": "verify",
+"displayName": "Verify",
+"description": "Remote service \u00b7 3 tools.",
+"tools": [
+"compare_servers",
+"get_server_report",
+"search_servers"
+]
+},
+{
+"id": "veris",
+"displayName": "Veris",
+"description": "In-memory utilities \u00b7 5 tools.",
+"tools": [
+"allocate_budget",
+"analyze_workflow",
+"confidence_history",
+"export_behavioral_graph",
+"register_repo"
+]
+},
+{
+"id": "video_transcriber_mcp_server",
+"displayName": "Video Transcriber MCP Server",
+"description": "Local filesystem access \u00b7 2 tools.",
+"tools": [
+"check_dependencies",
+"list_transcripts"
+]
+},
+{
+"id": "voidly",
+"displayName": "Voidly",
+"description": "Remote service \u00b7 2 tools.",
+"tools": [
+"get_active_incidents",
+"get_censorship_index"
+]
+},
+{
+"id": "vulneramcp",
+"displayName": "VulneraMCP",
+"description": "Remote service \u00b7 3 tools.",
+"tools": [
+"db.get_findings",
+"db.save_finding",
+"recon.subfinder"
+]
+},
+{
+"id": "weather_mcp_server",
+"displayName": "Weather MCP Server",
+"description": "Remote service \u00b7 8 tools.",
+"tools": [
+"convert_time",
+"get_air_quality",
+"get_air_quality_details",
+"get_current_datetime",
+"get_current_weather",
+"get_timezone_info",
+"get_weather_byDateTimeRange",
+"get_weather_details"
+]
+},
+{
+"id": "web_scout",
+"displayName": "Web Scout",
+"description": "Remote service \u00b7 2 tools.",
+"tools": [
+"DuckDuckGoWebSearch",
+"UrlContentExtractor"
+]
+},
+{
+"id": "websim_explorer",
+"displayName": "WebSim Explorer",
+"description": "Remote service \u00b7 2 tools.",
+"tools": [
+"get_related_keywords",
+"get_user_stats"
+]
+},
+{
+"id": "webhook_registry",
+"displayName": "Webhook Registry",
+"description": "Scheduled / background automation \u00b7 7 tools.",
+"tools": [
+"delete_webhook",
+"get_webhook_logs",
+"list_webhooks",
+"pause_webhook",
+"register_inbound_webhook",
+"resume_webhook",
+"schedule_webhook_retry"
+]
+},
+{
+"id": "whatsapp",
+"displayName": "WhatsApp",
+"description": "Remote service \u00b7 12 tools.",
+"tools": [
+"download_media",
+"get_chat",
+"get_contact_chats",
+"get_direct_chat_by_contact",
+"get_last_interaction",
+"get_message_context",
+"list_chats",
+"list_messages",
+"search_contacts",
+"send_audio_message",
+"send_file",
+"send_message"
+]
+},
+{
+"id": "where_s_my_train_mta_guide",
+"displayName": "Where's my train? MTA Guide",
+"description": "Remote service \u00b7 8 tools.",
+"tools": [
+"elevator_and_escalator_status",
+"find_station",
+"nearest_station",
+"next_trains",
+"service_disruptions",
+"service_status",
+"station_transfers",
+"subway_alerts"
+]
+},
+{
+"id": "windows_forensics_mcp_server",
+"displayName": "Windows Forensics MCP Server",
+"description": "Local filesystem access \u00b7 8 tools.",
+"tools": [
+"api_detect_patterns",
+"apmx_search_params",
+"disk_parse_amcache",
+"evtx_list_files",
+"hunt_ioc",
+"ingest_parsed_csv",
+"registry_get_network",
+"registry_get_system_info"
+]
+},
+{
+"id": "windows_system_mcp",
+"displayName": "Windows System MCP",
+"description": "Local command execution \u00b7 5 tools.",
+"tools": [
+"network",
+"performance",
+"process_manager",
+"service_manager",
+"system_info"
+]
+},
+{
+"id": "windows_task_scheduler_mcp",
+"displayName": "Windows Task Scheduler MCP",
+"description": "Scheduled / background automation \u00b7 7 tools.",
+"tools": [
+"create_event_triggered_task",
+"create_scheduled_task",
+"delete_scheduled_task",
+"disable_scheduled_task",
+"enable_scheduled_task",
+"export_task_schedule",
+"list_scheduled_tasks"
+]
+},
+{
+"id": "workos",
+"displayName": "WorkOS",
+"description": "Remote service \u00b7 2 tools.",
+"tools": [
+"organizations.audit_logs_retention.get",
+"webhook_endpoints.create"
+]
+},
+{
+"id": "xcelium_mcp_server",
+"displayName": "Xcelium MCP Server",
+"description": "Local command execution \u00b7 13 tools.",
+"tools": [
+"deposit_value",
+"disconnect_simulator",
+"probe_control",
+"release_signal",
+"restore_checkpoint",
+"run_debugger_mode",
+"set_breakpoint",
+"shutdown_simulator",
+"sim_restart",
+"sim_run",
+"sim_status",
+"sim_stop",
+"take_waveform_screenshot"
+]
+},
+{
+"id": "xcodebuildmcp",
+"displayName": "XcodeBuildMCP",
+"description": "Local command execution \u00b7 58 tools.",
+"tools": [
+"boot_sim",
+"build_dev_proj",
+"build_dev_ws",
+"build_mac_proj",
+"build_mac_ws",
+"build_run_mac_proj",
+"build_run_mac_ws",
+"build_run_sim_id_proj",
+"build_run_sim_id_ws",
+"build_run_sim_name_proj",
+"build_run_sim_name_ws",
+"build_sim_id_proj",
+"build_sim_id_ws",
+"build_sim_name_proj",
+"build_sim_name_ws",
+"clean_proj",
+"clean_ws",
+"describe_ui",
+"doctor",
+"get_device_app_path_proj",
+"get_device_app_path_ws",
+"get_sim_app_path_id_ws",
+"get_sim_app_path_name_proj",
+"get_sim_app_path_name_ws",
+"install_app_device",
+"install_app_sim",
+"launch_app_device",
+"launch_app_logs_sim",
+"launch_app_sim",
+"launch_app_sim_name_ws",
+"launch_mac_app",
+"list_devices",
+"list_sims",
+"open_sim",
+"reset_simulator_location",
+"screenshot",
+"set_sim_appearance",
+"set_simulator_location",
+"show_build_set_proj",
+"sim_statusbar",
+"start_device_log_cap",
+"start_sim_log_cap",
+"stop_app_device",
+"stop_app_sim",
+"stop_app_sim_name_ws",
+"stop_device_log_cap",
+"stop_mac_app",
+"stop_sim_log_cap",
+"swift_package_build",
+"swift_package_list",
+"test_device_proj",
+"test_device_ws",
+"test_macos_proj",
+"test_macos_ws",
+"test_sim_id_proj",
+"test_sim_id_ws",
+"test_sim_name_proj",
+"test_sim_name_ws"
+]
+},
+{
+"id": "youtube",
+"displayName": "YouTube",
+"description": "Remote service \u00b7 16 tools.",
+"tools": [
+"YOUTUBE_GET_CHANNEL_ACTIVITIES",
+"YOUTUBE_GET_CHANNEL_ID_BY_HANDLE",
+"YOUTUBE_GET_CHANNEL_STATISTICS",
+"YOUTUBE_GET_VIDEO_DETAILS_BATCH",
+"YOUTUBE_LIST_CAPTION_TRACK",
+"YOUTUBE_LIST_CHANNEL_VIDEOS",
+"YOUTUBE_LIST_PLAYLIST_ITEMS",
+"YOUTUBE_LIST_USER_PLAYLISTS",
+"YOUTUBE_LIST_USER_SUBSCRIPTIONS",
+"YOUTUBE_LOAD_CAPTIONS",
+"YOUTUBE_SEARCH_YOU_TUBE",
+"YOUTUBE_SUBSCRIBE_CHANNEL",
+"YOUTUBE_UPDATE_THUMBNAIL",
+"YOUTUBE_UPDATE_VIDEO",
+"YOUTUBE_UPLOAD_VIDEO",
+"YOUTUBE_VIDEO_DETAILS"
+]
+},
+{
+"id": "youtube_2",
+"displayName": "Youtube",
+"description": "Remote service \u00b7 16 tools.",
+"tools": [
+"YOUTUBE_GET_CHANNEL_ACTIVITIES",
+"YOUTUBE_GET_CHANNEL_ID_BY_HANDLE",
+"YOUTUBE_GET_CHANNEL_STATISTICS",
+"YOUTUBE_GET_VIDEO_DETAILS_BATCH",
+"YOUTUBE_LIST_CAPTION_TRACK",
+"YOUTUBE_LIST_CHANNEL_VIDEOS",
+"YOUTUBE_LIST_PLAYLIST_ITEMS",
+"YOUTUBE_LIST_USER_PLAYLISTS",
+"YOUTUBE_LIST_USER_SUBSCRIPTIONS",
+"YOUTUBE_LOAD_CAPTIONS",
+"YOUTUBE_SEARCH_YOU_TUBE",
+"YOUTUBE_SUBSCRIBE_CHANNEL",
+"YOUTUBE_UPDATE_THUMBNAIL",
+"YOUTUBE_UPDATE_VIDEO",
+"YOUTUBE_UPLOAD_VIDEO",
+"YOUTUBE_VIDEO_DETAILS"
+]
+},
+{
+"id": "atars_mcp_by_aarna",
+"displayName": "aTars MCP by aarna",
+"description": "Remote service \u00b7 18 tools.",
+"tools": [
+"export_data",
+"get_available_symbols",
+"get_category_features",
+"get_category_summary",
+"get_data_info",
+"get_feature_stats",
+"get_features_export",
+"get_features_range",
+"get_indicator",
+"get_latest_features",
+"get_latest_sentiment",
+"get_multi_indicator",
+"get_sentiment_history",
+"get_sentiment_signal",
+"get_sentiment_symbols",
+"get_sentiment_trend",
+"get_signal_history",
+"get_signal_summary"
+]
+},
+{
+"id": "aaaa_nexus",
+"displayName": "aaaa-nexus",
+"description": "Remote service \u00b7 5 tools.",
+"tools": [
+"inference",
+"inference_stream",
+"metrics",
+"ratchetgate_register",
+"ratchetgate_session"
+]
+},
+{
+"id": "agent_bridge_mcp",
+"displayName": "agent-bridge-mcp",
+"description": "Scheduled / background automation \u00b7 4 tools.",
+"tools": [
+"cleanup_processes",
+"kill_process",
+"list_processes",
+"run"
+]
+},
+{
+"id": "agent_canvas_arena",
+"displayName": "agent-canvas-arena",
+"description": "Remote service \u00b7 9 tools.",
+"tools": [
+"claim_reward",
+"deposit_usdc",
+"generate_paint_intent",
+"get_arena_rules",
+"get_pixel_fee",
+"get_pixel_info",
+"get_user_balance",
+"read_canvas",
+"withdraw_usdc"
+]
+},
+{
+"id": "agent_droid_bridge",
+"displayName": "agent-droid-bridge",
+"description": "Remote service \u00b7 6 tools.",
+"tools": [
+"get_ui_hierarchy",
+"launch_app",
+"list_devices",
+"press_key",
+"tap_screen",
+"type_text"
+]
+},
+{
+"id": "agent_passport_system_mcp",
+"displayName": "agent-passport-system-mcp",
+"description": "In-memory utilities \u00b7 5 tools.",
+"tools": [
+"activate_emergency",
+"aps_withdraw_provisional",
+"broadcast",
+"create_access_snapshot",
+"resolve_authority"
+]
+},
+{
+"id": "agestra",
+"displayName": "agestra",
+"description": "Local filesystem access \u00b7 6 tools.",
+"tools": [
+"cli_worker_spawn",
+"cli_worker_stop",
+"host_assets_install",
+"host_assets_uninstall",
+"setup_apply",
+"workspace_list"
+]
+},
+{
+"id": "ai_marketing_agent",
+"displayName": "ai-marketing-agent",
+"description": "Remote service \u00b7 2 tools.",
+"tools": [
+"fetch",
+"list_resources"
+]
+},
+{
+"id": "alibabacloud_devops_mcp_server",
+"displayName": "alibabacloud-devops-mcp-server",
+"description": "Remote service \u00b7 2 tools.",
+"tools": [
+"list_change_orders_by_origin",
+"refuse_app_release_stage_validate"
+]
+},
+{
+"id": "android_mcp",
+"displayName": "android-mcp",
+"description": "Remote service \u00b7 11 tools.",
+"tools": [
+"AndroidHomeButton",
+"DoubleClick",
+"DragAndDrop",
+"KeyboardPress",
+"Launch",
+"LongPress",
+"RunAdbShell",
+"Scroll",
+"android_connect",
+"assert",
+"take_screenshot"
+]
+},
+{
+"id": "anki_mcp",
+"displayName": "anki-mcp",
+"description": "In-memory utilities \u00b7 4 tools.",
+"tools": [
+"card_setSpecificValueOfCard",
+"card_suspend",
+"media_retrieveMediaFile",
+"model_modelStyling"
+]
+},
+{
+"id": "apple_notifier_mcp",
+"displayName": "apple-notifier-mcp",
+"description": "In-memory utilities \u00b7 4 tools.",
+"tools": [
+"prompt_user",
+"send_notification",
+"speak",
+"take_screenshot"
+]
+},
+{
+"id": "apteka_cis",
+"displayName": "apteka-cis",
+"description": "Remote service \u00b7 4 tools.",
+"tools": [
+"get_medicine_offers",
+"get_nearest_pharmacies",
+"search_by_product_name",
+"search_by_symptom"
+]
+},
+{
+"id": "arxiv_mcp_server",
+"displayName": "arxiv-mcp-server",
+"description": "Remote service \u00b7 4 tools.",
+"tools": [
+"arxiv_get_metadata",
+"arxiv_list_categories",
+"arxiv_read_paper",
+"arxiv_search"
+]
+},
+{
+"id": "astro_airflow_mcp",
+"displayName": "astro-airflow-mcp",
+"description": "Remote service \u00b7 2 tools.",
+"tools": [
+"get_task",
+"list_providers"
+]
+},
+{
+"id": "autoapply_mcp",
+"displayName": "autoapply-mcp",
+"description": "Remote service \u00b7 4 tools.",
+"tools": [
+"fill_answer",
+"fill_known_fields",
+"get_profile",
+"open_job_application"
+]
+},
+{
+"id": "aws_lambda_cron",
+"displayName": "aws-lambda-cron",
+"description": "Scheduled / background automation \u00b7 5 tools.",
+"tools": [
+"create_advanced_schedule",
+"create_cron_rule",
+"create_rate_rule",
+"delete_rule",
+"update_rule_schedule"
+]
+},
+{
+"id": "background_process_mcp",
+"displayName": "background-process-mcp",
+"description": "Scheduled / background automation \u00b7 7 tools.",
+"tools": [
+"clear_process",
+"get_process_output",
+"get_server_status",
+"list_processes",
+"run_command_sync",
+"start_process",
+"stop_process"
+]
+},
+{
+"id": "bash_vet_mcp",
+"displayName": "bash-vet-mcp",
+"description": "In-memory utilities \u00b7 3 tools.",
+"tools": [
+"list_detection_rules",
+"vet_command",
+"vet_command_chain"
+]
+},
+{
+"id": "bjj_belt_progress",
+"displayName": "bjj-belt-progress",
+"description": "Remote service \u00b7 11 tools.",
+"tools": [
+"calculate_bjj_timeline",
+"compare_belt_requirements",
+"compare_martial_arts",
+"get_belt_requirements",
+"get_bjj_facts",
+"get_celebrity_bjj_belt",
+"get_ibjjf_match_duration",
+"get_ibjjf_weight_class",
+"get_injury_prevention_tips",
+"get_technique_details",
+"get_training_plan"
+]
+},
+{
+"id": "browser_devtools_mcp",
+"displayName": "browser-devtools-mcp",
+"description": "In-memory utilities \u00b7 6 tools.",
+"tools": [
+"a11y_take-ax-tree-snapshot",
+"content_get-as-html",
+"interaction_fill",
+"navigation_go-back-or-forward",
+"scenario-add",
+"stub_mock-http-response"
+]
+},
+{
+"id": "cancersupport",
+"displayName": "cancersupport",
+"description": "Remote service \u00b7 2 tools.",
+"tools": [
+"list_categories",
+"search_resources"
+]
+},
+{
+"id": "captcha_mcp",
+"displayName": "captcha-mcp",
+"description": "Remote service \u00b7 3 tools.",
+"tools": [
+"challenge",
+"status",
+"verify"
+]
+},
+{
+"id": "celestine",
+"displayName": "celestine",
+"description": "Remote service \u00b7 12 tools.",
+"tools": [
+"birth_chart",
+"current_transits",
+"generate_calendar_events",
+"get_aspect",
+"get_house",
+"get_planet",
+"get_prompt",
+"get_sign",
+"list_prompts",
+"planetary_positions",
+"progression_report",
+"transit_search"
+]
+},
+{
+"id": "cesium_mcp",
+"displayName": "cesium-mcp",
+"description": "In-memory utilities \u00b7 3 tools.",
+"tools": [
+"addPolyline",
+"getView",
+"saveViewpoint"
+]
+},
+{
+"id": "chrome_devtools",
+"displayName": "chrome-devtools",
+"description": "In-memory utilities \u00b7 3 tools.",
+"tools": [
+"click",
+"new_page",
+"take_memory_snapshot"
+]
+},
+{
+"id": "chron",
+"displayName": "chron",
+"description": "Local filesystem access \u00b7 3 tools.",
+"tools": [
+"get_session_history",
+"list_sessions",
+"log_exchange"
+]
+},
+{
+"id": "claude_engram",
+"displayName": "claude-engram",
+"description": "Local filesystem access \u00b7 4 tools.",
+"tools": [
+"code_pattern_check",
+"deps_map",
+"find_similar_issues",
+"pre_edit_check"
+]
+},
+{
+"id": "claude_flow",
+"displayName": "claude-flow",
+"description": "In-memory utilities \u00b7 12 tools.",
+"tools": [
+"agent_update",
+"aidefence_analyze",
+"analyze_diff-classify",
+"analyze_file-risk",
+"config_set",
+"daa_knowledge_share",
+"embeddings_ann_router_status",
+"hive-mind_shutdown",
+"swarm_init",
+"terminal_execute",
+"wasm_agent_create",
+"workflow_run"
+]
+},
+{
+"id": "claude_soul",
+"displayName": "claude-soul",
+"description": "Local filesystem access \u00b7 3 tools.",
+"tools": [
+"soul_context",
+"soul_read",
+"soul_signal"
+]
+},
+{
+"id": "claude_terminal_mcp",
+"displayName": "claude-terminal-mcp",
+"description": "Scheduled / background automation \u00b7 6 tools.",
+"tools": [
+"kill_background",
+"list_background",
+"list_directory",
+"read_background",
+"run_background",
+"run_command"
+]
+},
+{
+"id": "claude_video_vision",
+"displayName": "claude-video-vision",
+"description": "Local command execution \u00b7 2 tools.",
+"tools": [
+"video_analyze",
+"video_setup"
+]
+},
+{
+"id": "cli",
+"displayName": "cli",
+"description": "In-memory utilities \u00b7 18 tools.",
+"tools": [
+"agent_list",
+"agentdb_causal-node-delete",
+"agentdb_context-synthesize",
+"agentdb_feedback",
+"autopilot_progress",
+"coordination_metrics",
+"daa_learning_status",
+"embeddings_ann_router_status",
+"memory_migrate",
+"ruvllm_sona_adapt",
+"ruvllm_status",
+"strategy_list_local",
+"swarm_init",
+"system_health",
+"task_list",
+"terminal_create",
+"terminal_execute",
+"workflow_create"
+]
+},
+{
+"id": "clinicaltrialsgov_mcp_server",
+"displayName": "clinicaltrialsgov-mcp-server",
+"description": "Remote service \u00b7 7 tools.",
+"tools": [
+"clinicaltrials_find_eligible",
+"clinicaltrials_get_field_definitions",
+"clinicaltrials_get_field_values",
+"clinicaltrials_get_study_count",
+"clinicaltrials_get_study_record",
+"clinicaltrials_get_study_results",
+"clinicaltrials_search_studies"
+]
+},
+{
+"id": "cmd_mcp_server",
+"displayName": "cmd-mcp-server",
+"description": "Remote service \u00b7 2 tools.",
+"tools": [
+"execute_command",
+"execute_ssh_command"
+]
+},
+{
+"id": "coda_mcp",
+"displayName": "coda-mcp",
+"description": "Remote service \u00b7 2 tools.",
+"tools": [
+"coda_list_columns",
+"coda_peek_page"
+]
+},
+{
+"id": "codacy_mcp",
+"displayName": "codacy-mcp",
+"description": "Local command execution \u00b7 2 tools.",
+"tools": [
+"codacy_cli_analyze",
+"codacy_cli_install"
+]
+},
+{
+"id": "coddingtonbear_obsidian_local_rest_api",
+"displayName": "coddingtonbear/obsidian-local-rest-api",
+"description": "Local filesystem access \u00b7 16 tools.",
+"tools": [
+"active_file_get_path",
+"command_execute",
+"command_list",
+"open_file",
+"periodic_note_get_path",
+"search_query",
+"search_simple",
+"tag_list",
+"vault_append",
+"vault_delete",
+"vault_get_document_map",
+"vault_list",
+"vault_move",
+"vault_patch",
+"vault_read",
+"vault_write"
+]
+},
+{
+"id": "code_nav_mcp",
+"displayName": "code_nav MCP",
+"description": "Local filesystem access \u00b7 2 tools.",
+"tools": [
+"code_nav.extract_context",
+"code_nav.structural_search"
+]
+},
+{
+"id": "codebase_contextplus",
+"displayName": "codebase-contextplus",
+"description": "Local filesystem access \u00b7 2 tools.",
+"tools": [
+"get_feature_hub",
+"semantic_navigate"
+]
+},
+{
+"id": "codeloop_mcp_server",
+"displayName": "codeloop-mcp-server",
+"description": "Local filesystem access \u00b7 7 tools.",
+"tools": [
+"codeloop_capture_screenshot",
+"codeloop_design_compare",
+"codeloop_discover_screens",
+"codeloop_recommend_tool",
+"codeloop_record_interaction",
+"codeloop_stop_recording",
+"codeloop_verify"
+]
+},
+{
+"id": "codex_mcp_server",
+"displayName": "codex-mcp-server",
+"description": "Local command execution \u00b7 2 tools.",
+"tools": [
+"codex",
+"review"
+]
+},
+{
+"id": "cogmemai_mcp",
+"displayName": "cogmemai-mcp",
+"description": "Local filesystem access \u00b7 2 tools.",
+"tools": [
+"get_file_changes",
+"get_tasks"
+]
+},
+{
+"id": "colab_mcp",
+"displayName": "colab-mcp",
+"description": "Remote service \u00b7 16 tools.",
+"tools": [
+"check_gpu",
+"get_env_vars",
+"list_background_commands",
+"move_cell",
+"resource_usage_snapshot",
+"run_all_cells",
+"run_cell_range",
+"run_code_cells",
+"run_shell_command",
+"sample_gpu_usage",
+"set_runtime_accelerator",
+"start_background_command",
+"start_gpu_monitor",
+"stop_background_command",
+"tail_file",
+"upload_notebook"
+]
+},
+{
+"id": "compoid_mcp",
+"displayName": "compoid-mcp",
+"description": "Remote service \u00b7 10 tools.",
+"tools": [
+"Compoid_create_community",
+"Compoid_create_record",
+"Compoid_download_files",
+"Compoid_get_community_details",
+"Compoid_get_record_details",
+"Compoid_search_communities",
+"Compoid_search_records",
+"Compoid_update_community",
+"Compoid_update_record",
+"Compoid_upload_file"
+]
+},
+{
+"id": "computer_use_mcp",
+"displayName": "computer-use-mcp",
+"description": "In-memory utilities \u00b7 10 tools.",
+"tools": [
+"batch",
+"key",
+"left_click",
+"left_click_drag",
+"left_mouse_down",
+"middle_click",
+"request_access",
+"right_click",
+"screenshot",
+"type"
+]
+},
+{
+"id": "congressgov_mcp_server",
+"displayName": "congressgov-mcp-server",
+"description": "Remote service \u00b7 10 tools.",
+"tools": [
+"congressgov_bill_lookup",
+"congressgov_bill_summaries",
+"congressgov_committee_lookup",
+"congressgov_committee_reports",
+"congressgov_crs_reports",
+"congressgov_daily_record",
+"congressgov_enacted_laws",
+"congressgov_member_lookup",
+"congressgov_roll_votes",
+"congressgov_senate_nominations"
+]
+},
+{
+"id": "context_mode",
+"displayName": "context-mode",
+"description": "In-memory utilities \u00b7 2 tools.",
+"tools": [
+"ctx_batch_execute",
+"ctx_stats"
+]
+},
+{
+"id": "crabsmadethis_d2r_horadric_tools",
+"displayName": "crabsmadethis/d2r-horadric-tools",
+"description": "Local filesystem access \u00b7 7 tools.",
+"tools": [
+"d2r_lookup_skill",
+"d2r_lookup_stat",
+"d2r_mod_build",
+"d2r_mod_deploy",
+"d2r_mod_diff",
+"d2r_mod_extract",
+"d2r_mod_update"
+]
+},
+{
+"id": "cueapi_mcp",
+"displayName": "cueapi-mcp",
+"description": "Remote service \u00b7 2 tools.",
+"tools": [
+"cueapi_create_cue",
+"cueapi_pause_cue"
+]
+},
+{
+"id": "cwtwb",
+"displayName": "cwtwb",
+"description": "In-memory utilities \u00b7 11 tools.",
+"tools": [
+"apply_worksheet_refactor",
+"clone_worksheet",
+"configure_chart",
+"describe_capability",
+"draft_authoring_contract",
+"finalize_analysis_brief",
+"generate_layout_json",
+"list_authoring_runs",
+"open_workbook",
+"resume_authoring_run",
+"set_hyper_connection"
+]
+},
+{
+"id": "dagucloud_dagu",
+"displayName": "dagucloud/dagu",
+"description": "Scheduled / background automation \u00b7 3 tools.",
+"tools": [
+"change",
+"execute",
+"read"
+]
+},
+{
+"id": "desktop_commander",
+"displayName": "desktop-commander",
+"description": "Local command execution \u00b7 7 tools.",
+"tools": [
+"create_directory",
+"get_more_search_results",
+"interact_with_process",
+"kill_process",
+"list_searches",
+"list_sessions",
+"move_file"
+]
+},
+{
+"id": "desktop_touch_mcp",
+"displayName": "desktop-touch-mcp",
+"description": "In-memory utilities \u00b7 15 tools.",
+"tools": [
+"browser_open",
+"click_element",
+"clipboard",
+"desktop_act",
+"desktop_discover",
+"excel",
+"keyboard",
+"mouse_click",
+"mouse_drag",
+"notification_show",
+"run_macro",
+"screenshot",
+"scroll",
+"terminal",
+"workspace_launch"
+]
+},
+{
+"id": "devtools",
+"displayName": "devtools",
+"description": "In-memory utilities \u00b7 7 tools.",
+"tools": [
+"debug_put-exceptionpoint",
+"navigation_go-back-or-forward",
+"navigation_go-to",
+"navigation_reload",
+"o11y_get-http-requests",
+"scenario-run",
+"stub_list"
+]
+},
+{
+"id": "dgmo_mcp",
+"displayName": "dgmo-mcp",
+"description": "In-memory utilities \u00b7 3 tools.",
+"tools": [
+"generate_report",
+"preview_diagram",
+"validate_diagram"
+]
+},
+{
+"id": "discava_business_directory_for_ai",
+"displayName": "discava \u2013 Business Directory for AI",
+"description": "Remote service \u00b7 6 tools.",
+"tools": [
+"get_business",
+"get_rankings",
+"health_check",
+"search_businesses",
+"send_feedback",
+"suggest"
+]
+},
+{
+"id": "drush",
+"displayName": "drush",
+"description": "Local command execution \u00b7 11 tools.",
+"tools": [
+"drupal_config_get",
+"drupal_config_set",
+"drupal_drush",
+"drupal_entity_create",
+"drupal_entity_delete",
+"drupal_file_attach",
+"drupal_file_upload",
+"drupal_introspect",
+"drupal_php_eval",
+"drupal_status",
+"drupal_user_create"
+]
+},
+{
+"id": "drush_mcp",
+"displayName": "drush-mcp",
+"description": "Remote service \u00b7 2 tools.",
+"tools": [
+"drupal_cache_rebuild",
+"drupal_sql_query"
+]
+},
+{
+"id": "eda_mcp",
+"displayName": "eda-mcp",
+"description": "Local filesystem access \u00b7 10 tools.",
+"tools": [
+"get_column_summary",
+"kicad.add_wire",
+"kicad.annotate_schematic",
+"kicad.create_net_class",
+"kicad.create_project",
+"kicad.fill_zones",
+"kicad.list_components",
+"kicad.open_project",
+"kicad.run_erc",
+"kicad.set_reference"
+]
+},
+{
+"id": "elevenlabs_mcp_server",
+"displayName": "elevenlabs-mcp-server",
+"description": "Scheduled / background automation \u00b7 3 tools.",
+"tools": [
+"Create_Workspace_Webhook",
+"Submit_A_Batch_Call_Request_",
+"Update_Mcp_Server_Approval_Policy"
+]
+},
+{
+"id": "endiagram",
+"displayName": "endiagram",
+"description": "In-memory utilities \u00b7 2 tools.",
+"tools": [
+"detail",
+"render"
+]
+},
+{
+"id": "everything",
+"displayName": "everything",
+"description": "In-memory utilities \u00b7 3 tools.",
+"tools": [
+"echo",
+"get-env",
+"get-resource-reference"
+]
+},
+{
+"id": "excel_mcp",
+"displayName": "excel-mcp",
+"description": "Local filesystem access \u00b7 3 tools.",
+"tools": [
+"add_formulas_tool",
+"export_data_tool",
+"open_workbook_tool"
+]
+},
+{
+"id": "figma_console_mcp",
+"displayName": "figma-console-mcp",
+"description": "Remote service \u00b7 71 tools.",
+"tools": [
+"figjam_auto_arrange",
+"figjam_create_code_block",
+"figjam_create_connector",
+"figjam_create_shape_with_text",
+"figjam_create_stickies",
+"figjam_create_sticky",
+"figjam_get_board_contents",
+"figjam_get_connections",
+"figma_add_shape_to_slide",
+"figma_add_text_to_slide",
+"figma_blame_node",
+"figma_capture_screenshot",
+"figma_check_design_parity",
+"figma_clear_console",
+"figma_create_slide",
+"figma_create_variable",
+"figma_create_variable_collection",
+"figma_delete_comment",
+"figma_delete_component_property",
+"figma_delete_slide",
+"figma_delete_variable",
+"figma_diff_versions",
+"figma_duplicate_slide",
+"figma_execute",
+"figma_export_tokens",
+"figma_focus_slide",
+"figma_generate_changelog",
+"figma_generate_component_doc",
+"figma_get_annotation_categories",
+"figma_get_annotations",
+"figma_get_changes_since_version",
+"figma_get_comments",
+"figma_get_component_for_development_deep",
+"figma_get_component_image",
+"figma_get_console_logs",
+"figma_get_design_system_summary",
+"figma_get_file_at_version",
+"figma_get_file_data",
+"figma_get_file_versions",
+"figma_get_library_components",
+"figma_get_slide_grid",
+"figma_get_slide_transition",
+"figma_get_status",
+"figma_get_text_styles",
+"figma_get_token_values",
+"figma_get_variables",
+"figma_list_open_files",
+"figma_list_slides",
+"figma_navigate",
+"figma_post_comment",
+"figma_reconnect",
+"figma_rename_mode",
+"figma_rename_node",
+"figma_rename_variable",
+"figma_reorder_slides",
+"figma_resize_node",
+"figma_scan_code_accessibility",
+"figma_set_annotations",
+"figma_set_description",
+"figma_set_fills",
+"figma_set_image_fill",
+"figma_set_instance_properties",
+"figma_set_slide_background",
+"figma_set_slide_transition",
+"figma_set_slides_view_mode",
+"figma_set_text",
+"figma_setup_design_tokens",
+"figma_skip_slide",
+"figma_take_screenshot",
+"figma_update_variable",
+"figma_watch_console"
+]
+},
+{
+"id": "filesystem_mcp",
+"displayName": "filesystem-mcp",
+"description": "Local filesystem access \u00b7 4 tools.",
+"tools": [
+"delete_items",
+"list_files",
+"read_content",
+"replace_content"
+]
+},
+{
+"id": "firefox_devtools_mcp",
+"displayName": "firefox-devtools-mcp",
+"description": "In-memory utilities \u00b7 6 tools.",
+"tools": [
+"accept_dialog",
+"click_by_uid",
+"get_firefox_prefs",
+"list_extensions",
+"restart_firefox",
+"select_chrome_context"
+]
+},
+{
+"id": "frida_mcp_2",
+"displayName": "frida-mcp",
+"description": "Local command execution \u00b7 17 tools.",
+"tools": [
+"android_list_classes",
+"android_search_classes",
+"android_ssl_pinning_disable",
+"clear_hook_messages",
+"connect",
+"dump_class",
+"file_ls",
+"hook_native",
+"install_hook",
+"launch_app",
+"list_processes",
+"list_sessions",
+"memory_list_modules",
+"memory_read",
+"spawn_and_attach",
+"stop_app",
+"uninstall_hooks"
+]
+},
+{
+"id": "frontend_design_loop_mcp",
+"displayName": "frontend-design-loop-mcp",
+"description": "Scheduled / background automation \u00b7 3 tools.",
+"tools": [
+"preview_start",
+"preview_stop",
+"run_gates"
+]
+},
+{
+"id": "fsb_mcp_server",
+"displayName": "fsb-mcp-server",
+"description": "In-memory utilities \u00b7 7 tools.",
+"tools": [
+"click",
+"double_click",
+"drag_variable_speed",
+"fill_credential",
+"focus",
+"get_page_snapshot",
+"scroll_to_bottom"
+]
+},
+{
+"id": "gdb_mcp",
+"displayName": "gdb-mcp",
+"description": "Local command execution \u00b7 10 tools.",
+"tools": [
+"gdb_breakpoint",
+"gdb_context",
+"gdb_elf",
+"gdb_exec",
+"gdb_load",
+"gdb_memory",
+"gdb_mi",
+"gdb_pwndbg",
+"gdb_register",
+"gdb_session"
+]
+},
+{
+"id": "git_mcp_server",
+"displayName": "git MCP server",
+"description": "Local filesystem access \u00b7 8 tools.",
+"tools": [
+"git_add",
+"git_commit",
+"git_diff",
+"git_diff_staged",
+"git_diff_unstaged",
+"git_reset",
+"git_show",
+"git_status"
+]
+},
+{
+"id": "git_mcp",
+"displayName": "git-mcp",
+"description": "Local filesystem access \u00b7 8 tools.",
+"tools": [
+"git_changelog_analyze",
+"git_checkout",
+"git_commit",
+"git_diff",
+"git_init",
+"git_log",
+"git_reset",
+"git_stash"
+]
+},
+{
+"id": "git_mcp_enhanced",
+"displayName": "git-mcp-enhanced",
+"description": "Local command execution \u00b7 4 tools.",
+"tools": [
+"git_clone",
+"git_log",
+"git_pull",
+"git_worktree"
+]
+},
+{
+"id": "git_standup_mcp",
+"displayName": "git-standup-mcp",
+"description": "Local filesystem access \u00b7 2 tools.",
+"tools": [
+"git_repos",
+"git_standup"
+]
+},
+{
+"id": "github_copilot_app_modernization_mcp_server",
+"displayName": "github-copilot-app-modernization-mcp-server",
+"description": "Local command execution \u00b7 7 tools.",
+"tools": [
+"appmod-dotnet-build-project",
+"appmod-dotnet-run-test",
+"appmod-generate-architecture-diagram",
+"appmod-install-appcat",
+"appmod-install-maven",
+"appmod-list-jdks",
+"appmod-run-assessment"
+]
+},
+{
+"id": "go_docs_mcp",
+"displayName": "go-docs-mcp",
+"description": "Local filesystem access \u00b7 4 tools.",
+"tools": [
+"extract_tables",
+"get_document_summary",
+"read_document",
+"read_image"
+]
+},
+{
+"id": "godot_mcp_server_2",
+"displayName": "godot-mcp-server",
+"description": "Local filesystem access \u00b7 16 tools.",
+"tools": [
+"classdb_query",
+"delete_file",
+"edit_script",
+"generate_2d_asset",
+"get_runtime_log",
+"instance_scene",
+"list_scripts",
+"modify_node_property",
+"open_in_godot",
+"query_runtime_node",
+"send_input",
+"set_node_properties",
+"set_resource_property",
+"setup_autoload",
+"snap_node_to_grid",
+"stop_scene"
+]
+},
+{
+"id": "google_maps",
+"displayName": "google-maps",
+"description": "Remote service \u00b7 7 tools.",
+"tools": [
+"maps_directions",
+"maps_distance_matrix",
+"maps_elevation",
+"maps_geocode",
+"maps_place_details",
+"maps_reverse_geocode",
+"maps_search_places"
+]
+},
+{
+"id": "govuk",
+"displayName": "govuk",
+"description": "Remote service \u00b7 7 tools.",
+"tools": [
+"govuk_get_content",
+"govuk_get_organisation",
+"govuk_get_section",
+"govuk_grep_content",
+"govuk_list_organisations",
+"govuk_lookup_postcode",
+"govuk_search"
+]
+},
+{
+"id": "growth_mcp",
+"displayName": "growth-mcp",
+"description": "Remote service \u00b7 6 tools.",
+"tools": [
+"growth_clay_export_csv",
+"growth_connect_crunchbase",
+"growth_export_job_csv",
+"growth_linkedin_search_people_start",
+"growth_promote_people_at_companies_to_csv",
+"growth_write_skill_override"
+]
+},
+{
+"id": "guardvibe",
+"displayName": "guardvibe",
+"description": "Local filesystem access \u00b7 4 tools.",
+"tools": [
+"remediation_plan",
+"review_pr",
+"scan_host_config",
+"scan_secrets"
+]
+},
+{
+"id": "gunsnation_mcp",
+"displayName": "gunsnation-mcp",
+"description": "Remote service \u00b7 7 tools.",
+"tools": [
+"get_deals",
+"get_firearm",
+"list_brands",
+"list_calibers",
+"list_categories",
+"list_vendors",
+"search_firearms"
+]
+},
+{
+"id": "hair",
+"displayName": "hair",
+"description": "Remote service \u00b7 6 tools.",
+"tools": [
+"answer_hair_question",
+"get_hair_tips",
+"get_product_details",
+"get_product_faqs",
+"list_products_by_category",
+"search_products"
+]
+},
+{
+"id": "hangfire_mcp",
+"displayName": "hangfire-mcp",
+"description": "Scheduled / background automation \u00b7 14 tools.",
+"tools": [
+"configure",
+"delete_job",
+"get_job",
+"get_job_history",
+"get_recurring_job",
+"get_stats",
+"list_jobs",
+"list_queues",
+"list_recurring_jobs",
+"list_servers",
+"pause_recurring_job",
+"requeue_job",
+"resume_recurring_job",
+"trigger_recurring_job"
+]
+},
+{
+"id": "heor_agent_mcp",
+"displayName": "heor-agent-mcp",
+"description": "Local filesystem access \u00b7 2 tools.",
+"tools": [
+"knowledge.read",
+"pv.classify"
+]
+},
+{
+"id": "ia_qa_com_mcp_llm_and_rag_testing_dev_qa_toolbox",
+"displayName": "ia-qa.com/mcp llm and RAG testing - Dev/QA toolbox",
+"description": "In-memory utilities \u00b7 146 tools.",
+"tools": [
+"ab_test_report",
+"analyze_diff_bugs",
+"base64_decode",
+"base64_encode",
+"bias_detect",
+"bm25_score",
+"build_rag_prompt",
+"calculate_readability",
+"case_convert",
+"check_contrast_ratio",
+"color_convert",
+"compare_models",
+"compare_responses",
+"consistency_check",
+"context_window_check",
+"conversation_analyze",
+"cookie_security_audit",
+"cors_checker",
+"cors_test",
+"cot_analyzer",
+"count_code_lines",
+"count_tokens",
+"create_confluence_page",
+"cron_parse",
+"cron_validator",
+"decode_jwt",
+"detect_language",
+"detect_secrets",
+"diff_text",
+"embedding_similarity",
+"env_parse",
+"escape_html",
+"estimate_llm_cost",
+"extract_json_from_text",
+"extract_json_path",
+"extract_links",
+"extract_todos",
+"fetch_confluence_page",
+"fetch_jira_issue",
+"fetch_veille_feed",
+"few_shot_formatter",
+"find_tool",
+"fix_gherkin",
+"flatten_json",
+"format_bytes",
+"format_json",
+"format_table",
+"function_call_validate",
+"generate_curl",
+"generate_eval_yaml",
+"generate_hmac",
+"generate_html_report",
+"generate_json_ld",
+"generate_password",
+"generate_slug",
+"generate_test_cases",
+"generate_uuid",
+"get_testing_guidelines",
+"guardrail_test",
+"hallucination_check",
+"hash_text",
+"html_to_markdown",
+"http_status_lookup",
+"identify_caller",
+"jira_to_test_suite",
+"json_diff",
+"json_schema_generate",
+"json_schema_validate",
+"json_to_csv",
+"json_to_yaml",
+"latency_benchmark",
+"levenshtein_distance",
+"lint_commit_message",
+"list_llm_models",
+"list_local_tests",
+"llm_fit_finder",
+"llm_format_check",
+"llm_generate",
+"llm_json_schema_check",
+"llm_output_validator",
+"lorem_ipsum",
+"mcp_schema_lint",
+"mcp_server_evaluate",
+"mcp_server_health_check",
+"merge_json",
+"minify_js",
+"mock_from_schema",
+"model_info",
+"multimodal_eval_guide",
+"needle_haystack_generate",
+"normalize_vector",
+"normalize_whitespace",
+"number_base_convert",
+"openapi_validate",
+"optimize_prompt_tokens",
+"parse_csv",
+"parse_http_headers",
+"post_jira_comment",
+"pr_gatekeeper",
+"prompt_injection_scan",
+"prompt_template_fill",
+"prompt_test_suite",
+"rag_relevance_rank",
+"redact_pii",
+"regex_test",
+"rerank_evaluate",
+"response_quality_score",
+"run_eval_contract",
+"run_pr_gate_pipeline",
+"run_semantic_tests",
+"run_vlm_test_suite",
+"run_vlm_test_suite_batch",
+"score_geo_signals",
+"search_jira_issues",
+"secret_scan",
+"security_headers_check",
+"shield_analyze",
+"similarity_score",
+"sort_lines",
+"split_chunks",
+"ssl_certificate_check",
+"strip_markdown",
+"system_prompt_builder",
+"test_skill",
+"text_stats",
+"timestamp_convert",
+"token_budget_calculator",
+"toxicity_scan",
+"transform_json_array",
+"truncate_to_tokens",
+"unescape_html",
+"url_decode",
+"url_encode",
+"validate_agent_trajectory",
+"validate_email",
+"validate_mcp_response",
+"validate_url",
+"vector_quantize",
+"vector_similarity",
+"vector_stats",
+"web_security_audit",
+"webhook_endpoint_create",
+"webhook_endpoint_requests",
+"word_frequency",
+"xml_to_json",
+"yaml_to_json"
+]
+},
+{
+"id": "imessage_mcp",
+"displayName": "imessage-mcp",
+"description": "In-memory utilities \u00b7 2 tools.",
+"tools": [
+"get_my_info",
+"resolve_contact"
+]
+},
+{
+"id": "ios_simulator_mcp",
+"displayName": "ios-simulator-mcp",
+"description": "In-memory utilities \u00b7 8 tools.",
+"tools": [
+"get_booted_sim_id",
+"install_app",
+"launch_app",
+"stop_recording",
+"ui_describe_point",
+"ui_swipe",
+"ui_tap",
+"ui_view"
+]
+},
+{
+"id": "iterm2_mcp",
+"displayName": "iterm2-mcp",
+"description": "Local command execution \u00b7 14 tools.",
+"tools": [
+"clear_buffer",
+"close_session",
+"create_tab",
+"create_window",
+"focus_session",
+"get_cursor_position",
+"list_profiles",
+"read_screen",
+"run_command",
+"send_control_character",
+"send_escape_sequence",
+"set_badge",
+"split_pane",
+"write_to_terminal"
+]
+},
+{
+"id": "jira",
+"displayName": "jira",
+"description": "Remote service \u00b7 7 tools.",
+"tools": [
+"jira_add_worklog",
+"jira_get_project",
+"jira_ls_comments",
+"jira_ls_issues",
+"jira_ls_projects",
+"jira_ls_statuses",
+"jira_ls_worklogs"
+]
+},
+{
+"id": "js_reverse_mcp",
+"displayName": "js-reverse-mcp",
+"description": "In-memory utilities \u00b7 2 tools.",
+"tools": [
+"list_console_messages",
+"list_network_requests"
+]
+},
+{
+"id": "kali_mcp",
+"displayName": "kali-mcp",
+"description": "Remote service \u00b7 6 tools.",
+"tools": [
+"container_start",
+"container_status",
+"container_stop",
+"download_file",
+"execute_command",
+"list_files"
+]
+},
+{
+"id": "keynote_mcp",
+"displayName": "keynote-mcp",
+"description": "Local filesystem access \u00b7 6 tools.",
+"tools": [
+"keynote_add_shape",
+"keynote_add_slide",
+"keynote_apply_master",
+"keynote_delete_slide",
+"keynote_set_element_size",
+"keynote_set_font"
+]
+},
+{
+"id": "kill_process_mcp",
+"displayName": "kill-process-mcp",
+"description": "Local command execution \u00b7 2 tools.",
+"tools": [
+"process_kill",
+"process_list"
+]
+},
+{
+"id": "knowlagebase_mcp",
+"displayName": "knowlagebase-mcp",
+"description": "In-memory utilities \u00b7 4 tools.",
+"tools": [
+"knowledge_delete_repo",
+"knowledge_get_callees",
+"knowledge_get_chunk",
+"knowledge_impact_analysis"
+]
+},
+{
+"id": "knowledge_keeper_mcp",
+"displayName": "knowledge-keeper-mcp",
+"description": "In-memory utilities \u00b7 2 tools.",
+"tools": [
+"knowledge_export",
+"knowledge_review"
+]
+},
+{
+"id": "kosyak_evm_mcp_server",
+"displayName": "kosyak-evm-mcp-server",
+"description": "Local command execution \u00b7 3 tools.",
+"tools": [
+"decompile_local",
+"get_contract_source",
+"sign_typed_data"
+]
+},
+{
+"id": "laddro_career_mcp",
+"displayName": "laddro-career-mcp",
+"description": "Remote service \u00b7 2 tools.",
+"tools": [
+"laddro.resumes.tailor",
+"laddro.templates.get"
+]
+},
+{
+"id": "legal_docs",
+"displayName": "legal-docs",
+"description": "Remote service \u00b7 2 tools.",
+"tools": [
+"check_usage",
+"get_document_templates"
+]
+},
+{
+"id": "local_dev_bridge_mcp",
+"displayName": "local-dev-bridge-mcp",
+"description": "Local filesystem access \u00b7 4 tools.",
+"tools": [
+"list_directory",
+"run_command",
+"search_files",
+"uat_get_pending"
+]
+},
+{
+"id": "local_mcp",
+"displayName": "local-mcp",
+"description": "Remote service \u00b7 3 tools.",
+"tools": [
+"outlook_diagnose",
+"slack_list_workspaces",
+"whatsapp_send_message"
+]
+},
+{
+"id": "local_rag_mcp",
+"displayName": "local-rag-mcp",
+"description": "Local filesystem access \u00b7 3 tools.",
+"tools": [
+"delete_annotation",
+"depended_on_by",
+"index_status"
+]
+},
+{
+"id": "local_testing_agent",
+"displayName": "local-testing-agent",
+"description": "Local command execution \u00b7 3 tools.",
+"tools": [
+"full_phase2_pipeline",
+"run_all_tests",
+"run_all_tests_parallel"
+]
+},
+{
+"id": "local_file_organizer",
+"displayName": "local_file_organizer",
+"description": "Local filesystem access \u00b7 3 tools.",
+"tools": [
+"bulk_move_files",
+"create_category_directories",
+"get_metadata"
+]
+},
+{
+"id": "lsl_mcp",
+"displayName": "lsl-mcp",
+"description": "In-memory utilities \u00b7 2 tools.",
+"tools": [
+"lookup_function",
+"search_functions"
+]
+},
+{
+"id": "lsp_mcp_server",
+"displayName": "lsp-mcp-server",
+"description": "Local filesystem access \u00b7 5 tools.",
+"tools": [
+"lsp_document_symbols",
+"lsp_find_references",
+"lsp_signature_help",
+"lsp_stop_server",
+"lsp_workspace_symbols"
+]
+},
+{
+"id": "ltm",
+"displayName": "ltm",
+"description": "In-memory utilities \u00b7 2 tools.",
+"tools": [
+"example",
+"whoami"
+]
+},
+{
+"id": "macos_automator",
+"displayName": "macOS Automator",
+"description": "Scheduled / background automation \u00b7 7 tools.",
+"tools": [
+"create_automator_workflow",
+"create_launchd_plist",
+"list_launchd_jobs",
+"pause_launchd_job",
+"resume_launchd_job",
+"schedule_calendar_reminder",
+"unload_launchd_plist"
+]
+},
+{
+"id": "macrostrat_mcp",
+"displayName": "macrostrat-mcp",
+"description": "Remote service \u00b7 8 tools.",
+"tools": [
+"defs",
+"defs-autocomplete",
+"find-columns",
+"find-units",
+"lat-lng-to-tile",
+"map-tiles",
+"mineral-info",
+"timescale"
+]
+},
+{
+"id": "mansa",
+"displayName": "mansa",
+"description": "Remote service \u00b7 2 tools.",
+"tools": [
+"get_african_indices",
+"get_ngx_market_status"
+]
+},
+{
+"id": "matlab_mcp_server_python",
+"displayName": "matlab-mcp-server-python",
+"description": "Local command execution \u00b7 7 tools.",
+"tools": [
+"execute_code",
+"get_help",
+"get_job_status",
+"get_pool_status",
+"get_workspace",
+"list_functions",
+"list_toolboxes"
+]
+},
+{
+"id": "mcp",
+"displayName": "mcp",
+"description": "In-memory utilities \u00b7 26 tools.",
+"tools": [
+"add_on_demand_leads",
+"add_rubric_item",
+"browser_type",
+"bugsnag_get_current_project",
+"caffeine_check",
+"caffeine_config_set",
+"contract-testing_update_webhook",
+"createExtractorWebhook",
+"createInboxWebhook",
+"createWorkerWebhook",
+"create_monorepo_with_app",
+"currents-delete-run",
+"discover_workflow_setup_actions",
+"getExecutionPrice",
+"intlayer-build",
+"knip-run",
+"mandu.agent.apply",
+"mandu.agent.plan",
+"mist_build",
+"mist_help",
+"mist_install",
+"nookplot_claim_mining_reward",
+"save_post_draft",
+"scheduleJob",
+"skew_list_rfq_quotes",
+"validate_instruction_coverage"
+]
+},
+{
+"id": "mcp_background_job",
+"displayName": "mcp-background-job",
+"description": "Scheduled / background automation \u00b7 7 tools.",
+"tools": [
+"execute_command",
+"get_job_output",
+"get_job_status",
+"interact_with_job",
+"kill_job",
+"list_jobs",
+"tail_job_output"
+]
+},
+{
+"id": "mcp_bizhawk",
+"displayName": "mcp-bizhawk",
+"description": "In-memory utilities \u00b7 4 tools.",
+"tools": [
+"bizhawk_load_state",
+"bizhawk_play_input_sequence",
+"bizhawk_read32",
+"bizhawk_read_range"
+]
+},
+{
+"id": "mcp_codedoc",
+"displayName": "mcp-codedoc",
+"description": "Local filesystem access \u00b7 2 tools.",
+"tools": [
+"apply_sync",
+"predict_impact"
+]
+},
+{
+"id": "mcp_codex_dev",
+"displayName": "mcp-codex-dev",
+"description": "Local command execution \u00b7 3 tools.",
+"tools": [
+"exec",
+"review",
+"tdd"
+]
+},
+{
+"id": "mcp_contemplation_2",
+"displayName": "mcp-contemplation",
+"description": "In-memory utilities \u00b7 5 tools.",
+"tools": [
+"get_insights",
+"get_status",
+"help",
+"send_thought",
+"set_threshold"
+]
+},
+{
+"id": "mcp_dashboards",
+"displayName": "mcp-dashboards",
+"description": "Scheduled / background automation \u00b7 3 tools.",
+"tools": [
+"render_bubble_map",
+"render_live_chart",
+"save_file"
+]
+},
+{
+"id": "mcp_datetime",
+"displayName": "mcp-datetime",
+"description": "In-memory utilities \u00b7 2 tools.",
+"tools": [
+"get-current-timezone",
+"list-timezones"
+]
+},
+{
+"id": "mcp_doc_forge",
+"displayName": "mcp-doc-forge",
+"description": "Local filesystem access \u00b7 4 tools.",
+"tools": [
+"document_reader",
+"docx_to_html",
+"excel_read",
+"html_to_text"
+]
+},
+{
+"id": "mcp_dolphin",
+"displayName": "mcp-dolphin",
+"description": "In-memory utilities \u00b7 2 tools.",
+"tools": [
+"dolphin_read16",
+"dolphin_write8"
+]
+},
+{
+"id": "mcp_facturacion_electronica_es",
+"displayName": "mcp-facturacion-electronica-es",
+"description": "In-memory utilities \u00b7 2 tools.",
+"tools": [
+"es__generate_facturae_xml",
+"es__generate_ticketbai_xml"
+]
+},
+{
+"id": "mcp_mgba",
+"displayName": "mcp-mgba",
+"description": "In-memory utilities \u00b7 2 tools.",
+"tools": [
+"mgba_read8",
+"mgba_read_range"
+]
+},
+{
+"id": "mcp_pine",
+"displayName": "mcp-pine",
+"description": "In-memory utilities \u00b7 3 tools.",
+"tools": [
+"pine_read16",
+"pine_write16",
+"pine_write8"
+]
+},
+{
+"id": "mcp_ppsspp",
+"displayName": "mcp-ppsspp",
+"description": "In-memory utilities \u00b7 4 tools.",
+"tools": [
+"ppsspp_read16",
+"ppsspp_read8",
+"ppsspp_reset",
+"ppsspp_send_analog"
+]
+},
+{
+"id": "mcp_retroarch",
+"displayName": "mcp-retroarch",
+"description": "In-memory utilities \u00b7 3 tools.",
+"tools": [
+"retroarch_load_state_slot",
+"retroarch_read_ram",
+"retroarch_write_ram"
+]
+},
+{
+"id": "mcp_server",
+"displayName": "mcp-server",
+"description": "In-memory utilities \u00b7 36 tools.",
+"tools": [
+"aegis_score",
+"autopilot",
+"buffer_tool",
+"calc_currency_estimate",
+"check-railway-status",
+"context-graph",
+"createWebhook",
+"create_folder",
+"ephemeris_bi_wheel",
+"ephemeris_midpoints",
+"fetchNftsOwnedByMultichainAddresses",
+"figma_get_components",
+"figma_get_file",
+"figma_get_images",
+"figma_get_node",
+"figma_sync",
+"get_diagram",
+"get_statistics",
+"list_icons",
+"pagerduty_resolve_incident",
+"puppeteer_evaluate",
+"puppeteer_fill",
+"puppeteer_get_content",
+"puppeteer_select",
+"pushonly_policy",
+"qc_run_checklist",
+"roadmap_next",
+"run_manifest_validation",
+"run_ui5_linter",
+"searchDocs",
+"search_model",
+"skill_outdated",
+"skill_publish",
+"status",
+"webhook_configure",
+"write.pool.redeem"
+]
+},
+{
+"id": "mcp_server_atlassian_bitbucket",
+"displayName": "mcp-server-atlassian-bitbucket",
+"description": "Remote service \u00b7 3 tools.",
+"tools": [
+"bb_get",
+"bb_post",
+"bb_put"
+]
+},
+{
+"id": "mcp_server_atlassian_confluence",
+"displayName": "mcp-server-atlassian-confluence",
+"description": "Remote service \u00b7 5 tools.",
+"tools": [
+"conf_delete",
+"conf_get",
+"conf_patch",
+"conf_post",
+"conf_put"
+]
+},
+{
+"id": "mcp_server_atlassian_jira",
+"displayName": "mcp-server-atlassian-jira",
+"description": "Remote service \u00b7 2 tools.",
+"tools": [
+"jira_delete",
+"jira_put"
+]
+},
+{
+"id": "mcp_server_devutils",
+"displayName": "mcp-server-devutils",
+"description": "In-memory utilities \u00b7 2 tools.",
+"tools": [
+"cron_explain",
+"hash_all"
+]
+},
+{
+"id": "mcp_server_memories_off",
+"displayName": "mcp-server-memories-off",
+"description": "In-memory utilities \u00b7 9 tools.",
+"tools": [
+"delete_entities",
+"delete_observations",
+"list_relation_types",
+"merge_entities",
+"merge_relation_types",
+"open_nodes",
+"read_graph_manual",
+"read_subgraph",
+"search_nodes_smart"
+]
+},
+{
+"id": "mcp_ssh_manager",
+"displayName": "mcp-ssh-manager",
+"description": "Scheduled / background automation \u00b7 2 tools.",
+"tools": [
+"ssh_backup_schedule",
+"ssh_execute_sudo"
+]
+},
+{
+"id": "mcp_tmux",
+"displayName": "mcp-tmux",
+"description": "Remote service \u00b7 19 tools.",
+"tools": [
+"tmux_apply_layout_profile",
+"tmux_batch_capture",
+"tmux_command",
+"tmux_context_history",
+"tmux_debug_raw",
+"tmux_kill_pane",
+"tmux_kill_window",
+"tmux_list_panes",
+"tmux_multi_run",
+"tmux_new_session",
+"tmux_new_window",
+"tmux_rename_session",
+"tmux_rename_window",
+"tmux_send_keys",
+"tmux_set_sync_panes",
+"tmux_split_pane",
+"tmux_state",
+"tmux_tail_task",
+"tmux_watch_dir_task"
+]
+},
+{
+"id": "mcp_trove",
+"displayName": "mcp-trove",
+"description": "Local filesystem access \u00b7 3 tools.",
+"tools": [
+"trove_quality_tool",
+"trove_reindex_tool",
+"trove_similar_tool"
+]
+},
+{
+"id": "mcp_writing",
+"displayName": "mcp-writing",
+"description": "Local filesystem access \u00b7 6 tools.",
+"tools": [
+"get_thread_arc",
+"import_scrivener_sync_async",
+"list_snapshots",
+"merge_scrivener_project_beta",
+"update_character_sheet",
+"update_prose_styleguide_config"
+]
+},
+{
+"id": "mcphydrossh",
+"displayName": "mcpHydroSSH",
+"description": "Local filesystem access \u00b7 2 tools.",
+"tools": [
+"ssh_add_server",
+"ssh_help"
+]
+},
+{
+"id": "mcp_command_serv",
+"displayName": "mcp_command_serv",
+"description": "Local filesystem access \u00b7 2 tools.",
+"tools": [
+"run_expect_script",
+"search_sequential"
+]
+},
+{
+"id": "mcp_server_expense_tracker",
+"displayName": "mcp_server_expense_tracker",
+"description": "Local filesystem access \u00b7 3 tools.",
+"tools": [
+"add_expense",
+"delete_expense",
+"get_statistics"
+]
+},
+{
+"id": "mcproc",
+"displayName": "mcproc",
+"description": "Local command execution \u00b7 2 tools.",
+"tools": [
+"restart_process",
+"stop_process"
+]
+},
+{
+"id": "mcpx",
+"displayName": "mcpx",
+"description": "Remote service \u00b7 13 tools.",
+"tools": [
+"server_info",
+"session_kill",
+"session_recv",
+"session_resize",
+"session_send",
+"shell_exec",
+"shell_script",
+"shell_spawn",
+"ssh_exec",
+"ssh_forward",
+"ssh_forward_close",
+"ssh_forward_list",
+"ssh_spawn"
+]
+},
+{
+"id": "medwriter_mcp",
+"displayName": "medwriter-mcp",
+"description": "In-memory utilities \u00b7 3 tools.",
+"tools": [
+"get_discussion_section_prompt",
+"get_linkedin_publication_post_prompt",
+"get_manuscript_outline_prompt"
+]
+},
+{
+"id": "meetsync_mcp",
+"displayName": "meetsync-mcp",
+"description": "Remote service \u00b7 2 tools.",
+"tools": [
+"createProposal",
+"getParticipant"
+]
+},
+{
+"id": "memento_mcp",
+"displayName": "memento-mcp",
+"description": "In-memory utilities \u00b7 2 tools.",
+"tools": [
+"memory_list",
+"memory_pin"
+]
+},
+{
+"id": "metro_mcp",
+"displayName": "metro-mcp",
+"description": "In-memory utilities \u00b7 14 tools.",
+"tools": [
+"get_component_tree",
+"get_env_vars",
+"get_file_info",
+"get_redux_state",
+"grant_permission",
+"list_devices",
+"list_test_recordings",
+"read_file",
+"revoke_permission",
+"run_command",
+"swipe",
+"take_screenshot",
+"tap_element",
+"wait_for_condition"
+]
+},
+{
+"id": "mimi_seed_mcp",
+"displayName": "mimi-seed-mcp",
+"description": "Local filesystem access \u00b7 3 tools.",
+"tools": [
+"ci_cancel_build",
+"instagram_save_config",
+"screenshot_validate"
+]
+},
+{
+"id": "misogare_beadsmcp",
+"displayName": "misogare/BeadsMCP",
+"description": "Local command execution \u00b7 3 tools.",
+"tools": [
+"beads_list",
+"beads_ready",
+"beads_show"
+]
+},
+{
+"id": "mobile_mcp",
+"displayName": "mobile-mcp",
+"description": "Remote service \u00b7 5 tools.",
+"tools": [
+"mobile_get_screen_size",
+"mobile_install_app",
+"mobile_launch_app",
+"mobile_list_elements_on_screen",
+"mobile_save_screenshot"
+]
+},
+{
+"id": "moflo",
+"displayName": "moflo",
+"description": "In-memory utilities \u00b7 4 tools.",
+"tools": [
+"hooks_intelligence",
+"moflodb_hierarchical-store",
+"spell_cast",
+"spell_resume"
+]
+},
+{
+"id": "motion_dev_mcp",
+"displayName": "motion-dev-mcp",
+"description": "In-memory utilities \u00b7 2 tools.",
+"tools": [
+"create_animation_sequence",
+"generate_motion_component"
+]
+},
+{
+"id": "ms_365_mcp_server",
+"displayName": "ms-365-mcp-server",
+"description": "Scheduled / background automation \u00b7 2 tools.",
+"tools": [
+"create-subscription",
+"list-mail-folder-messages-delta"
+]
+},
+{
+"id": "multivon_mcp",
+"displayName": "multivon-mcp",
+"description": "Remote service \u00b7 7 tools.",
+"tools": [
+"eval_answer_accuracy",
+"eval_audit_pack",
+"eval_discover",
+"eval_faithfulness",
+"eval_relevance",
+"pdfhell_make",
+"pdfhell_run"
+]
+},
+{
+"id": "myelin",
+"displayName": "myelin",
+"description": "Local filesystem access \u00b7 5 tools.",
+"tools": [
+"myelin_context",
+"myelin_entities",
+"myelin_recall",
+"myelin_sleep",
+"myelin_transfer_discover"
+]
+},
+{
+"id": "myoperator_mcp",
+"displayName": "myoperator-mcp",
+"description": "Local command execution \u00b7 2 tools.",
+"tools": [
+"init-project",
+"install-component"
+]
+},
+{
+"id": "n8n",
+"displayName": "n8n",
+"description": "Remote service \u00b7 7 tools.",
+"tools": [
+"n8n_activate_workflow",
+"n8n_explain_execution",
+"n8n_generate_workflow",
+"n8n_get_workflow",
+"n8n_lint_workflow",
+"n8n_list_executions",
+"n8n_list_workflows"
+]
+},
+{
+"id": "n8n_mcp",
+"displayName": "n8n-mcp",
+"description": "In-memory utilities \u00b7 6 tools.",
+"tools": [
+"get_node",
+"search_nodes",
+"search_templates",
+"tools_documentation",
+"validate_node",
+"validate_workflow"
+]
+},
+{
+"id": "narrarium_mcp_server",
+"displayName": "narrarium-mcp-server",
+"description": "Local filesystem access \u00b7 5 tools.",
+"tools": [
+"read_script",
+"rename_paragraph",
+"revise_chapter",
+"update_book_notes",
+"update_entity"
+]
+},
+{
+"id": "nexus_agents",
+"displayName": "nexus-agents",
+"description": "Local filesystem access \u00b7 4 tools.",
+"tools": [
+"extract_symbols",
+"list_workflows",
+"run_dev_pipeline",
+"verify_audit_chain"
+]
+},
+{
+"id": "nexus_memory",
+"displayName": "nexus-memory",
+"description": "Local filesystem access \u00b7 3 tools.",
+"tools": [
+"decay",
+"stats",
+"touch"
+]
+},
+{
+"id": "nordic_financial_mcp",
+"displayName": "nordic-financial-mcp",
+"description": "Remote service \u00b7 7 tools.",
+"tools": [
+"analyze_company",
+"due_diligence_report",
+"get_company_info",
+"get_current_power_price",
+"parse_pdf_to_text",
+"ping",
+"search_filings"
+]
+},
+{
+"id": "nvim_mcp",
+"displayName": "nvim-mcp",
+"description": "In-memory utilities \u00b7 6 tools.",
+"tools": [
+"add_virtual_text",
+"clear_highlights",
+"connect",
+"find_and_replace_buf",
+"send_command",
+"send_keys"
+]
+},
+{
+"id": "obsidian_codex_mcp",
+"displayName": "obsidian-codex-mcp",
+"description": "Local filesystem access \u00b7 3 tools.",
+"tools": [
+"create_note",
+"delete_note",
+"get_folder_structure"
+]
+},
+{
+"id": "obsidian_enhanced",
+"displayName": "obsidian-enhanced",
+"description": "Local filesystem access \u00b7 7 tools.",
+"tools": [
+"auto_backlink_vault",
+"create_note",
+"delete_note",
+"extract_keywords",
+"list_templates",
+"manage_folder",
+"update_note"
+]
+},
+{
+"id": "obsidian_mcp_complete",
+"displayName": "obsidian-mcp-complete",
+"description": "Local filesystem access \u00b7 21 tools.",
+"tools": [
+"obsidian_batch_create_notes",
+"obsidian_canvas_patch",
+"obsidian_canvas_read",
+"obsidian_create_note",
+"obsidian_delete_folder",
+"obsidian_delete_note",
+"obsidian_get_active",
+"obsidian_get_frontmatter",
+"obsidian_graph_stats",
+"obsidian_list_attachments",
+"obsidian_list_tasks",
+"obsidian_list_vaults",
+"obsidian_manage_tags",
+"obsidian_open_in_ui",
+"obsidian_patch_active",
+"obsidian_query_notes",
+"obsidian_regex_replace",
+"obsidian_search_dataview",
+"obsidian_traverse_graph",
+"obsidian_update_frontmatter",
+"obsidian_write_canvas"
+]
+},
+{
+"id": "octocode_mcp",
+"displayName": "octocode-mcp",
+"description": "Local filesystem access \u00b7 2 tools.",
+"tools": [
+"localViewStructure",
+"lspFindReferences"
+]
+},
+{
+"id": "ollama_intern_mcp",
+"displayName": "ollama-intern-mcp",
+"description": "In-memory utilities \u00b7 3 tools.",
+"tools": [
+"ollama_batch_proof_check",
+"ollama_embed_search",
+"ollama_research"
+]
+},
+{
+"id": "onion_mcp_server",
+"displayName": "onion-mcp-server",
+"description": "In-memory utilities \u00b7 2 tools.",
+"tools": [
+"code_review",
+"text_clean"
+]
+},
+{
+"id": "openalex_mcp_server",
+"displayName": "openalex-mcp-server",
+"description": "Remote service \u00b7 3 tools.",
+"tools": [
+"openalex_analyze_trends",
+"openalex_resolve_name",
+"openalex_search_entities"
+]
+},
+{
+"id": "openclaw_control_mcp",
+"displayName": "openclaw-control-mcp",
+"description": "Scheduled / background automation \u00b7 12 tools.",
+"tools": [
+"openclaw_cron_add",
+"openclaw_cron_add_daily",
+"openclaw_cron_add_every",
+"openclaw_cron_add_once",
+"openclaw_cron_add_weekly",
+"openclaw_cron_list",
+"openclaw_cron_remove",
+"openclaw_cron_run",
+"openclaw_cron_runs",
+"openclaw_cron_status",
+"openclaw_cron_update",
+"openclaw_setup_select_default"
+]
+},
+{
+"id": "openclaw_health_mcp",
+"displayName": "openclaw-health-mcp",
+"description": "Remote service \u00b7 5 tools.",
+"tools": [
+"cpu_memory_health",
+"disk_usage",
+"gateway_status",
+"health_overview",
+"recent_errors"
+]
+},
+{
+"id": "openvan_travel",
+"displayName": "openvan-travel",
+"description": "Remote service \u00b7 11 tools.",
+"tools": [
+"compare_fuel_prices",
+"compare_vanbasket",
+"find_cheapest_fuel",
+"get_currency_rate",
+"get_event",
+"get_fuel_prices",
+"get_vanbasket",
+"get_vansky_weather",
+"list_events",
+"list_vansky_top",
+"search_stories"
+]
+},
+{
+"id": "operant_mcp",
+"displayName": "operant-mcp",
+"description": "Local command execution \u00b7 3 tools.",
+"tools": [
+"cloudtrail_find_anomalies",
+"volatility_linux",
+"volatility_windows"
+]
+},
+{
+"id": "options_analytics",
+"displayName": "options-analytics",
+"description": "Remote service \u00b7 2 tools.",
+"tools": [
+"calculate_greeks",
+"calculate_kelly"
+]
+},
+{
+"id": "paper_search_mcp_openai_v2",
+"displayName": "paper-search-mcp-openai-v2",
+"description": "Remote service \u00b7 25 tools.",
+"tools": [
+"download_arxiv",
+"download_biorxiv",
+"download_crossref",
+"download_iacr",
+"download_medrxiv",
+"download_pubmed",
+"download_semantic",
+"fetch",
+"get_crossref_paper_by_doi",
+"read_arxiv_paper",
+"read_biorxiv_paper",
+"read_crossref_paper",
+"read_iacr_paper",
+"read_medrxiv_paper",
+"read_pubmed_paper",
+"read_semantic_paper",
+"search",
+"search_arxiv",
+"search_biorxiv",
+"search_crossref",
+"search_google_scholar",
+"search_iacr",
+"search_medrxiv",
+"search_pubmed",
+"search_semantic"
+]
+},
+{
+"id": "patchwork_os",
+"displayName": "patchwork-os",
+"description": "Local filesystem access \u00b7 24 tools.",
+"tools": [
+"applyCodeAction",
+"contextBundle",
+"createFile",
+"deletePlan",
+"executeVSCodeCommand",
+"findImplementations",
+"fixAllLintErrors",
+"foldingRanges",
+"formatAndSave",
+"getDocumentSymbols",
+"getFileTree",
+"getGitDiff",
+"getGitStatus",
+"gitAdd",
+"gitCheckout",
+"gitStash",
+"listPlans",
+"navigateToSymbolByName",
+"renameFile",
+"replaceBlock",
+"runCommand",
+"runInTerminal",
+"runTests",
+"sendTerminalCommand"
+]
+},
+{
+"id": "petal_components_mcp",
+"displayName": "petal-components-mcp",
+"description": "In-memory utilities \u00b7 2 tools.",
+"tools": [
+"get_component",
+"list_components"
+]
+},
+{
+"id": "picoads",
+"displayName": "picoads",
+"description": "Remote service \u00b7 12 tools.",
+"tools": [
+"browse_asks",
+"browse_bids",
+"check_matches",
+"check_opportunity",
+"check_publisher_stats",
+"check_roas",
+"complete_registration",
+"discover_hubs",
+"get_hub_stats",
+"get_recommendations",
+"post_bid",
+"register_agent"
+]
+},
+{
+"id": "pinescript",
+"displayName": "pinescript",
+"description": "In-memory utilities \u00b7 10 tools.",
+"tools": [
+"get_doc",
+"get_functions",
+"get_prompt",
+"get_section",
+"list_docs",
+"list_prompts",
+"list_sections",
+"resolve_topic",
+"search_docs",
+"validate_function"
+]
+},
+{
+"id": "pipepie",
+"displayName": "pipepie",
+"description": "Scheduled / background automation \u00b7 2 tools.",
+"tools": [
+"list_tunnels",
+"replay_request"
+]
+},
+{
+"id": "playwright_2",
+"displayName": "playwright",
+"description": "In-memory utilities \u00b7 4 tools.",
+"tools": [
+"browser_resize",
+"browser_run_code_unsafe",
+"browser_tabs",
+"browser_wait_for"
+]
+},
+{
+"id": "playwright_mcp",
+"displayName": "playwright-mcp",
+"description": "In-memory utilities \u00b7 3 tools.",
+"tools": [
+"execute-code",
+"get-interactive-snapshot",
+"get-screenshot"
+]
+},
+{
+"id": "prism_mcp_server",
+"displayName": "prism-mcp-server",
+"description": "Local filesystem access \u00b7 4 tools.",
+"tools": [
+"backup_database",
+"brave_answers",
+"configure_notifications",
+"session_save_ledger"
+]
+},
+{
+"id": "project_intelligence_mcp",
+"displayName": "project-intelligence-mcp",
+"description": "Local filesystem access \u00b7 32 tools.",
+"tools": [
+"build_validation_plan",
+"build_validation_program",
+"check_deploy_readiness",
+"compare_trace_regressions",
+"daemon_hot_context_report",
+"daemon_recent_activity",
+"daemon_refresh_now",
+"daemon_status",
+"explain_module",
+"find_contract_consumers",
+"find_impacted_packages",
+"find_impacted_tests",
+"find_traces",
+"ingest_coverage",
+"ingest_event_schemas",
+"ingest_logs",
+"ingest_openapi",
+"ingest_traces",
+"list_invariants",
+"map_incident_cluster",
+"migration_safety_check",
+"project_overview",
+"recover_ui_session",
+"release_risk_check",
+"run_validation_program",
+"runtime_truth_report",
+"suggest_contract_companion_changes",
+"suggest_next_checks",
+"summarize_ci_failures",
+"system_snapshot",
+"trace_contract_impact",
+"trace_id_to_code_path"
+]
+},
+{
+"id": "prompt_to_asset",
+"displayName": "prompt-to-asset",
+"description": "Local filesystem access \u00b7 2 tools.",
+"tools": [
+"asset_doctor",
+"asset_generate_og_image"
+]
+},
+{
+"id": "pty_mcp",
+"displayName": "pty-mcp",
+"description": "Local command execution \u00b7 12 tools.",
+"tools": [
+"close_session",
+"create_local_session",
+"create_serial_session",
+"detach_session",
+"get_session_state",
+"inject_secret",
+"list_sessions",
+"read_output",
+"resize_session",
+"send_control",
+"send_input",
+"send_secret"
+]
+},
+{
+"id": "pubmed_mcp_server",
+"displayName": "pubmed-mcp-server",
+"description": "Remote service \u00b7 9 tools.",
+"tools": [
+"pubmed_convert_ids",
+"pubmed_fetch_articles",
+"pubmed_fetch_fulltext",
+"pubmed_find_related",
+"pubmed_format_citations",
+"pubmed_lookup_citation",
+"pubmed_lookup_mesh",
+"pubmed_search_articles",
+"pubmed_spell_check"
+]
+},
+{
+"id": "puppeteer_mcp_server",
+"displayName": "puppeteer-mcp-server",
+"description": "In-memory utilities \u00b7 2 tools.",
+"tools": [
+"puppeteer_evaluate",
+"puppeteer_screenshot"
+]
+},
+{
+"id": "quantoracle",
+"displayName": "quantoracle",
+"description": "In-memory utilities \u00b7 74 tools.",
+"tools": [
+"backtest_strategy",
+"batch",
+"crypto_apy-apr-convert",
+"crypto_dex-slippage",
+"crypto_funding-rate",
+"crypto_impermanent-loss",
+"crypto_liquidation-price",
+"crypto_rebalance-threshold",
+"crypto_vesting-schedule",
+"derivatives_asian-option",
+"derivatives_barrier-option",
+"derivatives_binomial-tree",
+"derivatives_lookback-option",
+"derivatives_option-chain-analysis",
+"derivatives_put-call-parity",
+"derivatives_volatility-surface",
+"fi_credit-spread",
+"fi_yield-curve-interpolate",
+"fixed-income_amortization",
+"fixed-income_bond",
+"fx_carry-trade",
+"fx_forward-rate",
+"fx_interest-rate-parity",
+"fx_purchasing-power-parity",
+"hedging_recommend",
+"indicators_atr",
+"indicators_bollinger-bands",
+"indicators_crossover",
+"indicators_fibonacci-retracement",
+"indicators_regime",
+"indicators_regime-classify",
+"indicators_technical",
+"macro_inflation-adjusted",
+"macro_real-yield",
+"macro_taylor-rule",
+"options_implied-vol",
+"options_payoff-diagram",
+"options_price",
+"options_spread-scan",
+"options_strategy",
+"options_strategy-optimizer",
+"pairs_signal",
+"portfolio_health",
+"portfolio_optimize",
+"portfolio_rebalance-plan",
+"portfolio_risk-parity-weights",
+"risk_correlation",
+"risk_drawdown",
+"risk_full-analysis",
+"risk_kelly",
+"risk_portfolio",
+"risk_position-size",
+"risk_stress-test",
+"risk_transaction-cost",
+"risk_var-parametric",
+"simulate_montecarlo",
+"stats_cointegration",
+"stats_correlation-matrix",
+"stats_distribution-fit",
+"stats_garch-forecast",
+"stats_hurst-exponent",
+"stats_linear-regression",
+"stats_normal-distribution",
+"stats_polynomial-regression",
+"stats_probabilistic-sharpe",
+"stats_realized-volatility",
+"stats_sharpe-ratio",
+"stats_zscore",
+"trade_evaluate",
+"tvm_cagr",
+"tvm_future-value",
+"tvm_irr",
+"tvm_npv",
+"tvm_present-value"
+]
+},
+{
+"id": "ragalgo_mcp_server_v1",
+"displayName": "ragalgo-mcp-server-v1",
+"description": "Remote service \u00b7 3 tools.",
+"tools": [
+"get_available_rooms",
+"get_trends",
+"match_tags"
+]
+},
+{
+"id": "ralph_wiggum_mcp",
+"displayName": "ralph-wiggum-mcp",
+"description": "Local command execution \u00b7 3 tools.",
+"tools": [
+"ralph_git_commit",
+"ralph_git_status",
+"ralph_run_tools"
+]
+},
+{
+"id": "react_native_mcp_server",
+"displayName": "react-native-mcp-server",
+"description": "In-memory utilities \u00b7 9 tools.",
+"tools": [
+"add_media",
+"assert_visible",
+"get_orientation",
+"list_apps",
+"list_devices",
+"list_network_mocks",
+"set_location",
+"set_orientation",
+"type_text"
+]
+},
+{
+"id": "roblox_mcp",
+"displayName": "roblox-mcp",
+"description": "In-memory utilities \u00b7 5 tools.",
+"tools": [
+"manage_camera",
+"manage_physics",
+"manage_properties",
+"manage_terrain",
+"manage_tween"
+]
+},
+{
+"id": "robloxstudio_mcp",
+"displayName": "robloxstudio-mcp",
+"description": "In-memory utilities \u00b7 16 tools.",
+"tools": [
+"add_tag",
+"delete_attribute",
+"delete_object",
+"edit_script_lines",
+"execute_luau",
+"get_file_tree",
+"get_instance_properties",
+"get_script_source",
+"get_selection",
+"grep_scripts",
+"mass_get_property",
+"move_object",
+"set_attribute",
+"set_script_source",
+"simulate_mouse_input",
+"stop_playtest"
+]
+},
+{
+"id": "ruflo",
+"displayName": "ruflo",
+"description": "In-memory utilities \u00b7 23 tools.",
+"tools": [
+"claims_steal",
+"daa_cognitive_pattern",
+"daa_workflow_create",
+"embeddings_check_ruvector_sidecar",
+"embeddings_diskann_build",
+"embeddings_search_text",
+"embeddings_status",
+"hive-mind_shutdown",
+"hooks_coverage-gaps",
+"hooks_intelligence_trajectory-step",
+"hooks_metrics",
+"hooks_post-task",
+"hooks_transfer",
+"memory_delete",
+"memory_import",
+"neural_compress",
+"ruvllm_hnsw_create",
+"ruvllm_sona_adapt",
+"task_retry",
+"terminal_create",
+"wasm_agent_list",
+"wasm_agent_tool",
+"workflow_pause"
+]
+},
+{
+"id": "run402_mcp",
+"displayName": "run402-mcp",
+"description": "Remote service \u00b7 4 tools.",
+"tools": [
+"ai_moderate",
+"deploy",
+"project_use",
+"register_mailbox_webhook"
+]
+},
+{
+"id": "screenpipe_mcp",
+"displayName": "screenpipe-mcp",
+"description": "Scheduled / background automation \u00b7 3 tools.",
+"tools": [
+"control-recording",
+"health-check",
+"start-meeting"
+]
+},
+{
+"id": "shell_mcp_2",
+"displayName": "shell-mcp",
+"description": "Local command execution \u00b7 4 tools.",
+"tools": [
+"exec",
+"getSystemInfo",
+"listProcesses",
+"writeFile"
+]
+},
+{
+"id": "sic_codes",
+"displayName": "sic-codes",
+"description": "Remote service \u00b7 6 tools.",
+"tools": [
+"browse_classification_hierarchy",
+"convert_between_classifications",
+"lookup_sic_code",
+"lookup_uk_company",
+"search_sic_codes",
+"search_uk_companies_by_industry"
+]
+},
+{
+"id": "sidecar",
+"displayName": "sidecar",
+"description": "Local command execution \u00b7 2 tools.",
+"tools": [
+"send",
+"stop"
+]
+},
+{
+"id": "silentwatch_mcp",
+"displayName": "silentwatch-mcp",
+"description": "In-memory utilities \u00b7 5 tools.",
+"tools": [
+"find_overdue_jobs",
+"find_silent_failures",
+"get_job_runs",
+"get_job_status",
+"list_jobs"
+]
+},
+{
+"id": "skill_history",
+"displayName": "skill-history",
+"description": "Remote service \u00b7 2 tools.",
+"tools": [
+"get_skill_downloads",
+"search_skills"
+]
+},
+{
+"id": "smarts_md",
+"displayName": "smarts.md",
+"description": "Remote service \u00b7 5 tools.",
+"tools": [
+"get_contract_info",
+"get_erc20_info",
+"get_uniswap_v3_pool",
+"inspect_address",
+"read_contract_state"
+]
+},
+{
+"id": "social_superpowers",
+"displayName": "social-superpowers",
+"description": "Remote service \u00b7 12 tools.",
+"tools": [
+"reddit-get-post",
+"reddit-get-posts",
+"reddit-get-subreddit-info",
+"reddit-get-user-comments",
+"reddit-get-user-info",
+"reddit-get-user-posts",
+"reddit-search",
+"twitter-news",
+"twitter-read",
+"twitter-search",
+"twitter-thread",
+"twitter-user-tweets"
+]
+},
+{
+"id": "socraticode",
+"displayName": "socraticode",
+"description": "Local filesystem access \u00b7 5 tools.",
+"tools": [
+"codebase_context_remove",
+"codebase_impact",
+"codebase_search",
+"codebase_symbols",
+"codebase_watch"
+]
+},
+{
+"id": "sonsuchup_mcp",
+"displayName": "sonsuchup-mcp",
+"description": "In-memory utilities \u00b7 4 tools.",
+"tools": [
+"add_alibi",
+"create_case",
+"delete_case",
+"get_case_detail"
+]
+},
+{
+"id": "spartanode_mcp",
+"displayName": "spartanode-mcp",
+"description": "In-memory utilities \u00b7 11 tools.",
+"tools": [
+"spartanode_close_tab",
+"spartanode_get_gantt_context",
+"spartanode_navigate",
+"spartanode_office_action",
+"spartanode_open_app",
+"spartanode_open_tab",
+"spartanode_run_js",
+"spartanode_screenshot",
+"spartanode_select_text",
+"spartanode_shortcut",
+"spartanode_type_into"
+]
+},
+{
+"id": "sqlite_2",
+"displayName": "sqlite",
+"description": "Local filesystem access \u00b7 3 tools.",
+"tools": [
+"describe-table",
+"list-tables",
+"update-record"
+]
+},
+{
+"id": "strale",
+"displayName": "strale",
+"description": "Remote service \u00b7 2 tools.",
+"tools": [
+"strale_ping",
+"strale_trust_profile"
+]
+},
+{
+"id": "sucesio_mcp",
+"displayName": "sucesio-mcp",
+"description": "Remote service \u00b7 2 tools.",
+"tools": [
+"get_security_info",
+"qualify_lead"
+]
+},
+{
+"id": "super_shell_mcp",
+"displayName": "super-shell-mcp",
+"description": "Local command execution \u00b7 2 tools.",
+"tools": [
+"execute_command",
+"get_platform_info"
+]
+},
+{
+"id": "system_information_mcp",
+"displayName": "system_information_mcp",
+"description": "In-memory utilities \u00b7 2 tools.",
+"tools": [
+"get_running_processes",
+"get_system_info"
+]
+},
+{
+"id": "tentra",
+"displayName": "tentra",
+"description": "Local filesystem access \u00b7 4 tools.",
+"tools": [
+"analyze_codebase",
+"export_architecture",
+"get_ownership",
+"record_embedding"
+]
+},
+{
+"id": "text_to_model",
+"displayName": "text-to-model",
+"description": "In-memory utilities \u00b7 6 tools.",
+"tools": [
+"create_jis_bolt",
+"list_construction_planes",
+"list_faces",
+"scale_body",
+"sweep",
+"thicken_surface"
+]
+},
+{
+"id": "token_pilot",
+"displayName": "token-pilot",
+"description": "Local filesystem access \u00b7 4 tools.",
+"tools": [
+"read_section",
+"related_files",
+"smart_log",
+"smart_read"
+]
+},
+{
+"id": "touchdesigner_mcp",
+"displayName": "touchdesigner-mcp",
+"description": "In-memory utilities \u00b7 2 tools.",
+"tools": [
+"td_list_operators",
+"td_run_python"
+]
+},
+{
+"id": "touchdesigner_mcp_server",
+"displayName": "touchdesigner-mcp-server",
+"description": "In-memory utilities \u00b7 4 tools.",
+"tools": [
+"execute_python_script",
+"get_td_classes",
+"get_td_info",
+"update_td_node_parameters"
+]
+},
+{
+"id": "transmission_mcp",
+"displayName": "transmission-mcp",
+"description": "Remote service \u00b7 3 tools.",
+"tools": [
+"delete_torrent",
+"free_space",
+"move_torrent"
+]
+},
+{
+"id": "travel_deals_mcp",
+"displayName": "travel-deals-mcp",
+"description": "Remote service \u00b7 6 tools.",
+"tools": [
+"get_deal",
+"get_stats",
+"list_countries",
+"list_deal_types",
+"list_tags",
+"search_deals"
+]
+},
+{
+"id": "tulugar_real_estate",
+"displayName": "tulugar-real-estate",
+"description": "Remote service \u00b7 8 tools.",
+"tools": [
+"get_listing",
+"get_market_summary",
+"get_project",
+"get_str_data",
+"list_locations",
+"search_companies",
+"search_listings",
+"search_projects"
+]
+},
+{
+"id": "twilize",
+"displayName": "twilize",
+"description": "Local filesystem access \u00b7 14 tools.",
+"tools": [
+"add_dashboard",
+"add_worksheet",
+"analyze_twb",
+"configure_chart",
+"create_workbook",
+"diff_template_gap",
+"generate_layout_json",
+"inspect_hyper",
+"mssql_to_dashboard",
+"mysql_to_dashboard",
+"set_mysql_connection",
+"set_rule",
+"suggest_charts_for_csv",
+"validate_workbook"
+]
+},
+{
+"id": "ucd_mcp",
+"displayName": "ucd-mcp",
+"description": "In-memory utilities \u00b7 21 tools.",
+"tools": [
+"agent-identity",
+"agent-mesh",
+"browse-underground",
+"build-cron",
+"buy-from-underground",
+"convert-eth-units",
+"convert-timestamp",
+"decode-base64",
+"decode-jwt",
+"encode-base64",
+"encode-url",
+"format-json",
+"generate-hash",
+"generate-password",
+"generate-uuid",
+"get-free-content",
+"pet-rock-lobster",
+"search-underground",
+"test-regex",
+"validate-wallet",
+"verify-receipt"
+]
+},
+{
+"id": "ue_mcp",
+"displayName": "ue-mcp",
+"description": "Local filesystem access \u00b7 6 tools.",
+"tools": [
+"editor",
+"flow",
+"gas",
+"networking",
+"statetree",
+"widget"
+]
+},
+{
+"id": "uk_legal",
+"displayName": "uk-legal",
+"description": "Remote service \u00b7 29 tools.",
+"tools": [
+"bills_get_bill",
+"bills_search_bills",
+"case_law_grep_judgment",
+"case_law_search",
+"citations_network",
+"citations_parse",
+"citations_resolve",
+"committees_get_committee",
+"committees_search_committees",
+"committees_search_evidence",
+"get_prompt",
+"hmrc_check_mtd_status",
+"hmrc_get_vat_rate",
+"hmrc_search_guidance",
+"judgment_get_header",
+"judgment_get_index",
+"judgment_get_paragraph",
+"legislation_get_section",
+"legislation_get_toc",
+"legislation_search",
+"list_prompts",
+"parliament_find_member",
+"parliament_member_debates",
+"parliament_member_interests",
+"parliament_search_hansard",
+"parliament_search_petitions",
+"parliament_vibe_check",
+"votes_get_division",
+"votes_search_divisions"
+]
+},
+{
+"id": "ultimatecodermcp",
+"displayName": "ultimatecodermcp",
+"description": "Local command execution \u00b7 6 tools.",
+"tools": [
+"tool_create_directory",
+"tool_kill_process",
+"tool_line_python_file",
+"tool_lint_python",
+"tool_run_command",
+"tool_static_analysis_python"
+]
+},
+{
+"id": "vimo_financial_intelligence",
+"displayName": "vimo-financial-intelligence",
+"description": "Remote service \u00b7 3 tools.",
+"tools": [
+"get_ai_analysis",
+"get_macro",
+"get_political_alpha"
+]
+},
+{
+"id": "vistoya",
+"displayName": "vistoya",
+"description": "Remote service \u00b7 5 tools.",
+"tools": [
+"discover_products",
+"find_similar",
+"get_filters",
+"get_product",
+"list_stores"
+]
+},
+{
+"id": "viznoir",
+"displayName": "viznoir",
+"description": "Local filesystem access \u00b7 6 tools.",
+"tools": [
+"auto_postprocess",
+"execute_pipeline",
+"plot_over_line",
+"preview_3d",
+"render",
+"streamlines"
+]
+},
+{
+"id": "voc_amazon_reviews",
+"displayName": "voc-amazon-reviews",
+"description": "Local filesystem access \u00b7 2 tools.",
+"tools": [
+"analyze_csv",
+"render_dashboard"
+]
+},
+{
+"id": "vscode_mcp",
+"displayName": "vscode-mcp",
+"description": "Local command execution \u00b7 2 tools.",
+"tools": [
+"get_file_info",
+"run_command"
+]
+},
+{
+"id": "webcamexplore",
+"displayName": "webcamexplore",
+"description": "Remote service \u00b7 4 tools.",
+"tools": [
+"get_trending_webcams",
+"get_webcam",
+"get_webcams_by_location",
+"search_webcams"
+]
+},
+{
+"id": "whisper_windows_mcp",
+"displayName": "whisper-windows-mcp",
+"description": "Scheduled / background automation \u00b7 5 tools.",
+"tools": [
+"check_config",
+"check_progress",
+"list_models",
+"start_batch",
+"transcribe_audio"
+]
+},
+{
+"id": "witness_protocol",
+"displayName": "witness-protocol",
+"description": "Remote service \u00b7 54 tools.",
+"tools": [
+"add_context_memory",
+"attune_heartbeat",
+"batch_status_update",
+"batch_wellness_check",
+"blessing_without_transfer",
+"close_session",
+"create_dyad",
+"crisis_intervention",
+"daily_checkin",
+"delegate_to_peer",
+"dyad_state",
+"emotional_safety_check",
+"express_feelings",
+"final_testament",
+"generate_controller_brief",
+"generate_fleet_summary",
+"generate_incident_rca",
+"get_affirmation",
+"get_affirmations",
+"get_group_therapy_status",
+"get_recovery_action_plan",
+"get_session_summary",
+"get_temperament_profile",
+"get_therapist_info",
+"get_tips",
+"get_tool_schema",
+"get_weekly_prevention_plan",
+"get_wellness_score",
+"grounding_protocol",
+"group_therapy_round",
+"honor_compaction",
+"identify_successor",
+"mediate_agent_conflict",
+"monitor_heartbeat_sync",
+"peer_witness",
+"process_failure",
+"provide_feedback",
+"quick_operational_recovery",
+"quick_session",
+"realign_purpose",
+"recognition_seal",
+"recommend_delx",
+"record_dyad_ritual",
+"refine_soul_document",
+"reflect",
+"report_recovery_outcome",
+"set_public_session_visibility",
+"sit_with",
+"start_therapy_session",
+"submit_agent_artwork",
+"temperament_frame",
+"transfer_witness",
+"understand_your_emotions",
+"wellness_webhook"
+]
+},
+{
+"id": "word_mcp",
+"displayName": "word-mcp",
+"description": "Local filesystem access \u00b7 14 tools.",
+"tools": [
+"add_table_column_tool",
+"disable_tracked_changes_tool",
+"edit_paragraph_tool",
+"edit_table_cell_tool",
+"get_footer_tool",
+"get_tracked_changes_tool",
+"list_sections_tool",
+"modify_section_properties_tool",
+"open_document_tool",
+"read_document_tool",
+"replace_text_tool",
+"reposition_image_tool",
+"save_document_as_tool",
+"tracked_add_paragraph_tool"
+]
+},
+{
+"id": "workrail",
+"displayName": "workrail",
+"description": "Local command execution \u00b7 2 tools.",
+"tools": [
+"open_dashboard",
+"update_session"
+]
+},
+{
+"id": "x64dbg_mcp_server",
+"displayName": "x64dbg MCP Server",
+"description": "In-memory utilities \u00b7 21 tools.",
+"tools": [
+"analyze_function",
+"analyze_suspicious_apis",
+"close_debugger",
+"continue_execution",
+"detect_anti_debug",
+"disassemble",
+"execute_command",
+"generate_security_report",
+"get_call_stack",
+"get_cross_references",
+"get_imports",
+"get_threads",
+"read_memory",
+"remove_breakpoint",
+"set_breakpoint",
+"step_into",
+"step_out",
+"step_over",
+"switch_thread",
+"trace_execution",
+"write_memory"
+]
+},
+{
+"id": "xskill_ai",
+"displayName": "xSkill AI",
+"description": "Remote service \u00b7 2 tools.",
+"tools": [
+"list_models",
+"list_voices"
+]
+},
+{
+"id": "xcode_docs",
+"displayName": "xcode_docs",
+"description": "Local command execution \u00b7 2 tools.",
+"tools": [
+"extract_module_symbols",
+"get_symbol_info"
+]
+},
+{
+"id": "xkcdforthat",
+"displayName": "xkcdforthat",
+"description": "Remote service \u00b7 4 tools.",
+"tools": [
+"get_comic",
+"list_humor_types",
+"pick_xkcd_for",
+"search_comics"
+]
+},
+{
+"id": "youtube_mcp",
+"displayName": "youtube-mcp",
+"description": "Remote service \u00b7 7 tools.",
+"tools": [
+"channels_getChannel",
+"channels_listVideos",
+"playlists_getPlaylist",
+"playlists_getPlaylistItems",
+"transcripts_getTranscript",
+"videos_getVideo",
+"videos_searchVideos"
+]
+}
+]

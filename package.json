@@ -7,7 +7,7 @@
     "consentry": "./dist/cli/index.js"
   },
   "scripts": {
-    "build": "tsc && cp src/catalog/seed-catalog.json dist/catalog/seed-catalog.json && chmod +x dist/cli/index.js",
+    "build": "tsc && cp src/catalog/*.json dist/catalog/ && chmod +x dist/cli/index.js",
     "dev": "tsx src/cli/index.ts serve",
     "typecheck": "tsc --noEmit",
     "typecheck:tests": "tsc -p tsconfig.tests.json",
