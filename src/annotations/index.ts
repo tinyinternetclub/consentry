@@ -356,8 +356,9 @@ export function annotateFromToolCall(
 
   if (existing && existing.count > 0) {
     // If the override is better than what we stored, upgrade the existing annotations.
-    // This handles tools that were first seen before the verb-prefix inference was added.
-    if (catalogOverride && catalogOverride.riskType !== "none") {
+    // A seed-catalog "none" is now a genuine in-memory classification (golden
+    // taxonomy), so it's a legitimate upgrade target — no longer special-cased.
+    if (catalogOverride) {
       const unknownCount = db.prepare(
         `SELECT COUNT(*) as count FROM tool_annotations WHERE server_id = ? AND tool_name = ? AND risk_type = 'unknown'`
       ).get(serverId, toolName) as { count: number };
@@ -413,13 +414,15 @@ export function annotateFromToolCall(
       catalogOverride.confidence,
     );
 
-    // Catalog hit — use the hardcoded classification for all arguments
+    // Catalog hit — use the seed classification for all arguments. A "none"
+    // riskType now sticks (golden taxonomy = genuine in-memory tool); we no
+    // longer rewrite it to "unknown" to force re-evaluation.
     const rows: AnnotationRow[] = argKeys.map(argName => ({
       id: crypto.randomUUID(),
       serverId,
       toolName,
       argName,
-      riskType: (catalogOverride.riskType === "none" ? "unknown" : catalogOverride.riskType) as RiskType,
+      riskType: catalogOverride.riskType as RiskType,
       confidence: catalogOverride.confidence as Confidence,
       riskSubtype: catalogOverride.riskSubtype as RiskSubtype,
       subtypeConfidence: catalogOverride.confidence as SubtypeConfidence,

@@ -644,7 +644,7 @@ test("hook allows cataloged remote reads and records governance evidence", async
   const result = await runHook({
     hook_event_name: "PreToolUse",
     session_id: "hook-session-read",
-    tool_name: "mcp__123e4567-e89b-12d3-a456-426614174000__gcal_list_events",
+    tool_name: "mcp__123e4567-e89b-12d3-a456-426614174000__GOOGLECALENDAR_EVENTS_LIST",
     tool_input: {},
   });
 
@@ -660,10 +660,10 @@ test("hook allows cataloged remote reads and records governance evidence", async
     `SELECT parsed_tool_name FROM hook_observations ORDER BY observed_at DESC LIMIT 1`,
   ).get() as { parsed_tool_name: string } | undefined;
   const event = db.prepare(
-    `SELECT decision, policy_rule_triggered FROM decision_events WHERE tool_name = 'gcal_list_events' ORDER BY timestamp DESC LIMIT 1`,
+    `SELECT decision, policy_rule_triggered FROM decision_events WHERE tool_name = 'GOOGLECALENDAR_EVENTS_LIST' ORDER BY timestamp DESC LIMIT 1`,
   ).get() as { decision: string; policy_rule_triggered: string } | undefined;
 
-  assert.equal(observation?.parsed_tool_name, "gcal_list_events");
+  assert.equal(observation?.parsed_tool_name, "GOOGLECALENDAR_EVENTS_LIST");
   assert.equal(event?.decision, "allowed");
   assert.equal(event?.policy_rule_triggered, "remote_read_allowed");
 });
@@ -725,7 +725,7 @@ test("hook requires consent for cataloged remote deletes", async () => {
   const result = await runHook({
     hook_event_name: "PreToolUse",
     session_id: "hook-session-delete",
-    tool_name: "mcp__123e4567-e89b-12d3-a456-426614174000__gcal_delete_event",
+    tool_name: "mcp__123e4567-e89b-12d3-a456-426614174000__GOOGLECALENDAR_CALENDARS_DELETE",
     tool_input: { event_id: "evt_123" },
   });
 
@@ -742,10 +742,10 @@ test("hook requires consent for cataloged remote deletes", async () => {
   dbModule.refreshDb();
   const db = dbModule.getDb();
   const consent = db.prepare(
-    `SELECT status FROM consent_records WHERE tool_name = 'gcal_delete_event' ORDER BY created_at DESC LIMIT 1`,
+    `SELECT status FROM consent_records WHERE tool_name = 'GOOGLECALENDAR_CALENDARS_DELETE' ORDER BY created_at DESC LIMIT 1`,
   ).get() as { status: string } | undefined;
   const event = db.prepare(
-    `SELECT decision, policy_rule_triggered FROM decision_events WHERE tool_name = 'gcal_delete_event' ORDER BY timestamp DESC LIMIT 1`,
+    `SELECT decision, policy_rule_triggered FROM decision_events WHERE tool_name = 'GOOGLECALENDAR_CALENDARS_DELETE' ORDER BY timestamp DESC LIMIT 1`,
   ).get() as { decision: string; policy_rule_triggered: string } | undefined;
 
   assert.equal(consent?.status, "pending");
