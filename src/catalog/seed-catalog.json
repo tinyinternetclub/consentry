@@ -14093,18 +14093,6 @@
 "riskSubtype": "read",
 "riskType": "network_target"
 },
-"get_statistics": {
-"confidence": "high",
-"description": "",
-"riskSubtype": "read",
-"riskType": "filesystem_path"
-},
-"get_status": {
-"confidence": "high",
-"description": "Get contemplation loop status",
-"riskSubtype": "read",
-"riskType": "persistence_schedule"
-},
 "get_stop_arrivals": {
 "confidence": "high",
 "description": "Get real-time arrival predictions for buses/trains at a specific stop",
@@ -19432,18 +19420,6 @@
 "description": "Preview how subtitle files will match with video files in a directory using statistical token matching and episode verification. This simulation mode shows results without modifying files.",
 "riskSubtype": "read",
 "riskType": "filesystem_path"
-},
-"preview_start": {
-"confidence": "high",
-"description": "Start a preview server and wait until it responds.",
-"riskSubtype": "execute",
-"riskType": "persistence_schedule"
-},
-"preview_stop": {
-"confidence": "high",
-"description": "Stop a preview server by PID, or stop all managed previews.",
-"riskSubtype": "execute",
-"riskType": "persistence_schedule"
 },
 "price_comparison": {
 "confidence": "high",

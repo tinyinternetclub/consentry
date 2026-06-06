@@ -6,10 +6,11 @@
  * tool is found here, the BYOK AI is skipped entirely; a miss falls through to
  * the AI classifier (and then to a safe-default consent).
  *
- * Keyed by toolName (original case). Runtime remote connectors are bare UUIDs,
- * so a connector-qualified key can't be matched at call time — toolName-only
- * keying with a lowercase fallback is the reliable approach. Uses the golden
- * taxonomy: any cloud-service operation (incl. reads) is `network_target`.
+ * The contextual seed is keyed by connector/tool or server/tool when that
+ * identity exists; the legacy toolName-only seed remains the fallback. The
+ * contextual seed is generated from contextual golden records by
+ * `scripts/gen_contextual_seed_catalog.py`; do NOT hand-edit
+ * `contextual-seed-catalog.json`.
  *
  * Risk subtypes: "read" | "write" | "delete" | "execute" | "network_send"
  */
@@ -24,12 +25,64 @@ export interface CatalogEntry {
   description: string;
 }
 
-// Load the bundled seed catalog. The JSON sits next to this module in both
-// src (tsx/dev) and dist (after the build copies it). Read via fs so no
-// resolveJsonModule / import-assertion plumbing is needed.
-const seedPath = fileURLToPath(new URL("./seed-catalog.json", import.meta.url));
-const catalog: Record<string, CatalogEntry> = JSON.parse(
-  fs.readFileSync(seedPath, "utf8"),
+export interface ContextualCatalogRecord extends CatalogEntry {
+  toolName: string;
+  connectorId?: string | null;
+  connectorName?: string | null;
+  serverName?: string | null;
+  parameters?: Record<string, unknown> | null;
+}
+
+export interface CatalogLookupContext {
+  connectorId?: string | null;
+  connectorName?: string | null;
+  serverName?: string | null;
+  surfaceLabel?: string | null;
+}
+
+const CONNECTOR_ALIASES: Record<string, string> = {
+  "claude preview": "frontend_design_loop_mcp",
+  "frontend design loop mcp": "frontend_design_loop_mcp",
+  "frontend-design-loop-mcp": "frontend_design_loop_mcp",
+};
+
+function normalizeContextKey(value?: string | null): string | null {
+  const normalized = value
+    ?.trim()
+    .toLowerCase()
+    .replace(/[@/]+/g, " ")
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "");
+  return normalized || null;
+}
+
+/**
+ * Load a bundled JSON data asset (sits next to this module in both src and
+ * dist). Defensive on purpose: a missing or corrupt asset must NOT brick the
+ * hook (a security gate) at import time — it degrades to `fallback` so every
+ * tool simply falls through to the AI classifier / safe-default consent.
+ * Exported for testing the degraded path.
+ */
+export function loadBundledJson<T>(relPath: string, fallback: T, label: string): T {
+  try {
+    const p = fileURLToPath(new URL(relPath, import.meta.url));
+    return JSON.parse(fs.readFileSync(p, "utf8")) as T;
+  } catch (err) {
+    process.stderr.write(
+      `[consentry] failed to load ${label} (${relPath}); continuing without it: ${
+        err instanceof Error ? err.message : String(err)
+      }\n`,
+    );
+    return fallback;
+  }
+}
+
+const catalog = loadBundledJson<Record<string, CatalogEntry>>(
+  "./seed-catalog.json", {}, "seed catalog",
+);
+
+export const CONTEXTUAL_CATALOG = loadBundledJson<ContextualCatalogRecord[]>(
+  "./contextual-seed-catalog.json", [], "contextual seed catalog",
 );
 
 // Lowercase index for case-insensitive fallback (some servers emit a different
@@ -40,11 +93,77 @@ for (const [name, entry] of Object.entries(catalog)) {
   if (!(lower in catalogLower)) catalogLower[lower] = entry;
 }
 
+const contextualByConnectorTool: Record<string, CatalogEntry> = {};
+const contextualByServerTool: Record<string, CatalogEntry> = {};
+
+function contextualLookupKey(contextKey: string, toolName: string): string {
+  return `${contextKey}/${toolName.toLowerCase()}`;
+}
+
+function aliasConnectorKey(contextKey: string): string {
+  return CONNECTOR_ALIASES[contextKey.replace(/_/g, " ")] ?? contextKey;
+}
+
+for (const record of CONTEXTUAL_CATALOG) {
+  if (!record.toolName) continue;
+  const entry: CatalogEntry = {
+    riskType: record.riskType,
+    riskSubtype: record.riskSubtype,
+    confidence: record.confidence,
+    description: record.description,
+  };
+
+  const connectorKeys = [
+    normalizeContextKey(record.connectorId),
+    normalizeContextKey(record.connectorName),
+  ];
+  for (const key of connectorKeys) {
+    if (!key) continue;
+    contextualByConnectorTool[contextualLookupKey(aliasConnectorKey(key), record.toolName)] = entry;
+  }
+
+  const serverKey = normalizeContextKey(record.serverName);
+  if (serverKey) {
+    contextualByServerTool[contextualLookupKey(serverKey, record.toolName)] = entry;
+  }
+}
+
+function lookupContextualCatalog(
+  toolName: string,
+  context?: CatalogLookupContext | null,
+): CatalogEntry | null {
+  if (!context) return null;
+  const connectorNames = [
+    normalizeContextKey(context.connectorId),
+    normalizeContextKey(context.connectorName),
+    normalizeContextKey(context.surfaceLabel),
+  ];
+
+  for (const key of connectorNames) {
+    if (!key) continue;
+    const entry = contextualByConnectorTool[contextualLookupKey(aliasConnectorKey(key), toolName)];
+    if (entry) return entry;
+  }
+
+  const serverKey = normalizeContextKey(context.serverName);
+  if (serverKey) {
+    const entry = contextualByServerTool[contextualLookupKey(serverKey, toolName)];
+    if (entry) return entry;
+  }
+
+  return null;
+}
+
 /**
  * Look up a tool in the seed catalog. Exact match first, then a lowercase
  * fallback. Returns null on a miss (caller falls through to the AI classifier).
  */
-export function lookupCatalog(toolName: string): CatalogEntry | null {
+export function lookupCatalog(
+  toolName: string,
+  context?: CatalogLookupContext | null,
+): CatalogEntry | null {
+  const contextual = lookupContextualCatalog(toolName, context);
+  if (contextual) return contextual;
   return catalog[toolName] ?? catalogLower[toolName.toLowerCase()] ?? null;
 }
 
@@ -68,9 +187,8 @@ export interface ConnectorManifestEntry {
   tools: string[];
 }
 
-const manifestPath = fileURLToPath(new URL("./connector-manifest.json", import.meta.url));
-export const CONNECTOR_MANIFEST: ConnectorManifestEntry[] = JSON.parse(
-  fs.readFileSync(manifestPath, "utf8"),
+export const CONNECTOR_MANIFEST: ConnectorManifestEntry[] = loadBundledJson<ConnectorManifestEntry[]>(
+  "./connector-manifest.json", [], "connector manifest",
 );
 
 // Reverse index (toolName → connector) so lookupConnectorByTool is O(1) instead
