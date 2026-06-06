@@ -694,7 +694,7 @@ export default function SettingsScreen() {
                     </select>
                     <ChevronDown
                       className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 w-3 h-3 text-neutral-400"
-                      strokeWidth={1.5}
+                      strokeWidth={1}
                     />
                   </div>
                 </Row>

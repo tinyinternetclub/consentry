@@ -67,7 +67,7 @@ export default function ReadyStep({ state }: Props) {
               <div key={item.label} className="flex items-start gap-2">
                 <item.icon
                   className="mt-0.5 h-3.5 w-3.5 text-neutral-400 dark:text-neutral-300"
-                  strokeWidth={1.5}
+                  strokeWidth={1}
                 />
                 <Typography variant="muted" className="leading-none">
                   {item.label}

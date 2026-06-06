@@ -108,7 +108,7 @@ function ProviderAccordionItem({
                 "h-4 w-4 flex-shrink-0 text-neutral-400 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] dark:text-neutral-500",
                 selected && "rotate-180",
               )}
-              strokeWidth={1.5}
+              strokeWidth={1}
             />
           </div>
           <Typography variant="muted" size="sm" className="mt-1 pr-8">

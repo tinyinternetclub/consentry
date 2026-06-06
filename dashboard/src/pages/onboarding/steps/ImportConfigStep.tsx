@@ -276,7 +276,7 @@ function AgentServerGroup({
               >
                 <Server
                   className="w-4 h-4 text-neutral-400 dark:text-neutral-500 flex-shrink-0"
-                  strokeWidth={1.5}
+                  strokeWidth={1}
                 />
                 <div className="flex-1 min-w-0">
                   <AnimatedRowDetail visible={visible} delayMs={20}>
@@ -383,7 +383,7 @@ function SurfaceAccordionItem({
                 "h-4 w-4 flex-shrink-0 text-neutral-400 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] dark:text-neutral-500",
                 expanded && "rotate-180",
               )}
-              strokeWidth={1.5}
+              strokeWidth={1}
             />
           </div>
           <Typography
@@ -541,7 +541,7 @@ export default function ImportConfigStep({}: Props) {
                 <div className="flex items-start gap-2 pt-1">
                   <Info
                     className="w-3.5 h-3.5 text-sage-400 dark:text-neutral-500 flex-shrink-0 mt-0.5"
-                    strokeWidth={1.5}
+                    strokeWidth={1}
                   />
                   <Typography
                     variant="muted"
@@ -586,7 +586,7 @@ export default function ImportConfigStep({}: Props) {
               <>
                 <Globe
                   className="w-4 h-4 text-neutral-400 dark:text-neutral-500 flex-shrink-0"
-                  strokeWidth={1.5}
+                  strokeWidth={1}
                 />
                 <div className="flex-1 min-w-0">
                   <AnimatedRowDetail visible={visible} delayMs={20}>

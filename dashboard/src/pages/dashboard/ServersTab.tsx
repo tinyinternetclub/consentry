@@ -61,7 +61,7 @@ import { useExtensions, type ExtensionEntry } from "../../hooks/useExtensions";
 // ---------------------------------------------------------------------------
 
 type Source = "registry" | "manual" | "auto-detected";
-type ClassifiedBy = "catalog" | "ai" | "heuristic";
+type ClassifiedBy = "catalog" | "ai" | "unclassified";
 type SortMode = "risk" | "alpha";
 
 interface DashboardStatus {
@@ -173,8 +173,8 @@ const CLASSIFIED_CONFIG: Record<
     icon: Sparkles,
     iconClass: "text-violet-400 dark:text-violet-500",
   },
-  heuristic: {
-    label: "Labeled automatically",
+  unclassified: {
+    label: "Not yet reviewed",
     icon: Wand2,
     iconClass: "text-neutral-400 dark:text-neutral-500",
   },
@@ -257,7 +257,7 @@ function ProtectionBadge({
         aria-label="Policy on"
         className="inline-flex items-center rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-neutral-700 dark:focus-visible:ring-offset-neutral-950"
       >
-        <ShieldCheck className="w-4 h-4 text-sage-500" strokeWidth={1.5} />
+        <ShieldCheck className="w-4 h-4 text-sage-500" strokeWidth={1} />
       </button>
     </Tooltip>
   ) : (
@@ -267,7 +267,7 @@ function ProtectionBadge({
         aria-label="Policy off"
         className="inline-flex items-center rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-neutral-700 dark:focus-visible:ring-offset-neutral-950"
       >
-        <ShieldOff className="w-4 h-4 text-amber-500" strokeWidth={1.5} />
+        <ShieldOff className="w-4 h-4 text-amber-500" strokeWidth={1} />
       </button>
     </Tooltip>
   );
@@ -388,7 +388,7 @@ function ServerDetailPanel({
                   {SOURCE_LABELS[server.source]}
                   <ExternalLink
                     className="w-3 h-3 flex-shrink-0"
-                    strokeWidth={1.5}
+                    strokeWidth={1}
                   />
                 </a>
               ) : (
@@ -467,13 +467,15 @@ function ServerDetailPanel({
                       <RiskBadge risk={tool.riskLevel} />
                     </div>
                     {(() => {
-                      const cfg = CLASSIFIED_CONFIG[tool.classifiedBy];
+                      const cfg =
+                        CLASSIFIED_CONFIG[tool.classifiedBy as ClassifiedBy] ??
+                        CLASSIFIED_CONFIG.unclassified;
                       const CfgIcon = cfg.icon;
                       return (
                         <div className="flex items-center gap-1 mt-1.5">
                           <CfgIcon
                             className={`w-3 h-3 flex-shrink-0 ${cfg.iconClass}`}
-                            strokeWidth={1.5}
+                            strokeWidth={1}
                           />
                           <Typography
                             variant="muted"
@@ -681,7 +683,7 @@ function ConnectorDetailPanel({
                     <div className="flex items-center gap-1 mt-1.5">
                       <CfgIcon
                         className={`w-3 h-3 flex-shrink-0 ${cfg.iconClass}`}
-                        strokeWidth={1.5}
+                        strokeWidth={1}
                       />
                       <Typography
                         variant="muted"
@@ -742,7 +744,7 @@ function AgentAvatarStack({
               ) : (
                 <Bot
                   className="w-3 h-3 text-neutral-400 dark:text-neutral-500"
-                  strokeWidth={1.5}
+                  strokeWidth={1}
                 />
               )}
             </div>
@@ -865,7 +867,7 @@ function ServerCard({
           <div className="w-9 h-9 rounded-lg bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center">
             <Icon
               className="w-[18px] h-[18px] text-neutral-500 dark:text-neutral-400"
-              strokeWidth={1.5}
+              strokeWidth={1}
             />
           </div>
           <AgentAvatarStack agents={agents} agentIcons={agentIcons} />
@@ -1430,7 +1432,7 @@ const ServersTab = forwardRef(function ServersTab(
                   <div className="relative w-48">
                     <Search
                       className="pointer-events-none absolute right-1 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400"
-                      strokeWidth={1.75}
+                      strokeWidth={1}
                     />
                     <input
                       type="search"
@@ -1586,7 +1588,7 @@ const ServersTab = forwardRef(function ServersTab(
                     <div className="relative w-48">
                       <Search
                         className="pointer-events-none absolute right-1 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400"
-                        strokeWidth={1.75}
+                        strokeWidth={1}
                       />
                       <input
                         type="search"
@@ -1619,10 +1621,7 @@ const ServersTab = forwardRef(function ServersTab(
                         className="inline-flex items-center gap-2 rounded-[4px] border border-neutral-200 bg-white px-3 py-1.5 text-[13px] text-neutral-700 transition-colors hover:bg-neutral-50 hover:text-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800 dark:hover:text-neutral-100"
                       >
                         Learn how to connect a service
-                        <ExternalLink
-                          className="h-3.5 w-3.5"
-                          strokeWidth={1.5}
-                        />
+                        <ExternalLink className="h-3.5 w-3.5" strokeWidth={1} />
                       </a>
                     }
                   />
@@ -1686,7 +1685,7 @@ const ServersTab = forwardRef(function ServersTab(
                     </Typography>
                     <ChevronDown
                       className={`h-4 w-4 text-neutral-400 dark:text-neutral-600 transition-transform duration-200 ${nonInterceptedOpen ? "rotate-180" : ""}`}
-                      strokeWidth={1.5}
+                      strokeWidth={1}
                     />
                   </button>
                   <div

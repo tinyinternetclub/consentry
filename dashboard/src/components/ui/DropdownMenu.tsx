@@ -73,7 +73,7 @@ export default function DropdownMenu({
               <span>{selectedLabel}</span>
               <ChevronDown
                 className="h-3 w-3 text-neutral-400"
-                strokeWidth={1.5}
+                strokeWidth={1}
               />
             </>
           )}
@@ -102,7 +102,7 @@ export default function DropdownMenu({
               <span>{placeholder ?? "Clear"}</span>
               {value === null && (
                 <span className="absolute right-3 flex items-center text-neutral-500 dark:text-neutral-400">
-                  <Check className="h-3.5 w-3.5" strokeWidth={1.75} />
+                  <Check className="h-3.5 w-3.5" strokeWidth={1} />
                 </span>
               )}
             </RadixDropdownMenu.Item>
@@ -126,17 +126,14 @@ export default function DropdownMenu({
                 )}
               >
                 {Icon && (
-                  <Icon
-                    className="h-4 w-4 flex-shrink-0"
-                    strokeWidth={1.5}
-                  />
+                  <Icon className="h-4 w-4 flex-shrink-0" strokeWidth={1} />
                 )}
                 <span>{option.label}</span>
                 {showSelectedDot && isSelected ? (
                   <span className="ml-auto h-1.5 w-1.5 rounded-full bg-current opacity-70" />
                 ) : isSelected ? (
                   <span className="absolute right-3 flex items-center text-neutral-500 dark:text-neutral-400">
-                    <Check className="h-3.5 w-3.5" strokeWidth={1.75} />
+                    <Check className="h-3.5 w-3.5" strokeWidth={1} />
                   </span>
                 ) : null}
               </RadixDropdownMenu.Item>
