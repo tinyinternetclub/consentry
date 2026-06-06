@@ -65,3 +65,38 @@ test("lookupConnectorByTool resolves a known tool and returns null on a miss", (
   assert.equal(lookupConnectorByTool(KNOWN_TOOL)?.displayName, "Gmail");
   assert.equal(lookupConnectorByTool("definitely_not_a_real_tool_xyz_123"), null);
 });
+
+// ── Full data-integrity sweep ──────────────────────────────────────────────
+// Validate EVERY seed/manifest entry, not a sample — so a malformed entry from
+// a future regeneration can't ship silently.
+import fs from "node:fs";
+import { fileURLToPath } from "node:url";
+
+const seedRaw = JSON.parse(
+  fs.readFileSync(fileURLToPath(new URL("../src/catalog/seed-catalog.json", import.meta.url)), "utf8"),
+) as Record<string, CatalogEntry>;
+
+test("seed catalog: every entry is valid across the whole file", () => {
+  const names = Object.keys(seedRaw);
+  assert.ok(names.length > 4000, `expected the full seed, got ${names.length}`);
+  for (const [name, e] of Object.entries(seedRaw)) {
+    assert.ok(name.length > 0, "empty tool name key");
+    assert.ok(VALID_TYPES.has(e.riskType), `${name}: bad riskType ${e.riskType}`);
+    assert.ok(VALID_SUBTYPES.has(e.riskSubtype), `${name}: bad riskSubtype ${e.riskSubtype}`);
+    assert.equal(e.confidence, "high", `${name}: seed must be high-confidence only`);
+    assert.equal(typeof e.description, "string", `${name}: description must be a string`);
+  }
+});
+
+test("connector manifest: every entry well-formed, ids unique, tools non-empty", () => {
+  const ids = new Set<string>();
+  for (const entry of CONNECTOR_MANIFEST) {
+    assert.ok(entry.id && typeof entry.id === "string", "missing id");
+    assert.ok(!ids.has(entry.id), `duplicate manifest id: ${entry.id}`);
+    ids.add(entry.id);
+    assert.ok(entry.displayName && typeof entry.displayName === "string", `${entry.id}: missing displayName`);
+    assert.ok(typeof entry.description === "string", `${entry.id}: missing description`);
+    assert.ok(Array.isArray(entry.tools) && entry.tools.length > 0, `${entry.id}: empty tools`);
+    for (const t of entry.tools) assert.ok(typeof t === "string" && t.length > 0, `${entry.id}: bad tool name`);
+  }
+});
