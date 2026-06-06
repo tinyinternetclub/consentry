@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import test, { after, before } from "node:test";
 import { hashToolArgs } from "../src/utils/index.js";
+import { summarizeToolGist } from "../src/api/index.js";
 
 let cleanupDir = "";
 let listEvents: typeof import("../src/api/index.js").listEvents;
@@ -216,4 +217,66 @@ test("cardamom connector status requires an active connected signal", () => {
     }),
     true,
   );
+});
+
+test("summarizeToolGist: takes the first sentence when it ends within the cap", () => {
+  const wall =
+    "A detailed tool for dynamic and reflective problem-solving through thoughts. " +
+    "This tool helps analyze problems through a flexible thinking process that can adapt and evolve. " +
+    "Each thought can build on, question, or revise previous insights as understanding deepens.";
+  assert.equal(
+    summarizeToolGist(wall),
+    "A detailed tool for dynamic and reflective problem-solving through thoughts.",
+  );
+});
+
+test("summarizeToolGist: short single-sentence descriptions pass through", () => {
+  assert.equal(
+    summarizeToolGist("Create or overwrite a markdown note."),
+    "Create or overwrite a markdown note.",
+  );
+  // No trailing period, under the cap → returned verbatim.
+  assert.equal(
+    summarizeToolGist("List all markdown notes in the vault"),
+    "List all markdown notes in the vault",
+  );
+});
+
+test("summarizeToolGist: run-on with no period cuts at the last soft break before the cap", () => {
+  const runOn =
+    "Discover all tables in a Google Spreadsheet by analyzing sheet structure, " +
+    "detecting data patterns, finding header rows, data boundaries, and table structures " +
+    "across the entire workbook without any delimiter or separator hints provided up front";
+  const out = summarizeToolGist(runOn);
+  assert.ok(out && out.endsWith("…"), "should be ellipsized");
+  assert.ok(out!.length <= 181, `should respect the cap, got ${out!.length}`);
+  assertCutsOnBoundary(out!, runOn);
+});
+
+test("summarizeToolGist: hard caps a run-on with no punctuation at a word boundary", () => {
+  const noPunct = "word ".repeat(60).trim(); // 300 chars, no punctuation
+  const out = summarizeToolGist(noPunct);
+  assert.ok(out && out.endsWith("…"));
+  assert.ok(out!.length <= 181);
+  assertCutsOnBoundary(out!, noPunct);
+});
+
+// Verifies the gist (minus the trailing ellipsis) is a clean prefix of the
+// original and stops at a word boundary — i.e. the next character in the source
+// is whitespace/punctuation/end, never a continuation of the same word.
+function assertCutsOnBoundary(gist: string, original: string) {
+  const normalized = original.replace(/\s+/g, " ").trim();
+  const core = gist.replace(/…$/, "").trim();
+  assert.ok(normalized.startsWith(core), `gist should be a prefix: ${gist}`);
+  const nextChar = normalized.charAt(core.length);
+  assert.ok(
+    nextChar === "" || /\W/.test(nextChar),
+    `should cut on a boundary, next char was "${nextChar}": ${gist}`,
+  );
+}
+
+test("summarizeToolGist: empty or missing input returns null", () => {
+  assert.equal(summarizeToolGist(null), null);
+  assert.equal(summarizeToolGist(undefined), null);
+  assert.equal(summarizeToolGist("   "), null);
 });

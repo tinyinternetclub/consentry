@@ -5,7 +5,9 @@ import {
   lookupCatalog,
   isInCatalog,
   lookupConnectorByTool,
+  CONTEXTUAL_CATALOG,
   CONNECTOR_MANIFEST,
+  loadBundledJson,
   type CatalogEntry,
 } from "../src/catalog/index.js";
 
@@ -41,6 +43,87 @@ test("lookupCatalog: lowercase fallback resolves a different-cased tool name", (
   assert.equal(lowered?.riskType, exact?.riskType);
 });
 
+test("lookupCatalog: contextual catalog resolves Claude Preview resize without creating a bare tool fact", () => {
+  assert.equal(lookupCatalog("preview_resize"), null);
+  assert.deepEqual(lookupCatalog("preview_resize", { connectorName: "Claude Preview" }), {
+    riskType: "none",
+    riskSubtype: "write",
+    confidence: "high",
+    description:
+      "Resize the in-memory Claude Preview surface without filesystem, network, shell, or persistence effects.",
+  });
+});
+
+test("lookupCatalog: contextual catalog resolves Claude Preview screenshot without creating a bare tool fact", () => {
+  assert.equal(lookupCatalog("preview_screenshot"), null);
+  assert.deepEqual(lookupCatalog("preview_screenshot", { connectorName: "Claude Preview" }), {
+    riskType: "none",
+    riskSubtype: "read",
+    confidence: "high",
+    description:
+      "Capture the in-memory Claude Preview surface without filesystem, network, shell, or persistence effects.",
+  });
+});
+
+test("lookupCatalog: contextual catalog resolves Claude Preview start without creating a bare tool fact", () => {
+  assert.equal(lookupCatalog("preview_start"), null);
+  assert.deepEqual(lookupCatalog("preview_start", { connectorId: "frontend_design_loop_mcp" }), {
+    riskType: "none",
+    riskSubtype: "write",
+    confidence: "high",
+    description: "Start a bounded visible preview surface for the current interactive design workflow and wait until it responds.",
+  });
+  assert.deepEqual(lookupCatalog("preview_start", { connectorName: "Claude Preview" }), {
+    riskType: "none",
+    riskSubtype: "write",
+    confidence: "high",
+    description: "Start a bounded visible preview surface for the current interactive design workflow and wait until it responds.",
+  });
+  assert.deepEqual(lookupCatalog("preview_start", { serverName: "frontend-design-loop-mcp" }), {
+    riskType: "none",
+    riskSubtype: "write",
+    confidence: "high",
+    description: "Start a bounded visible preview surface for the current interactive design workflow and wait until it responds.",
+  });
+  assert.deepEqual(lookupCatalog("PREVIEW_START", { connectorName: "Claude Preview" }), {
+    riskType: "none",
+    riskSubtype: "write",
+    confidence: "high",
+    description: "Start a bounded visible preview surface for the current interactive design workflow and wait until it responds.",
+  });
+});
+
+test("lookupCatalog: contextual catalog resolves Claude Preview stop without creating a bare tool fact", () => {
+  assert.equal(lookupCatalog("preview_stop"), null);
+  assert.deepEqual(lookupCatalog("preview_stop", { connectorName: "Claude Preview" }), {
+    riskType: "none",
+    riskSubtype: "write",
+    confidence: "high",
+    description: "Stop a bounded visible preview surface for the current interactive design workflow.",
+  });
+});
+
+test("lookupCatalog: contextual catalog handles same tool name with different connector meanings", () => {
+  assert.equal(lookupCatalog("get_status"), null);
+  assert.deepEqual(lookupCatalog("get_status", { connectorName: "UART MCP Server" }), {
+    riskType: "none",
+    riskSubtype: "read",
+    confidence: "high",
+    description:
+      "Retrieve the current status and configuration of an open serial port, including active settings, to quickly diagnose connection issues.",
+  });
+  assert.deepEqual(lookupCatalog("get_status", { connectorName: "mcp-contemplation" }), {
+    riskType: "persistence_schedule",
+    riskSubtype: "read",
+    confidence: "high",
+    description: "Get contemplation loop status",
+  });
+
+  assert.equal(lookupCatalog("get_stats"), null);
+  assert.equal(lookupCatalog("get_stats", { connectorName: "Partle" })?.riskType, "none");
+  assert.equal(lookupCatalog("get_stats", { connectorName: "hangfire_1" })?.riskType, "persistence_schedule");
+});
+
 test("lookupCatalog: a miss returns null (so the caller falls through to AI)", () => {
   assert.equal(lookupCatalog("definitely_not_a_real_tool_xyz_123"), null);
 });
@@ -70,7 +153,9 @@ test("lookupConnectorByTool resolves a known tool and returns null on a miss", (
 // Validate EVERY seed/manifest entry, not a sample — so a malformed entry from
 // a future regeneration can't ship silently.
 import fs from "node:fs";
-import { fileURLToPath } from "node:url";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const seedRaw = JSON.parse(
   fs.readFileSync(fileURLToPath(new URL("../src/catalog/seed-catalog.json", import.meta.url)), "utf8"),
@@ -99,4 +184,57 @@ test("connector manifest: every entry well-formed, ids unique, tools non-empty",
     assert.ok(Array.isArray(entry.tools) && entry.tools.length > 0, `${entry.id}: empty tools`);
     for (const t of entry.tools) assert.ok(typeof t === "string" && t.length > 0, `${entry.id}: bad tool name`);
   }
+});
+
+test("contextual catalog: every record has connector or server context and a valid entry", () => {
+  assert.ok(CONTEXTUAL_CATALOG.length > 200, "expected the benchmark contextual seed records");
+  for (const record of CONTEXTUAL_CATALOG) {
+    assert.ok(typeof record.toolName === "string" && record.toolName.length > 0, "bad contextual toolName");
+    assert.ok(
+      Boolean(record.connectorId || record.connectorName || record.serverName),
+      `${record.toolName}: contextual record must include connector or server identity`,
+    );
+    assert.equal(typeof record.description, "string", `${record.toolName}: description must be a string`);
+    assert.equal(record.confidence, "high", `${record.toolName}: contextual seed must be high-confidence only`);
+    assert.ok(VALID_TYPES.has(record.riskType), `${record.toolName}: invalid riskType ${record.riskType}`);
+    assert.ok(VALID_SUBTYPES.has(record.riskSubtype), `${record.toolName}: invalid riskSubtype ${record.riskSubtype}`);
+  }
+});
+
+test("contextual catalog: conflicting contextual entries are absent from tool-only seed", () => {
+  for (const record of CONTEXTUAL_CATALOG) {
+    const toolOnly = seedRaw[record.toolName];
+    if (!toolOnly) continue;
+    assert.equal(toolOnly.riskType, record.riskType, `${record.toolName}: tool-only riskType conflicts with contextual catalog`);
+    assert.equal(
+      toolOnly.riskSubtype,
+      record.riskSubtype,
+      `${record.toolName}: tool-only riskSubtype conflicts with contextual catalog`,
+    );
+  }
+});
+
+test("connector manifest: Claude Preview uses contextual metadata, not stale flattened risk", () => {
+  const entry = CONNECTOR_MANIFEST.find((manifestEntry) => manifestEntry.id === "frontend_design_loop_mcp");
+  assert.ok(entry, "expected Claude Preview connector manifest entry");
+  assert.equal(entry.displayName, "Claude Preview");
+  assert.equal(entry.description, "In-memory / interactive session · 4 contextual tools.");
+  assert.ok(entry.tools.includes("preview_resize"));
+  assert.ok(entry.tools.includes("preview_screenshot"));
+  assert.ok(entry.tools.includes("preview_start"));
+  assert.ok(entry.tools.includes("preview_stop"));
+});
+
+test("loadBundledJson: missing asset returns fallback instead of throwing", () => {
+  const fallback = { degraded: true };
+  assert.deepEqual(loadBundledJson("./definitely-missing-catalog-test.json", fallback, "test asset"), fallback);
+});
+
+test("loadBundledJson: corrupt asset returns fallback instead of throwing", () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "consentry-catalog-test-"));
+  const badJsonPath = path.join(tmpDir, "bad.json");
+  fs.writeFileSync(badJsonPath, "{not valid json", "utf8");
+
+  const fallback = ["fallback"];
+  assert.deepEqual(loadBundledJson(pathToFileURL(badJsonPath).href, fallback, "test asset"), fallback);
 });
