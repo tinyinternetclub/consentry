@@ -12,7 +12,8 @@ import {
   cn,
   formatLabel,
   formatServerName,
-  isServerId,
+  formatUnknownConnector,
+  isOpaqueServerIdentifier,
   parseDashboardTimestamp,
 } from "../../lib/utils";
 import { useTimeFormat } from "../../context/TimeFormatContext";
@@ -565,7 +566,11 @@ export default function EventTable({
     })),
     ...controlledFilters.server.map((value) => ({
       key: `server-${value}`,
-      label: `Server: ${formatServerName(value)}`,
+      label: `Server: ${
+        isOpaqueServerIdentifier(value)
+          ? formatUnknownConnector(value)
+          : formatServerName(value)
+      }`,
       onRemove: () =>
         onFiltersChange?.({
           server: controlledFilters.server.filter((entry) => entry !== value),
@@ -661,7 +666,9 @@ export default function EventTable({
                     anyLabel="Any server"
                     searchable
                     options={filterOptions.Server.map((o) => ({
-                      label: formatServerName(o),
+                      label: isOpaqueServerIdentifier(o)
+                        ? formatUnknownConnector(o)
+                        : formatServerName(o),
                       value: o,
                     }))}
                     value={controlledFilters.server}
@@ -1020,13 +1027,19 @@ export default function EventTable({
                   </td>
                   <td className="py-3 pr-4 align-middle whitespace-nowrap">
                     {row.server ? (
-                      isServerId(row.server) ? (
+                      isOpaqueServerIdentifier(row.server) ? (
                         <div className="flex min-h-[40px] flex-col justify-center">
                           <div className="text-sm leading-tight text-neutral-500 dark:text-neutral-400">
-                            Unknown server
+                            Unknown connector
                           </div>
-                          <div className="mt-0.5 font-mono text-[11px] leading-tight text-neutral-400 dark:text-neutral-500">
-                            {row.server}
+                          <div
+                            className="mt-0.5 font-mono text-[11px] leading-tight text-neutral-400 dark:text-neutral-500"
+                            title={row.server}
+                          >
+                            {formatUnknownConnector(row.server).replace(
+                              "Unknown connector · ",
+                              "",
+                            )}
                           </div>
                         </div>
                       ) : (

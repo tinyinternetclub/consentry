@@ -17,6 +17,14 @@ type RemoteConnectorNameCache = {
 
 let remoteConnectorNameCache: RemoteConnectorNameCache | null = null;
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function isOpaqueServerIdentifier(value: string): boolean {
+  const trimmed = value.trim();
+  const compact = trimmed.replace(/\s+/g, "-");
+  return /^[a-f0-9]{16}$/i.test(trimmed) || UUID_RE.test(trimmed) || UUID_RE.test(compact);
+}
+
 /**
  * Consistent server ID — SHA-256(command + args).slice(0, 16).
  * Used by the proxy, config, annotations, and anywhere a server needs
@@ -37,6 +45,8 @@ export function computeServerId(command: string, args: string[] = []): string {
  *   local-agent-mode-foo  -> Foo
  */
 export function humanizeServerKey(serverKey: string): string {
+  if (isOpaqueServerIdentifier(serverKey)) return serverKey;
+
   const normalized = serverKey
     .replace(/^local-agent-mode-/, "")
     .replace(/[_-]+/g, " ")
@@ -197,8 +207,6 @@ export function normalizePath(value: string): string {
  *
  * Returns null if the string doesn't match the mcp__ format at all.
  */
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 export function parseMcpToolIdentifier(identifier: string): {
   serverKey: string;
   toolName: string;

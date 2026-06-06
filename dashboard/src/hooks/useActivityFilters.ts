@@ -54,10 +54,6 @@ const PARAM_KEYS = {
   perPage: "perPage",
 } as const;
 
-function normalizeNullable(value: string | null): string | null {
-  return value && value.trim() ? value : null;
-}
-
 function normalizeMultiValue(value: string | null): string[] {
   if (!value?.trim()) return [];
   return value.split(",").map((part) => part.trim()).filter(Boolean);

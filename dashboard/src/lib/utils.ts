@@ -48,11 +48,33 @@ export function isServerId(value: string): boolean {
   return /^[a-f0-9]{16}$/i.test(value);
 }
 
+export function isOpaqueServerIdentifier(value: string): boolean {
+  const trimmed = value.trim();
+  const compact = trimmed.replace(/\s+/g, "-");
+  return (
+    isServerId(trimmed) ||
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+      trimmed,
+    ) ||
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(compact)
+  );
+}
+
+export function shortOpaqueIdentifier(value: string): string {
+  const trimmed = value.trim();
+  if (trimmed.length <= 12) return trimmed;
+  return `${trimmed.slice(0, 8)}…${trimmed.slice(-4)}`;
+}
+
+export function formatUnknownConnector(value: string): string {
+  return `Unknown connector · ${shortOpaqueIdentifier(value)}`;
+}
+
 export function formatServerName(value: string): string {
   if (!value) return '';
   const lower = value.toLowerCase();
   if (SERVER_NAME_OVERRIDES[lower]) return SERVER_NAME_OVERRIDES[lower];
-  if (isServerId(value)) return value;
+  if (isOpaqueServerIdentifier(value)) return value;
   return value
     .replace(/^local-agent-mode-/, '')
     .replace(/[-_.]+/g, ' ')
