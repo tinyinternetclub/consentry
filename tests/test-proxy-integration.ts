@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import http from "node:http";
+import type { AddressInfo } from "node:net";
 import os from "node:os";
 import path from "node:path";
 import test, { after, before } from "node:test";
@@ -1143,4 +1145,73 @@ test("hook resolves transcript-only installed extension surfaces through the ext
     surface_label: "Desktop Commander",
     decision: "blocked",
   });
+});
+
+test("hook classifies an uncataloged tool via the configured AI and caches the result", async () => {
+  await resetDb();
+
+  // Stand up a fake OpenAI-compatible endpoint that returns a fixed
+  // classification, so we can verify the catalog-miss → AI fallback wiring
+  // end-to-end across the child-process boundary.
+  let aiCalls = 0;
+  const server = http.createServer((req, res) => {
+    if (req.method === "POST" && req.url?.endsWith("/chat/completions")) {
+      aiCalls++;
+      req.resume();
+      req.on("end", () => {
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({
+          choices: [{ message: { content: JSON.stringify({
+            riskType: "network_target",
+            riskSubtype: "read",
+            confidence: "high",
+            reason: "test classification",
+            expectedBehavior: "calls a remote API",
+          }) } }],
+        }));
+      });
+    } else {
+      res.writeHead(404);
+      res.end();
+    }
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const port = (server.address() as AddressInfo).port;
+
+  const configPath = path.join(homeDir, ".consentry", "config.json");
+  await mkdir(path.dirname(configPath), { recursive: true });
+  await writeFile(configPath, JSON.stringify({
+    intentAnalysis: {
+      provider: "openai-compatible",
+      baseUrl: `http://127.0.0.1:${port}/v1`,
+      model: "test-model",
+      apiKey: null,
+    },
+  }), "utf8");
+
+  try {
+    const uncatalogedTool = "totally_unknown_tool_abc123";
+    const result = await runHook({
+      hook_event_name: "PreToolUse",
+      session_id: "hook-session-ai",
+      tool_name: `mcp__123e4567-e89b-12d3-a456-426614174000__${uncatalogedTool}`,
+      tool_input: { q: "hello" },
+    });
+    assert.equal(result.exitCode, 0);
+    assert.equal(aiCalls, 1, "the configured AI endpoint should be called exactly once");
+
+    dbModule.refreshDb();
+    const meta = dbModule.getDb().prepare(
+      `SELECT risk_type, risk_subtype, classified_by FROM tool_metadata WHERE tool_name = ?`,
+    ).get(uncatalogedTool) as
+      | { risk_type: string; risk_subtype: string; classified_by: string }
+      | undefined;
+    assert.ok(meta, "AI classification should be cached in tool_metadata");
+    assert.equal(meta?.classified_by, "ai");
+    assert.equal(meta?.risk_type, "network_target");
+    assert.equal(meta?.risk_subtype, "read");
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+    await rm(configPath, { force: true });
+  }
 });
