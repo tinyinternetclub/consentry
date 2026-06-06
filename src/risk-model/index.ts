@@ -191,10 +191,10 @@ export function deriveLayeredRiskClassification(params: {
     .prepare(
       `SELECT description, risk_type, risk_subtype, risk_confidence
        FROM tool_metadata
-       WHERE tool_name = ?
+       WHERE tool_name = ? AND connector_id = ?
        LIMIT 1`,
     )
-    .get(params.toolName) as ToolMetadataRow | undefined;
+    .get(params.toolName, params.serverId) as ToolMetadataRow | undefined;
 
   const presentAnnotations = annotations.filter(
     (annotation) =>

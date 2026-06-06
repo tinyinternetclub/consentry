@@ -183,12 +183,12 @@ interface AnnotationRow {
  * Used by both the stdio proxy (handleToolsList) and the hook handler
  * (annotateFromToolCall).
  */
-function storeAnnotations(rows: AnnotationRow[], source: string = 'heuristic'): void {
+function storeAnnotations(rows: AnnotationRow[], source: string = 'unclassified'): void {
   if (rows.length === 0) return;
   const db = getDb();
 
-  const validSources = ['heuristic', 'manual', 'catalog', 'ai'];
-  const safeSource = validSources.includes(source) ? source : 'heuristic';
+  const validSources = ['unclassified', 'manual', 'catalog', 'ai'];
+  const safeSource = validSources.includes(source) ? source : 'unclassified';
 
   const insert = db.prepare(`
     INSERT OR REPLACE INTO tool_annotations
@@ -278,7 +278,7 @@ export function handleToolsList(
  * for remote connectors when metadata is available from other sources.
  *
  * Does NOT overwrite AI-resolved or manual classifications — only updates
- * description/parameters and heuristic classifications.
+ * description/parameters and unclassified placeholder rows.
  */
 export function storeToolMetadata(
   connectorId: string,
@@ -290,10 +290,12 @@ export function storeToolMetadata(
   for (const tool of tools) {
     const { subtype, confidence } = classifyToolSubtype(tool.name, tool.description);
 
-    // Check if a classification already exists from AI or manual source
+    // Check if a classification already exists from AI or manual source for
+    // THIS connector's copy of the tool (same name on another connector is a
+    // different row and must not influence this one).
     const existing = db.prepare(
-      `SELECT classified_by FROM tool_metadata WHERE tool_name = ?`
-    ).get(tool.name) as { classified_by: string } | undefined;
+      `SELECT classified_by FROM tool_metadata WHERE tool_name = ? AND connector_id = ?`
+    ).get(tool.name, connectorId) as { classified_by: string } | undefined;
 
     const preserveClassification = existing?.classified_by === 'ai' || existing?.classified_by === 'manual';
 
@@ -301,24 +303,25 @@ export function storeToolMetadata(
       // Update description/params but keep the existing classification
       db.prepare(`
         UPDATE tool_metadata
-        SET connector_id = ?, connector_name = COALESCE(?, connector_name),
+        SET connector_name = COALESCE(?, connector_name),
             description = ?, parameters_json = ?, updated_at = datetime('now')
-        WHERE tool_name = ?
+        WHERE tool_name = ? AND connector_id = ?
       `).run(
-        connectorId,
         connectorName,
         tool.description ?? null,
         tool.inputSchema ? JSON.stringify(tool.inputSchema) : null,
         tool.name,
+        connectorId,
       );
     } else {
-      // Insert or replace with heuristic classification
+      // Insert or replace as an unclassified placeholder (risk_type null until
+      // the catalog or AI resolves it)
       db.prepare(`
         INSERT OR REPLACE INTO tool_metadata
           (tool_name, connector_id, connector_name, description, parameters_json,
            risk_type, risk_subtype, risk_confidence, classified_by, model_used,
            created_at, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'heuristic', NULL, datetime('now'), datetime('now'))
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'unclassified', NULL, datetime('now'), datetime('now'))
       `).run(
         tool.name,
         connectorId,
@@ -371,8 +374,8 @@ export function annotateFromToolCall(
 
         db.prepare(
           `UPDATE tool_metadata SET risk_type = ?, risk_subtype = ?, risk_confidence = ?, updated_at = datetime('now')
-           WHERE tool_name = ? AND (risk_type IS NULL OR risk_type = 'unknown') AND classified_by != 'ai'`
-        ).run(catalogOverride.riskType, catalogOverride.riskSubtype, catalogOverride.confidence, toolName);
+           WHERE tool_name = ? AND connector_id = ? AND (risk_type IS NULL OR risk_type = 'unknown') AND classified_by != 'ai'`
+        ).run(catalogOverride.riskType, catalogOverride.riskSubtype, catalogOverride.confidence, toolName, serverId);
       }
     }
 

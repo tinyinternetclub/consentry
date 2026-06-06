@@ -30,6 +30,7 @@ import {
   getEffectiveConsentStatusCase,
   initDatabase,
   reconcileConsentReferences,
+  DB_PATH,
 } from '../db/index.js';
 import { loadConsentryConfig } from '../hooks/config.js';
 import { computeServerId, humanizeServerKey, resolveRemoteConnectorDisplayName } from '../utils/index.js';
@@ -1020,6 +1021,10 @@ if (subcommand === 'wrap') {
 // managing policy when no proxy is currently running.
 
 } else if (subcommand === 'serve') {
+  // Surface which DB we're reading up front — without this, launching without
+  // CONSENTRY_DB_PATH silently falls back to the default DB and the dashboard
+  // looks empty, which is confusing to debug.
+  process.stderr.write(`[consentry] Using DB: ${DB_PATH}\n`);
   await initDatabase();
   reconcileServerRowsOnStartup();
   startApi();
@@ -1253,13 +1258,26 @@ if (subcommand === 'wrap') {
     `[consentry] hook observed ${originKind}: ${serverKey} → ${toolName}\n`,
   );
 
-  // Classification priority: catalog → cached AI → live AI → heuristics
-  const catalogEntry = lookupCatalog(toolName);
+  // Classification priority: catalog → cached AI → live AI (else stays unclassified)
+  const serverRowForCatalog = db.prepare(`SELECT name, command FROM servers WHERE id = ?`).get(serverId) as
+    | { name: string | null; command: string | null }
+    | undefined;
+  const connectorNameForCatalog =
+    connector?.displayName ??
+    serverRowForCatalog?.name ??
+    surfaceLabel ??
+    humanizeServerKey(serverKey);
+  const catalogEntry = lookupCatalog(toolName, {
+    connectorId: connector?.id ?? null,
+    connectorName: connectorNameForCatalog,
+    serverName: serverRowForCatalog?.name ?? null,
+    surfaceLabel,
+  });
 
   let evaluation: ReturnType<typeof evaluateToolCall> | null = null;
 
   if (catalogEntry) {
-    // Hardcoded catalog hit — skip heuristics and AI entirely
+    // Hardcoded catalog hit — skip AI classification entirely
     process.stderr.write(
       `[consentry] catalog: ${toolName} → ${catalogEntry.riskType}/${catalogEntry.riskSubtype}\n`
     );
@@ -1274,14 +1292,12 @@ if (subcommand === 'wrap') {
 
     // AI risk classification: check if we have a cached classification, if not try AI
     const cachedMeta = db.prepare(
-      `SELECT risk_type, risk_subtype, classified_by, description, connector_name, parameters_json FROM tool_metadata WHERE tool_name = ?`
-    ).get(toolName) as { risk_type: string | null; risk_subtype: string | null; classified_by: string | null; description: string | null; connector_name: string | null; parameters_json: string | null } | undefined;
+      `SELECT risk_type, risk_subtype, classified_by, description, connector_name, parameters_json FROM tool_metadata WHERE tool_name = ? AND connector_id = ?`
+    ).get(toolName, serverId) as { risk_type: string | null; risk_subtype: string | null; classified_by: string | null; description: string | null; connector_name: string | null; parameters_json: string | null } | undefined;
 
     // Resolve a human-readable connector name so the classifier prompt can apply
     // its cloud-service rules (rules 1 & 2 key off the connector name).
-    const serverRow = db.prepare(`SELECT name, command FROM servers WHERE id = ?`).get(serverId) as
-      | { name: string | null; command: string | null }
-      | undefined;
+    const serverRow = serverRowForCatalog;
     const connectorName = cachedMeta?.connector_name ?? serverRow?.name ?? humanizeServerKey(serverKey);
 
     // Real server context — a network_target signal the model should see. UUID
@@ -1293,7 +1309,10 @@ if (subcommand === 'wrap') {
           ? `local process (${serverRow.command})`
           : 'local process';
 
-    const needsAiClassification = !cachedMeta?.risk_type || cachedMeta.classified_by === 'heuristic';
+    const needsAiClassification =
+      !cachedMeta?.risk_type ||
+      cachedMeta.risk_type === 'unknown' ||
+      cachedMeta.classified_by === 'unclassified';
 
     if (needsAiClassification) {
       const cfg = loadConsentryConfig().intentAnalysis;

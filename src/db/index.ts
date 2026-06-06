@@ -54,7 +54,7 @@ const SCHEMA = `
     argument_name TEXT,
     risk_type     TEXT,     -- filesystem_path | network_target | shell_command | persistence_schedule | unknown
     confidence    TEXT,     -- high | medium | low | none
-    source        TEXT,     -- heuristic | manual
+    source        TEXT,     -- catalog | ai | manual | unclassified (placeholder, awaiting classification)
     created_at    DATETIME,
     updated_at    DATETIME
   );
@@ -144,18 +144,22 @@ const SCHEMA = `
   -- Populated by tools/list interception (local proxy), hook encounters (remote connectors),
   -- or manual import. AI classification is a one-time cost per unknown tool.
   CREATE TABLE IF NOT EXISTS tool_metadata (
-    tool_name         TEXT PRIMARY KEY,  -- canonical name (e.g. gcal_create_event, notion-search)
-    connector_id      TEXT,              -- server_id (local) or UUID (remote connector)
+    tool_name         TEXT NOT NULL,            -- canonical name (e.g. gcal_create_event, notion-search)
+    connector_id      TEXT NOT NULL DEFAULT '', -- server_id (local) or UUID (remote connector)
     connector_name    TEXT,              -- human-readable: "Google Calendar", "Notion", etc.
     description       TEXT,              -- full tool description from tools/list or registry
     parameters_json   TEXT,              -- JSON schema of accepted parameters
-    risk_type         TEXT,              -- AI-resolved or heuristic: filesystem_path | network_target | etc.
+    risk_type         TEXT,              -- AI/catalog-resolved: filesystem_path | network_target | etc. (null until classified)
     risk_subtype      TEXT,              -- read | write | delete | execute | etc.
     risk_confidence   TEXT,              -- high | medium | low
-    classified_by     TEXT,              -- heuristic | ai | manual
-    model_used        TEXT,              -- which model classified (null if heuristic/manual)
+    classified_by     TEXT,              -- catalog | ai | manual | unclassified (placeholder, awaiting classification)
+    model_used        TEXT,              -- which model classified (null unless classified_by = 'ai')
     created_at        DATETIME,
-    updated_at        DATETIME
+    updated_at        DATETIME,
+    -- Composite key: the same tool name can exist on different connectors and
+    -- must NOT collide. A tool_name-only PK collapsed them, cross-wiring one
+    -- connector's description/classification onto another's.
+    PRIMARY KEY (tool_name, connector_id)
   );
 
   CREATE TABLE IF NOT EXISTS hook_observations (
@@ -283,7 +287,77 @@ const MIGRATIONS = [
    ON decision_events(tool_name, tool_args_hash, session_id, timestamp)`,
   `CREATE INDEX IF NOT EXISTS consent_records_decision_event_id
    ON consent_records(decision_event_id)`,
+  // The verb-prefix heuristic classifier was removed; "heuristic" was only ever
+  // a placeholder for tools awaiting real classification. Normalize legacy rows
+  // to "unclassified" so the data model no longer implies a heuristic source.
+  `UPDATE tool_metadata SET classified_by = 'unclassified' WHERE classified_by = 'heuristic'`,
+  `UPDATE tool_annotations SET source = 'unclassified' WHERE source = 'heuristic'`,
 ];
+
+/**
+ * Re-key tool_metadata from PRIMARY KEY(tool_name) to PRIMARY KEY(tool_name,
+ * connector_id). SQLite can't change a primary key in place, so this rebuilds
+ * the table. Guarded + idempotent: it inspects the live schema and returns
+ * early once the composite key is in place, so it's safe to run every startup.
+ */
+function migrateToolMetadataCompositeKey(db: {
+  exec(sql: string): Array<{ columns: string[]; values: unknown[][] }>;
+}): void {
+  let currentSql = "";
+  try {
+    const res = db.exec(
+      "SELECT sql FROM sqlite_master WHERE type='table' AND name='tool_metadata'",
+    );
+    currentSql = (res?.[0]?.values?.[0]?.[0] as string | undefined) ?? "";
+  } catch {
+    return;
+  }
+  if (!currentSql) return;
+  if (/PRIMARY KEY\s*\(\s*tool_name\s*,\s*connector_id\s*\)/i.test(currentSql)) {
+    return; // already composite — nothing to do
+  }
+
+  try {
+    db.exec(`
+      BEGIN TRANSACTION;
+      CREATE TABLE tool_metadata__rekey (
+        tool_name         TEXT NOT NULL,
+        connector_id      TEXT NOT NULL DEFAULT '',
+        connector_name    TEXT,
+        description       TEXT,
+        parameters_json   TEXT,
+        risk_type         TEXT,
+        risk_subtype      TEXT,
+        risk_confidence   TEXT,
+        classified_by     TEXT,
+        model_used        TEXT,
+        created_at        DATETIME,
+        updated_at        DATETIME,
+        PRIMARY KEY (tool_name, connector_id)
+      );
+      INSERT OR IGNORE INTO tool_metadata__rekey
+        (tool_name, connector_id, connector_name, description, parameters_json,
+         risk_type, risk_subtype, risk_confidence, classified_by, model_used,
+         created_at, updated_at)
+        SELECT tool_name, COALESCE(connector_id, ''), connector_name, description,
+               parameters_json, risk_type, risk_subtype, risk_confidence,
+               classified_by, model_used, created_at, updated_at
+        FROM tool_metadata;
+      DROP TABLE tool_metadata;
+      ALTER TABLE tool_metadata__rekey RENAME TO tool_metadata;
+      COMMIT;
+    `);
+  } catch (err) {
+    try {
+      db.exec("ROLLBACK");
+    } catch {
+      /* nothing to roll back */
+    }
+    process.stderr.write(
+      `[consentry] tool_metadata composite-key migration failed: ${String(err)}\n`,
+    );
+  }
+}
 
 // ---------------------------------------------------------------------------
 // Compatibility wrapper: mimics better-sqlite3's synchronous API so calling
@@ -528,6 +602,10 @@ export async function initDatabase(): Promise<void> {
     for (const sql of MIGRATIONS) {
       try { db.exec(sql); } catch { /* column already exists — safe to ignore */ }
     }
+
+    // Re-key tool_metadata from PK(tool_name) → PK(tool_name, connector_id).
+    // Can't be expressed as a plain ALTER, so it's a guarded table rebuild.
+    migrateToolMetadataCompositeKey(db);
 
     // Reap stale sessions — close out any sessions with no end_time that have been
     // idle for over 5 minutes.  These are leftovers from processes killed with SIGKILL
