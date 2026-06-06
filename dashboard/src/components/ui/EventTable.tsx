@@ -41,6 +41,10 @@ export interface EventRow {
   tool: string;
   risk: RiskLevel;
   category?: string;
+  description?: string;
+  gist?: string;
+  classifiedBy?: string;
+  modelUsed?: string;
   toolDomain?: string;
   operationType?: string;
   targetType?: string;
@@ -108,9 +112,9 @@ function SortChevron({ active, dir }: { active: boolean; dir: SortDir }) {
       : "text-neutral-500 dark:text-neutral-400"
   }`;
   return dir === "asc" && active ? (
-    <ChevronUp className={cls} strokeWidth={1.5} />
+    <ChevronUp className={cls} strokeWidth={1} />
   ) : (
-    <ChevronDown className={cls} strokeWidth={1.5} />
+    <ChevronDown className={cls} strokeWidth={1} />
   );
 }
 
@@ -435,7 +439,7 @@ export default function EventTable({
     icon: (() => {
       const Icon = getDecisionRiskCategoryIcon(option);
       return Icon ? (
-        <Icon size={14} strokeWidth={1.75} aria-hidden="true" />
+        <Icon size={14} strokeWidth={1} aria-hidden="true" />
       ) : undefined;
     })(),
   }));
@@ -448,7 +452,7 @@ export default function EventTable({
           icon: (() => {
             const Icon = getDecisionRiskCategoryIcon("none");
             return Icon ? (
-              <Icon size={14} strokeWidth={1.75} aria-hidden="true" />
+              <Icon size={14} strokeWidth={1} aria-hidden="true" />
             ) : undefined;
           })(),
         },
@@ -606,12 +610,12 @@ export default function EventTable({
                       onClick={() => onFiltersChange?.({ search: "", page: 1 })}
                       className="absolute right-1 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-300"
                     >
-                      <X className="h-4 w-4" strokeWidth={1.5} />
+                      <X className="h-4 w-4" strokeWidth={1} />
                     </button>
                   ) : (
                     <Search
                       className="pointer-events-none absolute right-1 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400"
-                      strokeWidth={1.75}
+                      strokeWidth={1}
                     />
                   )}
                   <input
@@ -711,7 +715,7 @@ export default function EventTable({
                         return Icon ? (
                           <Icon
                             size={14}
-                            strokeWidth={1.75}
+                            strokeWidth={1}
                             aria-hidden="true"
                           />
                         ) : undefined;
@@ -770,7 +774,7 @@ export default function EventTable({
                     className="inline-flex items-center gap-1.5 rounded-[4px] border border-neutral-200 bg-white px-3 py-1.5 text-[12px] text-neutral-600 transition-colors hover:border-neutral-300 hover:text-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:border-neutral-600 dark:hover:text-neutral-100"
                   >
                     <span>{chip.label}</span>
-                    <X className="h-3 w-3" strokeWidth={1.75} />
+                    <X className="h-3 w-3" strokeWidth={1} />
                   </button>
                 ))}
               </div>
@@ -809,7 +813,7 @@ export default function EventTable({
             <thead>
               <tr
                 className={cn(
-                  "sticky top-0 z-10 shadow-[inset_0_-1px_0_0_rgb(229_229_229)] dark:shadow-[inset_0_-1px_0_0_rgb(38_38_38)]",
+                  "sticky top-0 z-10 shadow-[inset_0_-1px_0_0_rgb(229_229_229)] dark:shadow-[inset_0_-1px_0_0_rgb(23_23_23)]",
                   headerElevated
                     ? "bg-[#F7F7F7] dark:bg-neutral-950"
                     : "bg-transparent",
@@ -1007,7 +1011,7 @@ export default function EventTable({
                             ) : (
                               <Bot
                                 className="w-3 h-3 text-neutral-400 dark:text-neutral-500 animate-[fade-in_0.3s_ease-out_both]"
-                                strokeWidth={1.5}
+                                strokeWidth={1}
                               />
                             )}
                           </div>
@@ -1142,7 +1146,7 @@ export default function EventTable({
                   onClick={() => handlePageChange(clampedPage - 1)}
                   className="p-1 rounded text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-300 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
                 >
-                  <ChevronLeft className="w-3.5 h-3.5" strokeWidth={1.5} />
+                  <ChevronLeft className="w-3.5 h-3.5" strokeWidth={1} />
                 </button>
                 <span className="text-xs text-neutral-400 dark:text-neutral-600">
                   Page {clampedPage} of {totalPages}
@@ -1152,7 +1156,7 @@ export default function EventTable({
                   onClick={() => handlePageChange(clampedPage + 1)}
                   className="p-1 rounded text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-300 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
                 >
-                  <ChevronRight className="w-3.5 h-3.5" strokeWidth={1.5} />
+                  <ChevronRight className="w-3.5 h-3.5" strokeWidth={1} />
                 </button>
               </div>
             )}

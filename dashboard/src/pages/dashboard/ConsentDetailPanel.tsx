@@ -6,14 +6,13 @@ import {
   ChevronDown,
   ChevronUp,
   Clock3,
+  FileText,
   Server,
   ShieldAlert,
-  Sparkles,
 } from "lucide-react";
 import SidePanel from "../../components/ui/SidePanel";
 import Badge from "../../components/ui/Badge";
 import Button from "../../components/ui/Button";
-import InfoTooltip from "../../components/ui/InfoTooltip";
 import { Typography } from "../../components/ui/Typography";
 import { useTimeFormat } from "../../context/TimeFormatContext";
 import { parseDashboardTimestamp } from "../../lib/utils";
@@ -27,8 +26,6 @@ interface Props {
   kind?: "consent" | "event";
   open?: boolean;
 }
-
-type IntentVisualState = "full" | "partial" | "none" | "unknown";
 
 const STATUS_MAP: Record<string, string> = {
   pending: "pending",
@@ -70,54 +67,8 @@ function humanizeTimestamp(value?: string) {
   return Number.isNaN(parsed.getTime()) ? value : parsed;
 }
 
-function normalizeIntentMatch(match?: string | null): IntentVisualState {
-  switch ((match ?? "").toLowerCase()) {
-    case "match":
-    case "plausible":
-      return "full";
-    case "partial":
-    case "suspicious":
-      return "partial";
-    case "mismatch":
-    case "contradictory":
-      return "none";
-    default:
-      return "unknown";
-  }
-}
-
-function intentBadgeLabel(state: IntentVisualState) {
-  switch (state) {
-    case "full":
-      return "Full match";
-    case "partial":
-      return "Partial match";
-    case "none":
-      return "No match";
-    default:
-      return "Unknown";
-  }
-}
-
-function intentReasonLabel(state: IntentVisualState) {
-  switch (state) {
-    case "full":
-      return "The agent's stated intent matched the detected risk for this request.";
-    case "partial":
-      return "The agent's stated intent partially matched the detected risks for this request.";
-    case "none":
-      return "The agent's stated intent did not match the detected risks for this request.";
-    default:
-      return "Consentry could not verify whether the stated intent matched the detected risks for this request.";
-  }
-}
-
 function formatIntentType(value?: string) {
   if (!value) return "unknown";
-  return value.replace(/_/g, " ").toLowerCase();
-}
-
-function formatRiskType(value: string) {
   return value.replace(/_/g, " ").toLowerCase();
 }
 
@@ -132,21 +83,46 @@ function formatToolDomain(value?: string) {
   return value.replace(/_/g, " ").toLowerCase();
 }
 
-function joinWithAnd(values: string[]) {
-  if (values.length === 0) return "";
-  if (values.length === 1) return values[0];
-  if (values.length === 2) return `${values[0]} and ${values[1]}`;
-  return `${values.slice(0, -1).join(", ")}, and ${values[values.length - 1]}`;
-}
-
 function quoteTarget(value?: string | null) {
   if (!value) return null;
   return `"${value}"`;
 }
 
-function analysisSourceLabel(value?: string) {
-  if (value === "keyword") return "Keyword analysis";
-  if (value === "api") return "AI assessment";
+// Provenance is only surfaced for genuine classifications. "heuristic" is a
+// placeholder label for tools that haven't been AI-classified yet (the old
+// verb-prefix heuristic classifier was removed), so we don't advertise it —
+// those rows just read as unclassified.
+function classificationSourceLine(
+  classifiedBy?: string,
+  modelUsed?: string,
+  hasDescription = true,
+) {
+  // When the tool exposed no description, the AI only had its name and
+  // parameters to work from — don't claim a description it never saw.
+  const aiInputs = hasDescription
+    ? "the tool's name, description, and parameters"
+    : "the tool's name and parameters";
+  switch ((classifiedBy ?? "").toLowerCase()) {
+    case "catalog":
+      return "Classified from Consentry's verified catalog of known tools.";
+    case "ai":
+      return modelUsed
+        ? `Classified by AI (${modelUsed}) from ${aiInputs}.`
+        : `Classified by AI from ${aiInputs}.`;
+    default:
+      return null;
+  }
+}
+
+function confidenceQualifier(classifiedBy?: string, confidence?: string) {
+  const source = (classifiedBy ?? "").toLowerCase();
+  const level = (confidence ?? "").toLowerCase();
+  // Only qualify AI classifications; catalog is verified and heuristic isn't surfaced.
+  if (source !== "ai") return null;
+  if (level === "low")
+    return "Confidence in this classification is low — treat the assessment as a best guess.";
+  if (level === "medium")
+    return "Confidence in this classification is moderate.";
   return null;
 }
 
@@ -261,7 +237,11 @@ function baseRiskDescription(
   intentType?: string,
   targetValue?: string | null,
 ) {
-  if (toolDomain === "filesystem" && operationType === "search" && targetType === "query") {
+  if (
+    toolDomain === "filesystem" &&
+    operationType === "search" &&
+    targetType === "query"
+  ) {
     if (targetValue) {
       return `This action will search local content on your computer for "${targetValue}".`;
     }
@@ -270,7 +250,10 @@ function baseRiskDescription(
 
   if (!riskCategory || riskCategory === "unknown") {
     if (toolDomain === "filesystem") {
-      if ((operationType === "read" || operationType === "search") && targetType === "query") {
+      if (
+        (operationType === "read" || operationType === "search") &&
+        targetType === "query"
+      ) {
         if (targetValue) {
           return `This action will inspect local content on your computer using "${targetValue}" as the search term.`;
         }
@@ -290,11 +273,12 @@ function baseRiskDescription(
       return "This action appears to run a local command, but its full risk profile could not be classified.";
     }
 
-    const actionLabel = riskSubtype && riskSubtype !== "unknown"
-      ? formatIntentType(riskSubtype)
-      : intentType
-        ? formatIntentType(intentType)
-        : null;
+    const actionLabel =
+      riskSubtype && riskSubtype !== "unknown"
+        ? formatIntentType(riskSubtype)
+        : intentType
+          ? formatIntentType(intentType)
+          : null;
     if (actionLabel) {
       return `This action appears to perform a ${actionLabel} operation, but its full risk profile could not be classified.`;
     }
@@ -335,7 +319,11 @@ function baseRiskDescription(
     : `This action involves ${phrase}.`;
 }
 
-function riskLevelSentence(level?: string, riskCategory?: string, isHardBlock = false) {
+function riskLevelSentence(
+  level?: string,
+  riskCategory?: string,
+  isHardBlock = false,
+) {
   const isUnknownCategory = !riskCategory || riskCategory === "unknown";
   if (isHardBlock) {
     return isUnknownCategory
@@ -355,12 +343,20 @@ function riskLevelSentence(level?: string, riskCategory?: string, isHardBlock = 
   return "";
 }
 
-function policyControlLabel(rule?: string, riskCategory?: string, toolDomain?: string) {
+function policyControlLabel(
+  rule?: string,
+  riskCategory?: string,
+  toolDomain?: string,
+) {
   if (!rule) {
-    if (toolDomain === "network" || riskCategory === "network_target") return "Network access";
-    if (toolDomain === "filesystem" || riskCategory === "filesystem_path") return "File access";
-    if (toolDomain === "shell" || riskCategory === "shell_command") return "Shell access";
-    if (toolDomain === "persistence" || riskCategory === "persistence_schedule") return "Scheduled tasks";
+    if (toolDomain === "network" || riskCategory === "network_target")
+      return "Network access";
+    if (toolDomain === "filesystem" || riskCategory === "filesystem_path")
+      return "File access";
+    if (toolDomain === "shell" || riskCategory === "shell_command")
+      return "Shell access";
+    if (toolDomain === "persistence" || riskCategory === "persistence_schedule")
+      return "Scheduled tasks";
     return "Policy";
   }
   if (rule.startsWith("network_")) return "Network access";
@@ -393,7 +389,11 @@ function policyGuidance(params: {
     return params.decisionDetails.reasonText;
   }
 
-  const control = policyControlLabel(params.rule, params.riskCategory, params.toolDomain);
+  const control = policyControlLabel(
+    params.rule,
+    params.riskCategory,
+    params.toolDomain,
+  );
   const status = (params.status ?? "").toLowerCase();
   const resolution = (params.resolution ?? "").toLowerCase();
   const isBlocked = status === "blocked";
@@ -423,7 +423,7 @@ function policyGuidance(params: {
       return "Controlled by Network access in the Policy tab. If you'd rather allow these actions automatically or block them entirely, you can change that setting there.";
     }
     if (control === "File access") {
-      return 'Controlled by File access in the Policy tab. You can make requests like this auto-allow or block more often by adjusting Access mode, Hide dotfiles, or Restricted paths there.';
+      return "Controlled by File access in the Policy tab. You can make requests like this auto-allow or block more often by adjusting Access mode, Hide dotfiles, or Restricted paths there.";
     }
     return `Controlled by ${control} in the Policy tab. You can change that section if you'd rather allow these actions automatically or block them entirely.`;
   }
@@ -497,24 +497,6 @@ function buildStatusCopy(params: {
   return `This tool call reached Consentry on ${submittedAt}.`;
 }
 
-function DeclaredIntentIcon({ state }: { state: IntentVisualState }) {
-  const fillClass =
-    state === "full"
-      ? "bg-neutral-950 dark:bg-neutral-100"
-      : state === "partial"
-        ? "bg-[linear-gradient(90deg,#171717_50%,transparent_50%)] dark:bg-[linear-gradient(90deg,#f5f5f5_50%,transparent_50%)]"
-        : "";
-
-  return (
-    <span className="relative inline-flex h-4 w-4 items-center justify-center">
-      <span className="absolute inset-0 rounded-full border border-neutral-950 dark:border-neutral-100" />
-      {state !== "none" && state !== "unknown" ? (
-        <span className={`h-[9px] w-[9px] rounded-full ${fillClass}`} />
-      ) : null}
-    </span>
-  );
-}
-
 function ToolCallChip({ children }: { children: string }) {
   return (
     <span className="inline-flex items-center rounded-md bg-neutral-100 px-1 py-0.5 font-mono text-[12px] font-medium leading-5 text-neutral-800 dark:bg-neutral-800 dark:text-neutral-100">
@@ -541,8 +523,8 @@ function AnalysisRow({
       <div className="flex-shrink-0">
         <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-neutral-100 dark:bg-neutral-900">
           <Icon
-            className="h-5 w-5 text-neutral-800 dark:text-neutral-100"
-            strokeWidth={1.6}
+            className="h-5 w-5 text-neutral-600 dark:text-neutral-100"
+            strokeWidth={1}
           />
         </div>
       </div>
@@ -556,7 +538,7 @@ function AnalysisRow({
           </div>
           <div className="pt-2.5">{badge}</div>
         </div>
-        <div className="text-[14px] leading-[1.6] text-neutral-600 dark:text-neutral-300">
+        <div className="text-[14px] leading-[1.6] text-neutral-700 dark:text-neutral-300">
           {children}
         </div>
       </div>
@@ -585,10 +567,7 @@ function RuleList({ rules }: { rules: PolicyRule[] }) {
   return (
     <div className="space-y-3">
       {rules.map((rule, index) => (
-        <div
-          key={`${rule.rule}-${index}`}
-          className="flex items-start gap-4"
-        >
+        <div key={`${rule.rule}-${index}`} className="flex items-start gap-4">
           <Typography
             variant="muted"
             size="sm"
@@ -623,52 +602,57 @@ export default function ConsentDetailPanel({
     [executionSummary],
   );
   const { formatTime } = useTimeFormat();
-  const activeRow = row ?? ({
-    id: "",
-    timestamp: "",
-    timestampValue: "",
-    server: "",
-    connector: "",
-    tool: "",
-    risk: "low",
-    summary: "",
-    reason: "",
-    executionSummary: "",
-    toolDomain: undefined,
-    operationType: undefined,
-    targetType: undefined,
-    targetScope: undefined,
-    classificationConfidence: undefined,
-    riskSubtype: undefined,
-    subtypeConfidence: undefined,
-    policyRuleTriggered: undefined,
-    consentId: undefined,
-    resolvedAt: undefined,
-    expiresAt: undefined,
-    status: "pending",
-    resolution: undefined,
-    riskCategory: "unknown",
-    agent: undefined,
-    triggerSource: undefined,
-    declaredIntent: undefined,
-    declaredIntentTypes: undefined,
-    intentMatch: undefined,
-    intentMatchReason: undefined,
-    intentAnalysisTier: undefined,
-    policyDecisionDetails: undefined,
-    policyRules: [],
-    serverSource: undefined,
-  } satisfies ConsentRow);
+  const activeRow =
+    row ??
+    ({
+      id: "",
+      timestamp: "",
+      timestampValue: "",
+      server: "",
+      connector: "",
+      tool: "",
+      risk: "low",
+      summary: "",
+      reason: "",
+      executionSummary: "",
+      toolDomain: undefined,
+      operationType: undefined,
+      targetType: undefined,
+      targetScope: undefined,
+      classificationConfidence: undefined,
+      riskSubtype: undefined,
+      subtypeConfidence: undefined,
+      policyRuleTriggered: undefined,
+      consentId: undefined,
+      resolvedAt: undefined,
+      expiresAt: undefined,
+      status: "pending",
+      resolution: undefined,
+      riskCategory: "unknown",
+      agent: undefined,
+      triggerSource: undefined,
+      declaredIntent: undefined,
+      declaredIntentTypes: undefined,
+      intentMatch: undefined,
+      intentMatchReason: undefined,
+      intentAnalysisTier: undefined,
+      policyDecisionDetails: undefined,
+      policyRules: [],
+      serverSource: undefined,
+    } satisfies ConsentRow);
 
   const status = (activeRow.status ?? "pending").toLowerCase();
   const isPending = status === "pending";
-  const intentState = normalizeIntentMatch(activeRow.intentMatch);
   const connector = activeRow.connector ?? activeRow.server ?? "—";
   const sourceLabel = deriveSourceLabel(activeRow);
   const isInSessionTool = activeRow.riskCategory === "none";
-  const targetValue = isInSessionTool ? null : (findTargetValue(executionSummary) ?? primaryArg?.value ?? null);
+  const targetValue = isInSessionTool
+    ? null
+    : (findTargetValue(executionSummary) ?? primaryArg?.value ?? null);
   const summaryTarget = quoteTarget(targetValue);
-  const detailTarget = isInSessionTool ? "In-session" : (quoteTarget(targetValue) ?? "—");
+  const detailTarget = isInSessionTool
+    ? "In-session"
+    : (quoteTarget(targetValue) ?? "—");
   const effectiveRiskCategory =
     activeRow.riskCategory && activeRow.riskCategory !== "unknown"
       ? activeRow.riskCategory
@@ -687,7 +671,18 @@ export default function ConsentDetailPanel({
       : activeRow.toolDomain
         ? cap(formatToolDomain(activeRow.toolDomain))
         : "—";
-  const declaredAction = formatIntentType(activeRow.declaredIntentTypes?.[0]);
+  // The gist is computed server-side from the tool description (single source,
+  // no per-render truncation).
+  const toolDescription = activeRow.gist?.trim() || null;
+  const classificationLine = classificationSourceLine(
+    activeRow.classifiedBy,
+    activeRow.modelUsed,
+    !!toolDescription,
+  );
+  const confidenceLine = confidenceQualifier(
+    activeRow.classifiedBy,
+    activeRow.classificationConfidence,
+  );
   const policyHint = policyGuidance({
     status: activeRow.status,
     resolution: activeRow.resolution,
@@ -700,17 +695,7 @@ export default function ConsentDetailPanel({
     const reason = normalizePolicyText(rule.reason);
     return reason && reason !== normalizePolicyText(policyHint);
   });
-  const normalizedRiskTypes = activeRow.riskCategory && activeRow.riskCategory !== "unknown"
-    ? [formatRiskType(activeRow.riskCategory)]
-    : activeRow.toolDomain
-      ? [`${formatToolDomain(activeRow.toolDomain)}${activeRow.operationType ? ` ${formatIntentType(activeRow.operationType)}` : ""}`]
-      : [];
-  const riskPhrase =
-    normalizedRiskTypes.length > 0
-      ? joinWithAnd(normalizedRiskTypes)
-      : "unknown";
-  const riskLabel =
-    normalizedRiskTypes.length === 1 ? "Risk detected" : "Risks detected";
+  const hasDescription = !!toolDescription || !!classificationLine;
 
   const detailFields: [string, string][] = [
     ["Id", activeRow.id],
@@ -724,7 +709,8 @@ export default function ConsentDetailPanel({
   function formatStatusTimestamp(value?: string) {
     if (!value) return "—";
     const parsed = humanizeTimestamp(value);
-    if (!(parsed instanceof Date) || Number.isNaN(parsed.getTime())) return value;
+    if (!(parsed instanceof Date) || Number.isNaN(parsed.getTime()))
+      return value;
     return `${parsed.toLocaleDateString("en-US", {
       month: "long",
       day: "numeric",
@@ -736,9 +722,15 @@ export default function ConsentDetailPanel({
     kind,
     status: activeRow.status,
     resolution: activeRow.resolution ?? status,
-    submittedAt: formatStatusTimestamp(activeRow.timestampValue ?? activeRow.timestamp),
-    resolvedAt: activeRow.resolvedAt ? formatStatusTimestamp(activeRow.resolvedAt) : null,
-    expiresAt: activeRow.expiresAt ? formatStatusTimestamp(activeRow.expiresAt) : null,
+    submittedAt: formatStatusTimestamp(
+      activeRow.timestampValue ?? activeRow.timestamp,
+    ),
+    resolvedAt: activeRow.resolvedAt
+      ? formatStatusTimestamp(activeRow.resolvedAt)
+      : null,
+    expiresAt: activeRow.expiresAt
+      ? formatStatusTimestamp(activeRow.expiresAt)
+      : null,
   });
 
   const handleResolve = async (
@@ -806,245 +798,225 @@ export default function ConsentDetailPanel({
     >
       {row ? (
         <>
-      <section>
-        <Typography variant="small" uppercase className="mb-4">
-          Summary
-        </Typography>
-        <div className="rounded-[5px] border border-dashed border-neutral-400 p-4 dark:border-neutral-700">
-            <div className="flex gap-4">
-              <div className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-xl bg-neutral-100 dark:bg-neutral-900">
-                <Server
-                  className="h-5 w-5 text-neutral-800 dark:text-neutral-100"
-                  strokeWidth={1.5}
-                />
-              </div>
-              <div className="min-w-0 flex-1 pt-1">
-                <p className="text-[14px] leading-[1.6] text-neutral-700 dark:text-neutral-200">
-                  {row.agent ?? "An agent"} requested the{" "}
-                  <ToolCallChip>{row.tool}</ToolCallChip> call from{" "}
-                  <ToolCallChip>{connector}</ToolCallChip> for{" "}
-                  {summaryTarget ? (
-                    <ToolCallChip>{summaryTarget}</ToolCallChip>
-                  ) : (
-                    "this request"
-                  )}
-                  .
-                </p>
-              </div>
-            </div>
-
-            <div className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 border-t border-dashed border-neutral-300 pt-4 dark:border-neutral-800">
-              <div>
-                <p className="text-[11px] uppercase tracking-wider text-neutral-400">
-                  Agent name
-                </p>
-                <p className="mt-1 text-[14px] text-neutral-800 dark:text-neutral-100">
-                  {row.agent ?? "—"}
-                </p>
-              </div>
-              <div>
-                <p className="text-[11px] uppercase tracking-wider text-neutral-400">
-                  Category
-                </p>
-                <p className="mt-1 text-[14px] text-neutral-800 dark:text-neutral-100">
-                  {categoryValue}
-                </p>
-              </div>
-              <div>
-                <p className="text-[11px] uppercase tracking-wider text-neutral-400">
-                  Connector
-                </p>
-                <p className="mt-1 text-[14px] text-neutral-800 dark:text-neutral-100">
-                  {connector}
-                </p>
-              </div>
-              <div>
-                <p className="text-[11px] uppercase tracking-wider text-neutral-400">
-                  Remote or local source
-                </p>
-                <p className="mt-1 text-[14px] text-neutral-800 dark:text-neutral-100">
-                  {sourceLabel}
-                </p>
-              </div>
-              <div className="col-span-2">
-                <p className="text-[11px] uppercase tracking-wider text-neutral-400">
-                  Target
-                </p>
-                <p className="mt-1 break-words text-[14px] text-neutral-800 dark:text-neutral-100">
-                  {detailTarget}
-                </p>
-              </div>
-            </div>
-          </div>
-      </section>
-
-      <section className="mt-12">
-        <Typography variant="small" uppercase className="-mb-2">
-          Consentry Analysis
-        </Typography>
-
-        <div className="flex flex-col">
-            <AnalysisRow
-              icon={Clock3}
-              title="Status"
-              badge={
-                <Badge
-                  variant="status"
-                  status={STATUS_MAP[(row.resolution ?? status).toLowerCase()] ?? (row.resolution ?? status)}
-                >
-                  {STATUS_LABEL_MAP[(row.resolution ?? status).toLowerCase()] ?? formatLabel(row.resolution ?? status)}
-                </Badge>
-              }
-            >
-              {statusCopy}
-            </AnalysisRow>
-
-            <AnalysisRow
-              icon={ShieldAlert}
-              title="Risk"
-              badge={
-                <Badge variant="risk" level={row.risk as RiskLevel}>
-                  {cap(row.risk)}
-                </Badge>
-              }
-            >
-              {baseRiskDescription(
-                effectiveRiskCategory,
-                row.toolDomain,
-                row.operationType,
-                row.targetType,
-                row.targetScope,
-                row.riskSubtype,
-                row.subtypeConfidence,
-                row.declaredIntentTypes?.[0],
-                targetValue,
-              )}
-              {riskLevelSentence(row.risk, effectiveRiskCategory, status === "blocked")
-                ? ` ${riskLevelSentence(row.risk, effectiveRiskCategory, status === "blocked")}`
-                : ""}
-              {policyHint ? (
-                <div className="mt-3">
-                  <button
-                    type="button"
-                    onClick={() => setPolicyGuidanceOpen((open) => !open)}
-                    className="inline-flex items-center gap-1.5 text-[12px] text-neutral-500 underline decoration-neutral-300 underline-offset-4 transition-colors hover:text-neutral-700 hover:decoration-neutral-500 dark:text-neutral-400 dark:decoration-neutral-700 dark:hover:text-neutral-200 dark:hover:decoration-neutral-500"
-                  >
-                    <span>{policyGuidanceOpen ? "Hide" : "View"} policy guidance</span>
-                    {policyGuidanceOpen ? (
-                      <ChevronUp
-                        className="h-3.5 w-3.5 transition-transform"
-                        strokeWidth={1.5}
-                      />
+          <section>
+            <Typography variant="small" uppercase className="mb-4">
+              Summary
+            </Typography>
+            <div className="rounded-[5px] border border-dashed border-neutral-400 p-4 dark:border-neutral-700">
+              <div className="flex gap-4">
+                <div className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-xl bg-neutral-100 dark:bg-neutral-900">
+                  <Server
+                    className="h-5 w-5 text-neutral-800 dark:text-neutral-100"
+                    strokeWidth={1}
+                  />
+                </div>
+                <div className="min-w-0 flex-1 pt-1">
+                  <p className="text-[14px] leading-[1.6] text-neutral-700 dark:text-neutral-200">
+                    {row.agent ?? "An agent"} requested the{" "}
+                    <ToolCallChip>{row.tool}</ToolCallChip> call from{" "}
+                    <ToolCallChip>{connector}</ToolCallChip> for{" "}
+                    {summaryTarget ? (
+                      <ToolCallChip>{summaryTarget}</ToolCallChip>
                     ) : (
-                      <ChevronDown
-                        className="h-3.5 w-3.5 transition-transform"
-                        strokeWidth={1.5}
-                      />
+                      "this request"
                     )}
-                  </button>
-                  {policyGuidanceOpen ? (
-                    <p className="mt-2 max-w-[52ch] text-[13px] leading-relaxed text-neutral-500 dark:text-neutral-400">
-                      {policyHint}
+                    .
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 border-t border-dashed border-neutral-300 pt-4 dark:border-neutral-800">
+                <div>
+                  <p className="text-[11px] uppercase tracking-wider text-neutral-400">
+                    Agent name
+                  </p>
+                  <p className="mt-1 text-[14px] text-neutral-800 dark:text-neutral-100">
+                    {row.agent ?? "—"}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[11px] uppercase tracking-wider text-neutral-400">
+                    Category
+                  </p>
+                  <p className="mt-1 text-[14px] text-neutral-800 dark:text-neutral-100">
+                    {categoryValue}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[11px] uppercase tracking-wider text-neutral-400">
+                    Connector
+                  </p>
+                  <p className="mt-1 text-[14px] text-neutral-800 dark:text-neutral-100">
+                    {connector}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[11px] uppercase tracking-wider text-neutral-400">
+                    Remote or local source
+                  </p>
+                  <p className="mt-1 text-[14px] text-neutral-800 dark:text-neutral-100">
+                    {sourceLabel}
+                  </p>
+                </div>
+                {detailTarget !== "—" ? (
+                  <div className="col-span-2">
+                    <p className="text-[11px] uppercase tracking-wider text-neutral-400">
+                      Target
+                    </p>
+                    <p className="mt-1 break-words text-[14px] text-neutral-800 dark:text-neutral-100">
+                      {detailTarget}
+                    </p>
+                  </div>
+                ) : null}
+              </div>
+            </div>
+          </section>
+
+          <section className="mt-12">
+            <Typography variant="small" uppercase className="-mb-2">
+              Consentry Analysis
+            </Typography>
+
+            <div className="flex flex-col">
+              <AnalysisRow
+                icon={Clock3}
+                title="Status"
+                badge={
+                  <Badge
+                    variant="status"
+                    status={
+                      STATUS_MAP[(row.resolution ?? status).toLowerCase()] ??
+                      row.resolution ??
+                      status
+                    }
+                  >
+                    {STATUS_LABEL_MAP[
+                      (row.resolution ?? status).toLowerCase()
+                    ] ?? formatLabel(row.resolution ?? status)}
+                  </Badge>
+                }
+              >
+                {statusCopy}
+              </AnalysisRow>
+
+              {hasDescription ? (
+                <AnalysisRow icon={FileText} title="Description">
+                  {toolDescription ? (
+                    <p className="text-neutral-700 dark:text-neutral-200">
+                      {toolDescription}
+                    </p>
+                  ) : (
+                    <p className="text-neutral-700 dark:text-neutral-400">
+                      This tool did not provide a description.
+                    </p>
+                  )}
+                  {classificationLine ? (
+                    <p className="mt-3 text-[13px] leading-relaxed text-neutral-500 dark:text-neutral-400">
+                      {classificationLine}
+                      {confidenceLine ? ` ${confidenceLine}` : ""}
                     </p>
                   ) : null}
-                </div>
+                </AnalysisRow>
               ) : null}
-              {visiblePolicyRules.length > 0 ? (
-                <div className="mt-4 rounded-lg border border-neutral-200/80 bg-neutral-50/70 p-3 dark:border-neutral-800 dark:bg-neutral-900/40">
-                  <p className="mb-3 text-[12px] font-medium uppercase tracking-wider text-neutral-500">
-                    Why this needs review
-                  </p>
-                  <RuleList rules={visiblePolicyRules} />
-                </div>
-              ) : null}
-            </AnalysisRow>
 
-            {(intentState !== "unknown" || !!activeRow.intentMatchReason) && <AnalysisRow
-              icon={Sparkles}
-              title="Intent match"
-              badge={
-                <Badge variant="neutral">{intentBadgeLabel(intentState)}</Badge>
-              }
-              titleIcon={
-                <div className="mt-2.5">
-                  <InfoTooltip text="Weighs the agent’s stated intent against the tool’s known behavior to catch misleading requests." />
-                </div>
-              }
-            >
-              <div className="space-y-6">
-                <div>
-                  {row.intentMatchReason || intentState !== "unknown" ? (
-                    <div className="grid grid-cols-[16px_1fr] items-start gap-x-3">
-                      <div className="pt-1">
-                        <DeclaredIntentIcon state={intentState} />
-                      </div>
-                      <div className="min-w-0 space-y-2 pt-1 text-neutral-600 dark:text-neutral-300">
-                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                          <span className="font-normal text-neutral-800 dark:text-neutral-100">
-                            Intent detected:
-                          </span>
-                          <ToolCallChip>{declaredAction === "unknown" ? "Not available" : declaredAction}</ToolCallChip>
-                        </div>
-                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                          <span className="font-normal text-neutral-800 dark:text-neutral-100">
-                            {riskLabel}:
-                          </span>
-                          <ToolCallChip>{riskPhrase}</ToolCallChip>
-                        </div>
-                        <p className="leading-relaxed">
-                          <span className="font-normal text-neutral-800 dark:text-neutral-100">
-                            Result:
-                          </span>{" "}
-                          {intentReasonLabel(intentState)}
-                        </p>
-                      </div>
-                    </div>
-                  ) : null}
-                  {analysisSourceLabel(row.intentAnalysisTier) ? (
-                    <div className="mt-3 grid grid-cols-[16px_1fr] items-start gap-x-3">
-                      <div />
-                      <p className="text-[13px] leading-relaxed text-neutral-500 dark:text-neutral-400">
-                        Analysis source:{" "}
-                        {analysisSourceLabel(
-                          row.intentAnalysisTier,
-                        )?.toLocaleLowerCase()}
+              <AnalysisRow
+                icon={ShieldAlert}
+                title="Risk"
+                badge={
+                  <Badge variant="risk" level={row.risk as RiskLevel}>
+                    {cap(row.risk)}
+                  </Badge>
+                }
+              >
+                <p>
+                  {baseRiskDescription(
+                    effectiveRiskCategory,
+                    row.toolDomain,
+                    row.operationType,
+                    row.targetType,
+                    row.targetScope,
+                    row.riskSubtype,
+                    row.subtypeConfidence,
+                    row.declaredIntentTypes?.[0],
+                    targetValue,
+                  )}
+                  {riskLevelSentence(
+                    row.risk,
+                    effectiveRiskCategory,
+                    status === "blocked",
+                  )
+                    ? ` ${riskLevelSentence(row.risk, effectiveRiskCategory, status === "blocked")}`
+                    : ""}
+                </p>
+                {policyHint ? (
+                  <div className="mt-3">
+                    <button
+                      type="button"
+                      onClick={() => setPolicyGuidanceOpen((open) => !open)}
+                      className="inline-flex items-center gap-1.5 text-[12px] text-neutral-500 underline decoration-neutral-300 underline-offset-4 transition-colors hover:text-neutral-700 hover:decoration-neutral-500 dark:text-neutral-400 dark:decoration-neutral-700 dark:hover:text-neutral-200 dark:hover:decoration-neutral-500"
+                    >
+                      <span>
+                        {policyGuidanceOpen ? "Hide" : "View"} policy guidance
+                      </span>
+                      {policyGuidanceOpen ? (
+                        <ChevronUp
+                          className="h-3.5 w-3.5 transition-transform"
+                          strokeWidth={1}
+                        />
+                      ) : (
+                        <ChevronDown
+                          className="h-3.5 w-3.5 transition-transform"
+                          strokeWidth={1}
+                        />
+                      )}
+                    </button>
+                    {policyGuidanceOpen ? (
+                      <p className="mt-2 max-w-[52ch] text-[13px] leading-relaxed text-neutral-500 dark:text-neutral-400">
+                        {policyHint}
                       </p>
-                    </div>
-                  ) : null}
-              </div>
+                    ) : null}
+                  </div>
+                ) : null}
+                {visiblePolicyRules.length > 0 ? (
+                  <div className="mt-4 rounded-lg border border-neutral-200/80 bg-neutral-50/70 p-3 dark:border-neutral-800 dark:bg-neutral-900/40">
+                    <p className="mb-3 text-[12px] font-medium uppercase tracking-wider text-neutral-500">
+                      Why this needs review
+                    </p>
+                    <RuleList rules={visiblePolicyRules} />
+                  </div>
+                ) : null}
+              </AnalysisRow>
             </div>
-          </AnalysisRow>}
-        </div>
-      </section>
+          </section>
 
-      {detailFields.length > 0 ? (
-        <section className="mb-4 mt-6 border-t border-neutral-200 pt-2 dark:border-neutral-800">
-          <button
-            onClick={() => setDetailsOpen((open) => !open)}
-            className="group flex w-full items-center justify-between py-2"
-          >
-            <Typography variant="small" uppercase>
-              Full request details
-            </Typography>
-            {detailsOpen ? (
-              <ChevronUp
-                className="h-4 w-4 text-gray-400 transition-transform"
-                strokeWidth={1.5}
-              />
-            ) : (
-              <ChevronDown
-                className="h-4 w-4 text-gray-400 transition-transform"
-                strokeWidth={1.5}
-              />
-            )}
-          </button>
-          {detailsOpen ? (
-            <div className="pt-3">
-              <DetailGrid fields={detailFields} />
-            </div>
+          {detailFields.length > 0 ? (
+            <section className="mb-4 mt-6 border-t border-neutral-200 pt-2 dark:border-neutral-800">
+              <button
+                onClick={() => setDetailsOpen((open) => !open)}
+                className="group flex w-full items-center justify-between py-2"
+              >
+                <Typography variant="small" uppercase>
+                  Full request details
+                </Typography>
+                {detailsOpen ? (
+                  <ChevronUp
+                    className="h-4 w-4 text-gray-400 transition-transform"
+                    strokeWidth={1}
+                  />
+                ) : (
+                  <ChevronDown
+                    className="h-4 w-4 text-gray-400 transition-transform"
+                    strokeWidth={1}
+                  />
+                )}
+              </button>
+              {detailsOpen ? (
+                <div className="pt-3">
+                  <DetailGrid fields={detailFields} />
+                </div>
+              ) : null}
+            </section>
           ) : null}
-        </section>
-      ) : null}
         </>
       ) : null}
     </SidePanel>
