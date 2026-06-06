@@ -43,6 +43,7 @@ import {
 } from "../hooks/config.js";
 import {
   humanizeServerKey,
+  isOpaqueServerIdentifier,
   readJsonFile,
   resolveRemoteConnectorDisplayName,
 } from "../utils/index.js";
@@ -110,7 +111,7 @@ type ApiLocalServer = {
     description: string;
     riskLevel: "low" | "medium" | "high" | "critical";
     riskSubtype: string;
-    classifiedBy: "catalog" | "ai" | "heuristic";
+    classifiedBy: "catalog" | "ai" | "unclassified";
   }[];
 };
 
@@ -479,11 +480,9 @@ function listLocalServers(): ApiLocalServer[] {
           riskLevel: riskLevelFromMetadata(tool.risk_type, tool.risk_subtype),
           riskSubtype: tool.risk_subtype ?? "unknown",
           classifiedBy:
-            tool.classified_by === "ai" ||
-            tool.classified_by === "catalog" ||
-            tool.classified_by === "heuristic"
+            tool.classified_by === "ai" || tool.classified_by === "catalog"
               ? tool.classified_by
-              : "heuristic",
+              : "unclassified",
         })),
       };
     });
@@ -637,7 +636,10 @@ function listRemoteConnectors(): ApiConnector[] {
       // same service use different tool naming conventions).
       tools: wasObserved
         ? tools.map((name) => {
-            const entry = lookupCatalog(name);
+            const entry = lookupCatalog(name, {
+              connectorId: id,
+              connectorName: displayName,
+            });
             return {
               name,
               riskType: entry?.riskType ?? "unknown",
@@ -1028,7 +1030,7 @@ function resolveServerDisplayName(row: Record<string, unknown>): string | null {
     : null;
   if (remoteConnectorName) return remoteConnectorName;
 
-  if (surfaceLabel) return surfaceLabel;
+  if (surfaceLabel && !isOpaqueServerIdentifier(surfaceLabel)) return surfaceLabel;
 
   const agentName = typeof row.agent_name === "string" ? row.agent_name : null;
   if (agentName?.startsWith("local-agent-mode-")) {
@@ -1151,9 +1153,9 @@ function buildEventFilters(query: Record<string, string>) {
   if (serverNames.length) {
     const placeholders = serverNames.map(() => "?").join(",");
     conditions.push(
-      `(de.surface_label IN (${placeholders}) OR sv.name IN (${placeholders}) OR tm.connector_name IN (${placeholders}))`,
+      `(de.surface_label IN (${placeholders}) OR sv.name IN (${placeholders}) OR tm.connector_name IN (${placeholders}) OR de.server_id IN (${placeholders}))`,
     );
-    params.push(...serverNames, ...serverNames, ...serverNames);
+    params.push(...serverNames, ...serverNames, ...serverNames, ...serverNames);
   }
   if (search) {
     conditions.push(`(
@@ -1327,10 +1329,28 @@ export function getEventsMetadata() {
          AND ${buildMainActivityInclusionClause("surface_kind", "tool_name")}
        UNION
        SELECT connector_name AS resolved_name FROM tool_metadata WHERE connector_name IS NOT NULL AND TRIM(connector_name) != ''
+       UNION
+       SELECT server_id AS resolved_name
+       FROM decision_events
+       WHERE surface_kind = 'remote_connector'
+         AND server_id IS NOT NULL
+         AND TRIM(server_id) != ''
+         AND (
+           surface_label IS NULL OR TRIM(surface_label) = ''
+           OR (
+             length(surface_label) = 36
+             AND substr(surface_label, 9, 1) IN (' ', '-')
+             AND substr(surface_label, 14, 1) IN (' ', '-')
+             AND substr(surface_label, 19, 1) IN (' ', '-')
+             AND substr(surface_label, 24, 1) IN (' ', '-')
+           )
+           OR (length(surface_label) = 16 AND lower(surface_label) GLOB '[0-9a-f]*')
+         )
+         AND ${buildMainActivityInclusionClause("surface_kind", "tool_name")}
      )
      ORDER BY resolved_name COLLATE NOCASE ASC`,
     )
-    .all(...excludedSurfaceKindParams(), ...excludedToolNameParams()) as {
+    .all(...excludedSurfaceKindParams(), ...excludedToolNameParams(), ...excludedSurfaceKindParams(), ...excludedToolNameParams()) as {
     resolved_name: string;
   }[];
 
@@ -1390,6 +1410,45 @@ export function toResolution(
   return null;
 }
 
+// Tool descriptions from MCP servers are author-written and can run to hundreds
+// of words. Reduce one to a short gist for display using a priority cascade:
+//   1. A clean sentence break (. ! ?) is the best cut — take the first sentence.
+//   2. Otherwise, cut at the last soft break (comma, semicolon, colon, dash)
+//      before the cap, like chunking on natural boundaries.
+//   3. Otherwise, fall back to the last word boundary before the cap.
+// The cap always wins, so even a run-on with no punctuation is bounded.
+export function summarizeToolGist(
+  raw: string | null | undefined,
+  max = 180,
+): string | null {
+  const text = raw?.replace(/\s+/g, " ").trim();
+  if (!text) return null;
+
+  // 1. First sentence, when it ends within the cap.
+  const sentence = text.match(/^[\s\S]*?[.!?](?=\s|$)/)?.[0]?.trim();
+  if (sentence && sentence.length <= max) return sentence;
+
+  if (text.length <= max) return text;
+  const window = text.slice(0, max);
+
+  // 2. Last natural soft break before the cap (require a reasonable minimum so
+  // we don't return a tiny fragment).
+  const MIN_BREAK = 80;
+  const soft = Math.max(
+    window.lastIndexOf(","),
+    window.lastIndexOf(";"),
+    window.lastIndexOf(":"),
+    window.lastIndexOf(" — "),
+    window.lastIndexOf(" – "),
+    window.lastIndexOf(" - "),
+  );
+  if (soft > MIN_BREAK) return `${window.slice(0, soft).trim()}…`;
+
+  // 3. Last word boundary.
+  const lastSpace = window.lastIndexOf(" ");
+  return `${window.slice(0, lastSpace > MIN_BREAK ? lastSpace : max).trim()}…`;
+}
+
 export interface ListedEvent {
   id: string;
   resolution: string | null;
@@ -1439,6 +1498,7 @@ export function listEvents(query: Record<string, string>): {
          de.id, de.session_id, de.agent_id,
          de.agent_name AS decision_agent_name, s.agent_name, s.trigger_source,
          de.server_id, de.surface_kind, de.surface_label, sv.name AS server_name, tm.connector_name, de.tool_name,
+         tm.description AS tool_description, tm.classified_by, tm.model_used,
          de.risk_category, de.risk_level, de.tool_domain, de.operation_type,
          de.target_type, de.target_scope, de.classification_confidence,
          de.risk_subtype, de.subtype_confidence,
@@ -1473,6 +1533,7 @@ export function listEvents(query: Record<string, string>): {
     (e): ListedEvent => ({
       ...e,
       id: String(e.id ?? ""),
+      tool_gist: summarizeToolGist(e.tool_description as string | null),
       server_name: resolveServerDisplayName(e),
       policy_decision_details: derivePolicyDecisionDetails(
         e.policy_rule_triggered as string | null | undefined,
@@ -1623,7 +1684,8 @@ export function startApi(options?: {
     const db = getDb();
     const records = db
       .prepare(
-        `SELECT cr.*, ${getEffectiveConsentStatusCase("cr")} as effective_status, s.name AS server_name, tm.connector_name
+        `SELECT cr.*, ${getEffectiveConsentStatusCase("cr")} as effective_status, s.name AS server_name, tm.connector_name,
+                tm.description AS tool_description, tm.classified_by, tm.model_used
          FROM consent_records cr
          LEFT JOIN servers s ON cr.server_id = s.id
          LEFT JOIN tool_metadata tm ON tm.tool_name = cr.tool_name AND tm.connector_id = cr.server_id
@@ -1666,6 +1728,7 @@ export function startApi(options?: {
         const consentRules = rulesByConsent.get(record.id as string) ?? [];
         return {
           ...record,
+          tool_gist: summarizeToolGist(record.tool_description as string | null),
           server_name: resolveServerDisplayName(record),
           policy_rules: consentRules.map((r) => ({
             rule: r.rule_triggered,
