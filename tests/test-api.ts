@@ -4,7 +4,12 @@ import os from "node:os";
 import path from "node:path";
 import test, { after, before } from "node:test";
 import { hashToolArgs } from "../src/utils/index.js";
-import { summarizeToolGist } from "../src/api/index.js";
+// NOTE: do NOT statically import ../src/api or ../src/db here. Those load the DB
+// module, which resolves CONSENTRY_DB_PATH; a static import is hoisted above the
+// before() that sets the test env, so it would bind to the real database. Import
+// them dynamically inside before() (below) after the env is set. The DB module
+// now resolves its path lazily too, but keep this dynamic for clarity/safety.
+let summarizeToolGist: typeof import("../src/api/index.js").summarizeToolGist;
 
 let cleanupDir = "";
 let listEvents: typeof import("../src/api/index.js").listEvents;
@@ -24,6 +29,7 @@ before(async () => {
   listEvents = api.listEvents;
   getEventsMetadata = api.getEventsMetadata;
   isConnectedCardamomConnectorStatus = api.isConnectedCardamomConnectorStatus;
+  summarizeToolGist = api.summarizeToolGist;
 
   await initDatabase();
 

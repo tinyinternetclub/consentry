@@ -48,6 +48,7 @@ const RULES = {
   PERSISTENCE_CONSENT: 'persistence_require_consent',
   FAILURE_BLOCKED: 'evaluation_failure_blocked',
   FAILURE_ALLOWED: 'evaluation_failure_allowed',
+  SANDBOXED_ALLOW: 'sandboxed_tool_allowed',
   UNKNOWN_BLOCK: 'unknown_argument_blocked',
   UNKNOWN_CONSENT: 'unknown_argument_flagged',
   UNKNOWN_ALLOW: 'unknown_argument_allowed',
@@ -265,6 +266,15 @@ function evaluateFilesystemAction(
 
   const isReadOnlyAction = classification.operationType === 'read' || classification.operationType === 'search';
   if (isReadOnlyAction) {
+    if (classification.operationType === 'search' && classification.targetType === 'query') {
+      return makeResult(
+        'require_consent',
+        'Searching local content requires your approval',
+        RULES.FILESYSTEM_SEARCH_CONSENT,
+        'filesystem_path',
+        'medium',
+      );
+    }
     if (classification.targetScope === 'outside_project') {
       if (policy.filesystem.mode === 'unrestricted') {
         if (classification.operationType === 'search') {
@@ -348,6 +358,14 @@ function evaluateClassification(
   annotations: AnnotatedArgument[],
   policy: Policy,
 ): PolicyResult {
+  // A tool the catalog/AI affirmatively classified as `none` is sandboxed and
+  // has no filesystem/network/shell/persistence side effects. Auto-allow it
+  // before the toolDomain switch — `none` maps toolDomain to "unknown", so
+  // without this it would fall through to evaluateUnknownAction and be blocked
+  // exactly like a never-classified tool.
+  if (classification.resolvedRiskType === 'none') {
+    return makeResult('allow', 'This action runs in a sandbox with no system access', RULES.SANDBOXED_ALLOW, 'none', 'low');
+  }
   if (classification.toolDomain === 'filesystem') {
     return evaluateFilesystemAction(classification, toolArgs, annotations, policy);
   }
@@ -378,6 +396,7 @@ export function evaluateArgument(
   if (riskType === 'persistence_schedule') {
     return evaluatePersistenceAction(
       {
+        resolvedRiskType: 'persistence_schedule',
         toolDomain: 'persistence',
         operationType: 'execute',
         targetType: 'schedule',
@@ -393,6 +412,7 @@ export function evaluateArgument(
   if (riskType === 'filesystem_path') {
     return evaluateFilesystemAction(
       {
+        resolvedRiskType: 'filesystem_path',
         toolDomain: 'filesystem',
         operationType: 'write',
         targetType: 'path',

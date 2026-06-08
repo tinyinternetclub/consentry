@@ -4,6 +4,7 @@ import os from 'os';
 import path from 'path';
 import { startProxy } from '../proxy/index.js';
 import { startApi } from '../api/index.js';
+import type { ClassifyDiagnostic } from '../intent/index.js';
 import {
   wrapAllClaudeDesktop,
   listClaudeDesktopServers,
@@ -30,16 +31,35 @@ import {
   getEffectiveConsentStatusCase,
   initDatabase,
   reconcileConsentReferences,
-  DB_PATH,
+  getDbPath,
 } from '../db/index.js';
 import { loadConsentryConfig } from '../hooks/config.js';
-import { computeServerId, humanizeServerKey, resolveRemoteConnectorDisplayName } from '../utils/index.js';
+import { computeServerId, humanizeServerKey, readJsonFile, resolveRemoteConnectorDisplayName } from '../utils/index.js';
 import type { ReconcileServerRowsResult } from '../config/index.js';
 
 const API_BASE = 'http://localhost:9100';
 const HOOK_DEBUG_LOG_PATH = path.join(os.homedir(), '.consentry', 'hook-debug.log');
 const argv = process.argv.slice(2); // drop 'node' and script path
 const subcommand = argv[0];
+
+// Turn an AI-classification failure into a short, user-facing note explaining
+// why a tool could not be classified, so the consent surface can show it.
+function describeClassifyDiagnostic(d: ClassifyDiagnostic | null): string {
+  if (!d) return 'classifier unavailable';
+  switch (d.stage) {
+    case 'http':
+      if (d.status === 401 || d.status === 403) return `auth rejected (HTTP ${d.status}) — check your API key`;
+      if (d.status === 402) return 'API returned 402 — out of credits';
+      if (d.status === 404) return `model not found (HTTP 404) — is it pulled/available?`;
+      if (d.status === 429) return 'rate limited (HTTP 429)';
+      return `provider error (HTTP ${d.status ?? '?'})`;
+    case 'timeout': return 'classification timed out';
+    case 'network': return 'could not reach the classifier (network/connection error)';
+    case 'parse': return 'classifier returned an unreadable response';
+    case 'invalid': return 'classifier returned an out-of-taxonomy result';
+    default: return 'classification failed';
+  }
+}
 
 function clientSurfaceLabel(value: string): string {
   switch (value) {
@@ -304,7 +324,7 @@ if (subcommand === 'wrap') {
       `SELECT DISTINCT tool_name, risk_type, risk_subtype FROM tool_annotations WHERE server_id = ? ORDER BY tool_name`
     ).all(serverId) as Array<{ tool_name: string; risk_type: string | null; risk_subtype: string | null }>;
     if (tools.length === 0) {
-      console.log(`\n  No tool data for "${toolsServerName}" yet. Run the server once to populate annotations.\n`);
+      console.log(`\n  No tool data for "${toolsServerName}" yet. Run the server once to populate its tool list.\n`);
     } else {
       console.log(`\n  Tools for "${toolsServerName}" (${tools.length}):\n`);
       for (const t of tools) {
@@ -1024,7 +1044,7 @@ if (subcommand === 'wrap') {
   // Surface which DB we're reading up front — without this, launching without
   // CONSENTRY_DB_PATH silently falls back to the default DB and the dashboard
   // looks empty, which is confusing to debug.
-  process.stderr.write(`[consentry] Using DB: ${DB_PATH}\n`);
+  process.stderr.write(`[consentry] Using DB: ${getDbPath()}\n`);
   await initDatabase();
   reconcileServerRowsOnStartup();
   startApi();
@@ -1103,6 +1123,7 @@ if (subcommand === 'wrap') {
   const { classifyToolRisk } = await import('../intent/index.js');
   const { loadConsentryConfig } = await import('../hooks/config.js');
   const { lookupCatalog, lookupConnectorByTool } = await import('../catalog/index.js');
+  const { listConfiguredMcpServers } = await import('../config/index.js');
   const crypto = await import('crypto');
 
   await initDatabase();
@@ -1229,20 +1250,28 @@ if (subcommand === 'wrap') {
     `).run(serverId, name);
   };
 
+  const isNamedServerWrappedForThisHookClient = (name: string): boolean => {
+    if (clientContext === 'claude_code') {
+      const claudeCodeMcpPath = path.join(os.homedir(), ".claude", ".mcp.json");
+      try {
+        const config = readJsonFile(claudeCodeMcpPath, {} as { mcpServers?: Record<string, unknown> });
+        const entry = config.mcpServers?.[name] as Parameters<typeof isWrapped>[0] | undefined;
+        return Boolean(entry && isWrapped(entry));
+      } catch {
+        return false;
+      }
+    }
+
+    return listConfiguredMcpServers()
+      .some((server) => server.name.replace(/\s+/g, '_') === name && isWrapped(server.entry));
+  };
+
   // Named servers (non-UUID) may or may not be handled by the stdio proxy.
-  // If a server row exists in the DB its name matches, it is proxied via
-  // consentry wrap / daemon — skip it here to avoid double enforcement.
-  // If it isn't in the DB (e.g. Desktop Commander running as a Claude Code
-  // extension), fall through and evaluate it like any remote connector.
+  // Only skip hook enforcement when the current client config actually wraps
+  // this named server with `consentry wrap`; historical DB rows are not proof
+  // that the active tool call is going through the proxy.
   if (isNamedServer) {
-    const proxiedNames = (
-      db.prepare(`
-        SELECT name
-        FROM servers
-        WHERE command IS NOT NULL AND TRIM(command) <> ''
-      `).all() as { name: string }[]
-    ).map((row) => row.name.replace(/\s+/g, '_'));
-    if (proxiedNames.includes(serverKey)) {
+    if (isNamedServerWrappedForThisHookClient(serverKey)) {
       process.exit(0);
     }
 
@@ -1292,8 +1321,10 @@ if (subcommand === 'wrap') {
 
     // AI risk classification: check if we have a cached classification, if not try AI
     const cachedMeta = db.prepare(
-      `SELECT risk_type, risk_subtype, classified_by, description, connector_name, parameters_json FROM tool_metadata WHERE tool_name = ? AND connector_id = ?`
-    ).get(toolName, serverId) as { risk_type: string | null; risk_subtype: string | null; classified_by: string | null; description: string | null; connector_name: string | null; parameters_json: string | null } | undefined;
+      `SELECT risk_type, risk_subtype, classified_by, description, connector_name, parameters_json, classification_error,
+              (julianday('now') - julianday(updated_at)) * 86400000 AS error_age_ms
+       FROM tool_metadata WHERE tool_name = ? AND connector_id = ?`
+    ).get(toolName, serverId) as { risk_type: string | null; risk_subtype: string | null; classified_by: string | null; description: string | null; connector_name: string | null; parameters_json: string | null; classification_error: string | null; error_age_ms: number | null } | undefined;
 
     // Resolve a human-readable connector name so the classifier prompt can apply
     // its cloud-service rules (rules 1 & 2 key off the connector name).
@@ -1314,7 +1345,17 @@ if (subcommand === 'wrap') {
       cachedMeta.risk_type === 'unknown' ||
       cachedMeta.classified_by === 'unclassified';
 
-    if (needsAiClassification) {
+    // After a classification error we keep the tool `unknown` (→ consent) and
+    // retry on a later call, but we don't re-hit the API on every single call —
+    // a persistently broken model (no credits, not pulled) would otherwise add
+    // latency to every tool use. Honour a short persisted cooldown.
+    const CLASSIFY_RETRY_COOLDOWN_MS = 60_000;
+    const inClassifyCooldown =
+      !!cachedMeta?.classification_error &&
+      cachedMeta.error_age_ms != null &&
+      cachedMeta.error_age_ms < CLASSIFY_RETRY_COOLDOWN_MS;
+
+    if (needsAiClassification && !inClassifyCooldown) {
       const cfg = loadConsentryConfig().intentAnalysis;
       if (cfg?.baseUrl && cfg?.model) {
         const apiConfig = {
@@ -1325,6 +1366,7 @@ if (subcommand === 'wrap') {
           timeoutMs: cfg.timeoutMs ?? 30000,
         };
 
+        let diagnostic: ClassifyDiagnostic | null = null;
         const result = await classifyToolRisk(
           toolName,
           cachedMeta?.description ?? null,
@@ -1332,16 +1374,18 @@ if (subcommand === 'wrap') {
           apiConfig,
           connectorName,
           serverContext,
+          (info) => { diagnostic = info; },
         );
 
         if (result) {
-          // Cache the AI classification
+          // Cache the AI classification. classification_error is reset to NULL —
+          // a successful run clears any prior failure note.
           db.prepare(`
             INSERT OR REPLACE INTO tool_metadata
               (tool_name, connector_id, connector_name, description, parameters_json,
                risk_type, risk_subtype, risk_confidence, classified_by, model_used,
-               created_at, updated_at)
-            VALUES (?, ?, ?, ?, NULL, ?, ?, ?, 'ai', ?, datetime('now'), datetime('now'))
+               classification_error, created_at, updated_at)
+            VALUES (?, ?, ?, ?, NULL, ?, ?, ?, 'ai', ?, NULL, datetime('now'), datetime('now'))
           `).run(
             toolName,
             serverId,
@@ -1364,6 +1408,36 @@ if (subcommand === 'wrap') {
 
           process.stderr.write(
             `[consentry] AI classified ${toolName}: ${result.riskType}/${result.riskSubtype} (${result.confidence}) — ${result.reason}\n`
+          );
+        } else {
+          // Classification failed (out of credits, model not pulled, timeout,
+          // network). The tool stays `unknown` — which routes to consent, not a
+          // hard block — and we persist WHY so the user can see it and fix it.
+          // The row keeps risk_type unclassified so a later call retries (after
+          // the cooldown), and the first clean run overwrites this.
+          const errorNote = describeClassifyDiagnostic(diagnostic);
+          db.prepare(`
+            INSERT INTO tool_metadata
+              (tool_name, connector_id, connector_name, description, parameters_json,
+               risk_type, risk_subtype, risk_confidence, classified_by, model_used,
+               classification_error, created_at, updated_at)
+            VALUES (?, ?, ?, ?, NULL, NULL, NULL, NULL, 'unclassified', ?, ?, datetime('now'), datetime('now'))
+            ON CONFLICT(tool_name, connector_id) DO UPDATE SET
+              classification_error = excluded.classification_error,
+              model_used = excluded.model_used,
+              updated_at = datetime('now')
+          `).run(
+            toolName,
+            serverId,
+            connectorName,
+            cachedMeta?.description ?? null,
+            cfg.model,
+            errorNote,
+          );
+          db.save();
+
+          process.stderr.write(
+            `[consentry] AI classification failed for ${toolName}: ${errorNote} — leaving unclassified (routes to consent), will retry after cooldown\n`
           );
         }
       }
@@ -1509,6 +1583,16 @@ if (subcommand === 'wrap') {
      LIMIT 1`
   ).get(serverId, toolName) as { risk_subtype: string | null; subtype_confidence: string | null } | undefined;
 
+  // If this tool is unclassified because the AI classifier errored, surface why
+  // so the user can tell "couldn't decide" from "genuinely needs review".
+  const classifyErrorRow = db.prepare(
+    `SELECT classification_error FROM tool_metadata WHERE tool_name = ? AND connector_id = ?`
+  ).get(toolName, serverId) as { classification_error: string | null } | undefined;
+  const classifyErrorNote =
+    evaluation.riskCategory === 'unknown' && classifyErrorRow?.classification_error
+      ? ` Consentry could not automatically classify this tool (${classifyErrorRow.classification_error}), so it needs your decision.`
+      : '';
+
   const consentId = crypto.randomUUID();
   const { eventId, auditSummary } = logHookDecisionEvent({
     decision: 'pending',
@@ -1550,7 +1634,7 @@ if (subcommand === 'wrap') {
     hookSpecificOutput: {
       hookEventName: 'PreToolUse',
       permissionDecision: 'deny',
-      permissionDecisionReason: `Consentry: this action requires human approval. Tell the user that Consentry flagged this action and is waiting for their approval. They can run \`consentry pending\` in their terminal to review and approve it.`,
+      permissionDecisionReason: `Consentry: this action requires human approval.${classifyErrorNote} Tell the user that Consentry flagged this action and is waiting for their approval. They can run \`consentry pending\` in their terminal to review and approve it.`,
     },
   }));
   process.exit(0);

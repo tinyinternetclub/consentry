@@ -7,6 +7,9 @@ export type RiskType =
   | "network_target"
   | "shell_command"
   | "persistence_schedule"
+  // Affirmatively classified as having no system side effects (sandboxed,
+  // in-session tools). Distinct from "unknown" (not yet classified).
+  | "none"
   | "unknown";
 type Confidence = "high" | "medium" | "low" | "none";
 

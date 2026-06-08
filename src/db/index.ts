@@ -8,9 +8,106 @@ import { hashToolArgs } from '../utils/index.js';
 // All Consentry instances (one per wrapped MCP server) share this single database file.
 // sql.js runs SQLite in WASM — no native modules, works on any Node version.
 // Each process keeps an in-memory copy and saves to disk after writes.
+// The user's real, production database. Tests and scripts must NEVER open this.
+const PRODUCTION_DB_PATH = path.join(os.homedir(), '.consentry', 'consentry.db');
+const DEFAULT_DB_BACKUP_INTERVAL_HOURS = 12;
+
+// True when this process is a test runner. node:test sets NODE_TEST_CONTEXT in
+// every test worker; npm sets npm_lifecycle_event to the script name; `node
+// --test` shows up in exec/argv. Any one is sufficient.
+function isTestContext(): boolean {
+  if (process.env.NODE_TEST_CONTEXT) return true;
+  const lifecycle = process.env.npm_lifecycle_event ?? '';
+  if (lifecycle === 'test' || lifecycle.startsWith('test:')) return true;
+  if (process.execArgv.some((arg) => arg === '--test' || arg.startsWith('--test='))) return true;
+  if (process.argv.some((arg) => arg === '--test')) return true;
+  return false;
+}
+
+// HARD SAFETY GUARD. Refuse, unconditionally, to resolve the real production
+// database from a test context. This makes it physically impossible for a test
+// (or a script run under `npm test`) to open, read, write, or DELETE the user's
+// real ~/.consentry/consentry.db — no matter the import order, no matter whether
+// someone forgot to set CONSENTRY_DB_PATH. A test that hits this MUST point
+// CONSENTRY_DB_PATH at a temp file. There is no opt-out. This guard exists
+// because a test silently wiped the real DB (2026-06-08); it must never recur.
+function assertNotProductionDbInTest(resolvedPath: string): void {
+  if (isTestContext() && path.resolve(resolvedPath) === path.resolve(PRODUCTION_DB_PATH)) {
+    throw new Error(
+      `[consentry] SAFETY GUARD: refusing to open the real database at ${PRODUCTION_DB_PATH} ` +
+      `from a test context. Set CONSENTRY_DB_PATH to a temporary file BEFORE importing the db module. ` +
+      `This guard prevents tests from ever wiping real data.`,
+    );
+  }
+}
+
 // CONSENTRY_DB_PATH can be set to redirect to a different file (e.g. during tests).
-const DB_PATH = process.env.CONSENTRY_DB_PATH ?? path.join(os.homedir(), '.consentry', 'consentry.db');
-const DB_DIR = path.dirname(DB_PATH);
+//
+// IMPORTANT: resolve the path LAZILY (read the env var on every call), never
+// cache it in a module-level const. A cached const is captured at import time —
+// if any module statically imports something that transitively loads this file
+// before a test sets CONSENTRY_DB_PATH, the const binds to the real
+// ~/.consentry/consentry.db and every subsequent read/write/DELETE hits the
+// user's real database. That has wiped real data. Resolving at call-time makes
+// import order irrelevant. Every resolution is also run through the hard test
+// guard above, so a test can never reach the production file.
+function currentDbPath(): string {
+  const resolved = process.env.CONSENTRY_DB_PATH ?? PRODUCTION_DB_PATH;
+  assertNotProductionDbInTest(resolved);
+  return resolved;
+}
+function currentDbDir(): string {
+  return path.dirname(currentDbPath());
+}
+
+function currentDbBackupPath(): string {
+  return process.env.CONSENTRY_DB_BACKUP_PATH ?? `${currentDbPath()}.backup`;
+}
+
+function getDbBackupIntervalHours(): number {
+  const raw = process.env.CONSENTRY_DB_BACKUP_INTERVAL_HOURS;
+  const parsed = raw ? Number.parseFloat(raw) : NaN;
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : DEFAULT_DB_BACKUP_INTERVAL_HOURS;
+}
+
+function shouldRefreshDbBackup(backupPath: string, nowMs: number): boolean {
+  try {
+    const stats = fs.statSync(backupPath);
+    const maxAgeMs = getDbBackupIntervalHours() * 60 * 60 * 1000;
+    return (nowMs - stats.mtimeMs) >= maxAgeMs;
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === 'ENOENT') {
+      return true;
+    }
+    throw err;
+  }
+}
+
+function writeBackupFile(targetPath: string, bytes: Buffer): void {
+  fs.mkdirSync(path.dirname(targetPath), { recursive: true });
+  const tmpPath = `${targetPath}.${process.pid}.${Date.now()}.${Math.random().toString(16).slice(2)}.tmp`;
+  fs.writeFileSync(tmpPath, bytes);
+  fs.renameSync(tmpPath, targetPath);
+}
+
+function readExistingDbBytesForBackup(dbPath: string): Buffer | null {
+  try {
+    const bytes = fs.readFileSync(dbPath);
+    if (bytes.length === 0) return null;
+    if (!isSQLiteDatabase(bytes)) {
+      throw new Error(
+        `Refusing to back up invalid SQLite database at ${dbPath}.${describeInvalidDatabase(bytes)}`
+      );
+    }
+    return bytes;
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === 'ENOENT') {
+      return null;
+    }
+    throw err;
+  }
+}
+
 const DEFAULT_PENDING_CONSENT_TTL_HOURS = 5;
 
 const SCHEMA = `
@@ -154,6 +251,7 @@ const SCHEMA = `
     risk_confidence   TEXT,              -- high | medium | low
     classified_by     TEXT,              -- catalog | ai | manual | unclassified (placeholder, awaiting classification)
     model_used        TEXT,              -- which model classified (null unless classified_by = 'ai')
+    classification_error TEXT,           -- last AI classification failure (e.g. "http 402", "timeout") — null on success; surfaced to the user so they know WHY a tool is unclassified
     created_at        DATETIME,
     updated_at        DATETIME,
     -- Composite key: the same tool name can exist on different connectors and
@@ -236,6 +334,7 @@ const MIGRATIONS = [
   `ALTER TABLE hook_observations ADD COLUMN surface_kind TEXT`,
   `ALTER TABLE hook_observations ADD COLUMN surface_label TEXT`,
   `ALTER TABLE hook_observations ADD COLUMN client_context TEXT`,
+  `ALTER TABLE tool_metadata ADD COLUMN classification_error TEXT`,
   `UPDATE consent_records
    SET expires_at = datetime(created_at, '+' || ${DEFAULT_PENDING_CONSENT_TTL_HOURS} || ' hours')
    WHERE expires_at IS NULL`,
@@ -399,8 +498,9 @@ function describeInvalidDatabase(bytes: Uint8Array): string {
 }
 
 function loadFromDisk(): Uint8Array | null {
+  const dbPath = currentDbPath();
   try {
-    const bytes = fs.readFileSync(DB_PATH);
+    const bytes = fs.readFileSync(dbPath);
 
     if (bytes.length === 0) {
       return null;
@@ -408,7 +508,7 @@ function loadFromDisk(): Uint8Array | null {
 
     if (!isSQLiteDatabase(bytes)) {
       throw new Error(
-        `Refusing to open invalid SQLite database at ${DB_PATH}.${describeInvalidDatabase(bytes)}`
+        `Refusing to open invalid SQLite database at ${dbPath}.${describeInvalidDatabase(bytes)}`
       );
     }
 
@@ -423,15 +523,30 @@ function loadFromDisk(): Uint8Array | null {
 }
 
 function saveToDisk(db: SqlJsDatabase): void {
-  fs.mkdirSync(DB_DIR, { recursive: true });
+  const dbPath = currentDbPath();
+  fs.mkdirSync(path.dirname(dbPath), { recursive: true });
+  const backupPath = currentDbBackupPath();
+  const shouldRotateBackup = shouldRefreshDbBackup(backupPath, Date.now());
+  const previousBytesForBackup = shouldRotateBackup
+    ? readExistingDbBytesForBackup(dbPath)
+    : null;
 
   // Use a unique temp file per save so concurrent hook processes do not
   // clobber each other's staging file between write and rename.
-  const tmpPath = `${DB_PATH}.${process.pid}.${Date.now()}.${Math.random().toString(16).slice(2)}.tmp`;
+  const tmpPath = `${dbPath}.${process.pid}.${Date.now()}.${Math.random().toString(16).slice(2)}.tmp`;
   const bytes = Buffer.from(db.export());
 
   fs.writeFileSync(tmpPath, bytes);
-  fs.renameSync(tmpPath, DB_PATH);
+  fs.renameSync(tmpPath, dbPath);
+  try {
+    if (shouldRotateBackup) {
+      writeBackupFile(backupPath, previousBytesForBackup ?? bytes);
+    }
+  } catch (err) {
+    process.stderr.write(
+      `[consentry] DB backup refresh failed (non-fatal): ${formatDbError(err)}\n`,
+    );
+  }
 }
 
 function toNamedParams(params: unknown[]): Record<string, unknown> | undefined {
@@ -590,7 +705,7 @@ export async function initDatabase(): Promise<void> {
 
   _initPromise = (async () => {
     _sqlJs = await initSqlJs();
-    fs.mkdirSync(DB_DIR, { recursive: true });
+    fs.mkdirSync(currentDbDir(), { recursive: true });
 
     const buffer = loadFromDisk();
     const db = buffer ? new _sqlJs.Database(buffer) : new _sqlJs.Database();
@@ -976,4 +1091,12 @@ export function expireStaleConsentRequests(): number {
   }
 }
 
-export { DB_PATH };
+// Exposed for display/logging only. Resolves the path fresh so it reflects any
+// CONSENTRY_DB_PATH override in effect at call time.
+export function getDbPath(): string {
+  return currentDbPath();
+}
+
+export function getDbBackupPath(): string {
+  return currentDbBackupPath();
+}

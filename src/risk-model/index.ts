@@ -53,6 +53,11 @@ interface ToolMetadataRow {
 }
 
 export interface LayeredRiskClassification {
+  // The affirmatively resolved risk type from the catalog/AI/annotations, when
+  // one exists. Distinguishes "classified as none (sandboxed, safe)" from "no
+  // classification at all (unknown)" — both of which map toolDomain to
+  // "unknown", so the policy engine needs this to tell them apart.
+  resolvedRiskType: RiskType;
   toolDomain: ToolDomain;
   operationType: OperationType;
   targetType: TargetType;
@@ -235,6 +240,18 @@ export function deriveLayeredRiskClassification(params: {
     metadata?.risk_confidence ??
     null;
 
+  // The affirmatively known risk type, in the same specificity order as the
+  // tool domain: passed category → present-arg annotation → any annotation →
+  // stored metadata. Stays "unknown" only when nothing has classified it.
+  const resolvedRiskType: RiskType =
+    (params.riskCategory && params.riskCategory !== "unknown"
+      ? (params.riskCategory as RiskType)
+      : undefined) ??
+    bestPresent?.riskType ??
+    bestKnown?.riskType ??
+    (metadata?.risk_type as RiskType | undefined) ??
+    "unknown";
+
   const operationType = inferOperationType(params.toolName, description, riskSubtype);
   const targetType = inferTargetType(params.toolArgs, presentAnnotations);
   const targetScope = inferTargetScope(toolDomain, targetType, params.toolArgs);
@@ -245,6 +262,7 @@ export function deriveLayeredRiskClassification(params: {
     (toolDomain !== "unknown" || operationType !== "unknown" ? "medium" : "low");
 
   return {
+    resolvedRiskType,
     toolDomain,
     operationType,
     targetType,
