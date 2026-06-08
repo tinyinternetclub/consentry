@@ -783,7 +783,7 @@ export default function Dashboard() {
                 tabRefs.current[i] = el;
               }}
               onClick={() => handleTabChange(i)}
-              className={`relative pb-2.5 transition-colors font-normal leading-tight tracking-tight text-[22px] min-[400px]:text-[25px] sm:text-[28px]
+              className={`relative px-1 pb-2.5 transition-colors font-normal leading-tight tracking-tight text-[22px] min-[400px]:text-[25px] sm:text-[28px]
             ${
               i === activeTab
                 ? "text-neutral-900 dark:text-neutral-100"
@@ -884,6 +884,24 @@ export default function Dashboard() {
           selectedConnector ? (serverAgents[selectedConnector.id] ?? []) : []
         }
         onClose={() => setSelectedConnector(null)}
+        onRename={async (id, alias) => {
+          await api.patch(`/connectors/${encodeURIComponent(id)}/alias`, {
+            alias,
+          });
+          const trimmed = alias.trim();
+          // Reflect the new name in the open panel immediately…
+          setSelectedConnector((prev) =>
+            prev && prev.id === id
+              ? {
+                  ...prev,
+                  alias: trimmed || null,
+                  displayName: trimmed || prev.displayName,
+                }
+              : prev,
+          );
+          // …then reconcile the cards/list from the server.
+          await serversTabRef.current?.reload();
+        }}
       />
     </div>
   );

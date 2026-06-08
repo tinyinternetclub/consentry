@@ -30,6 +30,9 @@ import {
   Search,
   ChevronDown,
   Bot,
+  Check,
+  X,
+  Pencil,
 } from "lucide-react";
 import type { ElementType } from "react";
 import { Typography } from "../../components/ui/Typography";
@@ -529,12 +532,28 @@ function ConnectorDetailPanel({
   connector,
   agents = [],
   onClose,
+  onRename,
 }: {
   connector: ConnectorEntry | null;
   agents?: string[];
   onClose: () => void;
+  onRename?: (id: string, alias: string) => Promise<void>;
 }) {
   const [sort, setSort] = useState<SortMode>("risk");
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState("");
+  const [saving, setSaving] = useState(false);
+  const nameInputRef = useRef<HTMLInputElement>(null);
+
+  // Reset the editor whenever a different connector is opened.
+  useEffect(() => {
+    setEditing(false);
+    setDraft(connector?.alias ?? "");
+  }, [connector?.id, connector?.alias]);
+
+  useEffect(() => {
+    if (editing) nameInputRef.current?.focus();
+  }, [editing]);
 
   const sortedTools = [...(connector?.tools ?? [])].sort((a, b) => {
     const aLevel = riskLevelFromCatalog(a.riskType, a.riskSubtype);
@@ -543,9 +562,76 @@ function ConnectorDetailPanel({
     return RISK_ORDER.indexOf(aLevel) - RISK_ORDER.indexOf(bLevel);
   });
 
+  const saveName = async () => {
+    if (!connector || !onRename || saving) return;
+    setSaving(true);
+    try {
+      await onRename(connector.id, draft);
+      setEditing(false);
+    } finally {
+      setSaving(false);
+    }
+  };
+  const cancelName = () => {
+    setDraft(connector?.alias ?? "");
+    setEditing(false);
+  };
+  const onNameKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter") void saveName();
+    if (e.key === "Escape") cancelName();
+  };
+
+  // Editor for the connector display name — lives in the panel body (a
+  // "Display name" row), mirroring the agent detail panel, so the header stays
+  // a stable, non-shifting title.
+  const displayNameEditor =
+    editing && onRename ? (
+      <div className="flex items-center gap-1.5">
+        <input
+          ref={nameInputRef}
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={onNameKeyDown}
+          placeholder={connector?.displayName ?? ""}
+          className="w-full min-w-0 rounded border border-neutral-300 bg-white px-2 py-0.5 text-[14px] text-neutral-900 outline-none focus:border-neutral-500 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-100"
+        />
+        <button
+          onClick={() => void saveName()}
+          disabled={saving}
+          className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded text-emerald-600 transition-colors hover:bg-emerald-50 dark:hover:bg-emerald-950/30"
+          aria-label="Save name"
+        >
+          <Check className="h-3 w-3" strokeWidth={2} />
+        </button>
+        <button
+          onClick={cancelName}
+          className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-600 dark:hover:bg-neutral-800"
+          aria-label="Cancel rename"
+        >
+          <X className="h-3 w-3" strokeWidth={1.5} />
+        </button>
+      </div>
+    ) : (
+      <button
+        onClick={() => onRename && setEditing(true)}
+        className="flex items-center gap-1.5 text-left"
+        aria-label="Edit display name"
+      >
+        <span className="text-[14px] text-neutral-700 dark:text-neutral-300">
+          {connector?.displayName ?? ""}
+        </span>
+        {onRename && (
+          <Pencil
+            className="h-3 w-3 flex-shrink-0 text-neutral-400 dark:text-neutral-500"
+            strokeWidth={1.5}
+          />
+        )}
+      </button>
+    );
+
   const panelTitle = (
-    <div className="flex items-center justify-between w-full">
-      <span className="text-[26px] font-normal tracking-tight text-neutral-900 dark:text-neutral-100 leading-none">
+    <div className="flex items-center justify-between w-full gap-3">
+      <span className="text-[26px] font-normal tracking-tight text-neutral-900 dark:text-neutral-100 leading-tight break-words">
         {connector?.displayName ?? ""}
       </span>
       <ProtectionBadge isProtected={connector?.hookActive ?? false} />
@@ -569,7 +655,36 @@ function ConnectorDetailPanel({
             >
               {connector.description}
             </Typography>
-            <div className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5">
+            <div className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 items-center">
+              {onRename && (
+                <>
+                  <Typography
+                    variant="muted"
+                    className="text-[12px] text-neutral-400 dark:text-neutral-600 whitespace-nowrap"
+                  >
+                    Display name
+                  </Typography>
+                  {displayNameEditor}
+                </>
+              )}
+
+              {onRename && connector.alias && (
+                <>
+                  <Typography
+                    variant="muted"
+                    className="text-[12px] text-neutral-400 dark:text-neutral-600 whitespace-nowrap"
+                  >
+                    Internal ID
+                  </Typography>
+                  <Typography
+                    variant="muted"
+                    className="text-[12px] text-neutral-500 dark:text-neutral-500 break-all"
+                  >
+                    {connector.id}
+                  </Typography>
+                </>
+              )}
+
               {agents.length > 0 && (
                 <>
                   <Typography
@@ -1194,7 +1309,15 @@ const ServersTab = forwardRef(function ServersTab(
   const [interceptedScrolled, setInterceptedScrolled] = useState(false);
   const interceptedScrollRef = useRef<HTMLDivElement>(null);
 
-  useImperativeHandle(ref, () => ({ reload }), [reload]);
+  useImperativeHandle(
+    ref,
+    () => ({
+      reload: async () => {
+        await Promise.all([reload(), reloadConnectors()]);
+      },
+    }),
+    [reload, reloadConnectors],
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -1493,7 +1616,7 @@ const ServersTab = forwardRef(function ServersTab(
                       <Typography
                         variant="small"
                         uppercase
-                        className="text-[10px] text-neutral-400 dark:text-neutral-600"
+                        className="pl-2 text-[10px] text-neutral-400 dark:text-neutral-600"
                       >
                         Automatic protection:
                       </Typography>

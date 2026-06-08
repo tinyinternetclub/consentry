@@ -208,13 +208,18 @@ function AliasEditor({
   }
 
   return (
-    <button onClick={startEdit} className="flex items-end gap-1.5 text-left">
+    <button
+      onClick={startEdit}
+      className="flex items-center gap-1.5 text-left"
+      aria-label="Edit display name"
+    >
       <span className="text-[14px] text-neutral-700 dark:text-neutral-300">
         {agent.alias ?? agent.name}
       </span>
-      <span className="pb-[1px] text-[11px] text-neutral-400 dark:text-neutral-500">
-        Edit
-      </span>
+      <Pencil
+        className="h-3 w-3 flex-shrink-0 text-neutral-400 dark:text-neutral-500"
+        strokeWidth={1.5}
+      />
     </button>
   );
 }
