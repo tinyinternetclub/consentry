@@ -520,9 +520,10 @@ function getObservedRemoteConnectors(): ObservedRemoteConnector[] {
     seen.add(id);
 
     const displayName =
-      row.surface_label?.trim() ||
-      resolveRemoteConnectorDisplayName(id) ||
-      humanizeServerKey(id);
+      resolveConnectorAlias(id) ??
+      (row.surface_label?.trim() ||
+        resolveRemoteConnectorDisplayName(id) ||
+        humanizeServerKey(id));
 
     connectors.push({ id, displayName });
   }
@@ -622,7 +623,8 @@ function listRemoteConnectors(): ApiConnector[] {
 
     return {
       id,
-      displayName,
+      displayName: resolveConnectorAlias(id) ?? displayName,
+      alias: resolveConnectorAlias(id),
       description: wasObserved
         ? description
         : "Detected from your Claude connections, but not yet used in Claude Code.",
@@ -685,10 +687,12 @@ function listRemoteConnectors(): ApiConnector[] {
       return {
         id,
         displayName:
+          resolveConnectorAlias(id) ??
           observed?.displayName ??
           resolveRemoteConnectorDisplayName(id) ??
           metadataNames.get(serverId) ??
           humanizeServerKey(id),
+        alias: resolveConnectorAlias(id),
         description: observedByActivity
           ? "Observed from a real connector tool call, but not yet mapped to a supported Consentry connector catalog entry."
           : "Detected from Claude's local connector state, but not yet mapped to a supported Consentry connector catalog entry.",
@@ -1003,7 +1007,55 @@ function safeLoadPolicy() {
   }
 }
 
+const connectorAliasesPath = path.join(
+  os.homedir(),
+  ".consentry",
+  "connector-aliases.json",
+);
+
+function readConnectorAliases(): Record<string, string> {
+  return readJsonFile<Record<string, string>>(connectorAliasesPath, {});
+}
+
+function writeConnectorAliases(aliases: Record<string, string>): void {
+  fs.mkdirSync(path.dirname(connectorAliasesPath), { recursive: true });
+  fs.writeFileSync(
+    connectorAliasesPath,
+    JSON.stringify(aliases, null, 2),
+    "utf8",
+  );
+}
+
+/**
+ * User-chosen display name for a remote connector, keyed by its UUID
+ * (server_key). Accepts either the dashed UUID or the space-humanized form
+ * (e.g. "9f15f558 0e25 …") so callers can pass whatever identifier they hold.
+ * Keying on the UUID — not the connector name — means two connectors that
+ * happen to share a name get independent aliases. Local servers (whose
+ * server_id is a command hash, never stored here) resolve to null. Returns
+ * null when the user has not set a custom name.
+ */
+function resolveConnectorAlias(value: string | null | undefined): string | null {
+  if (typeof value !== "string") return null;
+  const normalized = value.trim().toLowerCase();
+  if (!normalized) return null;
+  const aliases = readConnectorAliases();
+  const candidates = [normalized, normalized.replace(/\s+/g, "-")];
+  for (const candidate of candidates) {
+    const alias = aliases[candidate];
+    if (alias && alias.trim()) return alias.trim();
+  }
+  return null;
+}
+
 function resolveServerDisplayName(row: Record<string, unknown>): string | null {
+  // A user-set connector alias is the highest-priority name everywhere.
+  const aliasKey =
+    (typeof row.server_id === "string" ? row.server_id : null) ??
+    (typeof row.surface_label === "string" ? row.surface_label : null);
+  const userAlias = resolveConnectorAlias(aliasKey);
+  if (userAlias) return userAlias;
+
   const surfaceLabel =
     typeof row.surface_label === "string" && row.surface_label.trim()
       ? row.surface_label.trim()
@@ -2133,10 +2185,11 @@ export function startApi(options?: {
       rows.map((r) => {
         const raw = r.display_name ?? "";
         const display_name =
-          (resolveRemoteConnectorDisplayName(raw) ??
+          resolveConnectorAlias(raw) ??
+          ((resolveRemoteConnectorDisplayName(raw) ??
             humanizeServerKey(raw) ??
             raw) ||
-          "Unknown";
+            "Unknown");
         return {
           display_name,
           surface_kind: r.surface_kind ?? null,
@@ -2293,12 +2346,20 @@ export function startApi(options?: {
       agent_name: string;
     }>;
     const aliases = readAgentAliases();
+    const groups = readAgentGroups();
+    // How an agent is labeled in a "connected agents" list: collapse to its
+    // group when one is assigned (so e.g. local-agent-mode-* show as their
+    // "Claude Code" group), else its alias, else the raw name. Group membership
+    // is user-driven via the Agents tab — this does not affect the Agents tab
+    // itself, where each agent stays distinct and drillable.
+    const connectedAgentLabel = (agentName: string): string =>
+      groups[agentName] ?? aliases[agentName] ?? agentName;
     // Group by server_id, falling back to server_name as key
     const byServer: Record<string, string[]> = {};
     for (const row of rows) {
       const key = row.server_id ?? row.server_name ?? "unknown";
       if (!byServer[key]) byServer[key] = [];
-      const displayName = aliases[row.agent_name] ?? row.agent_name;
+      const displayName = connectedAgentLabel(row.agent_name);
       if (!byServer[key].includes(displayName)) byServer[key].push(displayName);
     }
 
@@ -2319,7 +2380,7 @@ export function startApi(options?: {
     for (const row of hookRows) {
       const key = row.server_key.trim().toLowerCase();
       if (!byServer[key]) byServer[key] = [];
-      const displayName = aliases[row.agent_name] ?? row.agent_name;
+      const displayName = connectedAgentLabel(row.agent_name);
       if (!byServer[key].includes(displayName)) byServer[key].push(displayName);
     }
 
@@ -2433,6 +2494,25 @@ export function startApi(options?: {
 
   app.get("/api/connectors/debug", (_req, res) => {
     res.json(getRemoteConnectorDebug());
+  });
+
+  // Set or clear a user-chosen display name for a remote connector, keyed by
+  // its UUID (lowercased). Empty/missing alias clears it.
+  app.patch("/api/connectors/:id/alias", (req, res) => {
+    const id = decodeURIComponent(req.params.id).trim().toLowerCase();
+    if (!id) {
+      res.status(400).json({ error: "connector id required" });
+      return;
+    }
+    const { alias } = req.body as { alias?: string | null };
+    const aliases = readConnectorAliases();
+    if (alias && alias.trim()) {
+      aliases[id] = alias.trim();
+    } else {
+      delete aliases[id];
+    }
+    writeConnectorAliases(aliases);
+    res.json({ ok: true });
   });
 
   // Installed Claude extensions, enriched with per-extension settings when available
@@ -2673,6 +2753,8 @@ export function startApi(options?: {
       daemonActive: isDaemonActive(),
       version: "0.1.0",
       apiPort,
+      // The dashboard gates the macOS-only Auto-start section on this.
+      platform: process.platform,
     });
   });
 

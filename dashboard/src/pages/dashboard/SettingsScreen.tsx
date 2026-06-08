@@ -10,6 +10,7 @@ import InfoTooltip from "../../components/ui/InfoTooltip";
 import { api } from "../../lib/api";
 import { useApiHealth } from "../../hooks/useApiHealth";
 import { useLaunchAgent } from "../../hooks/useLaunchAgent";
+import { useHookInstall } from "../../hooks/useHookInstall";
 
 // ─── Local sub-components ─────────────────────────────────────────────────────
 
@@ -174,6 +175,14 @@ export default function SettingsScreen() {
     enable: enableLaunchAgent,
     disable: disableLaunchAgent,
   } = useLaunchAgent(true);
+
+  // ── Claude Code hook state ────────────────────────────────────────────────
+  const {
+    installed: hookInstalled,
+    loading: hookLoading,
+    error: hookError,
+    install: installHook,
+  } = useHookInstall(true);
 
   // ── Daemon state ──────────────────────────────────────────────────────────
   const [daemonActive, setDaemonActive] = useState<boolean | null>(null);
@@ -527,6 +536,66 @@ export default function SettingsScreen() {
           </div>
         </Section>
       )}
+
+      {/* ── Claude Code ────────────────────────────────────────────── */}
+      <Section title="Claude Code">
+        <div className="py-3">
+          <Typography variant="muted" size="sm" className="leading-relaxed">
+            Install the Consentry hook into{" "}
+            <span className="font-mono text-[12px]">
+              ~/.claude/settings.json
+            </span>{" "}
+            so Claude Code checks remote connector tool calls against your
+            policy before they run.
+          </Typography>
+        </div>
+        <Row
+          label="Hook status"
+          tooltip="Whether `consentry hook` is registered as a PreToolUse hook in ~/.claude/settings.json."
+        >
+          {hookInstalled ? (
+            <span className="inline-flex items-center gap-1.5 text-[13px] text-emerald-600 dark:text-emerald-400">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+              Installed
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 text-[13px] text-neutral-400 dark:text-neutral-600">
+              <span className="w-1.5 h-1.5 rounded-full bg-neutral-300 dark:bg-neutral-600" />
+              Not installed
+            </span>
+          )}
+        </Row>
+        {!hookInstalled && (
+          <div className="py-3">
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => {
+                void installHook();
+              }}
+              disabled={hookLoading}
+            >
+              {hookLoading ? "Installing…" : "Install hook"}
+            </Button>
+          </div>
+        )}
+        {hookError && (
+          <div className="pb-3">
+            <Typography
+              variant="muted"
+              size="sm"
+              className="text-red-600 dark:text-red-400 leading-relaxed"
+            >
+              Could not install the hook automatically ({hookError}). You can add
+              it manually by editing{" "}
+              <span className="font-mono text-[12px]">
+                ~/.claude/settings.json
+              </span>{" "}
+              — see the Claude Code setup section of the README.
+            </Typography>
+          </div>
+        )}
+      </Section>
 
       {/* ── Daemon ─────────────────────────────────────────────────── */}
       <Section title="Daemon">
