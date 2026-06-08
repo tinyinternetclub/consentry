@@ -17,7 +17,7 @@ export default function SectionHeader({
       <div className="mb-4 md:mb-10 grid grid-cols-1 items-start gap-4 md:grid-cols-[1fr_1px_2fr] md:gap-0 md:items-center">
         <Typography
           variant="h2"
-          weight="normal"
+          weight="light"
           className="break-normal pb-0 text-[22px] min-[400px]:text-1xl md:pr-6"
         >
           {title}
