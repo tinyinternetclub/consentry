@@ -128,6 +128,18 @@ function appendHookDebugLog(entry: Record<string, unknown>): void {
   }
 }
 
+function normalizeNamedServerKey(name: string): string {
+  return name.trim().toLowerCase().replace(/[\s_]+/g, "-");
+}
+
+function canonicalNamedServerKeys(name: string): Set<string> {
+  const normalized = normalizeNamedServerKey(name);
+  const canonical = new Set<string>([normalized]);
+  const stripped = normalized.replace(/(?:-(?:vault|mcp|server))+$/g, "");
+  if (stripped) canonical.add(stripped);
+  return canonical;
+}
+
 function printAiConfigurationGuidance(): void {
   const cfg = loadConsentryConfig();
   const intentAnalysis = cfg.intentAnalysis;
@@ -1188,9 +1200,48 @@ if (subcommand === 'wrap') {
     db.save();
   }
 
+  const resolveNamedServerMatch = (name: string) => {
+    const configuredServers = clientContext === 'claude_code'
+      ? Object.entries(
+          readJsonFile(path.join(os.homedir(), ".claude", ".mcp.json"), {} as { mcpServers?: Record<string, unknown> }).mcpServers ?? {},
+        ).map(([configuredName, entry]) => ({
+          name: configuredName,
+          entry: entry as Parameters<typeof isWrapped>[0],
+        }))
+      : listConfiguredMcpServers().map((server) => ({
+          name: server.name,
+          entry: server.entry,
+        }));
+
+    const wrappedServers = configuredServers.filter(({ entry }) => isWrapped(entry));
+    const normalizedObserved = normalizeNamedServerKey(name);
+    const exact = wrappedServers.find(({ name: configuredName }) => normalizeNamedServerKey(configuredName) === normalizedObserved);
+    if (exact) return exact;
+
+    const observedCanonical = canonicalNamedServerKeys(name);
+    const canonicalMatches = wrappedServers.filter(({ name: configuredName }) => {
+      const configuredCanonical = canonicalNamedServerKeys(configuredName);
+      for (const key of observedCanonical) {
+        if (configuredCanonical.has(key)) return true;
+      }
+      return false;
+    });
+
+    return canonicalMatches.length === 1 ? canonicalMatches[0] : null;
+  };
+
   const parsed = typeof rawToolName === 'string'
     ? resolveHookToolIdentifier(rawToolName, toolInput ?? {})
     : null;
+  const namedServerMatch = parsed?.isNamedServer ? resolveNamedServerMatch(parsed.serverKey) : null;
+  const observedServerId = !parsed
+    ? null
+    : namedServerMatch
+      ? computeServerId(
+          unwrappedCommand(namedServerMatch.entry) ?? namedServerMatch.name,
+          unwrappedArgs(namedServerMatch.entry),
+        )
+      : parsed.serverId;
   const prelimConnector = parsed ? lookupConnectorByTool(parsed.toolName) : null;
   const surfaceKind = !parsed ? null
     : parsed.originKind === 'mcp_remote' ? 'remote_connector'
@@ -1223,7 +1274,7 @@ if (subcommand === 'wrap') {
     typeof rawToolName === 'string' ? rawToolName : null,
     parsed?.toolName ?? null,
     parsed?.serverKey ?? null,
-    parsed?.serverId ?? null,
+    observedServerId,
     parsed?.originKind ?? 'unrecognized',
     clientContext,
     surfaceKind,
@@ -1238,7 +1289,8 @@ if (subcommand === 'wrap') {
     process.exit(0);
   }
 
-  const { serverId, toolName, serverKey, isNamedServer, originKind } = parsed;
+  const { toolName, serverKey, isNamedServer, originKind } = parsed;
+  const serverId = observedServerId;
 
   const ensureObservedServerRow = (name: string): void => {
     db.prepare(`
@@ -1251,19 +1303,7 @@ if (subcommand === 'wrap') {
   };
 
   const isNamedServerWrappedForThisHookClient = (name: string): boolean => {
-    if (clientContext === 'claude_code') {
-      const claudeCodeMcpPath = path.join(os.homedir(), ".claude", ".mcp.json");
-      try {
-        const config = readJsonFile(claudeCodeMcpPath, {} as { mcpServers?: Record<string, unknown> });
-        const entry = config.mcpServers?.[name] as Parameters<typeof isWrapped>[0] | undefined;
-        return Boolean(entry && isWrapped(entry));
-      } catch {
-        return false;
-      }
-    }
-
-    return listConfiguredMcpServers()
-      .some((server) => server.name.replace(/\s+/g, '_') === name && isWrapped(server.entry));
+    return resolveNamedServerMatch(name) !== null;
   };
 
   // Named servers (non-UUID) may or may not be handled by the stdio proxy.
@@ -1311,13 +1351,13 @@ if (subcommand === 'wrap') {
       `[consentry] catalog: ${toolName} → ${catalogEntry.riskType}/${catalogEntry.riskSubtype}\n`
     );
 
-    annotateFromToolCall(serverId, toolName, toolInput ?? {}, catalogEntry);
+    if (serverId) annotateFromToolCall(serverId, toolName, toolInput ?? {}, catalogEntry);
   } else {
     // Just-in-time annotation: record the tool and its argument keys as unknown.
     // We no longer seed a verb-prefix guess for remote connectors — an unknown
     // tool stays unknown (policy → consent) until the seed catalog or BYOK AI
     // resolves it. Guessing a risk type from the tool name was unreliable.
-    annotateFromToolCall(serverId, toolName, toolInput ?? {});
+    if (serverId) annotateFromToolCall(serverId, toolName, toolInput ?? {});
 
     // AI risk classification: check if we have a cached classification, if not try AI
     const cachedMeta = db.prepare(
@@ -1445,7 +1485,7 @@ if (subcommand === 'wrap') {
   }
 
   // Evaluate policy
-  evaluation ??= evaluateToolCall(serverId, toolName, toolInput ?? {});
+  evaluation ??= evaluateToolCall(serverId ?? '', toolName, toolInput ?? {});
   const resolvedEvaluation = evaluation;
 
   function logHookDecisionEvent(params: {
@@ -1553,7 +1593,11 @@ if (subcommand === 'wrap') {
       ruleTriggered: 'consent_approved',
     });
     if (existing.scope === 'once') {
-      db.prepare(`UPDATE consent_records SET status = 'expired' WHERE id = ?`).run(existing.id);
+      // Set resolved_by = 'hook' and resolved_at so the proxy can detect this was
+      // just consumed by the hook (double-enforcement grace window check).
+      db.prepare(
+        `UPDATE consent_records SET status = 'expired', resolved_by = 'hook', resolved_at = datetime('now') WHERE id = ?`
+      ).run(existing.id);
       db.save();
     }
     process.stdout.write(allowResponse);
