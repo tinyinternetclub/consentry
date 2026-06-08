@@ -8,9 +8,106 @@ import { hashToolArgs } from '../utils/index.js';
 // All Consentry instances (one per wrapped MCP server) share this single database file.
 // sql.js runs SQLite in WASM — no native modules, works on any Node version.
 // Each process keeps an in-memory copy and saves to disk after writes.
+// The user's real, production database. Tests and scripts must NEVER open this.
+const PRODUCTION_DB_PATH = path.join(os.homedir(), '.consentry', 'consentry.db');
+const DEFAULT_DB_BACKUP_INTERVAL_HOURS = 12;
+
+// True when this process is a test runner. node:test sets NODE_TEST_CONTEXT in
+// every test worker; npm sets npm_lifecycle_event to the script name; `node
+// --test` shows up in exec/argv. Any one is sufficient.
+function isTestContext(): boolean {
+  if (process.env.NODE_TEST_CONTEXT) return true;
+  const lifecycle = process.env.npm_lifecycle_event ?? '';
+  if (lifecycle === 'test' || lifecycle.startsWith('test:')) return true;
+  if (process.execArgv.some((arg) => arg === '--test' || arg.startsWith('--test='))) return true;
+  if (process.argv.some((arg) => arg === '--test')) return true;
+  return false;
+}
+
+// HARD SAFETY GUARD. Refuse, unconditionally, to resolve the real production
+// database from a test context. This makes it physically impossible for a test
+// (or a script run under `npm test`) to open, read, write, or DELETE the user's
+// real ~/.consentry/consentry.db — no matter the import order, no matter whether
+// someone forgot to set CONSENTRY_DB_PATH. A test that hits this MUST point
+// CONSENTRY_DB_PATH at a temp file. There is no opt-out. This guard exists
+// because a test silently wiped the real DB (2026-06-08); it must never recur.
+function assertNotProductionDbInTest(resolvedPath: string): void {
+  if (isTestContext() && path.resolve(resolvedPath) === path.resolve(PRODUCTION_DB_PATH)) {
+    throw new Error(
+      `[consentry] SAFETY GUARD: refusing to open the real database at ${PRODUCTION_DB_PATH} ` +
+      `from a test context. Set CONSENTRY_DB_PATH to a temporary file BEFORE importing the db module. ` +
+      `This guard prevents tests from ever wiping real data.`,
+    );
+  }
+}
+
 // CONSENTRY_DB_PATH can be set to redirect to a different file (e.g. during tests).
-const DB_PATH = process.env.CONSENTRY_DB_PATH ?? path.join(os.homedir(), '.consentry', 'consentry.db');
-const DB_DIR = path.dirname(DB_PATH);
+//
+// IMPORTANT: resolve the path LAZILY (read the env var on every call), never
+// cache it in a module-level const. A cached const is captured at import time —
+// if any module statically imports something that transitively loads this file
+// before a test sets CONSENTRY_DB_PATH, the const binds to the real
+// ~/.consentry/consentry.db and every subsequent read/write/DELETE hits the
+// user's real database. That has wiped real data. Resolving at call-time makes
+// import order irrelevant. Every resolution is also run through the hard test
+// guard above, so a test can never reach the production file.
+function currentDbPath(): string {
+  const resolved = process.env.CONSENTRY_DB_PATH ?? PRODUCTION_DB_PATH;
+  assertNotProductionDbInTest(resolved);
+  return resolved;
+}
+function currentDbDir(): string {
+  return path.dirname(currentDbPath());
+}
+
+function currentDbBackupPath(): string {
+  return process.env.CONSENTRY_DB_BACKUP_PATH ?? `${currentDbPath()}.backup`;
+}
+
+function getDbBackupIntervalHours(): number {
+  const raw = process.env.CONSENTRY_DB_BACKUP_INTERVAL_HOURS;
+  const parsed = raw ? Number.parseFloat(raw) : NaN;
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : DEFAULT_DB_BACKUP_INTERVAL_HOURS;
+}
+
+function shouldRefreshDbBackup(backupPath: string, nowMs: number): boolean {
+  try {
+    const stats = fs.statSync(backupPath);
+    const maxAgeMs = getDbBackupIntervalHours() * 60 * 60 * 1000;
+    return (nowMs - stats.mtimeMs) >= maxAgeMs;
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === 'ENOENT') {
+      return true;
+    }
+    throw err;
+  }
+}
+
+function writeBackupFile(targetPath: string, bytes: Buffer): void {
+  fs.mkdirSync(path.dirname(targetPath), { recursive: true });
+  const tmpPath = `${targetPath}.${process.pid}.${Date.now()}.${Math.random().toString(16).slice(2)}.tmp`;
+  fs.writeFileSync(tmpPath, bytes);
+  fs.renameSync(tmpPath, targetPath);
+}
+
+function readExistingDbBytesForBackup(dbPath: string): Buffer | null {
+  try {
+    const bytes = fs.readFileSync(dbPath);
+    if (bytes.length === 0) return null;
+    if (!isSQLiteDatabase(bytes)) {
+      throw new Error(
+        `Refusing to back up invalid SQLite database at ${dbPath}.${describeInvalidDatabase(bytes)}`
+      );
+    }
+    return bytes;
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === 'ENOENT') {
+      return null;
+    }
+    throw err;
+  }
+}
+
 const DEFAULT_PENDING_CONSENT_TTL_HOURS = 5;
 
 const SCHEMA = `
@@ -54,7 +151,7 @@ const SCHEMA = `
     argument_name TEXT,
     risk_type     TEXT,     -- filesystem_path | network_target | shell_command | persistence_schedule | unknown
     confidence    TEXT,     -- high | medium | low | none
-    source        TEXT,     -- heuristic | manual
+    source        TEXT,     -- catalog | ai | manual | unclassified (placeholder, awaiting classification)
     created_at    DATETIME,
     updated_at    DATETIME
   );
@@ -144,18 +241,23 @@ const SCHEMA = `
   -- Populated by tools/list interception (local proxy), hook encounters (remote connectors),
   -- or manual import. AI classification is a one-time cost per unknown tool.
   CREATE TABLE IF NOT EXISTS tool_metadata (
-    tool_name         TEXT PRIMARY KEY,  -- canonical name (e.g. gcal_create_event, notion-search)
-    connector_id      TEXT,              -- server_id (local) or UUID (remote connector)
+    tool_name         TEXT NOT NULL,            -- canonical name (e.g. gcal_create_event, notion-search)
+    connector_id      TEXT NOT NULL DEFAULT '', -- server_id (local) or UUID (remote connector)
     connector_name    TEXT,              -- human-readable: "Google Calendar", "Notion", etc.
     description       TEXT,              -- full tool description from tools/list or registry
     parameters_json   TEXT,              -- JSON schema of accepted parameters
-    risk_type         TEXT,              -- AI-resolved or heuristic: filesystem_path | network_target | etc.
+    risk_type         TEXT,              -- AI/catalog-resolved: filesystem_path | network_target | etc. (null until classified)
     risk_subtype      TEXT,              -- read | write | delete | execute | etc.
     risk_confidence   TEXT,              -- high | medium | low
-    classified_by     TEXT,              -- heuristic | ai | manual
-    model_used        TEXT,              -- which model classified (null if heuristic/manual)
+    classified_by     TEXT,              -- catalog | ai | manual | unclassified (placeholder, awaiting classification)
+    model_used        TEXT,              -- which model classified (null unless classified_by = 'ai')
+    classification_error TEXT,           -- last AI classification failure (e.g. "http 402", "timeout") — null on success; surfaced to the user so they know WHY a tool is unclassified
     created_at        DATETIME,
-    updated_at        DATETIME
+    updated_at        DATETIME,
+    -- Composite key: the same tool name can exist on different connectors and
+    -- must NOT collide. A tool_name-only PK collapsed them, cross-wiring one
+    -- connector's description/classification onto another's.
+    PRIMARY KEY (tool_name, connector_id)
   );
 
   CREATE TABLE IF NOT EXISTS hook_observations (
@@ -232,6 +334,7 @@ const MIGRATIONS = [
   `ALTER TABLE hook_observations ADD COLUMN surface_kind TEXT`,
   `ALTER TABLE hook_observations ADD COLUMN surface_label TEXT`,
   `ALTER TABLE hook_observations ADD COLUMN client_context TEXT`,
+  `ALTER TABLE tool_metadata ADD COLUMN classification_error TEXT`,
   `UPDATE consent_records
    SET expires_at = datetime(created_at, '+' || ${DEFAULT_PENDING_CONSENT_TTL_HOURS} || ' hours')
    WHERE expires_at IS NULL`,
@@ -283,7 +386,77 @@ const MIGRATIONS = [
    ON decision_events(tool_name, tool_args_hash, session_id, timestamp)`,
   `CREATE INDEX IF NOT EXISTS consent_records_decision_event_id
    ON consent_records(decision_event_id)`,
+  // The verb-prefix heuristic classifier was removed; "heuristic" was only ever
+  // a placeholder for tools awaiting real classification. Normalize legacy rows
+  // to "unclassified" so the data model no longer implies a heuristic source.
+  `UPDATE tool_metadata SET classified_by = 'unclassified' WHERE classified_by = 'heuristic'`,
+  `UPDATE tool_annotations SET source = 'unclassified' WHERE source = 'heuristic'`,
 ];
+
+/**
+ * Re-key tool_metadata from PRIMARY KEY(tool_name) to PRIMARY KEY(tool_name,
+ * connector_id). SQLite can't change a primary key in place, so this rebuilds
+ * the table. Guarded + idempotent: it inspects the live schema and returns
+ * early once the composite key is in place, so it's safe to run every startup.
+ */
+function migrateToolMetadataCompositeKey(db: {
+  exec(sql: string): Array<{ columns: string[]; values: unknown[][] }>;
+}): void {
+  let currentSql = "";
+  try {
+    const res = db.exec(
+      "SELECT sql FROM sqlite_master WHERE type='table' AND name='tool_metadata'",
+    );
+    currentSql = (res?.[0]?.values?.[0]?.[0] as string | undefined) ?? "";
+  } catch {
+    return;
+  }
+  if (!currentSql) return;
+  if (/PRIMARY KEY\s*\(\s*tool_name\s*,\s*connector_id\s*\)/i.test(currentSql)) {
+    return; // already composite — nothing to do
+  }
+
+  try {
+    db.exec(`
+      BEGIN TRANSACTION;
+      CREATE TABLE tool_metadata__rekey (
+        tool_name         TEXT NOT NULL,
+        connector_id      TEXT NOT NULL DEFAULT '',
+        connector_name    TEXT,
+        description       TEXT,
+        parameters_json   TEXT,
+        risk_type         TEXT,
+        risk_subtype      TEXT,
+        risk_confidence   TEXT,
+        classified_by     TEXT,
+        model_used        TEXT,
+        created_at        DATETIME,
+        updated_at        DATETIME,
+        PRIMARY KEY (tool_name, connector_id)
+      );
+      INSERT OR IGNORE INTO tool_metadata__rekey
+        (tool_name, connector_id, connector_name, description, parameters_json,
+         risk_type, risk_subtype, risk_confidence, classified_by, model_used,
+         created_at, updated_at)
+        SELECT tool_name, COALESCE(connector_id, ''), connector_name, description,
+               parameters_json, risk_type, risk_subtype, risk_confidence,
+               classified_by, model_used, created_at, updated_at
+        FROM tool_metadata;
+      DROP TABLE tool_metadata;
+      ALTER TABLE tool_metadata__rekey RENAME TO tool_metadata;
+      COMMIT;
+    `);
+  } catch (err) {
+    try {
+      db.exec("ROLLBACK");
+    } catch {
+      /* nothing to roll back */
+    }
+    process.stderr.write(
+      `[consentry] tool_metadata composite-key migration failed: ${String(err)}\n`,
+    );
+  }
+}
 
 // ---------------------------------------------------------------------------
 // Compatibility wrapper: mimics better-sqlite3's synchronous API so calling
@@ -325,8 +498,9 @@ function describeInvalidDatabase(bytes: Uint8Array): string {
 }
 
 function loadFromDisk(): Uint8Array | null {
+  const dbPath = currentDbPath();
   try {
-    const bytes = fs.readFileSync(DB_PATH);
+    const bytes = fs.readFileSync(dbPath);
 
     if (bytes.length === 0) {
       return null;
@@ -334,7 +508,7 @@ function loadFromDisk(): Uint8Array | null {
 
     if (!isSQLiteDatabase(bytes)) {
       throw new Error(
-        `Refusing to open invalid SQLite database at ${DB_PATH}.${describeInvalidDatabase(bytes)}`
+        `Refusing to open invalid SQLite database at ${dbPath}.${describeInvalidDatabase(bytes)}`
       );
     }
 
@@ -349,15 +523,30 @@ function loadFromDisk(): Uint8Array | null {
 }
 
 function saveToDisk(db: SqlJsDatabase): void {
-  fs.mkdirSync(DB_DIR, { recursive: true });
+  const dbPath = currentDbPath();
+  fs.mkdirSync(path.dirname(dbPath), { recursive: true });
+  const backupPath = currentDbBackupPath();
+  const shouldRotateBackup = shouldRefreshDbBackup(backupPath, Date.now());
+  const previousBytesForBackup = shouldRotateBackup
+    ? readExistingDbBytesForBackup(dbPath)
+    : null;
 
   // Use a unique temp file per save so concurrent hook processes do not
   // clobber each other's staging file between write and rename.
-  const tmpPath = `${DB_PATH}.${process.pid}.${Date.now()}.${Math.random().toString(16).slice(2)}.tmp`;
+  const tmpPath = `${dbPath}.${process.pid}.${Date.now()}.${Math.random().toString(16).slice(2)}.tmp`;
   const bytes = Buffer.from(db.export());
 
   fs.writeFileSync(tmpPath, bytes);
-  fs.renameSync(tmpPath, DB_PATH);
+  fs.renameSync(tmpPath, dbPath);
+  try {
+    if (shouldRotateBackup) {
+      writeBackupFile(backupPath, previousBytesForBackup ?? bytes);
+    }
+  } catch (err) {
+    process.stderr.write(
+      `[consentry] DB backup refresh failed (non-fatal): ${formatDbError(err)}\n`,
+    );
+  }
 }
 
 function toNamedParams(params: unknown[]): Record<string, unknown> | undefined {
@@ -516,7 +705,7 @@ export async function initDatabase(): Promise<void> {
 
   _initPromise = (async () => {
     _sqlJs = await initSqlJs();
-    fs.mkdirSync(DB_DIR, { recursive: true });
+    fs.mkdirSync(currentDbDir(), { recursive: true });
 
     const buffer = loadFromDisk();
     const db = buffer ? new _sqlJs.Database(buffer) : new _sqlJs.Database();
@@ -528,6 +717,10 @@ export async function initDatabase(): Promise<void> {
     for (const sql of MIGRATIONS) {
       try { db.exec(sql); } catch { /* column already exists — safe to ignore */ }
     }
+
+    // Re-key tool_metadata from PK(tool_name) → PK(tool_name, connector_id).
+    // Can't be expressed as a plain ALTER, so it's a guarded table rebuild.
+    migrateToolMetadataCompositeKey(db);
 
     // Reap stale sessions — close out any sessions with no end_time that have been
     // idle for over 5 minutes.  These are leftovers from processes killed with SIGKILL
@@ -898,4 +1091,12 @@ export function expireStaleConsentRequests(): number {
   }
 }
 
-export { DB_PATH };
+// Exposed for display/logging only. Resolves the path fresh so it reflects any
+// CONSENTRY_DB_PATH override in effect at call time.
+export function getDbPath(): string {
+  return currentDbPath();
+}
+
+export function getDbBackupPath(): string {
+  return currentDbBackupPath();
+}

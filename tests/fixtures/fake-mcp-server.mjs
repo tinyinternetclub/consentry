@@ -47,6 +47,18 @@ function handle(message) {
             },
           },
           {
+            name: "search_notes",
+            description: "Search note contents for a text pattern.",
+            inputSchema: {
+              type: "object",
+              properties: {
+                query: { type: "string", description: "Text to search for" },
+                folder: { type: "string", description: "Subfolder to limit search to" },
+              },
+              required: ["query"],
+            },
+          },
+          {
             name: "execute_command",
             description: "Run a shell command.",
             inputSchema: {

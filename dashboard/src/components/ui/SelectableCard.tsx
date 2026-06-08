@@ -1,5 +1,6 @@
 import { cn } from "../../lib/utils";
 import IconDetailRow from "./IconDetailRow";
+import Divider from "./Divider";
 
 interface SelectableCardProps {
   type: "checkbox" | "radio";
@@ -89,9 +90,12 @@ export default function SelectableCard({
           }
         />
         {detail && (
-          <p className="text-xs text-neutral-500 dark:text-neutral-500 mt-3 leading-relaxed ">
-            {detail}
-          </p>
+          <>
+            <Divider className="bg-neutral-200/90 dark:bg-neutral-800" />
+            <p className="text-xs text-neutral-500 dark:text-neutral-500 leading-relaxed">
+              {detail}
+            </p>
+          </>
         )}
         {type === "checkbox" && selected && children}
       </div>

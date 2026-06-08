@@ -104,7 +104,12 @@ export function truncateToSentences(text: string, maxSentences = 3): string {
 // Parses timestamp strings from the dashboard API into Date objects.
 // Handles ISO 8601 strings with or without timezone info.
 export function parseDashboardTimestamp(value: string): Date {
-  // If the string has no timezone suffix, treat as UTC to avoid local-time drift.
-  const normalized = /[Z+\-]\d*$/.test(value.trim()) ? value : value + 'Z';
-  return new Date(normalized);
+  const trimmed = value.trim();
+  // Detect an explicit timezone: a trailing "Z", or a numeric offset like
+  // "+00:00" / "-0700". If present, parse as-is. Otherwise the backend emits
+  // space-separated UTC (e.g. "2026-06-08 15:22:31"), so normalize to ISO and
+  // append "Z" to treat it as UTC and avoid local-time drift.
+  const hasTimezone = /(?:Z|[+-]\d{2}:?\d{2})$/.test(trimmed);
+  if (hasTimezone) return new Date(trimmed);
+  return new Date(trimmed.replace(' ', 'T') + 'Z');
 }

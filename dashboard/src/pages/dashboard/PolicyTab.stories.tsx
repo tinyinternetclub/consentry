@@ -46,7 +46,9 @@ const PRESET_CARDS: PresetCard[] = [
 
 function PolicyPresetPreview({ scenario }: { scenario: PolicyScenario }) {
   const activePreset =
-    scenario.classification === "custom" ? scenario.basePreset : scenario.classification;
+    scenario.classification === "custom"
+      ? scenario.basePreset
+      : scenario.classification;
 
   return (
     <div className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-[0_12px_30px_-24px_rgba(0,0,0,0.3)]">
@@ -57,7 +59,9 @@ function PolicyPresetPreview({ scenario }: { scenario: PolicyScenario }) {
         <div className="rounded-xl border border-neutral-200 bg-neutral-50 px-4 py-3 text-[12px] text-neutral-600">
           <div className="flex items-center justify-between gap-4">
             <span>classification</span>
-            <code className="font-mono text-neutral-900">{scenario.classification}</code>
+            <code className="font-mono text-neutral-900">
+              {scenario.classification}
+            </code>
           </div>
           <div className="mt-2 flex items-center justify-between gap-4">
             <span>base_preset</span>
@@ -71,7 +75,8 @@ function PolicyPresetPreview({ scenario }: { scenario: PolicyScenario }) {
       <div className="mt-5 grid grid-cols-1 gap-3">
         {PRESET_CARDS.map(({ key, icon: Icon, label, description }) => {
           const active = activePreset === key;
-          const modified = scenario.classification === "custom" && scenario.basePreset === key;
+          const modified =
+            scenario.classification === "custom" && scenario.basePreset === key;
 
           return (
             <div
@@ -96,7 +101,7 @@ function PolicyPresetPreview({ scenario }: { scenario: PolicyScenario }) {
                 className={`mb-3 h-4 w-4 ${
                   active ? "text-neutral-800" : "text-neutral-500"
                 }`}
-                strokeWidth={1.5}
+                strokeWidth={1}
               />
               <p
                 className={`mb-1.5 text-[13px] font-medium ${
@@ -105,7 +110,9 @@ function PolicyPresetPreview({ scenario }: { scenario: PolicyScenario }) {
               >
                 {label}
               </p>
-              <p className="text-[11px] leading-relaxed text-neutral-500">{description}</p>
+              <p className="text-[11px] leading-relaxed text-neutral-500">
+                {description}
+              </p>
             </div>
           );
         })}
@@ -135,7 +142,8 @@ function PolicyPresetConceptPreview() {
       title: "Custom From Balanced",
       classification: "custom",
       basePreset: "balanced",
-      helperText: "This policy started from Balanced and now includes custom changes.",
+      helperText:
+        "This policy started from Balanced and now includes custom changes.",
       actionLabel: "Revert to Balanced",
     },
     {

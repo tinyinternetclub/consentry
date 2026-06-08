@@ -374,6 +374,74 @@ html.dark body {
   animation-delay: var(--reveal-delay, 0ms);
 }
 
+@keyframes ready-badge-shell-in {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes ready-badge-ring-draw {
+  from {
+    opacity: 0.35;
+    stroke-dashoffset: 100;
+  }
+  to {
+    opacity: 1;
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes ready-badge-check-draw {
+  from {
+    opacity: 0;
+    stroke-dashoffset: 100;
+  }
+  20% {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+    stroke-dashoffset: 0;
+  }
+}
+
+.ready-badge {
+  animation: ready-badge-shell-in 420ms cubic-bezier(0.22, 1, 0.36, 1) 160ms both;
+}
+
+.ready-badge-ring,
+.ready-badge-check {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ready-badge-icon {
+  color: white;
+  overflow: visible;
+}
+
+.ready-badge-ring {
+  stroke-width: 1.5;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  animation: ready-badge-ring-draw 780ms cubic-bezier(0.22, 1, 0.36, 1) 340ms forwards;
+}
+
+.ready-badge-check {
+  stroke-width: 1.5;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  opacity: 0;
+  animation: ready-badge-check-draw 560ms cubic-bezier(0.22, 1, 0.36, 1) 1080ms forwards;
+}
+
 [data-reduce-motion="true"] *,
 [data-reduce-motion="true"] *::before,
 [data-reduce-motion="true"] *::after {
@@ -389,6 +457,9 @@ html.dark body {
 }
 
 [data-reduce-motion="true"] .onboarding-reveal,
+[data-reduce-motion="true"] .ready-badge,
+[data-reduce-motion="true"] .ready-badge-ring,
+[data-reduce-motion="true"] .ready-badge-check,
 [data-reduce-motion="true"] .empty-state-illustration,
 [data-reduce-motion="true"] .empty-state-illustration-branch,
 [data-reduce-motion="true"] .empty-state-illustration-accent {
@@ -396,9 +467,17 @@ html.dark body {
   transform: none !important;
 }
 
+[data-reduce-motion="true"] .ready-badge-ring,
+[data-reduce-motion="true"] .ready-badge-check {
+  stroke-dashoffset: 0 !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-dash-flow,
   .onboarding-reveal,
+  .ready-badge,
+  .ready-badge-ring,
+  .ready-badge-check,
   .empty-state-illustration,
   .policy-card-motion,
   .policy-card-accent,
@@ -407,5 +486,10 @@ html.dark body {
     animation: none !important;
     opacity: 1;
     transform: none;
+  }
+
+  .ready-badge-ring,
+  .ready-badge-check {
+    stroke-dashoffset: 0;
   }
 }

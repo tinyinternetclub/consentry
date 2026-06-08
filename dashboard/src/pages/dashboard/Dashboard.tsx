@@ -107,6 +107,10 @@ function apiEventToRow(e: ApiEvent): EventRow {
     tool: e.tool_name,
     risk: (e.risk_level ?? "low") as EventRow["risk"],
     category: e.risk_category || undefined,
+    description: e.tool_description || undefined,
+    gist: e.tool_gist || undefined,
+    classifiedBy: e.classified_by || undefined,
+    modelUsed: e.model_used || undefined,
     toolDomain: e.tool_domain ?? undefined,
     operationType: e.operation_type ?? undefined,
     targetType: e.target_type ?? undefined,
@@ -208,6 +212,10 @@ function consentRequestToRow(req: ConsentRequest): ConsentRow {
     reason: req.reason,
     summary: (details.human_summary as string) || req.reason,
     riskCategory: (details.risk_category as string) || undefined,
+    description: (details.tool_description as string) || undefined,
+    gist: (details.tool_gist as string) || undefined,
+    classifiedBy: (details.classified_by as string) || undefined,
+    modelUsed: (details.model_used as string) || undefined,
     toolDomain: (details.tool_domain as string) || undefined,
     operationType: (details.operation_type as string) || undefined,
     targetType: (details.target_type as string) || undefined,
@@ -586,7 +594,7 @@ export default function Dashboard() {
         />
       </section>
       <section className="font-normal">
-        <Divider className="mb-10" />
+        <Divider className="mb-8 md:mb-10" />
         <SectionHeader
           title="Pending approvals"
           description="Actions waiting for your review."
@@ -630,7 +638,7 @@ export default function Dashboard() {
         )}
       </section>
       <section>
-        <Divider className="mb-10" />
+        <Divider className="mb-8 md:mb-10" />
         <SectionHeader
           title="Recent calls"
           description="Recent tool activity from the past 48 hours."
@@ -694,7 +702,7 @@ export default function Dashboard() {
         />
       </section>
       <section>
-        <Divider className="mb-10" />
+        <Divider className="mb-8 md:mb-10" />
         <SectionHeader
           title="Elevated risk"
           description="Tool calls from the past 48 hours that Consentry marked as high or critical risk."
@@ -717,7 +725,7 @@ export default function Dashboard() {
         )}
       </section>
       <section>
-        <Divider className="mb-10" />
+        <Divider className="mb-8 md:mb-10" />
         <SectionHeader
           title="All activity"
           description="All tool calls reviewed by Consentry, including the policy decision and resolution for each."
@@ -760,7 +768,7 @@ export default function Dashboard() {
       <div ref={tabScrollRef} className="overflow-x-auto scrollbar-thin">
         <nav
           ref={navRef}
-          className="relative flex items-end gap-7"
+          className="relative flex items-end gap-2 md:gap-4"
           style={{ minWidth: "max-content" }}
         >
           <Divider className="absolute bottom-0 left-0 right-0" />
@@ -775,7 +783,7 @@ export default function Dashboard() {
                 tabRefs.current[i] = el;
               }}
               onClick={() => handleTabChange(i)}
-              className={`relative pb-2.5 transition-colors font-normal leading-tight tracking-tight text-[22px] min-[400px]:text-[25px] sm:text-[28px]
+              className={`relative px-1 pb-2.5 transition-colors font-normal leading-tight tracking-tight text-[22px] min-[400px]:text-[25px] sm:text-[28px]
             ${
               i === activeTab
                 ? "text-neutral-900 dark:text-neutral-100"
@@ -795,7 +803,7 @@ export default function Dashboard() {
     <div className="z-10 pr-2">
       <div className="overflow-x-auto scrollbar-thin">
         <nav
-          className="relative flex items-end gap-7"
+          className="relative flex items-end gap-2 md:gap-4"
           style={{ minWidth: "max-content" }}
         >
           <Divider className="absolute bottom-0 left-0 right-0" />
@@ -876,6 +884,24 @@ export default function Dashboard() {
           selectedConnector ? (serverAgents[selectedConnector.id] ?? []) : []
         }
         onClose={() => setSelectedConnector(null)}
+        onRename={async (id, alias) => {
+          await api.patch(`/connectors/${encodeURIComponent(id)}/alias`, {
+            alias,
+          });
+          const trimmed = alias.trim();
+          // Reflect the new name in the open panel immediately…
+          setSelectedConnector((prev) =>
+            prev && prev.id === id
+              ? {
+                  ...prev,
+                  alias: trimmed || null,
+                  displayName: trimmed || prev.displayName,
+                }
+              : prev,
+          );
+          // …then reconcile the cards/list from the server.
+          await serversTabRef.current?.reload();
+        }}
       />
     </div>
   );

@@ -113,7 +113,7 @@ export default function DateRangeDropdown({
               ? "text-neutral-500 dark:text-neutral-300"
               : "text-neutral-400",
           )}
-          strokeWidth={1.6}
+          strokeWidth={1}
         />
       </button>
 

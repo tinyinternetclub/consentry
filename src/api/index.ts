@@ -43,6 +43,7 @@ import {
 } from "../hooks/config.js";
 import {
   humanizeServerKey,
+  isOpaqueServerIdentifier,
   readJsonFile,
   resolveRemoteConnectorDisplayName,
 } from "../utils/index.js";
@@ -110,7 +111,7 @@ type ApiLocalServer = {
     description: string;
     riskLevel: "low" | "medium" | "high" | "critical";
     riskSubtype: string;
-    classifiedBy: "catalog" | "ai" | "heuristic";
+    classifiedBy: "catalog" | "ai" | "unclassified";
   }[];
 };
 
@@ -479,11 +480,9 @@ function listLocalServers(): ApiLocalServer[] {
           riskLevel: riskLevelFromMetadata(tool.risk_type, tool.risk_subtype),
           riskSubtype: tool.risk_subtype ?? "unknown",
           classifiedBy:
-            tool.classified_by === "ai" ||
-            tool.classified_by === "catalog" ||
-            tool.classified_by === "heuristic"
+            tool.classified_by === "ai" || tool.classified_by === "catalog"
               ? tool.classified_by
-              : "heuristic",
+              : "unclassified",
         })),
       };
     });
@@ -521,9 +520,10 @@ function getObservedRemoteConnectors(): ObservedRemoteConnector[] {
     seen.add(id);
 
     const displayName =
-      row.surface_label?.trim() ||
-      resolveRemoteConnectorDisplayName(id) ||
-      humanizeServerKey(id);
+      resolveConnectorAlias(id) ??
+      (row.surface_label?.trim() ||
+        resolveRemoteConnectorDisplayName(id) ||
+        humanizeServerKey(id));
 
     connectors.push({ id, displayName });
   }
@@ -623,7 +623,8 @@ function listRemoteConnectors(): ApiConnector[] {
 
     return {
       id,
-      displayName,
+      displayName: resolveConnectorAlias(id) ?? displayName,
+      alias: resolveConnectorAlias(id),
       description: wasObserved
         ? description
         : "Detected from your Claude connections, but not yet used in Claude Code.",
@@ -637,7 +638,10 @@ function listRemoteConnectors(): ApiConnector[] {
       // same service use different tool naming conventions).
       tools: wasObserved
         ? tools.map((name) => {
-            const entry = lookupCatalog(name);
+            const entry = lookupCatalog(name, {
+              connectorId: id,
+              connectorName: displayName,
+            });
             return {
               name,
               riskType: entry?.riskType ?? "unknown",
@@ -683,10 +687,12 @@ function listRemoteConnectors(): ApiConnector[] {
       return {
         id,
         displayName:
+          resolveConnectorAlias(id) ??
           observed?.displayName ??
           resolveRemoteConnectorDisplayName(id) ??
           metadataNames.get(serverId) ??
           humanizeServerKey(id),
+        alias: resolveConnectorAlias(id),
         description: observedByActivity
           ? "Observed from a real connector tool call, but not yet mapped to a supported Consentry connector catalog entry."
           : "Detected from Claude's local connector state, but not yet mapped to a supported Consentry connector catalog entry.",
@@ -1001,7 +1007,55 @@ function safeLoadPolicy() {
   }
 }
 
+const connectorAliasesPath = path.join(
+  os.homedir(),
+  ".consentry",
+  "connector-aliases.json",
+);
+
+function readConnectorAliases(): Record<string, string> {
+  return readJsonFile<Record<string, string>>(connectorAliasesPath, {});
+}
+
+function writeConnectorAliases(aliases: Record<string, string>): void {
+  fs.mkdirSync(path.dirname(connectorAliasesPath), { recursive: true });
+  fs.writeFileSync(
+    connectorAliasesPath,
+    JSON.stringify(aliases, null, 2),
+    "utf8",
+  );
+}
+
+/**
+ * User-chosen display name for a remote connector, keyed by its UUID
+ * (server_key). Accepts either the dashed UUID or the space-humanized form
+ * (e.g. "9f15f558 0e25 …") so callers can pass whatever identifier they hold.
+ * Keying on the UUID — not the connector name — means two connectors that
+ * happen to share a name get independent aliases. Local servers (whose
+ * server_id is a command hash, never stored here) resolve to null. Returns
+ * null when the user has not set a custom name.
+ */
+function resolveConnectorAlias(value: string | null | undefined): string | null {
+  if (typeof value !== "string") return null;
+  const normalized = value.trim().toLowerCase();
+  if (!normalized) return null;
+  const aliases = readConnectorAliases();
+  const candidates = [normalized, normalized.replace(/\s+/g, "-")];
+  for (const candidate of candidates) {
+    const alias = aliases[candidate];
+    if (alias && alias.trim()) return alias.trim();
+  }
+  return null;
+}
+
 function resolveServerDisplayName(row: Record<string, unknown>): string | null {
+  // A user-set connector alias is the highest-priority name everywhere.
+  const aliasKey =
+    (typeof row.server_id === "string" ? row.server_id : null) ??
+    (typeof row.surface_label === "string" ? row.surface_label : null);
+  const userAlias = resolveConnectorAlias(aliasKey);
+  if (userAlias) return userAlias;
+
   const surfaceLabel =
     typeof row.surface_label === "string" && row.surface_label.trim()
       ? row.surface_label.trim()
@@ -1028,7 +1082,7 @@ function resolveServerDisplayName(row: Record<string, unknown>): string | null {
     : null;
   if (remoteConnectorName) return remoteConnectorName;
 
-  if (surfaceLabel) return surfaceLabel;
+  if (surfaceLabel && !isOpaqueServerIdentifier(surfaceLabel)) return surfaceLabel;
 
   const agentName = typeof row.agent_name === "string" ? row.agent_name : null;
   if (agentName?.startsWith("local-agent-mode-")) {
@@ -1151,9 +1205,9 @@ function buildEventFilters(query: Record<string, string>) {
   if (serverNames.length) {
     const placeholders = serverNames.map(() => "?").join(",");
     conditions.push(
-      `(de.surface_label IN (${placeholders}) OR sv.name IN (${placeholders}) OR tm.connector_name IN (${placeholders}))`,
+      `(de.surface_label IN (${placeholders}) OR sv.name IN (${placeholders}) OR tm.connector_name IN (${placeholders}) OR de.server_id IN (${placeholders}))`,
     );
-    params.push(...serverNames, ...serverNames, ...serverNames);
+    params.push(...serverNames, ...serverNames, ...serverNames, ...serverNames);
   }
   if (search) {
     conditions.push(`(
@@ -1327,10 +1381,28 @@ export function getEventsMetadata() {
          AND ${buildMainActivityInclusionClause("surface_kind", "tool_name")}
        UNION
        SELECT connector_name AS resolved_name FROM tool_metadata WHERE connector_name IS NOT NULL AND TRIM(connector_name) != ''
+       UNION
+       SELECT server_id AS resolved_name
+       FROM decision_events
+       WHERE surface_kind = 'remote_connector'
+         AND server_id IS NOT NULL
+         AND TRIM(server_id) != ''
+         AND (
+           surface_label IS NULL OR TRIM(surface_label) = ''
+           OR (
+             length(surface_label) = 36
+             AND substr(surface_label, 9, 1) IN (' ', '-')
+             AND substr(surface_label, 14, 1) IN (' ', '-')
+             AND substr(surface_label, 19, 1) IN (' ', '-')
+             AND substr(surface_label, 24, 1) IN (' ', '-')
+           )
+           OR (length(surface_label) = 16 AND lower(surface_label) GLOB '[0-9a-f]*')
+         )
+         AND ${buildMainActivityInclusionClause("surface_kind", "tool_name")}
      )
      ORDER BY resolved_name COLLATE NOCASE ASC`,
     )
-    .all(...excludedSurfaceKindParams(), ...excludedToolNameParams()) as {
+    .all(...excludedSurfaceKindParams(), ...excludedToolNameParams(), ...excludedSurfaceKindParams(), ...excludedToolNameParams()) as {
     resolved_name: string;
   }[];
 
@@ -1390,6 +1462,45 @@ export function toResolution(
   return null;
 }
 
+// Tool descriptions from MCP servers are author-written and can run to hundreds
+// of words. Reduce one to a short gist for display using a priority cascade:
+//   1. A clean sentence break (. ! ?) is the best cut — take the first sentence.
+//   2. Otherwise, cut at the last soft break (comma, semicolon, colon, dash)
+//      before the cap, like chunking on natural boundaries.
+//   3. Otherwise, fall back to the last word boundary before the cap.
+// The cap always wins, so even a run-on with no punctuation is bounded.
+export function summarizeToolGist(
+  raw: string | null | undefined,
+  max = 180,
+): string | null {
+  const text = raw?.replace(/\s+/g, " ").trim();
+  if (!text) return null;
+
+  // 1. First sentence, when it ends within the cap.
+  const sentence = text.match(/^[\s\S]*?[.!?](?=\s|$)/)?.[0]?.trim();
+  if (sentence && sentence.length <= max) return sentence;
+
+  if (text.length <= max) return text;
+  const window = text.slice(0, max);
+
+  // 2. Last natural soft break before the cap (require a reasonable minimum so
+  // we don't return a tiny fragment).
+  const MIN_BREAK = 80;
+  const soft = Math.max(
+    window.lastIndexOf(","),
+    window.lastIndexOf(";"),
+    window.lastIndexOf(":"),
+    window.lastIndexOf(" — "),
+    window.lastIndexOf(" – "),
+    window.lastIndexOf(" - "),
+  );
+  if (soft > MIN_BREAK) return `${window.slice(0, soft).trim()}…`;
+
+  // 3. Last word boundary.
+  const lastSpace = window.lastIndexOf(" ");
+  return `${window.slice(0, lastSpace > MIN_BREAK ? lastSpace : max).trim()}…`;
+}
+
 export interface ListedEvent {
   id: string;
   resolution: string | null;
@@ -1439,6 +1550,7 @@ export function listEvents(query: Record<string, string>): {
          de.id, de.session_id, de.agent_id,
          de.agent_name AS decision_agent_name, s.agent_name, s.trigger_source,
          de.server_id, de.surface_kind, de.surface_label, sv.name AS server_name, tm.connector_name, de.tool_name,
+         tm.description AS tool_description, tm.classified_by, tm.model_used,
          de.risk_category, de.risk_level, de.tool_domain, de.operation_type,
          de.target_type, de.target_scope, de.classification_confidence,
          de.risk_subtype, de.subtype_confidence,
@@ -1473,6 +1585,7 @@ export function listEvents(query: Record<string, string>): {
     (e): ListedEvent => ({
       ...e,
       id: String(e.id ?? ""),
+      tool_gist: summarizeToolGist(e.tool_description as string | null),
       server_name: resolveServerDisplayName(e),
       policy_decision_details: derivePolicyDecisionDetails(
         e.policy_rule_triggered as string | null | undefined,
@@ -1623,7 +1736,8 @@ export function startApi(options?: {
     const db = getDb();
     const records = db
       .prepare(
-        `SELECT cr.*, ${getEffectiveConsentStatusCase("cr")} as effective_status, s.name AS server_name, tm.connector_name
+        `SELECT cr.*, ${getEffectiveConsentStatusCase("cr")} as effective_status, s.name AS server_name, tm.connector_name,
+                tm.description AS tool_description, tm.classified_by, tm.model_used
          FROM consent_records cr
          LEFT JOIN servers s ON cr.server_id = s.id
          LEFT JOIN tool_metadata tm ON tm.tool_name = cr.tool_name AND tm.connector_id = cr.server_id
@@ -1666,6 +1780,7 @@ export function startApi(options?: {
         const consentRules = rulesByConsent.get(record.id as string) ?? [];
         return {
           ...record,
+          tool_gist: summarizeToolGist(record.tool_description as string | null),
           server_name: resolveServerDisplayName(record),
           policy_rules: consentRules.map((r) => ({
             rule: r.rule_triggered,
@@ -2070,10 +2185,11 @@ export function startApi(options?: {
       rows.map((r) => {
         const raw = r.display_name ?? "";
         const display_name =
-          (resolveRemoteConnectorDisplayName(raw) ??
+          resolveConnectorAlias(raw) ??
+          ((resolveRemoteConnectorDisplayName(raw) ??
             humanizeServerKey(raw) ??
             raw) ||
-          "Unknown";
+            "Unknown");
         return {
           display_name,
           surface_kind: r.surface_kind ?? null,
@@ -2230,12 +2346,20 @@ export function startApi(options?: {
       agent_name: string;
     }>;
     const aliases = readAgentAliases();
+    const groups = readAgentGroups();
+    // How an agent is labeled in a "connected agents" list: collapse to its
+    // group when one is assigned (so e.g. local-agent-mode-* show as their
+    // "Claude Code" group), else its alias, else the raw name. Group membership
+    // is user-driven via the Agents tab — this does not affect the Agents tab
+    // itself, where each agent stays distinct and drillable.
+    const connectedAgentLabel = (agentName: string): string =>
+      groups[agentName] ?? aliases[agentName] ?? agentName;
     // Group by server_id, falling back to server_name as key
     const byServer: Record<string, string[]> = {};
     for (const row of rows) {
       const key = row.server_id ?? row.server_name ?? "unknown";
       if (!byServer[key]) byServer[key] = [];
-      const displayName = aliases[row.agent_name] ?? row.agent_name;
+      const displayName = connectedAgentLabel(row.agent_name);
       if (!byServer[key].includes(displayName)) byServer[key].push(displayName);
     }
 
@@ -2256,7 +2380,7 @@ export function startApi(options?: {
     for (const row of hookRows) {
       const key = row.server_key.trim().toLowerCase();
       if (!byServer[key]) byServer[key] = [];
-      const displayName = aliases[row.agent_name] ?? row.agent_name;
+      const displayName = connectedAgentLabel(row.agent_name);
       if (!byServer[key].includes(displayName)) byServer[key].push(displayName);
     }
 
@@ -2370,6 +2494,25 @@ export function startApi(options?: {
 
   app.get("/api/connectors/debug", (_req, res) => {
     res.json(getRemoteConnectorDebug());
+  });
+
+  // Set or clear a user-chosen display name for a remote connector, keyed by
+  // its UUID (lowercased). Empty/missing alias clears it.
+  app.patch("/api/connectors/:id/alias", (req, res) => {
+    const id = decodeURIComponent(req.params.id).trim().toLowerCase();
+    if (!id) {
+      res.status(400).json({ error: "connector id required" });
+      return;
+    }
+    const { alias } = req.body as { alias?: string | null };
+    const aliases = readConnectorAliases();
+    if (alias && alias.trim()) {
+      aliases[id] = alias.trim();
+    } else {
+      delete aliases[id];
+    }
+    writeConnectorAliases(aliases);
+    res.json({ ok: true });
   });
 
   // Installed Claude extensions, enriched with per-extension settings when available
@@ -2610,6 +2753,8 @@ export function startApi(options?: {
       daemonActive: isDaemonActive(),
       version: "0.1.0",
       apiPort,
+      // The dashboard gates the macOS-only Auto-start section on this.
+      platform: process.platform,
     });
   });
 

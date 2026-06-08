@@ -16,6 +16,7 @@ import SectionHeader from "../../components/ui/SectionHeader";
 import EmptyState from "../../components/ui/EmptyState";
 import Card from "../../components/ui/Card";
 import SidePanel from "../../components/ui/SidePanel";
+import Divider from "../../components/ui/Divider";
 import Modal from "../../components/ui/Modal";
 import { Typography } from "../../components/ui/Typography";
 import { useAgents, type Agent } from "../../hooks/useAgents";
@@ -122,7 +123,7 @@ function AgentAvatar({
         >
           <Bot
             className={`${iconDim} text-neutral-500 dark:text-neutral-400`}
-            strokeWidth={1.5}
+            strokeWidth={1}
           />
         </div>
       )}
@@ -200,20 +201,25 @@ function AliasEditor({
           className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-600 dark:hover:bg-neutral-800"
           aria-label="Cancel"
         >
-          <X className="h-3 w-3" strokeWidth={1.8} />
+          <X className="h-3 w-3" strokeWidth={1} />
         </button>
       </div>
     );
   }
 
   return (
-    <button onClick={startEdit} className="flex items-end gap-1.5 text-left">
+    <button
+      onClick={startEdit}
+      className="flex items-center gap-1.5 text-left"
+      aria-label="Edit display name"
+    >
       <span className="text-[14px] text-neutral-700 dark:text-neutral-300">
         {agent.alias ?? agent.name}
       </span>
-      <span className="pb-[1px] text-[11px] text-neutral-400 dark:text-neutral-500">
-        Edit
-      </span>
+      <Pencil
+        className="h-3 w-3 flex-shrink-0 text-neutral-400 dark:text-neutral-500"
+        strokeWidth={1.5}
+      />
     </button>
   );
 }
@@ -283,7 +289,7 @@ function GroupNameEditor({
           className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-600 dark:hover:bg-neutral-800"
           aria-label="Cancel"
         >
-          <X className="h-3 w-3" strokeWidth={1.8} />
+          <X className="h-3 w-3" strokeWidth={1} />
         </button>
       </div>
     );
@@ -302,7 +308,7 @@ function GroupNameEditor({
       </span>
       <Pencil
         className="h-3 w-3 text-neutral-400 flex-shrink-0"
-        strokeWidth={1.5}
+        strokeWidth={1}
       />
     </button>
   );
@@ -469,13 +475,11 @@ function AgentDetailPanel({
             </Typography>
           </div>
 
-          <div className="pt-4">
-            <div className="mb-4 flex items-baseline justify-between gap-3">
-              <Typography
-                variant="h2"
-                as="h2"
-                className="leading-none text-neutral-900 dark:text-neutral-100"
-              >
+          <Divider />
+
+          <div>
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <Typography variant="small" uppercase>
                 Connected surfaces
               </Typography>
               <span className="text-[13px] text-neutral-500 dark:text-neutral-400">
@@ -483,7 +487,7 @@ function AgentDetailPanel({
                 {integrations.length === 1 ? "surface" : "surfaces"}
               </span>
             </div>
-            <div className="pl-4">
+            <div>
               {integrations.length === 0 ? (
                 <Typography
                   variant="muted"
@@ -707,13 +711,12 @@ function GroupDetailPanel({
 
           {/* Integrations grouped by member */}
           {memberIntegrations.length > 0 && (
-            <div className="pt-6">
-              <div className="mb-6 flex items-baseline justify-between gap-3">
-                <Typography
-                  variant="h2"
-                  as="h2"
-                  className="leading-none text-neutral-900 dark:text-neutral-100"
-                >
+            <>
+              <Divider />
+
+              <div>
+              <div className="mb-3 flex items-center justify-between gap-3">
+                <Typography variant="small" uppercase>
                   Connected agents
                 </Typography>
                 <span className="text-[13px] text-neutral-500 dark:text-neutral-400">
@@ -809,7 +812,7 @@ function GroupDetailPanel({
                           )}
                           <button
                             onClick={() => void onRemoveMember(agent.id)}
-                            className="pt-1 text-[11px] uppercase tracking-[0.14em] text-neutral-500 transition-colors hover:text-red-500 dark:text-neutral-400 dark:hover:text-red-400"
+                            className="pt-1 text-[11px] uppercase tracking-wide text-neutral-500 transition-colors hover:text-red-500 dark:text-neutral-400 dark:hover:text-red-400"
                           >
                             Remove from group
                           </button>
@@ -819,7 +822,8 @@ function GroupDetailPanel({
                   ));
                 })()}
               </div>
-            </div>
+              </div>
+            </>
           )}
         </div>
       )}
@@ -922,7 +926,7 @@ function GroupMenu({
             className="flex h-8 w-8 items-center justify-center rounded-md text-neutral-400 opacity-0 transition-all group-hover:opacity-100 hover:bg-neutral-100 hover:text-neutral-700 dark:hover:bg-neutral-700 dark:hover:text-neutral-200 data-[state=open]:opacity-100 data-[state=open]:bg-neutral-100 dark:data-[state=open]:bg-neutral-700"
             aria-label="Group options"
           >
-            <MoreVertical className="h-3.5 w-3.5" strokeWidth={1.75} />
+            <MoreVertical className="h-3.5 w-3.5" strokeWidth={1} />
           </button>
         </RadixDropdownMenu.Trigger>
 
@@ -948,7 +952,7 @@ function GroupMenu({
                   >
                     <Folder
                       className="h-3.5 w-3.5 flex-shrink-0 text-neutral-400"
-                      strokeWidth={1.5}
+                      strokeWidth={1}
                     />
                     <span className="text-neutral-700 dark:text-neutral-300">
                       {g}
@@ -974,7 +978,7 @@ function GroupMenu({
             >
               <FolderPlus
                 className="h-3.5 w-3.5 flex-shrink-0 text-neutral-400"
-                strokeWidth={1.5}
+                strokeWidth={1}
               />
               <span className="text-neutral-700 dark:text-neutral-300">
                 {allGroups.length === 0 ? "Add to group" : "New group…"}
@@ -990,7 +994,7 @@ function GroupMenu({
                 >
                   <FolderMinus
                     className="h-3.5 w-3.5 flex-shrink-0"
-                    strokeWidth={1.5}
+                    strokeWidth={1}
                   />
                   <span>Remove from group</span>
                 </RadixDropdownMenu.Item>
@@ -1242,7 +1246,7 @@ export default function AgentsTab() {
 
   return (
     <>
-      <div className="space-y-12">
+      <div className="space-y-8 md:space-y-12">
         <SectionHeader
           title="Agents"
           description="Agents that have connected to Consentry. Click a card to set a custom icon or display name."
@@ -1255,7 +1259,7 @@ export default function AgentsTab() {
               <Typography
                 variant="small"
                 uppercase
-                className="mb-1 tracking-wider pb-2"
+                className="tracking-wider pb-2"
               >
                 Grouped
               </Typography>
@@ -1283,7 +1287,7 @@ export default function AgentsTab() {
                 <Typography
                   variant="small"
                   uppercase
-                  className="mb-1 tracking-wider pb-2"
+                  className="tracking-wider pb-2"
                 >
                   Individual
                 </Typography>

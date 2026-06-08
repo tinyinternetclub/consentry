@@ -42,6 +42,10 @@ export interface ConsentRow {
   resolvedAt?: string;
   expiresAt?: string;
   riskCategory?: string;
+  description?: string;
+  gist?: string;
+  classifiedBy?: string;
+  modelUsed?: string;
   toolDomain?: string;
   operationType?: string;
   targetType?: string;
@@ -87,7 +91,7 @@ function SortChevron({ active, dir }: { active: boolean; dir: SortDir }) {
   return (
     <ChevronDown
       className={`${cls} ${active && dir === "asc" ? "rotate-180" : ""}`}
-      strokeWidth={1.5}
+      strokeWidth={1}
     />
   );
 }
@@ -278,7 +282,7 @@ export default function ConsentTable({
         <div className="mx-auto flex max-w-md flex-col items-center text-center">
           <Umbrella
             className="h-28 w-28 text-neutral-300 dark:text-neutral-700"
-            strokeWidth={1.5}
+            strokeWidth={1}
             aria-hidden="true"
           />
           <Typography variant="h3" weight="medium" className="mt-2">
@@ -531,7 +535,7 @@ export default function ConsentTable({
                   >
                     <ChevronDown
                       className="h-3.5 w-3.5 rotate-90"
-                      strokeWidth={1.5}
+                      strokeWidth={1}
                     />
                   </button>
                   <span>
@@ -546,7 +550,7 @@ export default function ConsentTable({
                   >
                     <ChevronDown
                       className="h-3.5 w-3.5 -rotate-90"
-                      strokeWidth={1.5}
+                      strokeWidth={1}
                     />
                   </button>
                 </div>
@@ -609,7 +613,7 @@ export default function ConsentTable({
                 >
                   <ChevronDown
                     className="h-3.5 w-3.5 rotate-90"
-                    strokeWidth={1.5}
+                    strokeWidth={1}
                   />
                 </button>
                 <span>
@@ -624,7 +628,7 @@ export default function ConsentTable({
                 >
                   <ChevronDown
                     className="h-3.5 w-3.5 -rotate-90"
-                    strokeWidth={1.5}
+                    strokeWidth={1}
                   />
                 </button>
               </div>

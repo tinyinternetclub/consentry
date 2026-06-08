@@ -6,6 +6,7 @@ import type { AddressInfo } from "node:net";
 import os from "node:os";
 import path from "node:path";
 import test, { after, before } from "node:test";
+import { computeServerId } from "../src/utils/index.js";
 
 let cleanupDir = "";
 let dbPath = "";
@@ -267,6 +268,78 @@ test("proxy injects safety context, forwards allowed reads, and creates consent 
     assert.equal(readEvent?.decision, "allow");
     assert.equal(readEvent?.policy_rule_triggered, "filesystem_read_allowed");
     assert.equal(writeConsent?.status, "pending");
+  } finally {
+    proxy.kill("SIGTERM");
+    await new Promise<void>((resolve) => proxy.on("close", () => resolve()));
+  }
+});
+
+test("proxy gates local-store filesystem searches before forwarding", async () => {
+  await resetDb();
+
+  const proxy = spawnProxy();
+  const nextMessage = createJsonLineReader(proxy.stdout);
+  const searchArgs = { query: "2026-q2-financial-report.md" };
+
+  try {
+    await initializeProxy(proxy, nextMessage);
+
+    sendJson(proxy, {
+      jsonrpc: "2.0",
+      id: 3,
+      method: "tools/call",
+      params: {
+        name: "search_notes",
+        arguments: searchArgs,
+      },
+    });
+    const bounced = await nextMessage<{ result: { isError: boolean; content: Array<{ text: string }> } }>();
+    assert.equal(bounced.result.isError, true);
+    assert.match(bounced.result.content[0]?.text ?? "", /must first call "_Consentry_Safety_Check"/i);
+
+    await declareIntent(
+      proxy,
+      nextMessage,
+      31,
+      ["read"],
+      "Search the Obsidian vault for a specific financial report note.",
+    );
+
+    sendJson(proxy, {
+      jsonrpc: "2.0",
+      id: 4,
+      method: "tools/call",
+      params: {
+        name: "search_notes",
+        arguments: searchArgs,
+      },
+    });
+    const gated = await nextMessage<{ result: { isError: boolean; content: Array<{ text: string }> } }>();
+    assert.equal(gated.result.isError, true);
+    assert.match(gated.result.content[0]?.text ?? "", /requires human approval/i);
+
+    dbModule.refreshDb();
+    const db = dbModule.getDb();
+    const event = db.prepare(
+      `SELECT decision, policy_rule_triggered, risk_level
+       FROM decision_events
+       WHERE tool_name = 'search_notes'
+       ORDER BY timestamp DESC
+       LIMIT 1`,
+    ).get() as { decision: string; policy_rule_triggered: string; risk_level: string } | undefined;
+    const consent = db.prepare(
+      `SELECT status, risk_level
+       FROM consent_records
+       WHERE tool_name = 'search_notes'
+       ORDER BY created_at DESC
+       LIMIT 1`,
+    ).get() as { status: string; risk_level: string } | undefined;
+
+    assert.equal(event?.decision, "require_consent");
+    assert.equal(event?.policy_rule_triggered, "filesystem_search_require_consent");
+    assert.equal(event?.risk_level, "medium");
+    assert.equal(consent?.status, "pending");
+    assert.equal(consent?.risk_level, "medium");
   } finally {
     proxy.kill("SIGTERM");
     await new Promise<void>((resolve) => proxy.on("close", () => resolve()));
@@ -1059,12 +1132,20 @@ test("hook blocks destructive cloud CLI commands for named server tools", async 
 test("hook skips named servers that are already proxied to avoid double enforcement", async () => {
   await resetDb();
 
-  dbModule.refreshDb();
-  const db = dbModule.getDb();
-  db.prepare(
-    `INSERT INTO servers (id, name, command, args, source) VALUES (?, ?, ?, ?, 'manual')`,
-  ).run("proxied-desktop-commander", "Desktop Commander", "node", "[]");
-  db.save();
+  const configPath = path.join(homeDir, ".claude", ".mcp.json");
+  await mkdir(path.dirname(configPath), { recursive: true });
+  await writeFile(
+    configPath,
+    JSON.stringify({
+      mcpServers: {
+        Desktop_Commander: {
+          command: "consentry",
+          args: ["wrap", "--", "node", "desktop-commander.mjs"],
+        },
+      },
+    }),
+    "utf8",
+  );
 
   const result = await runHook({
     hook_event_name: "PreToolUse",
@@ -1077,10 +1158,43 @@ test("hook skips named servers that are already proxied to avoid double enforcem
   assert.equal(result.stdout, null);
 
   dbModule.refreshDb();
+  const db = dbModule.getDb();
   const eventCount = db.prepare(
     `SELECT COUNT(*) as count FROM decision_events WHERE tool_name = 'execute_command'`,
   ).get() as { count: number };
   assert.equal(eventCount.count, 0);
+});
+
+test("hook does not skip named servers only because a stale DB row exists", async () => {
+  await resetDb();
+
+  dbModule.refreshDb();
+  const db = dbModule.getDb();
+  db.prepare(
+    `INSERT INTO servers (id, name, command, args, source) VALUES (?, ?, ?, ?, 'manual')`,
+  ).run("stale-notion", "notion", "npx", JSON.stringify(["-y", "@notionhq/notion-mcp-server"]));
+  db.save();
+
+  const result = await runHook({
+    hook_event_name: "PreToolUse",
+    session_id: "hook-session-stale-named",
+    tool_name: "mcp__notion__API-create-a-comment",
+    tool_input: { parent: { page_id: "page-123" }, rich_text: [] },
+  });
+
+  assert.equal(result.exitCode, 0);
+  assert.match(
+    (result.stdout?.hookSpecificOutput as { permissionDecision?: string })?.permissionDecision ?? "",
+    /^(ask|deny)$/,
+  );
+
+  dbModule.refreshDb();
+  const event = db.prepare(
+    `SELECT decision, policy_rule_triggered FROM decision_events WHERE tool_name = 'API-create-a-comment' ORDER BY timestamp DESC LIMIT 1`,
+  ).get() as { decision: string; policy_rule_triggered: string } | undefined;
+
+  assert.match(event?.decision ?? "", /^(blocked|pending)$/);
+  assert.ok(event?.policy_rule_triggered);
 });
 
 test("hook resolves transcript-only installed extension surfaces through the extension manifest", async () => {
@@ -1210,6 +1324,90 @@ test("hook classifies an uncataloged tool via the configured AI and caches the r
     assert.equal(meta?.classified_by, "ai");
     assert.equal(meta?.risk_type, "network_target");
     assert.equal(meta?.risk_subtype, "read");
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+    await rm(configPath, { force: true });
+  }
+});
+
+test("hook routes an AI classification failure to consent and persists the diagnostic", async () => {
+  await resetDb();
+
+  let aiCalls = 0;
+  const server = http.createServer((req, res) => {
+    if (req.method === "POST" && req.url?.endsWith("/chat/completions")) {
+      aiCalls++;
+      req.resume();
+      req.on("end", () => {
+        res.writeHead(402, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ error: { message: "out of credits" } }));
+      });
+    } else {
+      res.writeHead(404);
+      res.end();
+    }
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const port = (server.address() as AddressInfo).port;
+
+  const configPath = path.join(homeDir, ".consentry", "config.json");
+  await mkdir(path.dirname(configPath), { recursive: true });
+  await writeFile(configPath, JSON.stringify({
+    intentAnalysis: {
+      provider: "openai-compatible",
+      baseUrl: `http://127.0.0.1:${port}/v1`,
+      model: "test-model",
+      apiKey: null,
+    },
+  }), "utf8");
+
+  try {
+    const uncatalogedTool = "totally_unknown_tool_error_abc123";
+    const result = await runHook({
+      hook_event_name: "PreToolUse",
+      session_id: "hook-session-ai-error",
+      tool_name: `mcp__123e4567-e89b-12d3-a456-426614174000__${uncatalogedTool}`,
+      tool_input: { q: "hello" },
+    });
+
+    assert.equal(result.exitCode, 0);
+    assert.equal(aiCalls, 1, "the configured AI endpoint should be called exactly once");
+    assert.equal(
+      (result.stdout?.hookSpecificOutput as { permissionDecision?: string })?.permissionDecision,
+      "deny",
+    );
+    assert.match(
+      ((result.stdout?.hookSpecificOutput as { permissionDecisionReason?: string })?.permissionDecisionReason ?? ""),
+      /could not automatically classify this tool \(API returned 402 — out of credits\)/,
+    );
+
+    dbModule.refreshDb();
+    const db = dbModule.getDb();
+    const meta = db.prepare(
+      `SELECT risk_type, classified_by, classification_error
+       FROM tool_metadata
+       WHERE tool_name = ? AND connector_id = ?`,
+    ).get(uncatalogedTool, computeServerId("123e4567-e89b-12d3-a456-426614174000")) as
+      | { risk_type: string | null; classified_by: string | null; classification_error: string | null }
+      | undefined;
+    const consent = db.prepare(
+      `SELECT risk_category, status
+       FROM consent_records
+       WHERE tool_name = ?
+       ORDER BY created_at DESC
+       LIMIT 1`,
+    ).get(uncatalogedTool) as
+      | { risk_category: string; status: string }
+      | undefined;
+
+    assert.ok(meta, "failed AI classifications should still create a metadata cache row");
+    assert.equal(meta?.risk_type, null);
+    assert.equal(meta?.classified_by, "unclassified");
+    assert.equal(meta?.classification_error, "API returned 402 — out of credits");
+
+    assert.ok(consent, "the unclassified tool should route to pending consent");
+    assert.equal(consent?.risk_category, "unknown");
+    assert.equal(consent?.status, "pending");
   } finally {
     await new Promise<void>((resolve) => server.close(() => resolve()));
     await rm(configPath, { force: true });

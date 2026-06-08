@@ -56,6 +56,10 @@ export default function EventDetailPanel({
           ? undefined
           : displayRow.resolution ?? undefined,
       riskCategory: displayRow.category,
+      description: displayRow.description,
+      gist: displayRow.gist,
+      classifiedBy: displayRow.classifiedBy,
+      modelUsed: displayRow.modelUsed,
       agent: displayRow.agent,
       triggerSource: displayRow.agentContext,
       declaredIntent: displayRow.declaredIntent,

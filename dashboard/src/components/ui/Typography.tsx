@@ -93,7 +93,7 @@ const variantDefaults: Record<
   stat: {
     as: "span",
     className:
-      "text-3xl font-light text-neutral-900 dark:text-neutral-100 leading-none",
+      "text-2xl md:text-3xl font-light text-neutral-900 dark:text-neutral-100 leading-none",
     allowedWeights: ["light", "normal"],
   },
 };

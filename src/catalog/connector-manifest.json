@@ -5959,9 +5959,11 @@
 },
 {
 "id": "frontend_design_loop_mcp",
-"displayName": "frontend-design-loop-mcp",
-"description": "Scheduled / background automation \u00b7 3 tools.",
+"displayName": "Claude Preview",
+"description": "In-memory / interactive session \u00b7 4 contextual tools.",
 "tools": [
+"preview_resize",
+"preview_screenshot",
 "preview_start",
 "preview_stop",
 "run_gates"

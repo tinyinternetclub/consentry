@@ -89,7 +89,7 @@ export default function ActivityFilterDropdown({
         : selectedValues.length === 2
           ? selectedLabels.join(", ")
           : `${selectedLabels.slice(0, 2).join(", ")} +${selectedValues.length - 2}`
-    : selectedOption?.label ?? placeholder;
+    : (selectedOption?.label ?? placeholder);
 
   function handleSelect(optionValue: string) {
     if (!multiSelect) {
@@ -115,9 +115,7 @@ export default function ActivityFilterDropdown({
             className,
           )}
         >
-          <span className="min-w-0 truncate">
-            {triggerLabel}
-          </span>
+          <span className="min-w-0 truncate">{triggerLabel}</span>
           <span className="flex items-center gap-2">
             {isActive && (
               <span className="rounded-[4px] bg-white/70 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.12em] text-neutral-600 dark:bg-neutral-700 dark:text-neutral-200">
@@ -127,9 +125,11 @@ export default function ActivityFilterDropdown({
             <ChevronDown
               className={cn(
                 "h-3.5 w-3.5 flex-shrink-0",
-                isActive ? "text-neutral-500 dark:text-neutral-300" : "text-neutral-400",
+                isActive
+                  ? "text-neutral-500 dark:text-neutral-300"
+                  : "text-neutral-400",
               )}
-              strokeWidth={1.5}
+              strokeWidth={1}
             />
           </span>
         </button>
@@ -147,7 +147,10 @@ export default function ActivityFilterDropdown({
           {showSearch && (
             <div className="px-1 pb-2">
               <div className="flex items-center gap-2 rounded-[4px] border border-neutral-200 bg-neutral-50 px-3 py-2 text-neutral-500 focus-within:border-neutral-300 focus-within:bg-white dark:border-neutral-800 dark:bg-neutral-950 dark:text-neutral-400 dark:focus-within:border-neutral-700">
-                <Search className="h-3.5 w-3.5 flex-shrink-0" strokeWidth={1.75} />
+                <Search
+                  className="h-3.5 w-3.5 flex-shrink-0"
+                  strokeWidth={1}
+                />
                 <input
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
@@ -161,7 +164,7 @@ export default function ActivityFilterDropdown({
                     onClick={() => setQuery("")}
                     className="rounded-full p-0.5 text-neutral-400 transition-colors hover:bg-neutral-200 hover:text-neutral-600 dark:hover:bg-neutral-800 dark:hover:text-neutral-200"
                   >
-                    <X className="h-3 w-3" strokeWidth={1.75} />
+                    <X className="h-3 w-3" strokeWidth={1} />
                   </button>
                 )}
               </div>
@@ -178,9 +181,11 @@ export default function ActivityFilterDropdown({
                 )}
               >
                 <span>{resolvedAnyLabel}</span>
-                {(!multiSelect ? value === null : selectedValues.length === 0) && (
+                {(!multiSelect
+                  ? value === null
+                  : selectedValues.length === 0) && (
                   <span className="absolute right-3 flex items-center text-neutral-500 dark:text-neutral-400">
-                    <Check className="h-3.5 w-3.5" strokeWidth={1.75} />
+                    <Check className="h-3.5 w-3.5" strokeWidth={1} />
                   </span>
                 )}
               </DropdownMenu.Item>
@@ -194,48 +199,49 @@ export default function ActivityFilterDropdown({
             </div>
           )}
 
-          {hasMatches && menuGroups.map((group, groupIndex) => (
-            <div key={group.label ?? `group-${groupIndex}`}>
-              {groupIndex > 0 && (
-                <DropdownMenu.Separator className="my-1 h-px bg-neutral-200 dark:bg-neutral-800" />
-              )}
-              {group.label && (
-                <div className="px-3 pb-1 pt-2 text-[11px] font-medium uppercase tracking-[0.12em] text-neutral-400 dark:text-neutral-500">
-                  {group.label}
-                </div>
-              )}
-              {group.options.map((option) => {
-                const isSelected = multiSelect
-                  ? selectedValues.includes(option.value)
-                  : option.value === value;
+          {hasMatches &&
+            menuGroups.map((group, groupIndex) => (
+              <div key={group.label ?? `group-${groupIndex}`}>
+                {groupIndex > 0 && (
+                  <DropdownMenu.Separator className="my-1 h-px bg-neutral-200 dark:bg-neutral-800" />
+                )}
+                {group.label && (
+                  <div className="px-3 pb-1 pt-2 text-[11px] font-medium uppercase tracking-[0.12em] text-neutral-400 dark:text-neutral-500">
+                    {group.label}
+                  </div>
+                )}
+                {group.options.map((option) => {
+                  const isSelected = multiSelect
+                    ? selectedValues.includes(option.value)
+                    : option.value === value;
 
-                return (
-                  <DropdownMenu.Item
-                    key={option.value}
-                    onSelect={(event) => {
-                      if (multiSelect) event.preventDefault();
-                      handleSelect(option.value);
-                    }}
-                    className={itemClassName}
-                  >
-                    <span className="inline-flex items-center gap-2">
-                      {option.icon ? (
-                        <span className="text-neutral-500 dark:text-neutral-400">
-                          {option.icon}
-                        </span>
-                      ) : null}
-                      <span>{option.label}</span>
-                    </span>
-                    {isSelected && (
-                      <span className="absolute right-3 flex items-center text-neutral-500 dark:text-neutral-400">
-                        <Check className="h-3.5 w-3.5" strokeWidth={1.75} />
+                  return (
+                    <DropdownMenu.Item
+                      key={option.value}
+                      onSelect={(event) => {
+                        if (multiSelect) event.preventDefault();
+                        handleSelect(option.value);
+                      }}
+                      className={itemClassName}
+                    >
+                      <span className="inline-flex items-center gap-2">
+                        {option.icon ? (
+                          <span className="text-neutral-500 dark:text-neutral-400">
+                            {option.icon}
+                          </span>
+                        ) : null}
+                        <span>{option.label}</span>
                       </span>
-                    )}
-                  </DropdownMenu.Item>
-                );
-              })}
-            </div>
-          ))}
+                      {isSelected && (
+                        <span className="absolute right-3 flex items-center text-neutral-500 dark:text-neutral-400">
+                          <Check className="h-3.5 w-3.5" strokeWidth={1} />
+                        </span>
+                      )}
+                    </DropdownMenu.Item>
+                  );
+                })}
+              </div>
+            ))}
         </DropdownMenu.Content>
       </DropdownMenu.Portal>
     </DropdownMenu.Root>

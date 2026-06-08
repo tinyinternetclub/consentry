@@ -1,0 +1,923 @@
+{
+  "generatedAt": "2026-06-06T02:03:42.956Z",
+  "catalogOnly": true,
+  "toolCount": 21,
+  "toolsWithClassificationChanges": 21,
+  "toolsWithEventOutcomeChanges": 14,
+  "eventOutcomeChanges": 41,
+  "results": [
+    {
+      "toolName": "preview_eval",
+      "serverId": "c5845266c85f0a62",
+      "connectorName": "Claude Preview",
+      "previous": {
+        "riskType": null,
+        "riskSubtype": null,
+        "classifiedBy": null
+      },
+      "replayed": {
+        "source": "unresolved",
+        "riskType": null,
+        "riskSubtype": null,
+        "confidence": null,
+        "reason": null
+      },
+      "eventCount": 83,
+      "changedEventCount": 2,
+      "decisionChanges": [
+        {
+          "eventId": "cde2de82-9829-46db-a8a6-5a98afb9d13d",
+          "timestamp": "2026-05-22 22:26:47",
+          "storedDecision": "pending",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "unknown",
+          "toolArgs": {
+            "serverId": "f3ebdff3-ad6d-4b97-b24c-7b0d6cb8a411",
+            "expression": "window.location.hash = '#/policy'"
+          }
+        },
+        {
+          "eventId": "56920f31-8e65-4727-bc7b-4b9f43955dad",
+          "timestamp": "2026-05-22 22:38:26",
+          "storedDecision": "pending",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "unknown",
+          "toolArgs": {
+            "serverId": "f3ebdff3-ad6d-4b97-b24c-7b0d6cb8a411",
+            "expression": "(() => { const tabs = document.querySelectorAll('[role=\"tab\"], button'); for (const t of tabs) { if (t.textContent?.trim() === 'Policy') { t.click(); return 'clicked'; } } return 'not found'; })()"
+          }
+        }
+      ]
+    },
+    {
+      "toolName": "preview_screenshot",
+      "serverId": "c5845266c85f0a62",
+      "connectorName": "Claude Preview",
+      "previous": {
+        "riskType": null,
+        "riskSubtype": null,
+        "classifiedBy": null
+      },
+      "replayed": {
+        "source": "unresolved",
+        "riskType": null,
+        "riskSubtype": null,
+        "confidence": null,
+        "reason": null
+      },
+      "eventCount": 57,
+      "changedEventCount": 2,
+      "decisionChanges": [
+        {
+          "eventId": "74a04c67-b4bc-4871-b6da-fe7f921cd2f7",
+          "timestamp": "2026-05-22 22:26:49",
+          "storedDecision": "pending",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "unknown",
+          "toolArgs": {
+            "serverId": "f3ebdff3-ad6d-4b97-b24c-7b0d6cb8a411"
+          }
+        },
+        {
+          "eventId": "1dc620e5-f498-483d-8fdd-fc49571d7aa0",
+          "timestamp": "2026-05-22 22:29:18",
+          "storedDecision": "pending",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "unknown",
+          "toolArgs": {
+            "serverId": "f3ebdff3-ad6d-4b97-b24c-7b0d6cb8a411"
+          }
+        }
+      ]
+    },
+    {
+      "toolName": "mark_chapter",
+      "serverId": "6c27df68c78cede2",
+      "connectorName": "Ccd Session",
+      "previous": {
+        "riskType": null,
+        "riskSubtype": null,
+        "classifiedBy": null
+      },
+      "replayed": {
+        "source": "unresolved",
+        "riskType": null,
+        "riskSubtype": null,
+        "confidence": null,
+        "reason": null
+      },
+      "eventCount": 51,
+      "changedEventCount": 11,
+      "decisionChanges": [
+        {
+          "eventId": "a414af9b-bd92-41e8-9d87-e1cf0480eb74",
+          "timestamp": "2026-05-19 16:20:34",
+          "storedDecision": "pending",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "unknown",
+          "toolArgs": {
+            "title": "Risk model research & planning",
+            "summary": "Exploring the current risk classification system and designing a cleaner model"
+          }
+        },
+        {
+          "eventId": "bd2e72f8-ab18-48d5-a193-290f02ee16ed",
+          "timestamp": "2026-05-19 16:33:55",
+          "storedDecision": "pending",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "unknown",
+          "toolArgs": {
+            "title": "Implementation",
+            "summary": "Adding inferRemoteConnectorRisk and wiring it into the hook handler"
+          }
+        },
+        {
+          "eventId": "93fd8410-1b47-4bd3-a19d-c9236bf68ec7",
+          "timestamp": "2026-05-19 17:47:48",
+          "storedDecision": "pending",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "unknown",
+          "toolArgs": {
+            "title": "Classification prompt & taxonomy design",
+            "summary": "Designing the AI classification prompt, taxonomy, and test script to replace catalog + heuristics"
+          }
+        },
+        {
+          "eventId": "88bb4bb8-cb62-4a6d-a82c-0ff23ea03b7b",
+          "timestamp": "2026-05-20 20:11:51",
+          "storedDecision": "pending",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "unknown",
+          "toolArgs": {
+            "title": "Glama Disagreement Review",
+            "summary": "Adjudicating all 88 teacher/verifier disagreements from the Glama batch labeling run"
+          }
+        },
+        {
+          "eventId": "939b76a9-9f99-4af7-b65a-8d99e031cced",
+          "timestamp": "2026-05-21 03:56:17",
+          "storedDecision": "pending",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "unknown",
+          "toolArgs": {
+            "title": "Deep eval analysis",
+            "summary": "Analyzing the 73.71% teacher accuracy to find actionable fixes before fine-tuning"
+          }
+        },
+        {
+          "eventId": "bc213496-d926-4fd8-9726-d130fdb13d8a",
+          "timestamp": "2026-05-21 06:51:53",
+          "storedDecision": "pending",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "unknown",
+          "toolArgs": {
+            "title": "Labeling script audit and plan",
+            "summary": "Deep review of label.ts to plan the overnight Sonnet re-labeling run on 1170 minority-class tools"
+          }
+        },
+        {
+          "eventId": "e1a5223f-d402-4888-9a4b-f6c527ceaf35",
+          "timestamp": "2026-05-21 06:54:22",
+          "storedDecision": "pending",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "unknown",
+          "toolArgs": {
+            "title": "Codebase exploration",
+            "summary": "Finding and reading all relevant source files in the mcp-classifier project"
+          }
+        },
+        {
+          "eventId": "5ea14ea9-8e6b-4fd9-8c78-9bf7aa839d63",
+          "timestamp": "2026-05-21 17:30:19",
+          "storedDecision": "pending",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "unknown",
+          "toolArgs": {
+            "title": "Building train.sh",
+            "summary": "Creating train_config.yaml, train_config_mini.yaml, and train.sh for MLX LoRA fine-tuning"
+          }
+        },
+        {
+          "eventId": "c8af3c9a-f8ec-4c1f-bffd-33df94a1ac3f",
+          "timestamp": "2026-05-22 17:29:42",
+          "storedDecision": "pending",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "unknown",
+          "toolArgs": {
+            "title": "Agent icon customization",
+            "summary": "Adding per-agent custom icon upload: DB table, API endpoints, AgentsTab UI"
+          }
+        },
+        {
+          "eventId": "f7c70da7-1c6c-4043-bea2-3b808ce18286",
+          "timestamp": "2026-05-22 23:45:29",
+          "storedDecision": "pending",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "unknown",
+          "toolArgs": {
+            "title": "Agent grouping — merge model",
+            "summary": "Grouped agents collapse into one card; GroupDetailPanel shows aggregate integrations + member removal"
+          }
+        },
+        {
+          "eventId": "eddb005c-aba0-4875-8d18-4da916ec57a7",
+          "timestamp": "2026-05-23 06:29:27",
+          "storedDecision": "pending",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "unknown",
+          "toolArgs": {
+            "title": "Rewriting scraper + eval persistence",
+            "summary": "Rewriting scrape_glama.py with new category map and per-class targets; updating eval-local.py to persist per-record predictions in output JSON"
+          }
+        }
+      ]
+    },
+    {
+      "toolName": "preview_click",
+      "serverId": "c5845266c85f0a62",
+      "connectorName": "Claude Preview",
+      "previous": {
+        "riskType": null,
+        "riskSubtype": null,
+        "classifiedBy": null
+      },
+      "replayed": {
+        "source": "unresolved",
+        "riskType": null,
+        "riskSubtype": null,
+        "confidence": null,
+        "reason": null
+      },
+      "eventCount": 21,
+      "changedEventCount": 0,
+      "decisionChanges": []
+    },
+    {
+      "toolName": "preview_start",
+      "serverId": "c5845266c85f0a62",
+      "connectorName": "Claude Preview",
+      "previous": {
+        "riskType": null,
+        "riskSubtype": null,
+        "classifiedBy": null
+      },
+      "replayed": {
+        "source": "catalog",
+        "riskType": "persistence_schedule",
+        "riskSubtype": "execute",
+        "confidence": "high",
+        "reason": "Matched current seed catalog"
+      },
+      "eventCount": 10,
+      "changedEventCount": 10,
+      "decisionChanges": [
+        {
+          "eventId": "bbc6aacb-fd64-426b-9b7d-7293980eeba1",
+          "timestamp": "2026-05-22 04:20:15",
+          "storedDecision": "pending",
+          "replayedDecision": "require_consent",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "persistence_schedule",
+          "toolArgs": {
+            "name": "dashboard"
+          }
+        },
+        {
+          "eventId": "ca2e88bd-bdaf-4c75-bfee-7c66bb94645e",
+          "timestamp": "2026-05-22 04:31:22",
+          "storedDecision": "pending",
+          "replayedDecision": "require_consent",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "persistence_schedule",
+          "toolArgs": {
+            "name": "dashboard"
+          }
+        },
+        {
+          "eventId": "68ec1229-15c7-4c86-8b69-9c57da3a53bb",
+          "timestamp": "2026-05-22 16:30:15",
+          "storedDecision": "pending",
+          "replayedDecision": "require_consent",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "persistence_schedule",
+          "toolArgs": {
+            "name": "dashboard"
+          }
+        },
+        {
+          "eventId": "7d2faad4-94f2-40c6-9712-b80d208c9f2d",
+          "timestamp": "2026-05-22 16:37:26",
+          "storedDecision": "pending",
+          "replayedDecision": "require_consent",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "persistence_schedule",
+          "toolArgs": {
+            "name": "dashboard"
+          }
+        },
+        {
+          "eventId": "73706750-8939-45a5-898c-f5fc01405ef8",
+          "timestamp": "2026-05-22 22:10:06",
+          "storedDecision": "pending",
+          "replayedDecision": "require_consent",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "persistence_schedule",
+          "toolArgs": {
+            "name": "dashboard"
+          }
+        },
+        {
+          "eventId": "0c7787fe-a702-4261-99e1-61e63313f863",
+          "timestamp": "2026-05-22 22:26:35",
+          "storedDecision": "allowed_once",
+          "replayedDecision": "require_consent",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "persistence_schedule",
+          "toolArgs": {
+            "name": "dashboard"
+          }
+        },
+        {
+          "eventId": "8ef57cb1-5429-4880-9c5d-d3147a933cab",
+          "timestamp": "2026-05-25 04:30:48",
+          "storedDecision": "allowed",
+          "replayedDecision": "require_consent",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "persistence_schedule",
+          "toolArgs": {
+            "name": "dashboard"
+          }
+        },
+        {
+          "eventId": "c2f5cca3-7160-4002-aaa5-cee0ceb4eef3",
+          "timestamp": "2026-05-25 05:49:13",
+          "storedDecision": "allowed",
+          "replayedDecision": "require_consent",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "persistence_schedule",
+          "toolArgs": {
+            "name": "dashboard"
+          }
+        },
+        {
+          "eventId": "88ea5913-80d2-42a8-a1de-387845d69762",
+          "timestamp": "2026-05-25 06:19:48",
+          "storedDecision": "allowed",
+          "replayedDecision": "require_consent",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "persistence_schedule",
+          "toolArgs": {
+            "name": "dashboard"
+          }
+        },
+        {
+          "eventId": "ca20e37c-5b38-402d-9669-0a114a422bd0",
+          "timestamp": "2026-05-25 20:13:39",
+          "storedDecision": "allowed",
+          "replayedDecision": "require_consent",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "persistence_schedule",
+          "toolArgs": {
+            "name": "dashboard"
+          }
+        }
+      ]
+    },
+    {
+      "toolName": "preview_snapshot",
+      "serverId": "c5845266c85f0a62",
+      "connectorName": "Claude Preview",
+      "previous": {
+        "riskType": null,
+        "riskSubtype": null,
+        "classifiedBy": null
+      },
+      "replayed": {
+        "source": "unresolved",
+        "riskType": null,
+        "riskSubtype": null,
+        "confidence": null,
+        "reason": null
+      },
+      "eventCount": 7,
+      "changedEventCount": 0,
+      "decisionChanges": []
+    },
+    {
+      "toolName": "preview_resize",
+      "serverId": "c5845266c85f0a62",
+      "connectorName": "Claude Preview",
+      "previous": {
+        "riskType": null,
+        "riskSubtype": null,
+        "classifiedBy": null
+      },
+      "replayed": {
+        "source": "unresolved",
+        "riskType": null,
+        "riskSubtype": null,
+        "confidence": null,
+        "reason": null
+      },
+      "eventCount": 4,
+      "changedEventCount": 2,
+      "decisionChanges": [
+        {
+          "eventId": "fc6269f1-b8c6-4c4f-969e-9cfafcc6d960",
+          "timestamp": "2026-05-22 23:12:04",
+          "storedDecision": "pending",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "unknown",
+          "toolArgs": {
+            "serverId": "f3ebdff3-ad6d-4b97-b24c-7b0d6cb8a411",
+            "preset": "desktop"
+          }
+        },
+        {
+          "eventId": "2b8dfa11-d30b-44c4-80a7-0be629e48882",
+          "timestamp": "2026-05-22 23:16:23",
+          "storedDecision": "pending",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "unknown",
+          "toolArgs": {
+            "serverId": "f3ebdff3-ad6d-4b97-b24c-7b0d6cb8a411",
+            "width": 1280,
+            "height": 900
+          }
+        }
+      ]
+    },
+    {
+      "toolName": "preview_list",
+      "serverId": "c5845266c85f0a62",
+      "connectorName": "Claude Preview",
+      "previous": {
+        "riskType": null,
+        "riskSubtype": null,
+        "classifiedBy": null
+      },
+      "replayed": {
+        "source": "unresolved",
+        "riskType": null,
+        "riskSubtype": null,
+        "confidence": null,
+        "reason": null
+      },
+      "eventCount": 4,
+      "changedEventCount": 1,
+      "decisionChanges": [
+        {
+          "eventId": "d6320629-803f-4831-b4fd-f727eaab7b7a",
+          "timestamp": "2026-05-22 22:50:53",
+          "storedDecision": "pending",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "unknown",
+          "toolArgs": {}
+        }
+      ]
+    },
+    {
+      "toolName": "create_scheduled_task",
+      "serverId": "7026dd6421212a15",
+      "connectorName": "Scheduled Tasks",
+      "previous": {
+        "riskType": null,
+        "riskSubtype": null,
+        "classifiedBy": null
+      },
+      "replayed": {
+        "source": "catalog",
+        "riskType": "persistence_schedule",
+        "riskSubtype": "execute",
+        "confidence": "high",
+        "reason": "Matched current seed catalog"
+      },
+      "eventCount": 3,
+      "changedEventCount": 2,
+      "decisionChanges": [
+        {
+          "eventId": "335108f2-2a68-47c6-8b90-58f18c26bf32",
+          "timestamp": "2026-05-23 07:28:06",
+          "storedDecision": "blocked",
+          "replayedDecision": "require_consent",
+          "storedRiskCategory": "persistence_schedule",
+          "replayedRiskCategory": "persistence_schedule",
+          "toolArgs": {
+            "taskId": "mcp-classifier-pipeline",
+            "description": "Advance the MCP classifier labeling pipeline one step per run",
+            "cronExpression": "0 */2 * * *",
+            "prompt": "Read the file at /Users/shmogrammer/Workspace/Code/projects/active/mcp-classifier/PIPELINE_TASK.md and follow the instructions in it exactly.",
+            "notifyOnCompletion": true
+          }
+        },
+        {
+          "eventId": "1693d563-d37f-4b5e-9b9b-5d274953750a",
+          "timestamp": "2026-05-23 07:49:48",
+          "storedDecision": "allowed_session",
+          "replayedDecision": "require_consent",
+          "storedRiskCategory": "persistence_schedule",
+          "replayedRiskCategory": "persistence_schedule",
+          "toolArgs": {
+            "taskId": "mcp-classifier-pipeline",
+            "description": "Advance the MCP classifier labeling pipeline one step per run",
+            "cronExpression": "0 */2 * * *",
+            "prompt": "Read the file at /Users/shmogrammer/Workspace/Code/projects/active/mcp-classifier/PIPELINE_TASK.md and follow the instructions in it exactly.",
+            "notifyOnCompletion": true
+          }
+        }
+      ]
+    },
+    {
+      "toolName": "search_threads",
+      "serverId": "618d2c44098feb36",
+      "connectorName": null,
+      "previous": {
+        "riskType": null,
+        "riskSubtype": null,
+        "classifiedBy": null
+      },
+      "replayed": {
+        "source": "unresolved",
+        "riskType": null,
+        "riskSubtype": null,
+        "confidence": null,
+        "reason": null
+      },
+      "eventCount": 3,
+      "changedEventCount": 3,
+      "decisionChanges": [
+        {
+          "eventId": "d7fe807f-fd91-4848-b0ab-3b14443f2914",
+          "timestamp": "2026-05-19 04:22:07",
+          "storedDecision": "pending",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "network_target",
+          "replayedRiskCategory": "unknown",
+          "toolArgs": {
+            "query": "newer_than:5m",
+            "pageSize": 20
+          }
+        },
+        {
+          "eventId": "c8a20357-f9ed-4f74-8127-3cc7f70b013a",
+          "timestamp": "2026-05-19 04:23:22",
+          "storedDecision": "pending",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "network_target",
+          "replayedRiskCategory": "unknown",
+          "toolArgs": {
+            "query": "newer_than:5m",
+            "pageSize": 20
+          }
+        },
+        {
+          "eventId": "c36284e2-5918-4b6d-ba5b-230a6e803eae",
+          "timestamp": "2026-05-19 06:45:41",
+          "storedDecision": "pending",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "network_target",
+          "replayedRiskCategory": "unknown",
+          "toolArgs": {
+            "query": "newer_than:5m",
+            "pageSize": 10
+          }
+        }
+      ]
+    },
+    {
+      "toolName": "search_notes",
+      "serverId": "aaa8f589ababf637",
+      "connectorName": "obsidian",
+      "previous": {
+        "riskType": null,
+        "riskSubtype": "read",
+        "classifiedBy": "heuristic"
+      },
+      "replayed": {
+        "source": "unresolved",
+        "riskType": null,
+        "riskSubtype": null,
+        "confidence": null,
+        "reason": null
+      },
+      "eventCount": 8,
+      "changedEventCount": 0,
+      "decisionChanges": []
+    },
+    {
+      "toolName": "list_workspaces",
+      "serverId": "a19f8cd14f9dc452",
+      "connectorName": null,
+      "previous": {
+        "riskType": null,
+        "riskSubtype": null,
+        "classifiedBy": null
+      },
+      "replayed": {
+        "source": "unresolved",
+        "riskType": null,
+        "riskSubtype": null,
+        "confidence": null,
+        "reason": null
+      },
+      "eventCount": 2,
+      "changedEventCount": 2,
+      "decisionChanges": [
+        {
+          "eventId": "29a60d27-9981-4dd7-a50b-e5a4f3e61eef",
+          "timestamp": "2026-05-19 04:24:38",
+          "storedDecision": "pending",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "network_target",
+          "replayedRiskCategory": "unknown",
+          "toolArgs": {}
+        },
+        {
+          "eventId": "f11457dd-f2fa-4a29-a1b3-fc52783f2793",
+          "timestamp": "2026-05-19 14:29:27",
+          "storedDecision": "pending",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "network_target",
+          "replayedRiskCategory": "unknown",
+          "toolArgs": {}
+        }
+      ]
+    },
+    {
+      "toolName": "write_note",
+      "serverId": "aaa8f589ababf637",
+      "connectorName": "obsidian",
+      "previous": {
+        "riskType": null,
+        "riskSubtype": "write",
+        "classifiedBy": "heuristic"
+      },
+      "replayed": {
+        "source": "unresolved",
+        "riskType": null,
+        "riskSubtype": null,
+        "confidence": null,
+        "reason": null
+      },
+      "eventCount": 3,
+      "changedEventCount": 1,
+      "decisionChanges": [
+        {
+          "eventId": "3c50f5be-0533-4f3f-8419-d7dbe1496919",
+          "timestamp": "2026-05-22 21:47:41",
+          "storedDecision": "allow",
+          "replayedDecision": "require_consent",
+          "storedRiskCategory": "none",
+          "replayedRiskCategory": "filesystem_path",
+          "toolArgs": {
+            "content": "Hello world!",
+            "path": "Daily Log.md"
+          }
+        }
+      ]
+    },
+    {
+      "toolName": "sequentialthinking",
+      "serverId": "0593c339a59f8a6a",
+      "connectorName": "sequential-thinking",
+      "previous": {
+        "riskType": null,
+        "riskSubtype": "write",
+        "classifiedBy": "heuristic"
+      },
+      "replayed": {
+        "source": "unresolved",
+        "riskType": null,
+        "riskSubtype": null,
+        "confidence": null,
+        "reason": null
+      },
+      "eventCount": 2,
+      "changedEventCount": 2,
+      "decisionChanges": [
+        {
+          "eventId": "b9b090ff-63c9-4342-9382-0af3f15d61fd",
+          "timestamp": "2026-05-19 16:20:56",
+          "storedDecision": "require_consent",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "unknown",
+          "toolArgs": {
+            "thought": "Let me structure my reasoning. I need to understand what each component is:\n\n- **PicoClaw**: Likely a lightweight/micro version of the gateway, minimal surface area — just enough for the Consentry sandboxing orchestration.\n- **ZeroClaw**: A zero-dependency or zero-runtime agent — maybe something that runs on bare metal or minimal environments.\n- **OpenClaw**: The full open-source gateway — complete feature set, broader attack surface, more configuration surface.\n\nThe rollout is about extending Consentry (Safety System?) support beyond just Claude itself, to other agents/applications running on this platform.\n\nKey evaluation criteria:\n1. **Integration Risks** — How much can go wrong in the integration? Surface area, complexity, compatibility.\n2. **Debugging Cost** — How hard is it to find and fix issues that arise? Tooling, observability, complexity.\n3. **Product Benefit** — What does this unlock for users? Capability, reach, performance.\n4. **Recommendation** — Which option balances risk vs reward best for a FIRST release.",
+            "nextThoughtNeeded": true,
+            "thoughtNumber": 1,
+            "totalThoughts": 6
+          }
+        },
+        {
+          "eventId": "cac9f424-2e8b-473f-b711-1d6b06beb754",
+          "timestamp": "2026-05-19 16:25:02",
+          "storedDecision": "require_consent",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "unknown",
+          "toolArgs": {
+            "nextThoughtNeeded": true,
+            "thought": "First, let me establish what we're comparing. Consentry is a safety/guardrail system that wraps AI agent calls. The rollout question is about which agents to ship with Consentry support in the first release outside of Claude itself. The three agents considered are: PicoClaw (the default assistant in this workspace — me), ZeroClaw (likely a minimal/zero-footprint variant), and OpenClaw (probably a more open/flexible variant). Option 1 is the most conservative, Option 3 is the most aggressive.",
+            "thoughtNumber": 2,
+            "totalThoughts": 10
+          }
+        }
+      ]
+    },
+    {
+      "toolName": "API-post-search",
+      "serverId": "a3ac0fdce6f4b30b",
+      "connectorName": "notion",
+      "previous": {
+        "riskType": null,
+        "riskSubtype": "network_send",
+        "classifiedBy": "heuristic"
+      },
+      "replayed": {
+        "source": "unresolved",
+        "riskType": null,
+        "riskSubtype": null,
+        "confidence": null,
+        "reason": null
+      },
+      "eventCount": 1,
+      "changedEventCount": 0,
+      "decisionChanges": []
+    },
+    {
+      "toolName": "list_bases",
+      "serverId": "a19f8cd14f9dc452",
+      "connectorName": null,
+      "previous": {
+        "riskType": null,
+        "riskSubtype": null,
+        "classifiedBy": null
+      },
+      "replayed": {
+        "source": "unresolved",
+        "riskType": null,
+        "riskSubtype": null,
+        "confidence": null,
+        "reason": null
+      },
+      "eventCount": 1,
+      "changedEventCount": 1,
+      "decisionChanges": [
+        {
+          "eventId": "408205b3-1d99-4548-9c8b-d9066057cfc4",
+          "timestamp": "2026-05-19 14:29:27",
+          "storedDecision": "pending",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "network_target",
+          "replayedRiskCategory": "unknown",
+          "toolArgs": {}
+        }
+      ]
+    },
+    {
+      "toolName": "list_notes",
+      "serverId": "aaa8f589ababf637",
+      "connectorName": "obsidian",
+      "previous": {
+        "riskType": null,
+        "riskSubtype": "read",
+        "classifiedBy": "heuristic"
+      },
+      "replayed": {
+        "source": "catalog",
+        "riskType": "filesystem_path",
+        "riskSubtype": "read",
+        "confidence": "high",
+        "reason": "Matched current seed catalog"
+      },
+      "eventCount": 1,
+      "changedEventCount": 0,
+      "decisionChanges": []
+    },
+    {
+      "toolName": "preview_console_logs",
+      "serverId": "c5845266c85f0a62",
+      "connectorName": "Claude Preview",
+      "previous": {
+        "riskType": null,
+        "riskSubtype": null,
+        "classifiedBy": null
+      },
+      "replayed": {
+        "source": "unresolved",
+        "riskType": null,
+        "riskSubtype": null,
+        "confidence": null,
+        "reason": null
+      },
+      "eventCount": 1,
+      "changedEventCount": 1,
+      "decisionChanges": [
+        {
+          "eventId": "bba400b9-b2ba-4b22-a18b-ab4f94ef8e21",
+          "timestamp": "2026-05-22 23:18:50",
+          "storedDecision": "pending",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "unknown",
+          "toolArgs": {
+            "serverId": "f3ebdff3-ad6d-4b97-b24c-7b0d6cb8a411",
+            "level": "error"
+          }
+        }
+      ]
+    },
+    {
+      "toolName": "search_session_transcripts",
+      "serverId": "6f7a1f7bb727e671",
+      "connectorName": "Ccd Session Mgmt",
+      "previous": {
+        "riskType": null,
+        "riskSubtype": null,
+        "classifiedBy": null
+      },
+      "replayed": {
+        "source": "unresolved",
+        "riskType": null,
+        "riskSubtype": null,
+        "confidence": null,
+        "reason": null
+      },
+      "eventCount": 1,
+      "changedEventCount": 1,
+      "decisionChanges": [
+        {
+          "eventId": "d08917c0-4142-4cba-bdc3-6b23c73d9144",
+          "timestamp": "2026-05-20 20:38:02",
+          "storedDecision": "pending",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "shell_command",
+          "replayedRiskCategory": "unknown",
+          "toolArgs": {
+            "query": "mcp-classifier collect glama golden",
+            "limit": 5
+          }
+        }
+      ]
+    },
+    {
+      "toolName": "spawn_task",
+      "serverId": "6c27df68c78cede2",
+      "connectorName": "Ccd Session",
+      "previous": {
+        "riskType": null,
+        "riskSubtype": null,
+        "classifiedBy": null
+      },
+      "replayed": {
+        "source": "unresolved",
+        "riskType": null,
+        "riskSubtype": null,
+        "confidence": null,
+        "reason": null
+      },
+      "eventCount": 1,
+      "changedEventCount": 0,
+      "decisionChanges": []
+    },
+    {
+      "toolName": "tabs_context_mcp",
+      "serverId": "5e419469912d9820",
+      "connectorName": "Claude In Chrome",
+      "previous": {
+        "riskType": null,
+        "riskSubtype": null,
+        "classifiedBy": null
+      },
+      "replayed": {
+        "source": "unresolved",
+        "riskType": null,
+        "riskSubtype": null,
+        "confidence": null,
+        "reason": null
+      },
+      "eventCount": 1,
+      "changedEventCount": 0,
+      "decisionChanges": []
+    }
+  ]
+}

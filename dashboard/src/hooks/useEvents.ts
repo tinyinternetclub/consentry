@@ -39,6 +39,10 @@ export interface ApiEvent {
   server_name?: string | null;
   connector_name?: string | null;
   tool_name: string;
+  tool_description?: string | null;
+  tool_gist?: string | null;
+  classified_by?: string | null;
+  model_used?: string | null;
   risk_category: string;
   risk_level: "low" | "medium" | "high";
   tool_domain?: string | null;

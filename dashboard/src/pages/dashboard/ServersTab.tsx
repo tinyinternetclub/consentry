@@ -30,6 +30,9 @@ import {
   Search,
   ChevronDown,
   Bot,
+  Check,
+  X,
+  Pencil,
 } from "lucide-react";
 import type { ElementType } from "react";
 import { Typography } from "../../components/ui/Typography";
@@ -61,7 +64,7 @@ import { useExtensions, type ExtensionEntry } from "../../hooks/useExtensions";
 // ---------------------------------------------------------------------------
 
 type Source = "registry" | "manual" | "auto-detected";
-type ClassifiedBy = "catalog" | "ai" | "heuristic";
+type ClassifiedBy = "catalog" | "ai" | "unclassified";
 type SortMode = "risk" | "alpha";
 
 interface DashboardStatus {
@@ -173,8 +176,8 @@ const CLASSIFIED_CONFIG: Record<
     icon: Sparkles,
     iconClass: "text-violet-400 dark:text-violet-500",
   },
-  heuristic: {
-    label: "Labeled automatically",
+  unclassified: {
+    label: "Not yet reviewed",
     icon: Wand2,
     iconClass: "text-neutral-400 dark:text-neutral-500",
   },
@@ -257,7 +260,7 @@ function ProtectionBadge({
         aria-label="Policy on"
         className="inline-flex items-center rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-neutral-700 dark:focus-visible:ring-offset-neutral-950"
       >
-        <ShieldCheck className="w-4 h-4 text-sage-500" strokeWidth={1.5} />
+        <ShieldCheck className="w-4 h-4 text-sage-500" strokeWidth={1} />
       </button>
     </Tooltip>
   ) : (
@@ -267,7 +270,7 @@ function ProtectionBadge({
         aria-label="Policy off"
         className="inline-flex items-center rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-neutral-700 dark:focus-visible:ring-offset-neutral-950"
       >
-        <ShieldOff className="w-4 h-4 text-amber-500" strokeWidth={1.5} />
+        <ShieldOff className="w-4 h-4 text-amber-500" strokeWidth={1} />
       </button>
     </Tooltip>
   );
@@ -388,7 +391,7 @@ function ServerDetailPanel({
                   {SOURCE_LABELS[server.source]}
                   <ExternalLink
                     className="w-3 h-3 flex-shrink-0"
-                    strokeWidth={1.5}
+                    strokeWidth={1}
                   />
                 </a>
               ) : (
@@ -467,13 +470,15 @@ function ServerDetailPanel({
                       <RiskBadge risk={tool.riskLevel} />
                     </div>
                     {(() => {
-                      const cfg = CLASSIFIED_CONFIG[tool.classifiedBy];
+                      const cfg =
+                        CLASSIFIED_CONFIG[tool.classifiedBy as ClassifiedBy] ??
+                        CLASSIFIED_CONFIG.unclassified;
                       const CfgIcon = cfg.icon;
                       return (
                         <div className="flex items-center gap-1 mt-1.5">
                           <CfgIcon
                             className={`w-3 h-3 flex-shrink-0 ${cfg.iconClass}`}
-                            strokeWidth={1.5}
+                            strokeWidth={1}
                           />
                           <Typography
                             variant="muted"
@@ -527,12 +532,28 @@ function ConnectorDetailPanel({
   connector,
   agents = [],
   onClose,
+  onRename,
 }: {
   connector: ConnectorEntry | null;
   agents?: string[];
   onClose: () => void;
+  onRename?: (id: string, alias: string) => Promise<void>;
 }) {
   const [sort, setSort] = useState<SortMode>("risk");
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState("");
+  const [saving, setSaving] = useState(false);
+  const nameInputRef = useRef<HTMLInputElement>(null);
+
+  // Reset the editor whenever a different connector is opened.
+  useEffect(() => {
+    setEditing(false);
+    setDraft(connector?.alias ?? "");
+  }, [connector?.id, connector?.alias]);
+
+  useEffect(() => {
+    if (editing) nameInputRef.current?.focus();
+  }, [editing]);
 
   const sortedTools = [...(connector?.tools ?? [])].sort((a, b) => {
     const aLevel = riskLevelFromCatalog(a.riskType, a.riskSubtype);
@@ -541,9 +562,76 @@ function ConnectorDetailPanel({
     return RISK_ORDER.indexOf(aLevel) - RISK_ORDER.indexOf(bLevel);
   });
 
+  const saveName = async () => {
+    if (!connector || !onRename || saving) return;
+    setSaving(true);
+    try {
+      await onRename(connector.id, draft);
+      setEditing(false);
+    } finally {
+      setSaving(false);
+    }
+  };
+  const cancelName = () => {
+    setDraft(connector?.alias ?? "");
+    setEditing(false);
+  };
+  const onNameKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter") void saveName();
+    if (e.key === "Escape") cancelName();
+  };
+
+  // Editor for the connector display name — lives in the panel body (a
+  // "Display name" row), mirroring the agent detail panel, so the header stays
+  // a stable, non-shifting title.
+  const displayNameEditor =
+    editing && onRename ? (
+      <div className="flex items-center gap-1.5">
+        <input
+          ref={nameInputRef}
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={onNameKeyDown}
+          placeholder={connector?.displayName ?? ""}
+          className="w-full min-w-0 rounded border border-neutral-300 bg-white px-2 py-0.5 text-[14px] text-neutral-900 outline-none focus:border-neutral-500 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-100"
+        />
+        <button
+          onClick={() => void saveName()}
+          disabled={saving}
+          className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded text-emerald-600 transition-colors hover:bg-emerald-50 dark:hover:bg-emerald-950/30"
+          aria-label="Save name"
+        >
+          <Check className="h-3 w-3" strokeWidth={2} />
+        </button>
+        <button
+          onClick={cancelName}
+          className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-600 dark:hover:bg-neutral-800"
+          aria-label="Cancel rename"
+        >
+          <X className="h-3 w-3" strokeWidth={1.5} />
+        </button>
+      </div>
+    ) : (
+      <button
+        onClick={() => onRename && setEditing(true)}
+        className="flex items-center gap-1.5 text-left"
+        aria-label="Edit display name"
+      >
+        <span className="text-[14px] text-neutral-700 dark:text-neutral-300">
+          {connector?.displayName ?? ""}
+        </span>
+        {onRename && (
+          <Pencil
+            className="h-3 w-3 flex-shrink-0 text-neutral-400 dark:text-neutral-500"
+            strokeWidth={1.5}
+          />
+        )}
+      </button>
+    );
+
   const panelTitle = (
-    <div className="flex items-center justify-between w-full">
-      <span className="text-[26px] font-normal tracking-tight text-neutral-900 dark:text-neutral-100 leading-none">
+    <div className="flex items-center justify-between w-full gap-3">
+      <span className="text-[26px] font-normal tracking-tight text-neutral-900 dark:text-neutral-100 leading-tight break-words">
         {connector?.displayName ?? ""}
       </span>
       <ProtectionBadge isProtected={connector?.hookActive ?? false} />
@@ -567,7 +655,36 @@ function ConnectorDetailPanel({
             >
               {connector.description}
             </Typography>
-            <div className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5">
+            <div className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 items-center">
+              {onRename && (
+                <>
+                  <Typography
+                    variant="muted"
+                    className="text-[12px] text-neutral-400 dark:text-neutral-600 whitespace-nowrap"
+                  >
+                    Display name
+                  </Typography>
+                  {displayNameEditor}
+                </>
+              )}
+
+              {onRename && connector.alias && (
+                <>
+                  <Typography
+                    variant="muted"
+                    className="text-[12px] text-neutral-400 dark:text-neutral-600 whitespace-nowrap"
+                  >
+                    Internal ID
+                  </Typography>
+                  <Typography
+                    variant="muted"
+                    className="text-[12px] text-neutral-500 dark:text-neutral-500 break-all"
+                  >
+                    {connector.id}
+                  </Typography>
+                </>
+              )}
+
               {agents.length > 0 && (
                 <>
                   <Typography
@@ -681,7 +798,7 @@ function ConnectorDetailPanel({
                     <div className="flex items-center gap-1 mt-1.5">
                       <CfgIcon
                         className={`w-3 h-3 flex-shrink-0 ${cfg.iconClass}`}
-                        strokeWidth={1.5}
+                        strokeWidth={1}
                       />
                       <Typography
                         variant="muted"
@@ -742,7 +859,7 @@ function AgentAvatarStack({
               ) : (
                 <Bot
                   className="w-3 h-3 text-neutral-400 dark:text-neutral-500"
-                  strokeWidth={1.5}
+                  strokeWidth={1}
                 />
               )}
             </div>
@@ -865,7 +982,7 @@ function ServerCard({
           <div className="w-9 h-9 rounded-lg bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center">
             <Icon
               className="w-[18px] h-[18px] text-neutral-500 dark:text-neutral-400"
-              strokeWidth={1.5}
+              strokeWidth={1}
             />
           </div>
           <AgentAvatarStack agents={agents} agentIcons={agentIcons} />
@@ -1192,7 +1309,15 @@ const ServersTab = forwardRef(function ServersTab(
   const [interceptedScrolled, setInterceptedScrolled] = useState(false);
   const interceptedScrollRef = useRef<HTMLDivElement>(null);
 
-  useImperativeHandle(ref, () => ({ reload }), [reload]);
+  useImperativeHandle(
+    ref,
+    () => ({
+      reload: async () => {
+        await Promise.all([reload(), reloadConnectors()]);
+      },
+    }),
+    [reload, reloadConnectors],
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -1348,7 +1473,7 @@ const ServersTab = forwardRef(function ServersTab(
           : "Automatic protection is off. Newly detected servers will still appear here, but they will stay unprotected until you protect them manually.";
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-5 md:space-y-10">
       {/* Stats */}
       <section>
         <ThreeColumnBar
@@ -1391,7 +1516,7 @@ const ServersTab = forwardRef(function ServersTab(
 
       {/* Local server cards */}
       <section>
-        <Divider className="mb-10" />
+        <Divider className="mb-8 md:mb-10" />
         <SectionHeader
           title="Local servers"
           description="These servers run on your machine. With protection on, Consentry reviews their tool calls using your current policy."
@@ -1430,7 +1555,7 @@ const ServersTab = forwardRef(function ServersTab(
                   <div className="relative w-48">
                     <Search
                       className="pointer-events-none absolute right-1 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400"
-                      strokeWidth={1.75}
+                      strokeWidth={1}
                     />
                     <input
                       type="search"
@@ -1491,7 +1616,7 @@ const ServersTab = forwardRef(function ServersTab(
                       <Typography
                         variant="small"
                         uppercase
-                        className="text-[10px] text-neutral-400 dark:text-neutral-600"
+                        className="pl-2 text-[10px] text-neutral-400 dark:text-neutral-600"
                       >
                         Automatic protection:
                       </Typography>
@@ -1526,7 +1651,7 @@ const ServersTab = forwardRef(function ServersTab(
       {/* Installed extension cards — hidden: extensions can’t be intercepted, surfacing them adds no value */}
       {/* {extensions.length > 0 && (
         <section>
-          <Divider className="mb-10" />
+          <Divider className="mb-8 md:mb-10" />
           <SectionHeader
             title="Installed extensions"
             description="Discovered from Claude’s extension registry and settings. Consentry can detect these extensions, but does not currently intercept their tool calls."
@@ -1546,7 +1671,7 @@ const ServersTab = forwardRef(function ServersTab(
 
       {/* Remote connector cards */}
       <section>
-        <Divider className="mb-10" />
+        <Divider className="mb-8 md:mb-10" />
         <SectionHeader
           title="Remote connectors"
           description="Remote connectors Consentry has detected — from hook-compatible AI clients (intercepted) or web-based AI clients (not intercepted)."
@@ -1575,7 +1700,7 @@ const ServersTab = forwardRef(function ServersTab(
             return (
               <div>
                 {/* Title row */}
-                <div className="mb-4">
+                <div className="mt-8 md:mt-0 mb-4">
                   <Typography variant="small" uppercase>
                     Intercepted connectors
                   </Typography>
@@ -1586,7 +1711,7 @@ const ServersTab = forwardRef(function ServersTab(
                     <div className="relative w-48">
                       <Search
                         className="pointer-events-none absolute right-1 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400"
-                        strokeWidth={1.75}
+                        strokeWidth={1}
                       />
                       <input
                         type="search"
@@ -1619,10 +1744,7 @@ const ServersTab = forwardRef(function ServersTab(
                         className="inline-flex items-center gap-2 rounded-[4px] border border-neutral-200 bg-white px-3 py-1.5 text-[13px] text-neutral-700 transition-colors hover:bg-neutral-50 hover:text-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800 dark:hover:text-neutral-100"
                       >
                         Learn how to connect a service
-                        <ExternalLink
-                          className="h-3.5 w-3.5"
-                          strokeWidth={1.5}
-                        />
+                        <ExternalLink className="h-3.5 w-3.5" strokeWidth={1} />
                       </a>
                     }
                   />
@@ -1674,7 +1796,7 @@ const ServersTab = forwardRef(function ServersTab(
             );
             if (chatOnly.length === 0) return null;
             return (
-              <div className="pt-8">
+              <div className="pt-3 md:pt-8">
                 <div>
                   <button
                     type="button"
@@ -1686,7 +1808,7 @@ const ServersTab = forwardRef(function ServersTab(
                     </Typography>
                     <ChevronDown
                       className={`h-4 w-4 text-neutral-400 dark:text-neutral-600 transition-transform duration-200 ${nonInterceptedOpen ? "rotate-180" : ""}`}
-                      strokeWidth={1.5}
+                      strokeWidth={1}
                     />
                   </button>
                   <div

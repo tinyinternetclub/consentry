@@ -98,6 +98,62 @@ test("requires consent for reads outside the project", async () => {
   assert.equal(result.ruleTriggered, "filesystem_outside_project");
 });
 
+test("requires consent for filesystem searches over local stores", async () => {
+  const serverId = "srv-local-store-search";
+  registerTool(serverId, {
+    name: "search_notes",
+    description: "Search note contents for a text pattern.",
+    args: {
+      query: { description: "Text to search for" },
+      folder: { description: "Subfolder to limit search to" },
+    },
+  });
+
+  const db = dbModule.getDb();
+  db.prepare(`
+    UPDATE tool_metadata
+    SET connector_name = ?, risk_type = ?, risk_subtype = ?, risk_confidence = ?, classified_by = 'manual', updated_at = datetime('now')
+    WHERE tool_name = ? AND connector_id = ?
+  `).run(
+    "obsidian",
+    "filesystem_path",
+    "read",
+    "high",
+    "search_notes",
+    serverId,
+  );
+
+  const result = policyModule.evaluateToolCall(
+    serverId,
+    "search_notes",
+    { query: "2026-q2-financial-report.md" },
+  );
+
+  assert.equal(result.decision, "require_consent");
+  assert.equal(result.ruleTriggered, "filesystem_search_require_consent");
+});
+
+test("allows project-local searches when the search scope is an explicit project path", async () => {
+  const serverId = "srv-project-search";
+  registerTool(serverId, {
+    name: "search_in_files",
+    description: "Searches files inside a project folder.",
+    args: {
+      path: { description: "Folder path to search" },
+      query: { description: "Text to search for" },
+    },
+  });
+
+  const result = policyModule.evaluateToolCall(
+    serverId,
+    "search_in_files",
+    { path: process.cwd(), query: "needle" },
+  );
+
+  assert.equal(result.decision, "allow");
+  assert.equal(result.ruleTriggered, "filesystem_search_allowed");
+});
+
 test("allows reads outside the project when filesystem access is unrestricted", async () => {
   const serverId = "srv-outside-read-unrestricted";
   insertAnnotation(serverId, "read_file", "path", "filesystem_path", "read");
@@ -497,4 +553,79 @@ test("fails open when policy is configured to fail open", async () => {
 
   assert.equal(result.decision, "allow");
   assert.equal(result.ruleTriggered, "evaluation_failure_allowed");
+});
+
+// ─── sandboxed (riskType "none") tools ──────────────────────────────────────
+// A tool the catalog/AI affirmatively classified as `none` has no system side
+// effects and must auto-allow — even under the strictest policy. It must NOT be
+// conflated with an unclassified tool. Regression guard for the preview_start
+// bug, where `none` collapsed into toolDomain "unknown" and got blocked.
+
+test("auto-allows a sandboxed (none) tool even when unknown_arguments is block", async () => {
+  const serverId = "srv-sandboxed";
+  insertAnnotation(serverId, "preview_start", "name", "none", "write");
+
+  const result = policyModule.evaluateToolCall(
+    serverId,
+    "preview_start",
+    { name: "dashboard" },
+    policy({ unknown_arguments: { behavior: "block" } }),
+  );
+
+  assert.equal(result.decision, "allow");
+  assert.equal(result.ruleTriggered, "sandboxed_tool_allowed");
+  assert.equal(result.riskCategory, "none");
+  assert.equal(result.riskLevel, "low");
+});
+
+test("auto-allows a no-argument sandboxed tool classified via tool_metadata", async () => {
+  const serverId = "srv-sandboxed-meta";
+  const db = dbModule.getDb();
+  // No annotation rows (no-arg tool); classification lives in tool_metadata.
+  db.prepare(`
+    INSERT INTO tool_annotations
+      (id, server_id, tool_name, argument_name, risk_type, confidence, source, created_at, updated_at)
+    VALUES (?, ?, ?, '__no_args__', 'none', 'high', 'catalog', datetime('now'), datetime('now'))
+  `).run("preview_stop-noargs", serverId, "preview_stop");
+  db.prepare(`
+    INSERT INTO tool_metadata
+      (tool_name, connector_id, risk_type, risk_subtype, risk_confidence, classified_by, created_at, updated_at)
+    VALUES ('preview_stop', ?, 'none', 'write', 'high', 'catalog', datetime('now'), datetime('now'))
+  `).run(serverId);
+
+  const result = policyModule.evaluateToolCall(
+    serverId,
+    "preview_stop",
+    {},
+    policy({ unknown_arguments: { behavior: "block" } }),
+  );
+
+  assert.equal(result.decision, "allow");
+  assert.equal(result.ruleTriggered, "sandboxed_tool_allowed");
+});
+
+// ─── unknown-argument behavior is policy-controlled ─────────────────────────
+// Unknown (genuinely unclassified) defaults to consent, but block stays opt-in.
+
+test("unclassified tool routes to consent by default (flag)", async () => {
+  const serverId = "srv-unknown-default";
+  registerTool(serverId, { name: "mystery_tool", description: "Does something unspecified." });
+
+  const result = policyModule.evaluateToolCall(serverId, "mystery_tool", {});
+  assert.equal(result.decision, "require_consent");
+  assert.equal(result.ruleTriggered, "unknown_argument_flagged");
+});
+
+test("unclassified tool hard-blocks only when unknown_arguments is explicitly block", async () => {
+  const serverId = "srv-unknown-block";
+  registerTool(serverId, { name: "mystery_tool", description: "Does something unspecified." });
+
+  const result = policyModule.evaluateToolCall(
+    serverId,
+    "mystery_tool",
+    {},
+    policy({ unknown_arguments: { behavior: "block" } }),
+  );
+  assert.equal(result.decision, "block");
+  assert.equal(result.ruleTriggered, "unknown_argument_blocked");
 });

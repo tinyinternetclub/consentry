@@ -21,9 +21,9 @@ const presets: {
     id: "strict",
     label: "Strict",
     icon: ShieldAlert,
-    description: "Maximum safety. All actions require explicit consent.",
+    description: "Maximum safety. Broad access is blocked or reviewed.",
     detail:
-      "Every file write, web request, shell command, and server action requires your approval before it runs. The right choice for new or untrusted agents.",
+      "Local searches outside safe project-bounded defaults require approval, while shell and network access are turned off entirely. The right choice for new or untrusted agents.",
   },
   {
     id: "balanced",
@@ -52,7 +52,7 @@ export default function PresetStep({ state, setState }: Props) {
       >
         <SectionHeader
           title="Choose Policy Preset"
-          description="Pick a starting point. You can adjust individual rules from the dashboard at any time."
+          description="You can adjust individual rules from the dashboard at any time."
           ruled={false}
         />
       </div>

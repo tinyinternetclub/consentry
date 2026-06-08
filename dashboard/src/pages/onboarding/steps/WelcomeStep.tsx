@@ -331,16 +331,27 @@ function ApprovalPreview() {
           chipIcon: Server,
           chipLabel: "Local server",
           rawCall: `{
-  "tool": "read_note",
+  "tool": "filesystem__read_text_file",
   "arguments": {
-    "path": "Documents/Q2 hiring plan.md"
+    "path": "/Users/alex/Documents/Q2 hiring plan.md",
+    "head": 200,
+    "cwd": "/Users/alex/Workspace/acme-app",
+    "encoding": "utf-8",
+    "requestId": "call_01JY7X3W4M9F2K8Q6P1N",
+    "reasoning": {
+      "task": "draft kickoff summary",
+      "steps": [
+        "find latest hiring plan",
+        "extract headcount targets",
+        "capture recruiting owners"
+      ]
+    }
   }
 }`,
           actionTitle:
             "The agent wants to view the note Documents/Q2 hiring plan.md.",
-          toolCall: "read_note Documents/Q2 hiring plan.md",
-          reason:
-            '"Review the Q2 hiring plan before drafting the kickoff summary."',
+          toolCall:
+            'filesystem__read_text_file path="/Users/alex/Documents/Q2 hiring plan.md" head=200',
           impact:
             "If you allow it, the agent can read the note title and its contents even though the file lives outside this project.",
         }
@@ -348,16 +359,24 @@ function ApprovalPreview() {
           chipIcon: Mail,
           chipLabel: "Remote connector",
           rawCall: `{
-  "tool": "gmail.search",
+  "tool": "google_workspace__gmail_search_threads",
   "arguments": {
-    "query": "from:stripe is:unread label:inbox"
+    "query": "from:stripe is:unread in:inbox",
+    "maxResults": 10,
+    "includeMessageBody": true,
+    "includeRawMime": false,
+    "labelIds": ["INBOX"],
+    "requestContext": {
+      "agent": "billing-review",
+      "goal": "summarize outstanding billing tasks",
+      "accountHint": "finance@acme.dev"
+    }
   }
 }`,
           actionTitle:
             "The agent wants to search Gmail for unread Stripe emails in your inbox.",
-          toolCall: 'gmail.search query="from:stripe is:unread label:inbox"',
-          reason:
-            '"Find the latest unread Stripe messages before summarizing outstanding billing tasks."',
+          toolCall:
+            'google_workspace__gmail_search_threads query="from:stripe is:unread in:inbox" maxResults=10 includeMessageBody=true',
           impact:
             "In hook-compatible AI clients, Consentry can review connector calls that pass through your machine. In web-based AI clients, the service provider executes connector calls server-side, so Consentry can only show that the connector exists.",
         };
@@ -416,15 +435,8 @@ function ApprovalPreview() {
                 italic: false,
               },
               {
-                icon: Bot,
-                label: "Agent's stated reason",
-                body: content.reason,
-                aside: null,
-                italic: true,
-              },
-              {
                 icon: ShieldCheck,
-                label: "Impact",
+                label: "Risk context",
                 body: content.impact,
                 aside: null,
                 italic: false,
@@ -469,7 +481,7 @@ function ActivityPreview() {
             Safe requests
           </p>
           <p className="mt-1 text-[11px] leading-[1.45] text-neutral-500 dark:text-neutral-400">
-            Actions that match your policy continue immediately.
+            Requests allowed by your policy continue immediately.
           </p>
         </div>
         <div className="rounded-[4px] bg-neutral-800 p-4 text-center text-white dark:bg-neutral-700">
@@ -478,7 +490,7 @@ function ActivityPreview() {
             Policy engine
           </p>
           <p className="mt-1 text-[11px] tracking-wider text-neutral-400 dark:text-neutral-200">
-            Evaluates in real time
+            Checks each tool call before it runs
           </p>
         </div>
         <div className="rounded-[4px]  border-amber-200 bg-amber-50/70 p-4 text-center dark:border-amber-900/60 dark:bg-amber-950/30">
@@ -487,10 +499,10 @@ function ActivityPreview() {
             strokeWidth={1}
           />
           <p className="mt-3 text-[13px] font-medium text-neutral-900 dark:text-neutral-100">
-            Exceptions
+            Policy violations
           </p>
           <p className="mt-1 text-[11px] leading-[1.45] text-neutral-500 dark:text-neutral-400">
-            Requests outside policy pause for approval or get blocked.
+            Requests outside your policy are paused for approval or blocked automatically.
           </p>
         </div>
       </div>
@@ -571,10 +583,10 @@ const topics: Topic[] = [
     title: "The Translation",
     eyebrow: "From raw call to readable approval",
     summary:
-      "Raw tool calls are hard to scan quickly. Consentry translates them into clear approval cards that explain what the agent is requesting, why it asked, and what allowing it would mean.",
+      "Raw tool calls can be hard to scan quickly. Consentry translates them into clear approval cards that explain what is being requested and what kind of access or risk is involved.",
     outcome: "Approval-needed requests become readable before you decide.",
     flowEnd: "Explained",
-    flowDetail: "Clear approval context",
+    flowDetail: "Readable approval context",
     preview: <ApprovalPreview />,
   },
   {
@@ -582,8 +594,8 @@ const topics: Topic[] = [
     title: "The Enforcement",
     eyebrow: "What passes, pauses, or gets logged",
     summary:
-      "Consentry does not stop everything. Safe actions pass through, only exceptions pause for review, and the dashboard records the full run so you can see what happened later without reconstructing it from logs.",
-    outcome: "Safe requests pass through. Exceptions pause or get recorded.",
+      "Allowed requests pass through. Everything else is paused for review or blocked, and every decision is recorded.",
+    outcome: "Allowed requests continue. Out-of-policy requests are paused or blocked.",
     flowEnd: "Enforced",
     flowDetail: "Allowed, paused, or logged",
     preview: <ActivityPreview />,
@@ -770,7 +782,7 @@ export default function WelcomeStep() {
             <Typography
               variant="hero"
               size="large"
-              className="sm:max-w-[20ch] break-normal leading-tight"
+              className="pt-8 md:pt-0 pb-2 md:pb-0 sm:max-w-[20ch] break-normal leading-tight "
             >
               Put policy between AI agents and the actions they try to take.
             </Typography>
@@ -785,7 +797,7 @@ export default function WelcomeStep() {
           </div>
         </div>
         <div className="order-1 sm:order-2 sm:pl-6 sm:pt-5">
-          <ShieldCheckIcon className="mx-auto max-w-[255px]" />
+          <ShieldCheckIcon className="mx-auto h-48 md:h-full md:max-w-[255px]" />
         </div>
 
         <div className="order-3 sm:pt-10 sm:col-span-3 pb-0 -mb-2">
@@ -812,7 +824,7 @@ export default function WelcomeStep() {
 
       <Divider />
 
-      <section className="space-y-12 pt-6 pb-8">
+      <section className="space-y-6 md:space-y-12 pt-6 pb-8">
         <div className="grid grid-cols-1 gap-4 md:grid-cols-[1fr_1px_1.5fr] md:items-stretch">
           <Typography
             variant="h2"
@@ -829,7 +841,7 @@ export default function WelcomeStep() {
 
         <div className="space-y-4">
           <div className="space-y-4">
-            <div className="rounded-[4px] bg-white/80 p-5 dark:bg-[linear-gradient(rgba(10,10,10,0.82),rgba(10,10,10,0.82)),url('/bg-red.png')]">
+            <div className="rounded-[4px] bg-white bg-cover bg-center bg-no-repeat p-5 dark:bg-[linear-gradient(rgba(10,10,10,0.82),rgba(10,10,10,0.82)),url('/bg-red.png')] dark:ring-1 dark:ring-white/5">
               <div
                 className="relative overflow-hidden transition-[height] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
                 style={
@@ -963,7 +975,7 @@ export default function WelcomeStep() {
               </div>
             </div>
 
-            <div className="rounded-[4px] bg-white/80 p-5 pb-14 dark:bg-[linear-gradient(rgba(10,10,10,0.84),rgba(10,10,10,0.84)),url('/bg-gray.png')] dark:bg-cover dark:bg-center dark:bg-no-repeat dark:ring-1 dark:ring-white/5">
+            <div className="rounded-[4px] bg-[linear-gradient(rgba(255,255,255,0.8),rgba(255,255,255,0.8)),url('/bg-red.png')] bg-cover bg-center bg-no-repeat p-5 dark:bg-[linear-gradient(rgba(10,10,10,0.82),rgba(10,10,10,0.82)),url('/bg-red.png')] dark:ring-1 dark:ring-white/5">
               <div>
                 <div className="mb-5">
                   <div className="flex items-start gap-4">
@@ -1006,7 +1018,7 @@ export default function WelcomeStep() {
                 </div>
               </div>
 
-              <div className="mt-4 flex items-start gap-2 pl-9 pt-4 justify-center">
+              <div className="mt-2 md:mt-0 mb-4 flex items-start gap-2 px-4 md:pl-9 pt-4 md:px-0 justify-center text-center md:text-left">
                 <ShieldCheck
                   className="mt-0.5 h-4 w-4 flex-shrink-0 text-neutral-700 dark:text-neutral-100"
                   strokeWidth={1}
@@ -1023,10 +1035,10 @@ export default function WelcomeStep() {
       <Divider />
 
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-3 sm:gap-0 md:pt-2">
-        <div className="mx-auto md:flex md:items-center md:justify-center">
+        <div className="pt-4 md:pt-0 mx-auto md:flex md:items-center md:justify-center">
           <CircularBadge />
         </div>
-        <div className="flex flex-col justify-center gap-3 sm:col-span-2 px-6 sm:px-0">
+        <div className="flex flex-col justify-center gap-3 sm:col-span-2 px-6 sm:px-0 pb-1 md:pb-0">
           <Typography
             variant="body"
             size="default"

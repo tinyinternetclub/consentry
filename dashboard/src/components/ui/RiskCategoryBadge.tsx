@@ -8,7 +8,7 @@ export default function RiskCategoryBadge({ category }: { category: string }) {
   return (
     <Badge variant="neutral" className="rounded-md">
       <span className="inline-flex items-center gap-1.5 leading-none">
-        {Icon ? <Icon size={12} strokeWidth={1.75} aria-hidden="true" /> : null}
+        {Icon ? <Icon size={12} strokeWidth={1} aria-hidden="true" /> : null}
         {label}
       </span>
     </Badge>

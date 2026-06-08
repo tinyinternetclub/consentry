@@ -16,6 +16,8 @@ AGENTS.md
 # Local working notes
 /docs/*
 consentry.db
+# Disposable DB snapshots/backups (e.g. consentry-replay.db, consentry-db-backup-*.db)
+consentry-*.db
 storybook-static/
 dashboard/node_modules/
 .env

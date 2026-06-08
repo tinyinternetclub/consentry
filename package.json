@@ -8,6 +8,8 @@
   },
   "scripts": {
     "build": "tsc && cp src/catalog/*.json dist/catalog/ && chmod +x dist/cli/index.js",
+    "gen:contextual-catalog": "python3 scripts/gen_contextual_seed_catalog.py",
+    "gen:catalog": "python3 scripts/gen_contextual_seed_catalog.py && python3 scripts/gen_seed_catalog.py && python3 scripts/gen_connector_manifest.py",
     "dev": "tsx src/cli/index.ts serve",
     "typecheck": "tsc --noEmit",
     "typecheck:tests": "tsc -p tsconfig.tests.json",

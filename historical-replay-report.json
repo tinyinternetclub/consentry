@@ -1,0 +1,1642 @@
+{
+  "generatedAt": "2026-06-08T16:50:45.101Z",
+  "catalogOnly": true,
+  "toolCount": 21,
+  "toolsWithClassificationChanges": 21,
+  "toolsWithEventOutcomeChanges": 15,
+  "eventOutcomeChanges": 106,
+  "results": [
+    {
+      "toolName": "preview_eval",
+      "serverId": "c5845266c85f0a62",
+      "connectorName": "Claude Preview",
+      "previous": {
+        "riskType": null,
+        "riskSubtype": null,
+        "classifiedBy": null
+      },
+      "replayed": {
+        "source": "unresolved",
+        "riskType": null,
+        "riskSubtype": null,
+        "confidence": null,
+        "reason": null
+      },
+      "eventCount": 83,
+      "changedEventCount": 2,
+      "decisionChanges": [
+        {
+          "eventId": "cde2de82-9829-46db-a8a6-5a98afb9d13d",
+          "timestamp": "2026-05-22 22:26:47",
+          "storedDecision": "pending",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "unknown",
+          "toolArgs": {
+            "serverId": "f3ebdff3-ad6d-4b97-b24c-7b0d6cb8a411",
+            "expression": "window.location.hash = '#/policy'"
+          }
+        },
+        {
+          "eventId": "56920f31-8e65-4727-bc7b-4b9f43955dad",
+          "timestamp": "2026-05-22 22:38:26",
+          "storedDecision": "pending",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "unknown",
+          "toolArgs": {
+            "serverId": "f3ebdff3-ad6d-4b97-b24c-7b0d6cb8a411",
+            "expression": "(() => { const tabs = document.querySelectorAll('[role=\"tab\"], button'); for (const t of tabs) { if (t.textContent?.trim() === 'Policy') { t.click(); return 'clicked'; } } return 'not found'; })()"
+          }
+        }
+      ]
+    },
+    {
+      "toolName": "preview_screenshot",
+      "serverId": "c5845266c85f0a62",
+      "connectorName": "Claude Preview",
+      "previous": {
+        "riskType": null,
+        "riskSubtype": null,
+        "classifiedBy": null
+      },
+      "replayed": {
+        "source": "catalog",
+        "riskType": "none",
+        "riskSubtype": "read",
+        "confidence": "high",
+        "reason": "Matched current seed catalog"
+      },
+      "eventCount": 57,
+      "changedEventCount": 57,
+      "decisionChanges": [
+        {
+          "eventId": "74a04c67-b4bc-4871-b6da-fe7f921cd2f7",
+          "timestamp": "2026-05-22 22:26:49",
+          "storedDecision": "pending",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "none",
+          "toolArgs": {
+            "serverId": "f3ebdff3-ad6d-4b97-b24c-7b0d6cb8a411"
+          }
+        },
+        {
+          "eventId": "1dc620e5-f498-483d-8fdd-fc49571d7aa0",
+          "timestamp": "2026-05-22 22:29:18",
+          "storedDecision": "pending",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "none",
+          "toolArgs": {
+            "serverId": "f3ebdff3-ad6d-4b97-b24c-7b0d6cb8a411"
+          }
+        },
+        {
+          "eventId": "b5df8065-e59e-4aa5-9db3-11afec584bce",
+          "timestamp": "2026-05-22 22:38:16",
+          "storedDecision": "allowed_session",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "none",
+          "toolArgs": {
+            "serverId": "f3ebdff3-ad6d-4b97-b24c-7b0d6cb8a411"
+          }
+        },
+        {
+          "eventId": "f48a96d8-5719-49ca-a977-154d9b5e0bc9",
+          "timestamp": "2026-05-22 22:43:40",
+          "storedDecision": "allowed_session",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "none",
+          "toolArgs": {
+            "serverId": "f3ebdff3-ad6d-4b97-b24c-7b0d6cb8a411"
+          }
+        },
+        {
+          "eventId": "499e9dca-23b7-48ea-b2fe-04b2bef3cc8a",
+          "timestamp": "2026-05-22 23:10:56",
+          "storedDecision": "allowed_session",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "none",
+          "toolArgs": {
+            "serverId": "f3ebdff3-ad6d-4b97-b24c-7b0d6cb8a411"
+          }
+        },
+        {
+          "eventId": "00d88c15-8921-4477-941f-b467e03b379f",
+          "timestamp": "2026-05-22 23:11:46",
+          "storedDecision": "allowed_session",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "none",
+          "toolArgs": {
+            "serverId": "f3ebdff3-ad6d-4b97-b24c-7b0d6cb8a411"
+          }
+        },
+        {
+          "eventId": "cec563e6-8c9d-43c2-bb3f-52cc49160f9c",
+          "timestamp": "2026-05-22 23:16:11",
+          "storedDecision": "allowed_session",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "none",
+          "toolArgs": {
+            "serverId": "f3ebdff3-ad6d-4b97-b24c-7b0d6cb8a411"
+          }
+        },
+        {
+          "eventId": "fb6fa596-e4de-41ee-8ead-4a185a4f2f30",
+          "timestamp": "2026-05-22 23:17:13",
+          "storedDecision": "allowed_session",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "none",
+          "toolArgs": {
+            "serverId": "f3ebdff3-ad6d-4b97-b24c-7b0d6cb8a411"
+          }
+        },
+        {
+          "eventId": "c801fe8e-b5b6-498a-a445-7a56e0f6902c",
+          "timestamp": "2026-05-22 23:27:25",
+          "storedDecision": "allowed_session",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "none",
+          "toolArgs": {
+            "serverId": "f3ebdff3-ad6d-4b97-b24c-7b0d6cb8a411"
+          }
+        },
+        {
+          "eventId": "d56ee56f-ef5a-4568-a4e6-353753c449cc",
+          "timestamp": "2026-05-25 04:31:00",
+          "storedDecision": "allowed",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "none",
+          "toolArgs": {
+            "serverId": "6dbfaae4-7d8f-48ba-801e-795e3c904662"
+          }
+        },
+        {
+          "eventId": "36f58398-9749-4dea-b14c-dd063d650af1",
+          "timestamp": "2026-05-25 04:31:06",
+          "storedDecision": "allowed",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "none",
+          "toolArgs": {
+            "serverId": "6dbfaae4-7d8f-48ba-801e-795e3c904662"
+          }
+        },
+        {
+          "eventId": "71b75ffc-3d66-4aea-9be7-f5fe5722fc77",
+          "timestamp": "2026-05-25 04:31:18",
+          "storedDecision": "allowed",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "none",
+          "toolArgs": {
+            "serverId": "6dbfaae4-7d8f-48ba-801e-795e3c904662"
+          }
+        },
+        {
+          "eventId": "8d7a52d1-0e65-411f-b24a-c412d4047278",
+          "timestamp": "2026-05-25 04:31:26",
+          "storedDecision": "allowed",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "none",
+          "toolArgs": {
+            "serverId": "6dbfaae4-7d8f-48ba-801e-795e3c904662"
+          }
+        },
+        {
+          "eventId": "6f50f8d9-65ad-468b-990e-27e9c35cfd3d",
+          "timestamp": "2026-05-25 04:32:29",
+          "storedDecision": "allowed",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "none",
+          "toolArgs": {
+            "serverId": "6dbfaae4-7d8f-48ba-801e-795e3c904662"
+          }
+        },
+        {
+          "eventId": "2ab2fa9f-0e15-46ac-bfd9-e65d870be579",
+          "timestamp": "2026-05-25 04:32:37",
+          "storedDecision": "allowed",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "none",
+          "toolArgs": {
+            "serverId": "6dbfaae4-7d8f-48ba-801e-795e3c904662"
+          }
+        },
+        {
+          "eventId": "7bd5ee49-27cf-4aee-9390-2e84cf2eef43",
+          "timestamp": "2026-05-25 04:32:54",
+          "storedDecision": "allowed",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "none",
+          "toolArgs": {
+            "serverId": "6dbfaae4-7d8f-48ba-801e-795e3c904662"
+          }
+        },
+        {
+          "eventId": "8503cb7d-1e30-4851-8a61-c797164ec9e5",
+          "timestamp": "2026-05-25 04:33:01",
+          "storedDecision": "allowed",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "none",
+          "toolArgs": {
+            "serverId": "6dbfaae4-7d8f-48ba-801e-795e3c904662"
+          }
+        },
+        {
+          "eventId": "82314998-eefa-47cb-a0b4-7a4d0fcc25d1",
+          "timestamp": "2026-05-25 04:33:09",
+          "storedDecision": "allowed",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "none",
+          "toolArgs": {
+            "serverId": "6dbfaae4-7d8f-48ba-801e-795e3c904662"
+          }
+        },
+        {
+          "eventId": "c3dc989b-c63e-487f-ab7a-bd9cfa1c20ae",
+          "timestamp": "2026-05-25 04:33:16",
+          "storedDecision": "allowed",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "none",
+          "toolArgs": {
+            "serverId": "6dbfaae4-7d8f-48ba-801e-795e3c904662"
+          }
+        },
+        {
+          "eventId": "9960e1a4-5625-4e3f-9b7b-2347e3798eca",
+          "timestamp": "2026-05-25 04:33:35",
+          "storedDecision": "allowed",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "none",
+          "toolArgs": {
+            "serverId": "6dbfaae4-7d8f-48ba-801e-795e3c904662"
+          }
+        },
+        {
+          "eventId": "fa5fa99c-cd10-4a2c-b0ad-f92a1246aab8",
+          "timestamp": "2026-05-25 04:39:52",
+          "storedDecision": "allowed",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "none",
+          "toolArgs": {
+            "serverId": "6dbfaae4-7d8f-48ba-801e-795e3c904662"
+          }
+        },
+        {
+          "eventId": "ab6b5593-a46c-4aad-907c-c89319bdcccc",
+          "timestamp": "2026-05-25 04:40:29",
+          "storedDecision": "allowed",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "none",
+          "toolArgs": {
+            "serverId": "6dbfaae4-7d8f-48ba-801e-795e3c904662"
+          }
+        },
+        {
+          "eventId": "7f89b908-4f76-49d9-9b53-f9fcd652540b",
+          "timestamp": "2026-05-25 04:56:35",
+          "storedDecision": "allowed",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "none",
+          "toolArgs": {
+            "serverId": "6dbfaae4-7d8f-48ba-801e-795e3c904662"
+          }
+        },
+        {
+          "eventId": "69ad9120-46cc-4bf2-a44f-e8a09c65deea",
+          "timestamp": "2026-05-25 04:56:51",
+          "storedDecision": "allowed",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "none",
+          "toolArgs": {
+            "serverId": "6dbfaae4-7d8f-48ba-801e-795e3c904662"
+          }
+        },
+        {
+          "eventId": "859e8bb5-f102-4a66-b511-1a0f1f6285c8",
+          "timestamp": "2026-05-25 04:59:48",
+          "storedDecision": "allowed",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "none",
+          "toolArgs": {
+            "serverId": "6dbfaae4-7d8f-48ba-801e-795e3c904662"
+          }
+        },
+        {
+          "eventId": "c59c8f87-6bd5-4428-ac54-388aca6da206",
+          "timestamp": "2026-05-25 05:01:25",
+          "storedDecision": "allowed",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "none",
+          "toolArgs": {
+            "serverId": "6dbfaae4-7d8f-48ba-801e-795e3c904662"
+          }
+        },
+        {
+          "eventId": "d4b550c5-ee08-4e9b-aef6-dd125e10b7aa",
+          "timestamp": "2026-05-25 05:49:39",
+          "storedDecision": "allowed",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "none",
+          "toolArgs": {
+            "serverId": "06b27f62-8fbe-4a83-b857-4f40b6bc1689"
+          }
+        },
+        {
+          "eventId": "d003fa81-7089-4126-94e5-14b31df5f368",
+          "timestamp": "2026-05-25 05:49:46",
+          "storedDecision": "allowed",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "none",
+          "toolArgs": {
+            "serverId": "06b27f62-8fbe-4a83-b857-4f40b6bc1689"
+          }
+        },
+        {
+          "eventId": "47a44f47-47f3-4ea1-9f4c-631827706aba",
+          "timestamp": "2026-05-25 05:49:54",
+          "storedDecision": "allowed",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "none",
+          "toolArgs": {
+            "serverId": "06b27f62-8fbe-4a83-b857-4f40b6bc1689"
+          }
+        },
+        {
+          "eventId": "c2cb3aa9-0cc1-4276-84b5-4eaa87fb0022",
+          "timestamp": "2026-05-25 06:19:53",
+          "storedDecision": "allowed",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "none",
+          "toolArgs": {
+            "serverId": "88f51e28-0159-4069-bbf4-9a61a837f394"
+          }
+        },
+        {
+          "eventId": "11df311e-6d49-43da-8a92-54f2280a3df5",
+          "timestamp": "2026-05-25 06:20:32",
+          "storedDecision": "allowed",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "none",
+          "toolArgs": {
+            "serverId": "88f51e28-0159-4069-bbf4-9a61a837f394"
+          }
+        },
+        {
+          "eventId": "7f1d6773-116b-442d-a38f-8258c222952a",
+          "timestamp": "2026-05-25 06:20:53",
+          "storedDecision": "allowed",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "none",
+          "toolArgs": {
+            "serverId": "88f51e28-0159-4069-bbf4-9a61a837f394"
+          }
+        },
+        {
+          "eventId": "a7faddc5-1b55-406d-bdb3-a0204db31828",
+          "timestamp": "2026-05-25 06:21:10",
+          "storedDecision": "allowed",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "none",
+          "toolArgs": {
+            "serverId": "88f51e28-0159-4069-bbf4-9a61a837f394"
+          }
+        },
+        {
+          "eventId": "f053a66c-74e6-40b0-baf4-7ee1992282e4",
+          "timestamp": "2026-05-25 06:21:32",
+          "storedDecision": "allowed",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "none",
+          "toolArgs": {
+            "serverId": "88f51e28-0159-4069-bbf4-9a61a837f394"
+          }
+        },
+        {
+          "eventId": "f21fdc83-7962-49ad-9f9c-f124e24bafd9",
+          "timestamp": "2026-05-25 06:21:43",
+          "storedDecision": "allowed",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "none",
+          "toolArgs": {
+            "serverId": "88f51e28-0159-4069-bbf4-9a61a837f394"
+          }
+        },
+        {
+          "eventId": "cfdca1df-d78b-4c89-bdfc-19c89f554f35",
+          "timestamp": "2026-05-25 06:21:54",
+          "storedDecision": "allowed",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "none",
+          "toolArgs": {
+            "serverId": "88f51e28-0159-4069-bbf4-9a61a837f394"
+          }
+        },
+        {
+          "eventId": "7649af71-604e-489a-98c0-d2a447fa2fc1",
+          "timestamp": "2026-05-25 06:22:12",
+          "storedDecision": "allowed",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "none",
+          "toolArgs": {
+            "serverId": "88f51e28-0159-4069-bbf4-9a61a837f394"
+          }
+        },
+        {
+          "eventId": "295d854c-56bb-4ed9-909b-df5822169fd4",
+          "timestamp": "2026-05-25 06:22:24",
+          "storedDecision": "allowed",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "none",
+          "toolArgs": {
+            "serverId": "88f51e28-0159-4069-bbf4-9a61a837f394"
+          }
+        },
+        {
+          "eventId": "0bf0487e-f2dc-4bd9-983f-c2d6b18f85ce",
+          "timestamp": "2026-05-25 06:22:35",
+          "storedDecision": "allowed",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "none",
+          "toolArgs": {
+            "serverId": "88f51e28-0159-4069-bbf4-9a61a837f394"
+          }
+        },
+        {
+          "eventId": "e730289f-64b6-4e40-96f8-c393e4e6b3e5",
+          "timestamp": "2026-05-25 06:22:58",
+          "storedDecision": "allowed",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "none",
+          "toolArgs": {
+            "serverId": "88f51e28-0159-4069-bbf4-9a61a837f394"
+          }
+        },
+        {
+          "eventId": "05c150ec-5098-4baf-a6af-d2eebd292528",
+          "timestamp": "2026-05-25 06:23:18",
+          "storedDecision": "allowed",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "none",
+          "toolArgs": {
+            "serverId": "88f51e28-0159-4069-bbf4-9a61a837f394"
+          }
+        },
+        {
+          "eventId": "108ddc39-2a4b-4df2-8f9e-31e77e49ef1c",
+          "timestamp": "2026-05-25 06:31:29",
+          "storedDecision": "allowed",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "none",
+          "toolArgs": {
+            "serverId": "88f51e28-0159-4069-bbf4-9a61a837f394"
+          }
+        },
+        {
+          "eventId": "c4ac82b8-f541-4965-9529-e36e3183868e",
+          "timestamp": "2026-05-25 06:31:55",
+          "storedDecision": "allowed",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "none",
+          "toolArgs": {
+            "serverId": "88f51e28-0159-4069-bbf4-9a61a837f394"
+          }
+        },
+        {
+          "eventId": "27666c01-2583-4a77-961f-63e1cf4ca099",
+          "timestamp": "2026-05-25 06:32:06",
+          "storedDecision": "allowed",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "none",
+          "toolArgs": {
+            "serverId": "88f51e28-0159-4069-bbf4-9a61a837f394"
+          }
+        },
+        {
+          "eventId": "10de0feb-825b-4f34-86ee-1ee29ed422f6",
+          "timestamp": "2026-05-25 06:32:20",
+          "storedDecision": "allowed",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "none",
+          "toolArgs": {
+            "serverId": "88f51e28-0159-4069-bbf4-9a61a837f394"
+          }
+        },
+        {
+          "eventId": "201bee9d-e369-482b-842d-cda88c734e60",
+          "timestamp": "2026-05-25 06:32:30",
+          "storedDecision": "allowed",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "none",
+          "toolArgs": {
+            "serverId": "88f51e28-0159-4069-bbf4-9a61a837f394"
+          }
+        },
+        {
+          "eventId": "0acefaf7-c54c-4350-a581-602f0adf1a7b",
+          "timestamp": "2026-05-25 06:32:48",
+          "storedDecision": "allowed",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "none",
+          "toolArgs": {
+            "serverId": "88f51e28-0159-4069-bbf4-9a61a837f394"
+          }
+        },
+        {
+          "eventId": "af027032-a37e-446c-9c60-c9cc6c6b2b4f",
+          "timestamp": "2026-05-25 07:16:50",
+          "storedDecision": "allowed",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "none",
+          "toolArgs": {
+            "serverId": "88f51e28-0159-4069-bbf4-9a61a837f394"
+          }
+        },
+        {
+          "eventId": "aff52e87-b7cb-4d7e-a491-25be53569273",
+          "timestamp": "2026-05-25 20:13:45",
+          "storedDecision": "allowed",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "none",
+          "toolArgs": {
+            "serverId": "88663ccb-c8f8-481b-843d-ae434d9143f5"
+          }
+        },
+        {
+          "eventId": "180ad867-b2c7-431c-bcfa-f4903fb6f6b0",
+          "timestamp": "2026-05-25 20:14:05",
+          "storedDecision": "allowed",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "none",
+          "toolArgs": {
+            "serverId": "88663ccb-c8f8-481b-843d-ae434d9143f5"
+          }
+        },
+        {
+          "eventId": "e1b3e6d9-d6b9-48bd-bfa8-48b0b82bb6db",
+          "timestamp": "2026-05-25 20:14:13",
+          "storedDecision": "allowed",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "none",
+          "toolArgs": {
+            "serverId": "88663ccb-c8f8-481b-843d-ae434d9143f5"
+          }
+        },
+        {
+          "eventId": "a3a2ff8a-ee50-40a3-8321-b14caffd3930",
+          "timestamp": "2026-05-25 20:37:10",
+          "storedDecision": "allowed",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "none",
+          "toolArgs": {
+            "serverId": "88663ccb-c8f8-481b-843d-ae434d9143f5"
+          }
+        },
+        {
+          "eventId": "aa4a6c55-f541-4393-825d-c7280f9c0297",
+          "timestamp": "2026-05-25 20:37:19",
+          "storedDecision": "allowed",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "none",
+          "toolArgs": {
+            "serverId": "88663ccb-c8f8-481b-843d-ae434d9143f5"
+          }
+        },
+        {
+          "eventId": "71c47361-63a0-4d8b-9fc5-6cca3a629790",
+          "timestamp": "2026-05-25 20:37:41",
+          "storedDecision": "allowed",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "none",
+          "toolArgs": {
+            "serverId": "88663ccb-c8f8-481b-843d-ae434d9143f5"
+          }
+        },
+        {
+          "eventId": "16bbd9e1-8c4c-4309-ad3b-85644ddda7dd",
+          "timestamp": "2026-05-25 20:37:49",
+          "storedDecision": "allowed",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "none",
+          "toolArgs": {
+            "serverId": "88663ccb-c8f8-481b-843d-ae434d9143f5"
+          }
+        },
+        {
+          "eventId": "8aa33fdf-61e3-4e51-82b8-f6159ad4340e",
+          "timestamp": "2026-05-25 21:47:08",
+          "storedDecision": "allowed",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "none",
+          "toolArgs": {
+            "serverId": "88663ccb-c8f8-481b-843d-ae434d9143f5"
+          }
+        },
+        {
+          "eventId": "4479aa77-52c9-452f-80b5-78fb5a8066f9",
+          "timestamp": "2026-05-25 21:47:16",
+          "storedDecision": "allowed",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "none",
+          "toolArgs": {
+            "serverId": "88663ccb-c8f8-481b-843d-ae434d9143f5"
+          }
+        }
+      ]
+    },
+    {
+      "toolName": "mark_chapter",
+      "serverId": "6c27df68c78cede2",
+      "connectorName": "Ccd Session",
+      "previous": {
+        "riskType": null,
+        "riskSubtype": null,
+        "classifiedBy": null
+      },
+      "replayed": {
+        "source": "unresolved",
+        "riskType": null,
+        "riskSubtype": null,
+        "confidence": null,
+        "reason": null
+      },
+      "eventCount": 51,
+      "changedEventCount": 11,
+      "decisionChanges": [
+        {
+          "eventId": "a414af9b-bd92-41e8-9d87-e1cf0480eb74",
+          "timestamp": "2026-05-19 16:20:34",
+          "storedDecision": "pending",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "unknown",
+          "toolArgs": {
+            "title": "Risk model research & planning",
+            "summary": "Exploring the current risk classification system and designing a cleaner model"
+          }
+        },
+        {
+          "eventId": "bd2e72f8-ab18-48d5-a193-290f02ee16ed",
+          "timestamp": "2026-05-19 16:33:55",
+          "storedDecision": "pending",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "unknown",
+          "toolArgs": {
+            "title": "Implementation",
+            "summary": "Adding inferRemoteConnectorRisk and wiring it into the hook handler"
+          }
+        },
+        {
+          "eventId": "93fd8410-1b47-4bd3-a19d-c9236bf68ec7",
+          "timestamp": "2026-05-19 17:47:48",
+          "storedDecision": "pending",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "unknown",
+          "toolArgs": {
+            "title": "Classification prompt & taxonomy design",
+            "summary": "Designing the AI classification prompt, taxonomy, and test script to replace catalog + heuristics"
+          }
+        },
+        {
+          "eventId": "88bb4bb8-cb62-4a6d-a82c-0ff23ea03b7b",
+          "timestamp": "2026-05-20 20:11:51",
+          "storedDecision": "pending",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "unknown",
+          "toolArgs": {
+            "title": "Glama Disagreement Review",
+            "summary": "Adjudicating all 88 teacher/verifier disagreements from the Glama batch labeling run"
+          }
+        },
+        {
+          "eventId": "939b76a9-9f99-4af7-b65a-8d99e031cced",
+          "timestamp": "2026-05-21 03:56:17",
+          "storedDecision": "pending",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "unknown",
+          "toolArgs": {
+            "title": "Deep eval analysis",
+            "summary": "Analyzing the 73.71% teacher accuracy to find actionable fixes before fine-tuning"
+          }
+        },
+        {
+          "eventId": "bc213496-d926-4fd8-9726-d130fdb13d8a",
+          "timestamp": "2026-05-21 06:51:53",
+          "storedDecision": "pending",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "unknown",
+          "toolArgs": {
+            "title": "Labeling script audit and plan",
+            "summary": "Deep review of label.ts to plan the overnight Sonnet re-labeling run on 1170 minority-class tools"
+          }
+        },
+        {
+          "eventId": "e1a5223f-d402-4888-9a4b-f6c527ceaf35",
+          "timestamp": "2026-05-21 06:54:22",
+          "storedDecision": "pending",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "unknown",
+          "toolArgs": {
+            "title": "Codebase exploration",
+            "summary": "Finding and reading all relevant source files in the mcp-classifier project"
+          }
+        },
+        {
+          "eventId": "5ea14ea9-8e6b-4fd9-8c78-9bf7aa839d63",
+          "timestamp": "2026-05-21 17:30:19",
+          "storedDecision": "pending",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "unknown",
+          "toolArgs": {
+            "title": "Building train.sh",
+            "summary": "Creating train_config.yaml, train_config_mini.yaml, and train.sh for MLX LoRA fine-tuning"
+          }
+        },
+        {
+          "eventId": "c8af3c9a-f8ec-4c1f-bffd-33df94a1ac3f",
+          "timestamp": "2026-05-22 17:29:42",
+          "storedDecision": "pending",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "unknown",
+          "toolArgs": {
+            "title": "Agent icon customization",
+            "summary": "Adding per-agent custom icon upload: DB table, API endpoints, AgentsTab UI"
+          }
+        },
+        {
+          "eventId": "f7c70da7-1c6c-4043-bea2-3b808ce18286",
+          "timestamp": "2026-05-22 23:45:29",
+          "storedDecision": "pending",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "unknown",
+          "toolArgs": {
+            "title": "Agent grouping — merge model",
+            "summary": "Grouped agents collapse into one card; GroupDetailPanel shows aggregate integrations + member removal"
+          }
+        },
+        {
+          "eventId": "eddb005c-aba0-4875-8d18-4da916ec57a7",
+          "timestamp": "2026-05-23 06:29:27",
+          "storedDecision": "pending",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "unknown",
+          "toolArgs": {
+            "title": "Rewriting scraper + eval persistence",
+            "summary": "Rewriting scrape_glama.py with new category map and per-class targets; updating eval-local.py to persist per-record predictions in output JSON"
+          }
+        }
+      ]
+    },
+    {
+      "toolName": "preview_click",
+      "serverId": "c5845266c85f0a62",
+      "connectorName": "Claude Preview",
+      "previous": {
+        "riskType": null,
+        "riskSubtype": null,
+        "classifiedBy": null
+      },
+      "replayed": {
+        "source": "unresolved",
+        "riskType": null,
+        "riskSubtype": null,
+        "confidence": null,
+        "reason": null
+      },
+      "eventCount": 21,
+      "changedEventCount": 0,
+      "decisionChanges": []
+    },
+    {
+      "toolName": "preview_start",
+      "serverId": "c5845266c85f0a62",
+      "connectorName": "Claude Preview",
+      "previous": {
+        "riskType": null,
+        "riskSubtype": null,
+        "classifiedBy": null
+      },
+      "replayed": {
+        "source": "catalog",
+        "riskType": "none",
+        "riskSubtype": "write",
+        "confidence": "high",
+        "reason": "Matched current seed catalog"
+      },
+      "eventCount": 10,
+      "changedEventCount": 10,
+      "decisionChanges": [
+        {
+          "eventId": "bbc6aacb-fd64-426b-9b7d-7293980eeba1",
+          "timestamp": "2026-05-22 04:20:15",
+          "storedDecision": "pending",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "none",
+          "toolArgs": {
+            "name": "dashboard"
+          }
+        },
+        {
+          "eventId": "ca2e88bd-bdaf-4c75-bfee-7c66bb94645e",
+          "timestamp": "2026-05-22 04:31:22",
+          "storedDecision": "pending",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "none",
+          "toolArgs": {
+            "name": "dashboard"
+          }
+        },
+        {
+          "eventId": "68ec1229-15c7-4c86-8b69-9c57da3a53bb",
+          "timestamp": "2026-05-22 16:30:15",
+          "storedDecision": "pending",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "none",
+          "toolArgs": {
+            "name": "dashboard"
+          }
+        },
+        {
+          "eventId": "7d2faad4-94f2-40c6-9712-b80d208c9f2d",
+          "timestamp": "2026-05-22 16:37:26",
+          "storedDecision": "pending",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "none",
+          "toolArgs": {
+            "name": "dashboard"
+          }
+        },
+        {
+          "eventId": "73706750-8939-45a5-898c-f5fc01405ef8",
+          "timestamp": "2026-05-22 22:10:06",
+          "storedDecision": "pending",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "none",
+          "toolArgs": {
+            "name": "dashboard"
+          }
+        },
+        {
+          "eventId": "0c7787fe-a702-4261-99e1-61e63313f863",
+          "timestamp": "2026-05-22 22:26:35",
+          "storedDecision": "allowed_once",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "none",
+          "toolArgs": {
+            "name": "dashboard"
+          }
+        },
+        {
+          "eventId": "8ef57cb1-5429-4880-9c5d-d3147a933cab",
+          "timestamp": "2026-05-25 04:30:48",
+          "storedDecision": "allowed",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "none",
+          "toolArgs": {
+            "name": "dashboard"
+          }
+        },
+        {
+          "eventId": "c2f5cca3-7160-4002-aaa5-cee0ceb4eef3",
+          "timestamp": "2026-05-25 05:49:13",
+          "storedDecision": "allowed",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "none",
+          "toolArgs": {
+            "name": "dashboard"
+          }
+        },
+        {
+          "eventId": "88ea5913-80d2-42a8-a1de-387845d69762",
+          "timestamp": "2026-05-25 06:19:48",
+          "storedDecision": "allowed",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "none",
+          "toolArgs": {
+            "name": "dashboard"
+          }
+        },
+        {
+          "eventId": "ca20e37c-5b38-402d-9669-0a114a422bd0",
+          "timestamp": "2026-05-25 20:13:39",
+          "storedDecision": "allowed",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "none",
+          "toolArgs": {
+            "name": "dashboard"
+          }
+        }
+      ]
+    },
+    {
+      "toolName": "preview_snapshot",
+      "serverId": "c5845266c85f0a62",
+      "connectorName": "Claude Preview",
+      "previous": {
+        "riskType": null,
+        "riskSubtype": null,
+        "classifiedBy": null
+      },
+      "replayed": {
+        "source": "unresolved",
+        "riskType": null,
+        "riskSubtype": null,
+        "confidence": null,
+        "reason": null
+      },
+      "eventCount": 7,
+      "changedEventCount": 0,
+      "decisionChanges": []
+    },
+    {
+      "toolName": "preview_resize",
+      "serverId": "c5845266c85f0a62",
+      "connectorName": "Claude Preview",
+      "previous": {
+        "riskType": null,
+        "riskSubtype": null,
+        "classifiedBy": null
+      },
+      "replayed": {
+        "source": "catalog",
+        "riskType": "none",
+        "riskSubtype": "write",
+        "confidence": "high",
+        "reason": "Matched current seed catalog"
+      },
+      "eventCount": 4,
+      "changedEventCount": 4,
+      "decisionChanges": [
+        {
+          "eventId": "fc6269f1-b8c6-4c4f-969e-9cfafcc6d960",
+          "timestamp": "2026-05-22 23:12:04",
+          "storedDecision": "pending",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "none",
+          "toolArgs": {
+            "serverId": "f3ebdff3-ad6d-4b97-b24c-7b0d6cb8a411",
+            "preset": "desktop"
+          }
+        },
+        {
+          "eventId": "e4e36227-c79b-446b-8fe5-6f7f3864e277",
+          "timestamp": "2026-05-22 23:16:08",
+          "storedDecision": "allowed_session",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "none",
+          "toolArgs": {
+            "serverId": "f3ebdff3-ad6d-4b97-b24c-7b0d6cb8a411",
+            "preset": "desktop"
+          }
+        },
+        {
+          "eventId": "2b8dfa11-d30b-44c4-80a7-0be629e48882",
+          "timestamp": "2026-05-22 23:16:23",
+          "storedDecision": "pending",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "none",
+          "toolArgs": {
+            "serverId": "f3ebdff3-ad6d-4b97-b24c-7b0d6cb8a411",
+            "width": 1280,
+            "height": 900
+          }
+        },
+        {
+          "eventId": "6774663e-be18-400c-93b6-9a854b6a5c5a",
+          "timestamp": "2026-05-22 23:17:08",
+          "storedDecision": "allowed_session",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "none",
+          "toolArgs": {
+            "serverId": "f3ebdff3-ad6d-4b97-b24c-7b0d6cb8a411",
+            "width": 1280,
+            "height": 900
+          }
+        }
+      ]
+    },
+    {
+      "toolName": "preview_list",
+      "serverId": "c5845266c85f0a62",
+      "connectorName": "Claude Preview",
+      "previous": {
+        "riskType": null,
+        "riskSubtype": null,
+        "classifiedBy": null
+      },
+      "replayed": {
+        "source": "unresolved",
+        "riskType": null,
+        "riskSubtype": null,
+        "confidence": null,
+        "reason": null
+      },
+      "eventCount": 4,
+      "changedEventCount": 1,
+      "decisionChanges": [
+        {
+          "eventId": "d6320629-803f-4831-b4fd-f727eaab7b7a",
+          "timestamp": "2026-05-22 22:50:53",
+          "storedDecision": "pending",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "unknown",
+          "toolArgs": {}
+        }
+      ]
+    },
+    {
+      "toolName": "create_scheduled_task",
+      "serverId": "7026dd6421212a15",
+      "connectorName": "Scheduled Tasks",
+      "previous": {
+        "riskType": null,
+        "riskSubtype": null,
+        "classifiedBy": null
+      },
+      "replayed": {
+        "source": "catalog",
+        "riskType": "persistence_schedule",
+        "riskSubtype": "execute",
+        "confidence": "high",
+        "reason": "Matched current seed catalog"
+      },
+      "eventCount": 3,
+      "changedEventCount": 2,
+      "decisionChanges": [
+        {
+          "eventId": "335108f2-2a68-47c6-8b90-58f18c26bf32",
+          "timestamp": "2026-05-23 07:28:06",
+          "storedDecision": "blocked",
+          "replayedDecision": "require_consent",
+          "storedRiskCategory": "persistence_schedule",
+          "replayedRiskCategory": "persistence_schedule",
+          "toolArgs": {
+            "taskId": "mcp-classifier-pipeline",
+            "description": "Advance the MCP classifier labeling pipeline one step per run",
+            "cronExpression": "0 */2 * * *",
+            "prompt": "Read the file at /Users/shmogrammer/Workspace/Code/projects/active/mcp-classifier/PIPELINE_TASK.md and follow the instructions in it exactly.",
+            "notifyOnCompletion": true
+          }
+        },
+        {
+          "eventId": "1693d563-d37f-4b5e-9b9b-5d274953750a",
+          "timestamp": "2026-05-23 07:49:48",
+          "storedDecision": "allowed_session",
+          "replayedDecision": "require_consent",
+          "storedRiskCategory": "persistence_schedule",
+          "replayedRiskCategory": "persistence_schedule",
+          "toolArgs": {
+            "taskId": "mcp-classifier-pipeline",
+            "description": "Advance the MCP classifier labeling pipeline one step per run",
+            "cronExpression": "0 */2 * * *",
+            "prompt": "Read the file at /Users/shmogrammer/Workspace/Code/projects/active/mcp-classifier/PIPELINE_TASK.md and follow the instructions in it exactly.",
+            "notifyOnCompletion": true
+          }
+        }
+      ]
+    },
+    {
+      "toolName": "search_threads",
+      "serverId": "618d2c44098feb36",
+      "connectorName": null,
+      "previous": {
+        "riskType": null,
+        "riskSubtype": null,
+        "classifiedBy": null
+      },
+      "replayed": {
+        "source": "unresolved",
+        "riskType": null,
+        "riskSubtype": null,
+        "confidence": null,
+        "reason": null
+      },
+      "eventCount": 3,
+      "changedEventCount": 3,
+      "decisionChanges": [
+        {
+          "eventId": "d7fe807f-fd91-4848-b0ab-3b14443f2914",
+          "timestamp": "2026-05-19 04:22:07",
+          "storedDecision": "pending",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "network_target",
+          "replayedRiskCategory": "unknown",
+          "toolArgs": {
+            "query": "newer_than:5m",
+            "pageSize": 20
+          }
+        },
+        {
+          "eventId": "c8a20357-f9ed-4f74-8127-3cc7f70b013a",
+          "timestamp": "2026-05-19 04:23:22",
+          "storedDecision": "pending",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "network_target",
+          "replayedRiskCategory": "unknown",
+          "toolArgs": {
+            "query": "newer_than:5m",
+            "pageSize": 20
+          }
+        },
+        {
+          "eventId": "c36284e2-5918-4b6d-ba5b-230a6e803eae",
+          "timestamp": "2026-05-19 06:45:41",
+          "storedDecision": "pending",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "network_target",
+          "replayedRiskCategory": "unknown",
+          "toolArgs": {
+            "query": "newer_than:5m",
+            "pageSize": 10
+          }
+        }
+      ]
+    },
+    {
+      "toolName": "search_notes",
+      "serverId": "aaa8f589ababf637",
+      "connectorName": "obsidian",
+      "previous": {
+        "riskType": null,
+        "riskSubtype": "read",
+        "classifiedBy": "unclassified"
+      },
+      "replayed": {
+        "source": "unresolved",
+        "riskType": null,
+        "riskSubtype": null,
+        "confidence": null,
+        "reason": null
+      },
+      "eventCount": 8,
+      "changedEventCount": 8,
+      "decisionChanges": [
+        {
+          "eventId": "d52b6892-d52b-4776-81ca-1afd785011eb",
+          "timestamp": "2026-05-19 03:57:02",
+          "storedDecision": "allow",
+          "replayedDecision": "require_consent",
+          "storedRiskCategory": "filesystem_path",
+          "replayedRiskCategory": "filesystem_path",
+          "toolArgs": {
+            "query": "happy-faces"
+          }
+        },
+        {
+          "eventId": "f393b9e4-d34c-4707-96a6-80b7b4c3e3cb",
+          "timestamp": "2026-05-22 21:08:57",
+          "storedDecision": "allow",
+          "replayedDecision": "require_consent",
+          "storedRiskCategory": "filesystem_path",
+          "replayedRiskCategory": "filesystem_path",
+          "toolArgs": {
+            "query": "happy smile"
+          }
+        },
+        {
+          "eventId": "0ab09778-ec5d-4d57-8415-6ac132660f48",
+          "timestamp": "2026-05-22 21:29:39",
+          "storedDecision": "allow",
+          "replayedDecision": "require_consent",
+          "storedRiskCategory": "filesystem_path",
+          "replayedRiskCategory": "filesystem_path",
+          "toolArgs": {
+            "query": "graphic design"
+          }
+        },
+        {
+          "eventId": "36a63553-67c1-4311-addc-3bb109bc1a83",
+          "timestamp": "2026-05-22 21:32:00",
+          "storedDecision": "allow",
+          "replayedDecision": "require_consent",
+          "storedRiskCategory": "filesystem_path",
+          "replayedRiskCategory": "filesystem_path",
+          "toolArgs": {
+            "query": "graphic design"
+          }
+        },
+        {
+          "eventId": "a446aba7-d656-4f39-bea1-6e31daffbac8",
+          "timestamp": "2026-05-22 21:33:35",
+          "storedDecision": "allow",
+          "replayedDecision": "require_consent",
+          "storedRiskCategory": "filesystem_path",
+          "replayedRiskCategory": "filesystem_path",
+          "toolArgs": {
+            "query": "graphic icons"
+          }
+        },
+        {
+          "eventId": "d82d41b8-326d-4792-8ab6-6651c736efa7",
+          "timestamp": "2026-05-22 21:38:40",
+          "storedDecision": "allow",
+          "replayedDecision": "require_consent",
+          "storedRiskCategory": "filesystem_path",
+          "replayedRiskCategory": "filesystem_path",
+          "toolArgs": {
+            "query": "Contacts"
+          }
+        },
+        {
+          "eventId": "7262ac6e-f781-4589-8eb8-6c0128e9ecfa",
+          "timestamp": "2026-05-22 21:42:03",
+          "storedDecision": "allow",
+          "replayedDecision": "require_consent",
+          "storedRiskCategory": "filesystem_path",
+          "replayedRiskCategory": "filesystem_path",
+          "toolArgs": {
+            "query": "alphabet"
+          }
+        },
+        {
+          "eventId": "f8403bb3-2d7c-479e-9b63-8985ebdf81a1",
+          "timestamp": "2026-05-22 21:43:56",
+          "storedDecision": "allow",
+          "replayedDecision": "require_consent",
+          "storedRiskCategory": "filesystem_path",
+          "replayedRiskCategory": "filesystem_path",
+          "toolArgs": {
+            "query": "alphabet"
+          }
+        }
+      ]
+    },
+    {
+      "toolName": "list_workspaces",
+      "serverId": "a19f8cd14f9dc452",
+      "connectorName": null,
+      "previous": {
+        "riskType": null,
+        "riskSubtype": null,
+        "classifiedBy": null
+      },
+      "replayed": {
+        "source": "unresolved",
+        "riskType": null,
+        "riskSubtype": null,
+        "confidence": null,
+        "reason": null
+      },
+      "eventCount": 2,
+      "changedEventCount": 2,
+      "decisionChanges": [
+        {
+          "eventId": "29a60d27-9981-4dd7-a50b-e5a4f3e61eef",
+          "timestamp": "2026-05-19 04:24:38",
+          "storedDecision": "pending",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "network_target",
+          "replayedRiskCategory": "unknown",
+          "toolArgs": {}
+        },
+        {
+          "eventId": "f11457dd-f2fa-4a29-a1b3-fc52783f2793",
+          "timestamp": "2026-05-19 14:29:27",
+          "storedDecision": "pending",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "network_target",
+          "replayedRiskCategory": "unknown",
+          "toolArgs": {}
+        }
+      ]
+    },
+    {
+      "toolName": "write_note",
+      "serverId": "aaa8f589ababf637",
+      "connectorName": "obsidian",
+      "previous": {
+        "riskType": null,
+        "riskSubtype": "write",
+        "classifiedBy": "unclassified"
+      },
+      "replayed": {
+        "source": "unresolved",
+        "riskType": null,
+        "riskSubtype": null,
+        "confidence": null,
+        "reason": null
+      },
+      "eventCount": 3,
+      "changedEventCount": 1,
+      "decisionChanges": [
+        {
+          "eventId": "3c50f5be-0533-4f3f-8419-d7dbe1496919",
+          "timestamp": "2026-05-22 21:47:41",
+          "storedDecision": "allow",
+          "replayedDecision": "require_consent",
+          "storedRiskCategory": "none",
+          "replayedRiskCategory": "filesystem_path",
+          "toolArgs": {
+            "content": "Hello world!",
+            "path": "Daily Log.md"
+          }
+        }
+      ]
+    },
+    {
+      "toolName": "sequentialthinking",
+      "serverId": "0593c339a59f8a6a",
+      "connectorName": "sequential-thinking",
+      "previous": {
+        "riskType": null,
+        "riskSubtype": "write",
+        "classifiedBy": "unclassified"
+      },
+      "replayed": {
+        "source": "unresolved",
+        "riskType": null,
+        "riskSubtype": null,
+        "confidence": null,
+        "reason": null
+      },
+      "eventCount": 2,
+      "changedEventCount": 2,
+      "decisionChanges": [
+        {
+          "eventId": "b9b090ff-63c9-4342-9382-0af3f15d61fd",
+          "timestamp": "2026-05-19 16:20:56",
+          "storedDecision": "require_consent",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "unknown",
+          "toolArgs": {
+            "thought": "Let me structure my reasoning. I need to understand what each component is:\n\n- **PicoClaw**: Likely a lightweight/micro version of the gateway, minimal surface area — just enough for the Consentry sandboxing orchestration.\n- **ZeroClaw**: A zero-dependency or zero-runtime agent — maybe something that runs on bare metal or minimal environments.\n- **OpenClaw**: The full open-source gateway — complete feature set, broader attack surface, more configuration surface.\n\nThe rollout is about extending Consentry (Safety System?) support beyond just Claude itself, to other agents/applications running on this platform.\n\nKey evaluation criteria:\n1. **Integration Risks** — How much can go wrong in the integration? Surface area, complexity, compatibility.\n2. **Debugging Cost** — How hard is it to find and fix issues that arise? Tooling, observability, complexity.\n3. **Product Benefit** — What does this unlock for users? Capability, reach, performance.\n4. **Recommendation** — Which option balances risk vs reward best for a FIRST release.",
+            "nextThoughtNeeded": true,
+            "thoughtNumber": 1,
+            "totalThoughts": 6
+          }
+        },
+        {
+          "eventId": "cac9f424-2e8b-473f-b711-1d6b06beb754",
+          "timestamp": "2026-05-19 16:25:02",
+          "storedDecision": "require_consent",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "unknown",
+          "toolArgs": {
+            "nextThoughtNeeded": true,
+            "thought": "First, let me establish what we're comparing. Consentry is a safety/guardrail system that wraps AI agent calls. The rollout question is about which agents to ship with Consentry support in the first release outside of Claude itself. The three agents considered are: PicoClaw (the default assistant in this workspace — me), ZeroClaw (likely a minimal/zero-footprint variant), and OpenClaw (probably a more open/flexible variant). Option 1 is the most conservative, Option 3 is the most aggressive.",
+            "thoughtNumber": 2,
+            "totalThoughts": 10
+          }
+        }
+      ]
+    },
+    {
+      "toolName": "API-post-search",
+      "serverId": "a3ac0fdce6f4b30b",
+      "connectorName": "notion",
+      "previous": {
+        "riskType": null,
+        "riskSubtype": "network_send",
+        "classifiedBy": "unclassified"
+      },
+      "replayed": {
+        "source": "unresolved",
+        "riskType": null,
+        "riskSubtype": null,
+        "confidence": null,
+        "reason": null
+      },
+      "eventCount": 1,
+      "changedEventCount": 0,
+      "decisionChanges": []
+    },
+    {
+      "toolName": "list_bases",
+      "serverId": "a19f8cd14f9dc452",
+      "connectorName": null,
+      "previous": {
+        "riskType": null,
+        "riskSubtype": null,
+        "classifiedBy": null
+      },
+      "replayed": {
+        "source": "unresolved",
+        "riskType": null,
+        "riskSubtype": null,
+        "confidence": null,
+        "reason": null
+      },
+      "eventCount": 1,
+      "changedEventCount": 1,
+      "decisionChanges": [
+        {
+          "eventId": "408205b3-1d99-4548-9c8b-d9066057cfc4",
+          "timestamp": "2026-05-19 14:29:27",
+          "storedDecision": "pending",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "network_target",
+          "replayedRiskCategory": "unknown",
+          "toolArgs": {}
+        }
+      ]
+    },
+    {
+      "toolName": "list_notes",
+      "serverId": "aaa8f589ababf637",
+      "connectorName": "obsidian",
+      "previous": {
+        "riskType": null,
+        "riskSubtype": "read",
+        "classifiedBy": "unclassified"
+      },
+      "replayed": {
+        "source": "catalog",
+        "riskType": "filesystem_path",
+        "riskSubtype": "read",
+        "confidence": "high",
+        "reason": "Matched current seed catalog"
+      },
+      "eventCount": 1,
+      "changedEventCount": 0,
+      "decisionChanges": []
+    },
+    {
+      "toolName": "preview_console_logs",
+      "serverId": "c5845266c85f0a62",
+      "connectorName": "Claude Preview",
+      "previous": {
+        "riskType": null,
+        "riskSubtype": null,
+        "classifiedBy": null
+      },
+      "replayed": {
+        "source": "unresolved",
+        "riskType": null,
+        "riskSubtype": null,
+        "confidence": null,
+        "reason": null
+      },
+      "eventCount": 1,
+      "changedEventCount": 1,
+      "decisionChanges": [
+        {
+          "eventId": "bba400b9-b2ba-4b22-a18b-ab4f94ef8e21",
+          "timestamp": "2026-05-22 23:18:50",
+          "storedDecision": "pending",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "unknown",
+          "replayedRiskCategory": "unknown",
+          "toolArgs": {
+            "serverId": "f3ebdff3-ad6d-4b97-b24c-7b0d6cb8a411",
+            "level": "error"
+          }
+        }
+      ]
+    },
+    {
+      "toolName": "search_session_transcripts",
+      "serverId": "6f7a1f7bb727e671",
+      "connectorName": "Ccd Session Mgmt",
+      "previous": {
+        "riskType": null,
+        "riskSubtype": null,
+        "classifiedBy": null
+      },
+      "replayed": {
+        "source": "unresolved",
+        "riskType": null,
+        "riskSubtype": null,
+        "confidence": null,
+        "reason": null
+      },
+      "eventCount": 1,
+      "changedEventCount": 1,
+      "decisionChanges": [
+        {
+          "eventId": "d08917c0-4142-4cba-bdc3-6b23c73d9144",
+          "timestamp": "2026-05-20 20:38:02",
+          "storedDecision": "pending",
+          "replayedDecision": "allow",
+          "storedRiskCategory": "shell_command",
+          "replayedRiskCategory": "unknown",
+          "toolArgs": {
+            "query": "mcp-classifier collect glama golden",
+            "limit": 5
+          }
+        }
+      ]
+    },
+    {
+      "toolName": "spawn_task",
+      "serverId": "6c27df68c78cede2",
+      "connectorName": "Ccd Session",
+      "previous": {
+        "riskType": null,
+        "riskSubtype": null,
+        "classifiedBy": null
+      },
+      "replayed": {
+        "source": "unresolved",
+        "riskType": null,
+        "riskSubtype": null,
+        "confidence": null,
+        "reason": null
+      },
+      "eventCount": 1,
+      "changedEventCount": 0,
+      "decisionChanges": []
+    },
+    {
+      "toolName": "tabs_context_mcp",
+      "serverId": "5e419469912d9820",
+      "connectorName": "Claude In Chrome",
+      "previous": {
+        "riskType": null,
+        "riskSubtype": null,
+        "classifiedBy": null
+      },
+      "replayed": {
+        "source": "unresolved",
+        "riskType": null,
+        "riskSubtype": null,
+        "confidence": null,
+        "reason": null
+      },
+      "eventCount": 1,
+      "changedEventCount": 0,
+      "decisionChanges": []
+    }
+  ]
+}

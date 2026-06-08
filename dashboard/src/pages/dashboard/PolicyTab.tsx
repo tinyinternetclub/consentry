@@ -73,7 +73,7 @@ const PRESET_CORE: Record<
     shell: { enabled: false, blocked_commands: [] },
     dangerous_operations: { block_publish: true, block_cloud_cli: true },
     persistence: { block_cron: true, block_launch_agents: true },
-    unknown_arguments: { behavior: "block" },
+    unknown_arguments: { behavior: "flag" },
     failure_behavior: "fail_closed",
   },
   balanced: {
@@ -328,13 +328,13 @@ function ScopeSection({
             {Icon && (
               <Icon
                 className="w-3.5 h-3.5 text-neutral-400 dark:text-neutral-500 shrink-0 translate-y-[3px]"
-                strokeWidth={1.75}
+                strokeWidth={1}
               />
             )}
             <span className="-mt-[1.2] text-[13px] font-medium text-neutral-800 dark:text-neutral-200">
               {title}
             </span>
-            <span className="text-[12px] text-neutral-500 dark:text-neutral-600">
+            <span className="text-[12px] text-neutral-500 mt-[1px] dark:text-neutral-600">
               {summary}
             </span>
           </div>
@@ -344,7 +344,7 @@ function ScopeSection({
         </div>
         <ChevronDown
           className={`w-4 h-4 text-neutral-500 shrink-0 mt-0.5 transition-transform duration-200 ${open ? "rotate-180" : ""}`}
-          strokeWidth={1.5}
+          strokeWidth={1}
         />
       </button>
       <div
@@ -612,22 +612,16 @@ export default function PolicyTab() {
       : "Allow if checks fail";
 
   return (
-    <div className="space-y-12">
-      {/* ── Page framing ────────────────────────────────────────────────── */}
+    <div className="space-y-8 md:space-y-12">
       <SectionHeader
         title="Policy"
         description="Set how much access agents get. Start with a preset, then change details only if you need to."
         ruled={false}
       />
 
-      {/* ── Protection level ─────────────────────────────────────────────── */}
       <section className="space-y-5">
         <div>
-          <Typography
-            variant="small"
-            uppercase
-            className="mb-1 tracking-wider pb-2"
-          >
+          <Typography variant="small" uppercase className="tracking-wider pb-2">
             Protection level
           </Typography>
           <Typography variant="muted" size="sm">
@@ -685,7 +679,7 @@ export default function PolicyTab() {
                           : "bg-neutral-100 text-neutral-500 dark:bg-neutral-800 dark:text-neutral-400"
                       }`}
                     >
-                      <Icon className="pt-1 w-5 h-5" strokeWidth={1.5} />
+                      <Icon className="pt-1 w-5 h-5" strokeWidth={1} />
                       {active && !modified && (
                         <span className="policy-card-accent absolute -right-[6px] -top-[6px] z-10 flex h-[18px] w-[18px] items-center justify-center rounded-full bg-neutral-900 dark:bg-sage-200">
                           <Check
@@ -806,7 +800,7 @@ export default function PolicyTab() {
               <Typography
                 variant="small"
                 uppercase
-                className="mb-1 tracking-wider pb-2"
+                className="tracking-wider pb-2"
               >
                 Common settings
               </Typography>
@@ -1009,7 +1003,7 @@ export default function PolicyTab() {
               <Typography
                 variant="small"
                 uppercase
-                className="mb-1 tracking-wider pb-2"
+                className="tracking-wider pb-2"
               >
                 Advanced settings
               </Typography>
@@ -1141,7 +1135,7 @@ export default function PolicyTab() {
                 disabled={saving}
                 className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-[13px] text-neutral-500 hover:text-neutral-700 dark:hover:text-neutral-300 disabled:opacity-40 transition-colors"
               >
-                <RotateCcw className="w-3 h-3" strokeWidth={1.5} />
+                <RotateCcw className="w-3 h-3" strokeWidth={1} />
                 Reset to default
               </button>
               <button

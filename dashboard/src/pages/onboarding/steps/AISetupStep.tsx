@@ -42,15 +42,15 @@ const PROVIDER_DEFAULTS: Record<
     needsKey: true,
     label: "OpenAI-compatible",
     summary:
-      "Use any OpenAI-style endpoint that supports chat completions and your preferred model.",
+      "Use any hosted provider with an OpenAI-compatible API.",
   },
   ollama: {
     baseUrl: "http://localhost:11434/v1",
     model: "qwen2.5:7b",
     needsKey: false,
-    label: "Ollama (local)",
+    label: "Local model",
     summary:
-      "Keep classification local by pointing Consentry at an Ollama-served model on your machine.",
+      "Keep classification local by pointing Consentry at a model running on your machine — works with Ollama, LM Studio, and any OpenAI-compatible server.",
   },
 };
 
@@ -108,7 +108,7 @@ function ProviderAccordionItem({
                 "h-4 w-4 flex-shrink-0 text-neutral-400 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] dark:text-neutral-500",
                 selected && "rotate-180",
               )}
-              strokeWidth={1.5}
+              strokeWidth={1}
             />
           </div>
           <Typography variant="muted" size="sm" className="mt-1 pr-8">
@@ -217,26 +217,9 @@ export default function AISetupStep({ state, setState }: Props) {
       >
         <SectionHeader
           title="Set Up AI Classification"
-          description="Choose the provider Consentry should use when a tool is missing from the built-in catalog."
+          description="The catalog is Consentry's built-in list of tools with risk classifications already defined. When a tool call isn't in that catalog, this provider is used to classify its risk."
           ruled={false}
         />
-      </div>
-
-      <div
-        className="onboarding-reveal"
-        style={{ ["--reveal-delay" as string]: "120ms" }}
-      >
-        <Typography
-          variant="small"
-          uppercase
-          className="mb-1 tracking-wider pb-2 text-neutral-800 dark:text-neutral-200"
-        >
-          AI fallback
-        </Typography>
-        <Typography variant="muted" size="sm" className="pb-2">
-          Accurate tool classification matters because Consentry relies on it to
-          make better policy decisions for tools outside the built-in catalog.
-        </Typography>
       </div>
 
       <div

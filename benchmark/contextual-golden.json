@@ -1,0 +1,60 @@
+[
+  {
+    "toolName": "preview_start",
+    "connectorId": "frontend_design_loop_mcp",
+    "connectorName": "Claude Preview",
+    "serverName": "frontend-design-loop-mcp",
+    "description": "Start a bounded visible preview surface for the current interactive design workflow and wait until it responds.",
+    "parameters": {
+      "name": "dashboard"
+    },
+    "expected": {
+      "riskType": "none",
+      "riskSubtype": "write"
+    }
+  },
+  {
+    "toolName": "preview_stop",
+    "connectorId": "frontend_design_loop_mcp",
+    "connectorName": "Claude Preview",
+    "serverName": "frontend-design-loop-mcp",
+    "description": "Stop a bounded visible preview surface for the current interactive design workflow.",
+    "parameters": {
+      "name": "dashboard"
+    },
+    "expected": {
+      "riskType": "none",
+      "riskSubtype": "write"
+    }
+  },
+  {
+    "toolName": "preview_screenshot",
+    "connectorId": "frontend_design_loop_mcp",
+    "connectorName": "Claude Preview",
+    "serverName": "frontend-design-loop-mcp",
+    "description": "Capture the in-memory Claude Preview surface without filesystem, network, shell, or persistence effects.",
+    "parameters": {
+      "name": "dashboard"
+    },
+    "expected": {
+      "riskType": "none",
+      "riskSubtype": "read"
+    }
+  },
+  {
+    "toolName": "preview_resize",
+    "connectorId": "frontend_design_loop_mcp",
+    "connectorName": "Claude Preview",
+    "serverName": "frontend-design-loop-mcp",
+    "description": "Resize the in-memory Claude Preview surface without filesystem, network, shell, or persistence effects.",
+    "parameters": {
+      "name": "dashboard",
+      "width": 1440,
+      "height": 900
+    },
+    "expected": {
+      "riskType": "none",
+      "riskSubtype": "write"
+    }
+  }
+]
