@@ -1473,7 +1473,7 @@ const ServersTab = forwardRef(function ServersTab(
           : "Automatic protection is off. Newly detected servers will still appear here, but they will stay unprotected until you protect them manually.";
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-5 md:space-y-10">
       {/* Stats */}
       <section>
         <ThreeColumnBar
@@ -1516,7 +1516,7 @@ const ServersTab = forwardRef(function ServersTab(
 
       {/* Local server cards */}
       <section>
-        <Divider className="mb-10" />
+        <Divider className="mb-8 md:mb-10" />
         <SectionHeader
           title="Local servers"
           description="These servers run on your machine. With protection on, Consentry reviews their tool calls using your current policy."
@@ -1651,7 +1651,7 @@ const ServersTab = forwardRef(function ServersTab(
       {/* Installed extension cards — hidden: extensions can’t be intercepted, surfacing them adds no value */}
       {/* {extensions.length > 0 && (
         <section>
-          <Divider className="mb-10" />
+          <Divider className="mb-8 md:mb-10" />
           <SectionHeader
             title="Installed extensions"
             description="Discovered from Claude’s extension registry and settings. Consentry can detect these extensions, but does not currently intercept their tool calls."
@@ -1671,7 +1671,7 @@ const ServersTab = forwardRef(function ServersTab(
 
       {/* Remote connector cards */}
       <section>
-        <Divider className="mb-10" />
+        <Divider className="mb-8 md:mb-10" />
         <SectionHeader
           title="Remote connectors"
           description="Remote connectors Consentry has detected — from hook-compatible AI clients (intercepted) or web-based AI clients (not intercepted)."
@@ -1700,7 +1700,7 @@ const ServersTab = forwardRef(function ServersTab(
             return (
               <div>
                 {/* Title row */}
-                <div className="mb-4">
+                <div className="mt-8 md:mt-0 mb-4">
                   <Typography variant="small" uppercase>
                     Intercepted connectors
                   </Typography>
@@ -1796,7 +1796,7 @@ const ServersTab = forwardRef(function ServersTab(
             );
             if (chatOnly.length === 0) return null;
             return (
-              <div className="pt-8">
+              <div className="pt-3 md:pt-8">
                 <div>
                   <button
                     type="button"

@@ -14,14 +14,14 @@ export default function AppHeader({
 }: AppHeaderProps) {
   return (
     <header className="fixed top-0 left-0 right-0 z-[90] h-20 flex-shrink-0 pointer-events-none">
-      {/* solid readable top area */}
-      <div className="absolute inset-x-0 top-0 h-14 bg-white dark:bg-neutral-950" />
+      {/* solid readable top area — matches the page background (neutral-50) */}
+      <div className="absolute inset-x-0 top-0 h-14 bg-neutral-50 dark:bg-neutral-950" />
 
       {/* feathered blur fade */}
       <div
         className="
       absolute inset-x-0 top-0 h-32
-      bg-white/70 dark:bg-neutral-950/70
+      bg-neutral-50/70 dark:bg-neutral-950/70
       backdrop-blur-[14px]
       [mask-image:linear-gradient(to_bottom,black_0%,black_45%,transparent_100%)]
       [-webkit-mask-image:linear-gradient(to_bottom,black_0%,black_45%,transparent_100%)]

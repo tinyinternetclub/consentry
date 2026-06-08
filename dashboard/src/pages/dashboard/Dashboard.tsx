@@ -594,7 +594,7 @@ export default function Dashboard() {
         />
       </section>
       <section className="font-normal">
-        <Divider className="mb-10" />
+        <Divider className="mb-8 md:mb-10" />
         <SectionHeader
           title="Pending approvals"
           description="Actions waiting for your review."
@@ -638,7 +638,7 @@ export default function Dashboard() {
         )}
       </section>
       <section>
-        <Divider className="mb-10" />
+        <Divider className="mb-8 md:mb-10" />
         <SectionHeader
           title="Recent calls"
           description="Recent tool activity from the past 48 hours."
@@ -702,7 +702,7 @@ export default function Dashboard() {
         />
       </section>
       <section>
-        <Divider className="mb-10" />
+        <Divider className="mb-8 md:mb-10" />
         <SectionHeader
           title="Elevated risk"
           description="Tool calls from the past 48 hours that Consentry marked as high or critical risk."
@@ -725,7 +725,7 @@ export default function Dashboard() {
         )}
       </section>
       <section>
-        <Divider className="mb-10" />
+        <Divider className="mb-8 md:mb-10" />
         <SectionHeader
           title="All activity"
           description="All tool calls reviewed by Consentry, including the policy decision and resolution for each."
@@ -768,7 +768,7 @@ export default function Dashboard() {
       <div ref={tabScrollRef} className="overflow-x-auto scrollbar-thin">
         <nav
           ref={navRef}
-          className="relative flex items-end gap-7"
+          className="relative flex items-end gap-2 md:gap-4"
           style={{ minWidth: "max-content" }}
         >
           <Divider className="absolute bottom-0 left-0 right-0" />
@@ -803,7 +803,7 @@ export default function Dashboard() {
     <div className="z-10 pr-2">
       <div className="overflow-x-auto scrollbar-thin">
         <nav
-          className="relative flex items-end gap-7"
+          className="relative flex items-end gap-2 md:gap-4"
           style={{ minWidth: "max-content" }}
         >
           <Divider className="absolute bottom-0 left-0 right-0" />

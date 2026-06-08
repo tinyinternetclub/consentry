@@ -812,7 +812,7 @@ function GroupDetailPanel({
                           )}
                           <button
                             onClick={() => void onRemoveMember(agent.id)}
-                            className="pt-1 text-[11px] uppercase tracking-[0.14em] text-neutral-500 transition-colors hover:text-red-500 dark:text-neutral-400 dark:hover:text-red-400"
+                            className="pt-1 text-[11px] uppercase tracking-wide text-neutral-500 transition-colors hover:text-red-500 dark:text-neutral-400 dark:hover:text-red-400"
                           >
                             Remove from group
                           </button>
@@ -1246,7 +1246,7 @@ export default function AgentsTab() {
 
   return (
     <>
-      <div className="space-y-12">
+      <div className="space-y-8 md:space-y-12">
         <SectionHeader
           title="Agents"
           description="Agents that have connected to Consentry. Click a card to set a custom icon or display name."
@@ -1259,7 +1259,7 @@ export default function AgentsTab() {
               <Typography
                 variant="small"
                 uppercase
-                className="mb-1 tracking-wider pb-2"
+                className="tracking-wider pb-2"
               >
                 Grouped
               </Typography>
@@ -1287,7 +1287,7 @@ export default function AgentsTab() {
                 <Typography
                   variant="small"
                   uppercase
-                  className="mb-1 tracking-wider pb-2"
+                  className="tracking-wider pb-2"
                 >
                   Individual
                 </Typography>

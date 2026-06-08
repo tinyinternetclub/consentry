@@ -2,7 +2,6 @@ import { useState, useEffect, useCallback } from "react";
 import { ChevronDown } from "lucide-react";
 import { Typography } from "../../components/ui/Typography";
 import Toggle from "../../components/ui/Toggle";
-import Panel from "../../components/ui/Panel";
 import Button from "../../components/ui/Button";
 import { useTimeFormat } from "../../context/TimeFormatContext";
 import { useReducedMotion } from "../../context/ReducedMotionContext";
@@ -18,18 +17,39 @@ function Row({
   label,
   tooltip,
   children,
+  inline = false,
 }: {
   label: string;
   tooltip?: string;
   children: React.ReactNode;
+  // When true, keep the label and control on one line at all widths (used for
+  // toggles, which should stay pinned right). Otherwise the control stacks
+  // below the label on mobile (used for full-width inputs).
+  inline?: boolean;
 }) {
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between py-3.5 gap-2 sm:gap-4">
-      <span className="flex items-center gap-1.5 text-[14px] text-neutral-700 dark:text-neutral-300 shrink-0">
+    <div
+      className={
+        inline
+          ? "flex flex-row items-center justify-between py-3.5 gap-4"
+          : "flex flex-col sm:flex-row sm:items-center sm:justify-between py-3.5 gap-2 sm:gap-4"
+      }
+    >
+      <span
+        className={`flex items-center gap-1.5 text-[14px] text-neutral-700 dark:text-neutral-300 ${
+          inline ? "min-w-0" : "shrink-0"
+        }`}
+      >
         {label}
         {tooltip && <InfoTooltip text={tooltip} />}
       </span>
-      <div className="flex items-center gap-2 w-full sm:w-auto">{children}</div>
+      <div
+        className={`flex items-center gap-2 shrink-0 ${
+          inline ? "" : "w-full sm:w-auto"
+        }`}
+      >
+        {children}
+      </div>
     </div>
   );
 }
@@ -98,10 +118,15 @@ function DisplaySection() {
   const preview = formatTime(new Date());
   return (
     <Section title="Display">
-      <Row label="24-hour clock" tooltip={`Time will appear as ${preview}`}>
+      <Row
+        inline
+        label="24-hour clock"
+        tooltip={`Time will appear as ${preview}`}
+      >
         <Toggle enabled={use24Hour} onChange={setUse24Hour} />
       </Row>
       <Row
+        inline
         label="Reduce motion"
         tooltip="Disables all animations and transitions in the dashboard."
       >
@@ -111,7 +136,7 @@ function DisplaySection() {
   );
 }
 
-// ─── Intent Analysis provider defaults ───────────────────────────────────────
+// ─── AI Classification provider defaults ─────────────────────────────────────
 
 type ProviderOption = "anthropic" | "openai-compatible" | "ollama";
 
@@ -192,7 +217,7 @@ export default function SettingsScreen() {
   const [sessionLimitSnapshot, setSessionLimitSnapshot] =
     useState<SessionLimitSnapshot | null>(null);
 
-  // ── Intent Analysis state ─────────────────────────────────────────────────
+  // ── AI Classification state ───────────────────────────────────────────────
   const [aiEnabled, setAiEnabled] = useState(false);
   const [provider, setProvider] = useState<ProviderOption>("ollama");
   const [baseUrl, setBaseUrl] = useState(PROVIDER_DEFAULTS.ollama.baseUrl);
@@ -499,41 +524,22 @@ export default function SettingsScreen() {
             </Typography>
           </div>
           <Row
-            label="Status"
-            tooltip="Whether the Consentry LaunchAgent is installed to auto-start at login."
+            inline
+            label="Start at login"
+            tooltip="Installs a LaunchAgent that runs Consentry automatically when you log in."
           >
-            {launchAgentInstalled ? (
-              <span className="inline-flex items-center gap-1.5 text-[13px] text-emerald-600 dark:text-emerald-400">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                Enabled
-              </span>
-            ) : (
-              <span className="inline-flex items-center gap-1.5 text-[13px] text-neutral-400 dark:text-neutral-600">
-                <span className="w-1.5 h-1.5 rounded-full bg-neutral-300 dark:bg-neutral-600" />
-                Disabled
-              </span>
-            )}
-          </Row>
-          <div className="py-3">
-            <Button
-              variant={launchAgentInstalled ? "outline" : "primary"}
-              size="sm"
-              onClick={() => {
-                if (launchAgentInstalled) {
-                  disableLaunchAgent();
-                } else {
+            <Toggle
+              enabled={launchAgentInstalled}
+              disabled={launchAgentLoading}
+              onChange={(v) => {
+                if (v) {
                   enableLaunchAgent();
+                } else {
+                  disableLaunchAgent();
                 }
               }}
-              disabled={launchAgentLoading}
-            >
-              {launchAgentLoading
-                ? "Saving…"
-                : launchAgentInstalled
-                  ? "Disable auto-start"
-                  : "Enable auto-start"}
-            </Button>
-          </div>
+            />
+          </Row>
         </Section>
       )}
 
@@ -600,12 +606,14 @@ export default function SettingsScreen() {
       {/* ── Daemon ─────────────────────────────────────────────────── */}
       <Section title="Daemon">
         <Row
+          inline
           label="Automatically protect Claude Desktop servers"
           tooltip="When enabled, Consentry watches your Claude Desktop config and wraps any detected MCP servers with the Consentry proxy."
         >
           <Toggle enabled={autoWrap} onChange={saveAutoWrap} />
         </Row>
         <Row
+          inline
           label="Daemon status"
           tooltip="The daemon watches your Claude Desktop config for new servers and keeps them wrapped."
         >
@@ -647,6 +655,7 @@ export default function SettingsScreen() {
           </Typography>
         </div>
         <Row
+          inline
           label="Session limit"
           tooltip="Caps total tool calls in a single session. This is the same limit used by the CLI budget command."
         >
@@ -699,18 +708,20 @@ export default function SettingsScreen() {
         )}
       </Section>
 
-      {/* ── Intent Analysis ────────────────────────────────────────── */}
-      <Section title="Intent Analysis">
+      {/* ── AI Classification ──────────────────────────────────────── */}
+      <Section title="AI Classification">
         <div className="py-3">
           <Typography variant="muted" size="sm" className="leading-relaxed">
-            Intent analysis helps Consentry classify unknown tools when they are
-            not already covered by the built-in catalog.
+            When a tool isn't in the built-in catalog, Consentry can use an AI
+            model to classify its risk. This is the fallback for tools the
+            catalog doesn't already cover.
           </Typography>
         </div>
         <div>
           <Row
+            inline
             label="Enable"
-            tooltip="Uses an AI model to classify tool calls that Consentry doesn't recognize. Requires a compatible provider."
+            tooltip="Uses an AI model to classify tools that aren't in the built-in catalog. Requires a compatible provider."
           >
             <Toggle
               enabled={aiEnabled}
@@ -736,16 +747,16 @@ export default function SettingsScreen() {
                 size="sm"
                 className="leading-relaxed text-neutral-500 dark:text-neutral-600"
               >
-                Choose the model provider and connection details Consentry
-                should use for intent analysis. With Ollama, the analysis stays
-                on your machine, so nothing leaves your device. Each unknown
-                tool is classified once and then cached for future calls.
+                Choose the model provider Consentry should use to classify tools
+                that aren't in the built-in catalog. With a local model, classification
+                stays on your machine, so nothing leaves your device. Each tool
+                is risk-classified once and then cached for future calls.
               </Typography>
 
               <div>
                 <Row
                   label="Provider"
-                  tooltip="The AI provider to use for intent analysis."
+                  tooltip="The AI provider to use for tool classification."
                 >
                   <div className="relative w-full sm:w-auto ">
                     <select
@@ -759,7 +770,7 @@ export default function SettingsScreen() {
                       <option value="openai-compatible">
                         OpenAI-compatible
                       </option>
-                      <option value="ollama">Ollama (local)</option>
+                      <option value="ollama">Local model</option>
                     </select>
                     <ChevronDown
                       className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 w-3 h-3 text-neutral-400"
@@ -818,55 +829,48 @@ export default function SettingsScreen() {
                 testState === "ok" ||
                 testState === "error" ||
                 saveState !== "idle") && (
-                <Panel
-                  title="Connection status"
-                  hint="Test the provider before saving if you want to confirm the configuration works."
-                >
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="text-[12px] min-h-[18px]">
-                      {testState === "ok" && (
-                        <span className="text-emerald-600 dark:text-emerald-400">
-                          Connected successfully
-                        </span>
-                      )}
-                      {testState === "error" && (
-                        <span className="text-red-500 dark:text-red-400 leading-relaxed">
-                          {testError}
-                        </span>
-                      )}
-                    </div>
-                    {hasIntentChanges && (
-                      <div className="flex items-center gap-2 shrink-0">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={handleTestConnection}
-                          disabled={
-                            testState === "testing" || saveState === "saving"
-                          }
-                        >
-                          {testState === "testing"
-                            ? "Testing…"
-                            : "Test connection"}
-                        </Button>
-                        <Button
-                          variant="primary"
-                          size="sm"
-                          onClick={handleSaveIntent}
-                          disabled={saveState === "saving"}
-                        >
-                          {saveState === "saving"
-                            ? "Saving…"
-                            : saveState === "saved"
-                              ? "Saved"
-                              : saveState === "error"
-                                ? "Error"
-                                : "Save"}
-                        </Button>
-                      </div>
+                <div className="py-3 flex items-center justify-between gap-3">
+                  <div className="text-[12px] min-h-[18px] leading-relaxed">
+                    {testState === "ok" && (
+                      <span className="text-emerald-600 dark:text-emerald-400">
+                        Connected successfully
+                      </span>
+                    )}
+                    {testState === "error" && (
+                      <span className="text-red-500 dark:text-red-400">
+                        {testError}
+                      </span>
                     )}
                   </div>
-                </Panel>
+                  {hasIntentChanges && (
+                    <div className="flex items-center gap-2 shrink-0">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={handleTestConnection}
+                        disabled={
+                          testState === "testing" || saveState === "saving"
+                        }
+                      >
+                        {testState === "testing" ? "Testing…" : "Test connection"}
+                      </Button>
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        onClick={handleSaveIntent}
+                        disabled={saveState === "saving"}
+                      >
+                        {saveState === "saving"
+                          ? "Saving…"
+                          : saveState === "saved"
+                            ? "Saved"
+                            : saveState === "error"
+                              ? "Error"
+                              : "Save"}
+                      </Button>
+                    </div>
+                  )}
+                </div>
               )}
             </div>
           )}

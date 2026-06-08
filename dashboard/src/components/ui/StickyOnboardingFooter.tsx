@@ -92,7 +92,7 @@ export default function StickyOnboardingFooter({
 
   return (
     <>
-      <div className="h-px bg-neutral-200 dark:bg-neutral-700/80 flex-shrink-0" />
+      <div className="h-px bg-neutral-200 dark:bg-neutral-700/80 flex-shrink-0 mx-6" />
       <div className="flex-shrink-0 bg-[#F7F7F7] dark:bg-neutral-950">
         <div className="px-6 py-5">
           <div className="flex items-center justify-end relative w-full min-h-[40px]">

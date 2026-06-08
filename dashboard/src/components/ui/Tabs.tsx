@@ -96,7 +96,7 @@ export default function Tabs({
       <div ref={scrollRef} className="overflow-x-auto scrollbar-thin">
         <nav
           ref={navRef}
-          className="relative flex items-end gap-7"
+          className="relative flex items-end gap-2 md:gap-4"
           style={{ minWidth: "max-content" }}
         >
           <div className="absolute bottom-0 left-0 right-0 h-px bg-neutral-200 dark:bg-neutral-800" />
@@ -114,7 +114,7 @@ export default function Tabs({
                 ref={(el) => { tabRefs.current[i] = el; }}
                 onClick={() => { if (reachable) onStepClick(i); }}
                 disabled={!reachable}
-                className={`relative pb-2.5 transition-colors font-normal leading-tight tracking-tight text-[22px] min-[400px]:text-[25px] sm:text-[28px] ${
+                className={`relative px-1 pb-2.5 transition-colors font-normal leading-tight tracking-tight text-[22px] min-[400px]:text-[25px] sm:text-[28px] ${
                   i === currentStep
                     ? "text-neutral-900 dark:text-neutral-100"
                     : reachable

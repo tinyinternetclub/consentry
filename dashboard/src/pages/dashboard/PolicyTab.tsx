@@ -73,7 +73,7 @@ const PRESET_CORE: Record<
     shell: { enabled: false, blocked_commands: [] },
     dangerous_operations: { block_publish: true, block_cloud_cli: true },
     persistence: { block_cron: true, block_launch_agents: true },
-    unknown_arguments: { behavior: "block" },
+    unknown_arguments: { behavior: "flag" },
     failure_behavior: "fail_closed",
   },
   balanced: {
@@ -334,7 +334,7 @@ function ScopeSection({
             <span className="-mt-[1.2] text-[13px] font-medium text-neutral-800 dark:text-neutral-200">
               {title}
             </span>
-            <span className="text-[12px] text-neutral-500 dark:text-neutral-600">
+            <span className="text-[12px] text-neutral-500 mt-[1px] dark:text-neutral-600">
               {summary}
             </span>
           </div>
@@ -612,22 +612,16 @@ export default function PolicyTab() {
       : "Allow if checks fail";
 
   return (
-    <div className="space-y-12">
-      {/* ── Page framing ────────────────────────────────────────────────── */}
+    <div className="space-y-8 md:space-y-12">
       <SectionHeader
         title="Policy"
         description="Set how much access agents get. Start with a preset, then change details only if you need to."
         ruled={false}
       />
 
-      {/* ── Protection level ─────────────────────────────────────────────── */}
       <section className="space-y-5">
         <div>
-          <Typography
-            variant="small"
-            uppercase
-            className="mb-1 tracking-wider pb-2"
-          >
+          <Typography variant="small" uppercase className="tracking-wider pb-2">
             Protection level
           </Typography>
           <Typography variant="muted" size="sm">
@@ -806,7 +800,7 @@ export default function PolicyTab() {
               <Typography
                 variant="small"
                 uppercase
-                className="mb-1 tracking-wider pb-2"
+                className="tracking-wider pb-2"
               >
                 Common settings
               </Typography>
@@ -1009,7 +1003,7 @@ export default function PolicyTab() {
               <Typography
                 variant="small"
                 uppercase
-                className="mb-1 tracking-wider pb-2"
+                className="tracking-wider pb-2"
               >
                 Advanced settings
               </Typography>

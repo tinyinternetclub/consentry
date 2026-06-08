@@ -55,7 +55,7 @@ export default function StatsCard({
 }: StatsCardProps) {
   return (
     <div>
-      <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2 mb-3">
+      <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-2 mb-3">
         <Icon
           className="w-5 h-5 shrink-0 text-neutral-500 dark:text-neutral-400"
           strokeWidth={1}
