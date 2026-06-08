@@ -497,9 +497,22 @@ function buildStatusCopy(params: {
   return `This tool call reached Consentry on ${submittedAt}.`;
 }
 
-function ToolCallChip({ children }: { children: string }) {
+function ToolCallChip({
+  children,
+  multiline = false,
+}: {
+  children: string;
+  multiline?: boolean;
+}) {
   return (
-    <span className="inline-flex items-center rounded-md bg-neutral-100 px-1 py-0.5 font-mono text-[12px] font-medium leading-5 text-neutral-800 dark:bg-neutral-800 dark:text-neutral-100">
+    <span
+      className={[
+        "rounded-md bg-neutral-100 font-mono text-[12px] font-medium leading-5 text-neutral-800 dark:bg-neutral-800 dark:text-neutral-100",
+        multiline
+          ? "inline whitespace-normal break-words px-1 py-0.5 [box-decoration-break:clone] [-webkit-box-decoration-break:clone]"
+          : "inline-flex items-center px-1 py-0.5",
+      ].join(" ")}
+    >
       {children}
     </span>
   );
@@ -816,7 +829,7 @@ export default function ConsentDetailPanel({
                     <ToolCallChip>{row.tool}</ToolCallChip> call from{" "}
                     <ToolCallChip>{connector}</ToolCallChip> for{" "}
                     {summaryTarget ? (
-                      <ToolCallChip>{summaryTarget}</ToolCallChip>
+                      <ToolCallChip multiline>{summaryTarget}</ToolCallChip>
                     ) : (
                       "this request"
                     )}
