@@ -40,6 +40,8 @@ type ReplayResolution = {
   }>;
 };
 
+const DEFAULT_REPLAY_DIR = path.resolve(process.cwd(), "docs/replay");
+
 function parseArgs(argv: string[]) {
   const outputIndex = argv.indexOf("--out");
   const limitIndex = argv.indexOf("--limit");
@@ -48,7 +50,7 @@ function parseArgs(argv: string[]) {
     outputPath:
       outputIndex !== -1
         ? path.resolve(argv[outputIndex + 1] ?? "historical-replay-report.json")
-        : path.resolve(process.cwd(), "historical-replay-report.json"),
+        : path.join(DEFAULT_REPLAY_DIR, "historical-replay-report.json"),
     limit:
       limitIndex !== -1
         ? Math.max(Number.parseInt(argv[limitIndex + 1] ?? "0", 10), 0)
@@ -146,6 +148,7 @@ function updateReplayClassification(params: {
 
 async function main() {
   const { outputPath, limit, catalogOnly } = parseArgs(process.argv.slice(2));
+  fs.mkdirSync(path.dirname(outputPath), { recursive: true });
   await initDatabase();
   const db = getDb();
   const cfg = loadConsentryConfig().intentAnalysis;

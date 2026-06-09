@@ -1165,6 +1165,42 @@ test("hook skips named servers that are already proxied to avoid double enforcem
   assert.equal(eventCount.count, 0);
 });
 
+test("hook skips wrapped named servers when Claude uses a known alias for the same integration", async () => {
+  await resetDb();
+
+  const configPath = path.join(homeDir, ".claude", ".mcp.json");
+  await mkdir(path.dirname(configPath), { recursive: true });
+  await writeFile(
+    configPath,
+    JSON.stringify({
+      mcpServers: {
+        "obsidian-vault": {
+          command: "consentry",
+          args: ["wrap", "--", "/tmp/obsidian-mcp"],
+        },
+      },
+    }),
+    "utf8",
+  );
+
+  const result = await runHook({
+    hook_event_name: "PreToolUse",
+    session_id: "hook-session-obsidian-alias-skip",
+    tool_name: "mcp__obsidian__read_note",
+    tool_input: { path: "quarterly-report.md" },
+  });
+
+  assert.equal(result.exitCode, 0);
+  assert.equal(result.stdout, null);
+
+  dbModule.refreshDb();
+  const db = dbModule.getDb();
+  const eventCount = db.prepare(
+    `SELECT COUNT(*) as count FROM decision_events WHERE tool_name = 'read_note'`,
+  ).get() as { count: number };
+  assert.equal(eventCount.count, 0);
+});
+
 test("hook does not skip named servers only because a stale DB row exists", async () => {
   await resetDb();
 

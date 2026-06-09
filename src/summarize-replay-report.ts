@@ -30,6 +30,8 @@ type ReplayReport = {
   results: ReplayEntry[];
 };
 
+const DEFAULT_REPLAY_DIR = path.resolve(process.cwd(), "docs/replay");
+
 function parseArgs(argv: string[]) {
   const inputIndex = argv.indexOf("--in");
   const outputIndex = argv.indexOf("--out");
@@ -40,7 +42,7 @@ function parseArgs(argv: string[]) {
   const outputPath =
     outputIndex !== -1 && argv[outputIndex + 1]
       ? path.resolve(argv[outputIndex + 1])
-      : path.resolve(process.cwd(), "historical-replay-summary.md");
+      : path.join(DEFAULT_REPLAY_DIR, "historical-replay-summary.md");
   return { inputPath, outputPath };
 }
 
@@ -51,6 +53,7 @@ function formatTool(entry: ReplayEntry): string {
 
 function main() {
   const { inputPath, outputPath } = parseArgs(process.argv.slice(2));
+  fs.mkdirSync(path.dirname(outputPath), { recursive: true });
   const report = JSON.parse(fs.readFileSync(inputPath, "utf8")) as ReplayReport;
 
   const falsePositives = report.results
