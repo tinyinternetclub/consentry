@@ -547,6 +547,49 @@ export async function startProxy(command: string, args: string[], agentName?: st
           // approved is handled above; lookupConsent only returns pending/approved
         } else {
           process.stderr.write(`[consentry]   no active consent record found\n`);
+
+          // Grace-window check: the PreToolUse hook runs before us and may have
+          // already consumed (expired) an approved once-scoped consent.  When
+          // that happens the hook sets resolved_by='hook' so we can detect it
+          // here within a short window and allow the call through rather than
+          // creating a duplicate pending request.
+          const HOOK_GRACE_WINDOW_SECONDS = 10;
+          const recentHookAllow = getDb()
+            .prepare(
+              `SELECT id FROM consent_records
+               WHERE tool_name = ? AND tool_args_hash = ?
+                 AND status = 'expired' AND resolved_by = 'hook'
+                 AND resolved_at IS NOT NULL
+                 AND resolved_at >= datetime('now', '-${HOOK_GRACE_WINDOW_SECONDS} seconds')
+               ORDER BY resolved_at DESC LIMIT 1`,
+            )
+            .get(toolName, toolArgsHash) as { id: string } | undefined;
+
+          if (recentHookAllow) {
+            process.stderr.write(
+              `[consentry]   hook grace window: consent ${recentHookAllow.id} was just consumed by hook — forwarding\n`,
+            );
+            const hookGraceResult: PolicyEvaluation = {
+              decision: "allow",
+              reason: "Approved via hook-consumed consent (grace window)",
+              ruleTriggered: "consent_approved",
+              riskCategory: "none",
+              riskLevel: "low",
+              allRules: [],
+            };
+            logDecisionEvent(sessionId, resolvedAgentId, resolvedAgentName, serverId, toolName, toolArgs, hookGraceResult, intentContext);
+            runPreForwardHooks({ toolName, toolArgs, sessionId, serverId, agentName: resolvedAgentName }).then((hookResult) => {
+              if (!hookResult.proceed) {
+                process.stdout.write(buildToolErrorResult(requestId, `[Consentry] Blocked by hook: ${hookResult.reason}`));
+                return;
+              }
+              child.stdin.write(JSON.stringify(messageForUpstream) + "\n");
+            }).catch((err) => {
+              process.stderr.write(`[consentry] pre-forward hook error: ${err}\n`);
+              process.stdout.write(buildToolErrorResult(requestId, `[Consentry] Internal error in pre-forward hook. The tool call was blocked for safety.`));
+            });
+            return;
+          }
         }
 
         // 2. Check if there was a prior denied/expired consent for context messaging
