@@ -56,8 +56,12 @@ const DASHBOARD_HANDOFF_IN_MS = 820;
 const DASHBOARD_PERSISTED_TAB_KEY = "consentry_dashboard_active_tab";
 
 function getInitialDashboardTab() {
-  const handoffTab = sessionStorage.getItem(DASHBOARD_HANDOFF_TAB_KEY);
-  const persistedTab = localStorage.getItem(DASHBOARD_PERSISTED_TAB_KEY);
+  const hasActiveHandoff =
+    sessionStorage.getItem(DASHBOARD_HANDOFF_FLAG) === "true";
+  const handoffTab = hasActiveHandoff
+    ? sessionStorage.getItem(DASHBOARD_HANDOFF_TAB_KEY)
+    : null;
+  const persistedTab = sessionStorage.getItem(DASHBOARD_PERSISTED_TAB_KEY);
   const candidateTabs = [handoffTab, persistedTab];
 
   for (const candidate of candidateTabs) {
@@ -545,7 +549,7 @@ export default function Dashboard() {
     return () => window.clearTimeout(timer);
   }, [handoffEntering]);
   useEffect(() => {
-    localStorage.setItem(DASHBOARD_PERSISTED_TAB_KEY, String(activeTab));
+    sessionStorage.setItem(DASHBOARD_PERSISTED_TAB_KEY, String(activeTab));
   }, [activeTab]);
   const handleTabChange = (i: number) => {
     if (i === activeTab || animating) return;
