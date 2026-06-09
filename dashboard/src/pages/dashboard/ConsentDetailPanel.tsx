@@ -34,15 +34,55 @@ const STATUS_MAP: Record<string, string> = {
 };
 
 const STATUS_LABEL_MAP: Record<string, string> = {
+  allow: "Allowed",
+  allowed: "Allowed",
   allow_once: "Approved",
   allow_session: "Approved for session",
   deny: "Denied",
+  denied: "Denied",
+  block: "Blocked",
   blocked: "Blocked",
   pending: "Pending",
   expired: "Expired",
   approved: "Approved",
-  denied: "Denied",
 };
+
+function normalizeDecisionLabel(params: {
+  kind: "consent" | "event";
+  status?: string;
+  resolution?: string;
+}) {
+  const status = (params.status ?? "").toLowerCase();
+  const resolution = (params.resolution ?? "").toLowerCase();
+
+  if (params.kind === "event") {
+    if (status === "allow" || status === "allowed") return "allowed";
+    if (status === "block" || status === "blocked") return "blocked";
+  }
+
+  if (resolution === "allow_once" || resolution === "approved") {
+    return "allow_once";
+  }
+  if (resolution === "allow_session" || resolution === "approved_session") {
+    return "allow_session";
+  }
+  if (resolution === "deny" || resolution === "denied") return "deny";
+  if (resolution === "block" || resolution === "blocked") return "blocked";
+  if (resolution === "pending") return "pending";
+  if (resolution === "expired") return "expired";
+
+  if (status === "allow" || status === "allowed") return "allowed";
+  if (status === "block" || status === "blocked") return "blocked";
+  if (status === "allow_once" || status === "approved") return "allow_once";
+  if (status === "allow_session" || status === "approved_session") {
+    return "allow_session";
+  }
+  if (status === "deny" || status === "denied") return "deny";
+  if (status === "pending") return "pending";
+  if (status === "expired") return "expired";
+
+  return resolution || status;
+}
 
 const categoryPhrases: Record<string, string> = {
   filesystem_path: "file system access",
@@ -86,6 +126,16 @@ function formatToolDomain(value?: string) {
 function quoteTarget(value?: string | null) {
   if (!value) return null;
   return `"${value}"`;
+}
+
+function renderBreakableTarget(value: string) {
+  const parts = value.split(/([/._\-])/g);
+  return parts.map((part, index) => (
+    <span key={`${part}-${index}`}>
+      {part}
+      {(part === "/" || part === "." || part === "_" || part === "-") ? <wbr /> : null}
+    </span>
+  ));
 }
 
 // Provenance is only surfaced for genuine classifications. "heuristic" is a
@@ -444,42 +494,45 @@ function buildStatusCopy(params: {
   const submittedAt = params.submittedAt;
   const resolvedAt = params.resolvedAt ?? null;
   const expiresAt = params.expiresAt ?? null;
+  const decisionLabel = normalizeDecisionLabel({
+    kind: params.kind,
+    status: params.status,
+    resolution: params.resolution,
+  });
 
-  if (params.kind === "event" && !resolution) {
-    if (status === "allow" || status === "allowed") {
-      return `This tool call reached Consentry and was allowed by policy on ${submittedAt}.`;
-    }
-    if (status === "blocked") {
-      return `This tool call reached Consentry and was blocked by policy on ${submittedAt}.`;
-    }
+  if (decisionLabel === "allowed") {
+    return `This tool call reached Consentry and was allowed by policy on ${submittedAt}.`;
+  }
+  if (decisionLabel === "blocked") {
+    return `This tool call reached Consentry and was blocked by policy on ${submittedAt}.`;
   }
 
-  if (resolution === "pending" || (!resolution && status === "pending")) {
+  if (decisionLabel === "pending") {
     return `This tool call reached Consentry on ${submittedAt} and is pending review.`;
   }
 
-  if (resolution === "allow_once" || resolution === "approved") {
+  if (decisionLabel === "allow_once") {
     if (resolvedAt) {
       return `This tool call reached Consentry on ${submittedAt}. It was approved on ${resolvedAt}.`;
     }
     return `This tool call reached Consentry and was approved on ${submittedAt}.`;
   }
 
-  if (resolution === "allow_session") {
+  if (decisionLabel === "allow_session") {
     if (resolvedAt) {
       return `This tool call reached Consentry on ${submittedAt}. It was approved for this session on ${resolvedAt}.`;
     }
     return `This tool call reached Consentry and was approved for this session on ${submittedAt}.`;
   }
 
-  if (resolution === "deny" || resolution === "denied") {
+  if (decisionLabel === "deny") {
     if (resolvedAt) {
       return `This tool call reached Consentry on ${submittedAt}. It was denied on ${resolvedAt}.`;
     }
     return `This tool call reached Consentry and was denied on ${submittedAt}.`;
   }
 
-  if (resolution === "expired") {
+  if (decisionLabel === "expired") {
     const expiredOn = expiresAt ?? resolvedAt;
     if (expiredOn) {
       return `This tool call reached Consentry on ${submittedAt}. The approval request expired on ${expiredOn}.`;
@@ -487,32 +540,16 @@ function buildStatusCopy(params: {
     return `This tool call reached Consentry and the approval request expired on ${submittedAt}.`;
   }
 
-  if (status === "allow" || status === "allowed") {
-    return `This tool call reached Consentry and was allowed by policy on ${submittedAt}.`;
-  }
-  if (status === "blocked") {
-    return `This tool call reached Consentry and was blocked by policy on ${submittedAt}.`;
-  }
-
   return `This tool call reached Consentry on ${submittedAt}.`;
 }
 
 function ToolCallChip({
   children,
-  multiline = false,
 }: {
-  children: string;
-  multiline?: boolean;
+  children: React.ReactNode;
 }) {
   return (
-    <span
-      className={[
-        "rounded-md bg-neutral-100 font-mono text-[12px] font-medium leading-5 text-neutral-800 dark:bg-neutral-800 dark:text-neutral-100",
-        multiline
-          ? "inline whitespace-normal break-words px-1 py-0.5 [box-decoration-break:clone] [-webkit-box-decoration-break:clone]"
-          : "inline-flex items-center px-1 py-0.5",
-      ].join(" ")}
-    >
+    <span className="inline-flex items-center rounded-md bg-neutral-100 px-1 py-0.5 font-mono text-[12px] font-medium leading-5 text-neutral-800 dark:bg-neutral-800 dark:text-neutral-100">
       {children}
     </span>
   );
@@ -734,7 +771,7 @@ export default function ConsentDetailPanel({
   const statusCopy = buildStatusCopy({
     kind,
     status: activeRow.status,
-    resolution: activeRow.resolution ?? status,
+    resolution: activeRow.resolution,
     submittedAt: formatStatusTimestamp(
       activeRow.timestampValue ?? activeRow.timestamp,
     ),
@@ -829,7 +866,9 @@ export default function ConsentDetailPanel({
                     <ToolCallChip>{row.tool}</ToolCallChip> call from{" "}
                     <ToolCallChip>{connector}</ToolCallChip> for{" "}
                     {summaryTarget ? (
-                      <ToolCallChip multiline>{summaryTarget}</ToolCallChip>
+                      <span className="inline whitespace-normal break-words rounded-md bg-neutral-100 px-1 py-0.5 font-mono text-[12px] font-medium leading-5 text-neutral-800 [box-decoration-break:clone] [-webkit-box-decoration-break:clone] dark:bg-neutral-800 dark:text-neutral-100">
+                        {renderBreakableTarget(summaryTarget)}
+                      </span>
                     ) : (
                       "this request"
                     )}
@@ -898,14 +937,34 @@ export default function ConsentDetailPanel({
                   <Badge
                     variant="status"
                     status={
-                      STATUS_MAP[(row.resolution ?? status).toLowerCase()] ??
-                      row.resolution ??
-                      status
+                      STATUS_MAP[
+                        normalizeDecisionLabel({
+                          kind,
+                          status,
+                          resolution: row.resolution,
+                        })
+                      ] ??
+                      normalizeDecisionLabel({
+                        kind,
+                        status,
+                        resolution: row.resolution,
+                      })
                     }
                   >
                     {STATUS_LABEL_MAP[
-                      (row.resolution ?? status).toLowerCase()
-                    ] ?? formatLabel(row.resolution ?? status)}
+                      normalizeDecisionLabel({
+                        kind,
+                        status,
+                        resolution: row.resolution,
+                      })
+                    ] ??
+                      formatLabel(
+                        normalizeDecisionLabel({
+                          kind,
+                          status,
+                          resolution: row.resolution,
+                        }),
+                      )}
                   </Badge>
                 }
               >
