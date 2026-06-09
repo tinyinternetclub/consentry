@@ -489,8 +489,6 @@ function buildStatusCopy(params: {
   resolvedAt?: string | null;
   expiresAt?: string | null;
 }) {
-  const status = (params.status ?? "").toLowerCase();
-  const resolution = (params.resolution ?? "").toLowerCase();
   const submittedAt = params.submittedAt;
   const resolvedAt = params.resolvedAt ?? null;
   const expiresAt = params.expiresAt ?? null;
