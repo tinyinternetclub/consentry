@@ -49,11 +49,13 @@ Consentry does not intercept every possible agent surface.
 
 - Local MCP protection is the reliable path for Claude Desktop, OpenClaw, PicoClaw, ZeroClaw, and Claude Code local MCP
 - Remote connector pre-execution interception is currently a Claude Code-specific path
+- OpenClaw, PicoClaw, and ZeroClaw now have an in-progress remote MCP reverse-proxy path for HTTP/SSE connectors, but only the proxy itself has been real-proven so far, not full end-to-end agent runs
 - Claude Desktop installed extensions are not a reliable pre-execution enforcement surface
 - Claude chat / `claude.ai` connector calls cannot be intercepted before they run
-- OpenClaw, PicoClaw, and ZeroClaw support remote (HTTP/SSE) MCP connectors, but those bypass Consentry entirely — the proxy only wraps local stdio servers, and these clients have no pre-execution hook, so remote connector calls are not intercepted
 
 If a tool path is not routed through the proxy or the Claude Code hook, Consentry should not be treated as the thing enforcing it.
+
+For the latest state of the reverse-proxy work and real testing, see [docs/remote-proxy-real-testing.md](/Users/shmogrammer/Workspace/Code/projects/active/consentry/docs/remote-proxy-real-testing.md).
 
 ## A quick look
 
