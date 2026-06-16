@@ -1,0 +1,104 @@
+import { cn } from "../../lib/utils";
+import IconDetailRow from "./IconDetailRow";
+import Divider from "./Divider";
+
+interface SelectableCardProps {
+  type: "checkbox" | "radio";
+  selected: boolean;
+  onToggle: () => void;
+  icon: React.ElementType;
+  iconStrokeWidth?: number;
+  title: string;
+  description?: React.ReactNode;
+  badge?: string;
+  detail?: string;
+  children?: React.ReactNode;
+  disabled?: boolean;
+  readOnly?: boolean;
+  className?: string;
+}
+
+export default function SelectableCard({
+  type,
+  selected,
+  onToggle,
+  icon: Icon,
+  iconStrokeWidth = 1.5,
+  title,
+  description,
+  badge,
+  detail,
+  children,
+  disabled,
+  readOnly,
+  className,
+}: SelectableCardProps) {
+  const borderClass = selected
+    ? "border-sage-300 bg-sage-50 dark:border-sage-600 dark:bg-sage-900/40"
+    : "border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 hover:border-neutral-300 dark:hover:border-neutral-600";
+
+  const iconBgClass = selected
+    ? "bg-sage-200 text-sage-700 dark:bg-sage-700 dark:text-sage-100"
+    : "bg-neutral-100 dark:bg-neutral-800 text-neutral-500 dark:text-neutral-400";
+
+  const handleContainerClick = (e: React.MouseEvent) => {
+    if (disabled || readOnly) return;
+    const target = e.target as HTMLElement;
+    if (
+      target.closest("button") ||
+      target.closest("code") ||
+      target.closest("input")
+    ) {
+      return;
+    }
+    onToggle();
+  };
+
+  return (
+    <div
+      className={cn(
+        "w-full rounded-[4px] border transition-all duration-200",
+        !disabled && !readOnly && "cursor-pointer",
+        readOnly && "cursor-default",
+        borderClass,
+        disabled && "opacity-50 cursor-not-allowed",
+        className,
+      )}
+      onClick={handleContainerClick}
+    >
+      <input
+        type={type}
+        id=""
+        checked={selected}
+        onChange={disabled || readOnly ? undefined : onToggle}
+        disabled={disabled || readOnly}
+        className="sr-only"
+      />
+      <div className="p-5 space-y-4">
+        <IconDetailRow
+          icon={Icon}
+          iconStrokeWidth={iconStrokeWidth}
+          title={<h3>{title}</h3>}
+          description={description}
+          iconBoxClassName={cn("rounded-[4px]", iconBgClass)}
+          badge={
+            badge ? (
+              <span className="rounded bg-sage-100 px-1 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-sage-600 dark:bg-sage-950/50 dark:text-sage-400">
+                {badge}
+              </span>
+            ) : undefined
+          }
+        />
+        {detail && (
+          <>
+            <Divider className="bg-neutral-200/90 dark:bg-neutral-800" />
+            <p className="text-xs text-neutral-500 dark:text-neutral-500 leading-relaxed">
+              {detail}
+            </p>
+          </>
+        )}
+        {type === "checkbox" && selected && children}
+      </div>
+    </div>
+  );
+}

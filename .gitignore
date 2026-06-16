@@ -1,0 +1,25 @@
+node_modules/
+dist/
+*.js.map
+**/.DS_Store
+
+# Local database (user data, not part of the project)
+~/.consentry/
+
+# npm pack artifacts
+*.tgz
+
+# Claude Code local config
+.claude/*
+AGENTS.md
+
+# Local working notes
+/docs/*
+consentry.db
+# Disposable DB snapshots/backups (e.g. consentry-replay.db, consentry-db-backup-*.db)
+consentry-*.db
+storybook-static/
+dashboard/node_modules/
+.env
+__pycache__/
+*.py[cod]

@@ -1,0 +1,37 @@
+{
+  "name": "consentry",
+  "version": "0.1.0",
+  "description": "MCP stdio proxy and policy enforcement point",
+  "type": "module",
+  "bin": {
+    "consentry": "./dist/cli/index.js"
+  },
+  "scripts": {
+    "build": "tsc && cp src/catalog/*.json dist/catalog/ && chmod +x dist/cli/index.js",
+    "gen:contextual-catalog": "python3 scripts/gen_contextual_seed_catalog.py",
+    "gen:catalog": "python3 scripts/gen_contextual_seed_catalog.py && python3 scripts/gen_seed_catalog.py && python3 scripts/gen_connector_manifest.py",
+    "dev": "tsx src/cli/index.ts serve",
+    "typecheck": "tsc --noEmit",
+    "typecheck:tests": "tsc -p tsconfig.tests.json",
+    "test:api": "node --import tsx --test tests/test-api.ts",
+    "test:db-save": "node --import tsx --test tests/test-db-save.ts",
+    "test:policy": "node --import tsx --test tests/test-policy.ts",
+    "test:maintenance": "node --import tsx --test tests/test-maintenance.ts",
+    "test:smoke": "tsx tests/smoke-intent-risk-tier3.mts",
+    "test": "node --import tsx --test --test-concurrency=1 tests/test-*.ts",
+    "benchmark": "tsx benchmark/run-benchmark.ts"
+  },
+  "dependencies": {
+    "express": "^5.2.1",
+    "sql.js": "^1.14.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.2.4",
+    "@types/express": "^5.0.6",
+    "@types/node": "^20.11.5",
+    "@types/sql.js": "^1.4.9",
+    "tailwindcss": "^4.2.4",
+    "tsx": "^4.7.0",
+    "typescript": "^5.3.3"
+  }
+}
