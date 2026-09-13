@@ -34,6 +34,13 @@ import {
   getDbPath,
 } from '../db/index.js';
 import { loadConsentryConfig } from '../hooks/config.js';
+import {
+  formatPauseRemaining,
+  getPauseStatus,
+  parsePauseDuration,
+  pauseConsentry,
+  resumeConsentry,
+} from '../pause/index.js';
 import { computeServerId, humanizeServerKey, readJsonFile, resolveRemoteConnectorDisplayName } from '../utils/index.js';
 import type { ReconcileServerRowsResult } from '../config/index.js';
 
@@ -167,6 +174,17 @@ function printAiConfigurationGuidance(): void {
   console.log(
     'Recommended: use Ollama at http://localhost:11434/v1 with a local model, or configure any OpenAI-compatible / Anthropic provider from the dashboard Settings screen.',
   );
+}
+
+function printPauseStatus(): void {
+  const pause = getPauseStatus();
+  if (pause.active) {
+    console.log(
+      `Consentry is paused for ${formatPauseRemaining(pause.remainingMs)} (until ${pause.until.toLocaleString()}).`,
+    );
+  } else {
+    console.log('Consentry is active.');
+  }
 }
 
 // ─── consentry wrap ───────────────────────────────────────────────────────────
@@ -1047,6 +1065,30 @@ if (subcommand === 'wrap') {
     process.exit(1);
   }
 
+// ─── consentry pause/resume/status ────────────────────────────────────────────
+
+} else if (subcommand === 'pause') {
+  const durationArg = argv[1] ?? '6h';
+  const durationMs = parsePauseDuration(durationArg);
+  if (!durationMs) {
+    console.error('Usage: consentry pause [duration]');
+    console.error('Examples: consentry pause 30m, consentry pause 2h, consentry pause 1d');
+    process.exit(1);
+  }
+
+  const pause = pauseConsentry(durationMs);
+  console.log(
+    `Consentry paused for ${formatPauseRemaining(pause.remainingMs)} (until ${pause.until.toLocaleString()}).`,
+  );
+  console.log('Policy checks and approval prompts will be bypassed until then.');
+
+} else if (subcommand === 'resume') {
+  resumeConsentry();
+  console.log('Consentry resumed.');
+
+} else if (subcommand === 'status') {
+  printPauseStatus();
+
 // ─── consentry serve ──────────────────────────────────────────────────────────
 // Starts just the dashboard API (DB + Express on :9100) without wrapping any
 // MCP server. Useful for browsing the dashboard, reviewing events, and
@@ -1160,6 +1202,26 @@ if (subcommand === 'wrap') {
   const input = JSON.parse(rawInput);
 
   const { tool_name: rawToolName, tool_input: toolInput, session_id: sessionId } = input;
+  const pause = getPauseStatus();
+  if (pause.active) {
+    appendHookDebugLog({
+      phase: 'paused',
+      tool_name: rawToolName ?? null,
+      session_id: sessionId ?? null,
+      paused_until: pause.until.toISOString(),
+    });
+    process.stderr.write(
+      `[consentry] paused for ${formatPauseRemaining(pause.remainingMs)} — allowing ${String(rawToolName)}\n`,
+    );
+    process.stdout.write(JSON.stringify({
+      hookSpecificOutput: {
+        hookEventName: 'PreToolUse',
+        permissionDecision: 'allow',
+      },
+    }));
+    process.exit(0);
+  }
+
   const { getDb } = await import('../db/index.js');
   const { hashToolArgs, humanizeServerKey } = await import('../utils/index.js');
   const db = getDb();
@@ -1694,6 +1756,9 @@ if (subcommand === 'wrap') {
   console.error('  consentry list [-v|--verbose] [--tools <name>]  List configured servers');
   console.error('  consentry serve                             Start the dashboard API on :9100 (no proxy)');
   console.error('  consentry repair                            Reconcile configured server IDs in the DB');
+  console.error('  consentry pause [duration]                  Bypass policy checks temporarily (default 6h)');
+  console.error('  consentry resume                            End a temporary pause');
+  console.error('  consentry status                            Show whether Consentry is paused');
   console.error('  consentry daemon                            Watch config, auto-wrap new servers');
   console.error('  consentry install                           Enable auto-start at login (macOS)');
   console.error('  consentry uninstall                         Disable auto-start at login (macOS)');

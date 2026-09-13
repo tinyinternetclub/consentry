@@ -81,11 +81,17 @@ export interface OnboardingConfig {
   completedAt?: string;
 }
 
+export interface PauseConfig {
+  /** ISO timestamp. While in the future, Consentry forwards calls without policy/consent enforcement. */
+  until?: string | null;
+}
+
 export interface ConsentryConfig {
   hooks?: HooksConfig;
   intentAnalysis?: IntentAnalysisConfig;
   autoWrap?: boolean;
   onboarding?: OnboardingConfig;
+  pause?: PauseConfig;
 }
 
 // ─── Reader / Writer ──────────────────────────────────────────────────────

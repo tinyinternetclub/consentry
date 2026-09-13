@@ -16,6 +16,7 @@ import { summarizeToolEvent } from "../summarizer/index.js";
 import { analyzeIntentTier1, analyzeIntent } from "../intent/index.js";
 import type { IntentAnalysisResult, IntentApiConfig } from "../intent/index.js";
 import { loadConsentryConfig } from "../hooks/config.js";
+import { getPauseStatus, formatPauseRemaining } from "../pause/index.js";
 import type { IntentAnalysisConfig } from "../hooks/config.js";
 import { loadAnnotations } from "../policy/index.js";
 import { runPreForwardHooks } from "../hooks/index.js";
@@ -495,6 +496,15 @@ export async function startProxy(command: string, args: string[], agentName?: st
               },
             }) + "\n",
           );
+          return;
+        }
+
+        const pause = getPauseStatus();
+        if (pause.active) {
+          process.stderr.write(
+            `[consentry] paused for ${formatPauseRemaining(pause.remainingMs)} — forwarding ${toolName}\n`,
+          );
+          child.stdin.write(JSON.stringify(messageForUpstream) + "\n");
           return;
         }
 
